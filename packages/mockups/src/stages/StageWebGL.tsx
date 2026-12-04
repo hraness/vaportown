@@ -34,16 +34,35 @@ interface PresetSpherical {
   readonly distance: number;
 }
 
-const STUDIO_BG_HEX = "#e6b68a";
+type QualityTier = "low" | "high";
 
-const CAMERA_TARGET = new THREE.Vector3(0.05, 0.78, -0.15);
+const STUDIO_BG_HEX = "#e6b88e";
+
+const CAMERA_TARGET = new THREE.Vector3(0.0, 0.85, -0.15);
 
 const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
-  hero: { azimuth: 0.16, elevation: 0.21, distance: 6.15 },
-  isometric: { azimuth: 0.48, elevation: 0.36, distance: 7.2 },
-  front: { azimuth: 0.02, elevation: 0.12, distance: 5.35 },
-  side: { azimuth: -0.52, elevation: 0.2, distance: 6.4 },
+  hero: { azimuth: 0.14, elevation: 0.19, distance: 8.6 },
+  isometric: { azimuth: 0.55, elevation: 0.34, distance: 15.5 },
+  front: { azimuth: 0.02, elevation: 0.11, distance: 6.2 },
+  side: { azimuth: -0.62, elevation: 0.24, distance: 26.0 },
 };
+
+function detectQualityTier(): QualityTier {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return "high";
+  }
+  const deviceMemory = (navigator as { deviceMemory?: number }).deviceMemory;
+  const isNarrow = window.innerWidth < 768;
+  const isLowCores = (navigator.hardwareConcurrency ?? 8) <= 4;
+  const isLowMemory = deviceMemory !== undefined && deviceMemory <= 4;
+  const isCoarsePointer =
+    window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+  if (isNarrow || isLowCores || isLowMemory || isCoarsePointer) {
+    return "low";
+  }
+  return "high";
+}
 
 function computePresetPosition(preset: CameraPreset): THREE.Vector3 {
   const { azimuth, elevation, distance } = CAMERA_PRESETS[preset];
@@ -133,12 +152,16 @@ export function StageWebGL({
 
     setWebglError(null);
 
+    const qualityTier = detectQualityTier();
+    const dprCap = qualityTier === "low" ? 1.5 : 2;
+    const shadowMapSize = qualityTier === "low" ? 1024 : 2048;
+
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
 
     const maxAnisotropy = Math.min(
       16,
@@ -147,7 +170,7 @@ export function StageWebGL({
 
     const threeScene = new THREE.Scene();
     threeScene.background = null;
-    threeScene.fog = new THREE.FogExp2(0xe6b68a, 0.0028);
+    threeScene.fog = new THREE.FogExp2(0xe6b88e, 0.00095);
 
     // Procedural Studio Environment Map for crisp aluminum & glass reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -158,39 +181,39 @@ export function StageWebGL({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Low (~14 deg) Golden-Hour California Sunset from the LEFT over the Pacific Ocean
-    const sunPos = new THREE.Vector3(-28.0, 7.2, -4.5);
+    // True-scale (1 unit = 10 cm) low golden-hour sunset from the west/left over the Pacific
+    const sunPos = new THREE.Vector3(-180, 42, -32);
     const sunDir = sunPos.clone().normalize();
 
-    const sunLight = new THREE.DirectionalLight(0xffbd73, 3.15);
-    sunLight.position.copy(sunPos);
+    const sunLight = new THREE.DirectionalLight(0xffbe76, 3.2);
+    sunLight.position.copy(sunDir.clone().multiplyScalar(110));
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 4.0;
-    sunLight.shadow.camera.far = 48.0;
-    sunLight.shadow.camera.left = -12.0;
-    sunLight.shadow.camera.right = 12.0;
-    sunLight.shadow.camera.top = 9.0;
-    sunLight.shadow.camera.bottom = -6.0;
-    sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.normalBias = 0.02;
-    sunLight.shadow.radius = 2.6;
+    sunLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    sunLight.shadow.camera.near = 20;
+    sunLight.shadow.camera.far = 230;
+    sunLight.shadow.camera.left = -52;
+    sunLight.shadow.camera.right = 52;
+    sunLight.shadow.camera.top = 42;
+    sunLight.shadow.camera.bottom = -36;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.06;
+    sunLight.shadow.radius = 2.5;
     threeScene.add(sunLight);
 
-    // Twilight sky blue-lavender / warm sandstone-walnut bounce hemisphere light
-    const hemiLight = new THREE.HemisphereLight(0xa6bce0, 0x7a553c, 0.95);
+    // Coastal twilight blue-lavender / warm coastal earth-cedar bounce hemisphere light
+    const hemiLight = new THREE.HemisphereLight(0xa8bfe6, 0x7a573e, 0.95);
     threeScene.add(hemiLight);
 
-    // Subtle cool-gold rim fill from the right to sculpt the MacBook Air & right-side grove
-    const fillLight = new THREE.DirectionalLight(0xdce8ff, 0.32);
-    fillLight.position.set(6.4, 3.8, 2.8);
+    // Subtle cool sky rim fill from the east
+    const fillLight = new THREE.DirectionalLight(0xdce9ff, 0.34);
+    fillLight.position.set(60, 28, 35);
     threeScene.add(fillLight);
 
-    // Camera + Official Three.js OrbitControls
+    // Camera + Official Three.js OrbitControls (full 360° island exploration)
     const initialRect = container.getBoundingClientRect();
     const initW = Math.max(1, initialRect.width);
     const initH = Math.max(1, initialRect.height);
-    const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.1, 350);
+    const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.15, 2200);
     camera.position.copy(computePresetPosition(latestPresetRef.current));
     renderer.setSize(initW, initH, false);
 
@@ -199,12 +222,10 @@ export function StageWebGL({
     controls.dampingFactor = 0.07;
     controls.enablePan = true;
     controls.enableZoom = true;
-    controls.minDistance = 2.6;
-    controls.maxDistance = 14.5;
-    controls.minPolarAngle = 0.14;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 115.0;
+    controls.minPolarAngle = 0.08;
     controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minAzimuthAngle = -Math.PI * 0.92;
-    controls.maxAzimuthAngle = Math.PI * 0.92;
     controls.target.copy(CAMERA_TARGET);
     controls.update();
 
@@ -220,38 +241,38 @@ export function StageWebGL({
     canvasTexture.generateMipmaps = true;
     canvasTexture.anisotropy = maxAnisotropy;
 
-    // 1. Open-Air Off-White Limewash Plaster Studio + Honed Stone Floor + Persian Rug
+    // 1. Weathered Timber Island Platform + Persian Rug + Coastal Architecture
     const studioEnv = buildDappledStudioEnvironment(sunDir);
     threeScene.add(studioEnv.group);
 
-    // 2. 360° Golden-Hour Sky Dome + Coastal Teak Ocean Deck Easter Egg (x < -5.8)
-    const oceanDeck = buildOceanDeck(sunDir);
+    // 2. 360° Golden-Hour Sky Dome + Sunset Pacific Ocean + Coastal Island & Archipelago
+    const oceanDeck = buildOceanDeck(sunDir, qualityTier);
     threeScene.add(oceanDeck.group);
 
-    // 3. Real 3D Wind-Swaying California Tree outside the picture window casting live shadows
-    const windTree = buildWindTree(sunDir);
+    // 3. Real 3D Wind-Swaying Coastal Trees casting live shadows across the island
+    const windTree = buildWindTree(sunDir, qualityTier);
     threeScene.add(windTree.group);
 
-    // 4. Dark Walnut MCM Desk + 4 Stationary House Plants + Tactile Desk Props
+    // 4. True-Scale Dark Walnut Desk + Wool Felt Mat + Tactile Desk Props
     const deskProps = buildCozyDeskProps();
     threeScene.add(deskProps.group);
 
-    // 5. Ultra-Thin MacBook resting flush on the shifted wool felt desk mat (top y = 0.012)
+    // 5. MacBook Air 13.6" resting flush on the 0.04-thick wool felt desk mat
     const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
-    macbook.group.position.set(0.32, 0.012, 0.1);
+    macbook.group.position.set(0.75, 0.04, 0.15);
     threeScene.add(macbook.group);
 
     // 6. Glasslight-Physics Water Tumbler + GPU Photon-Splatted Dispersive Caustics on LEFT bare walnut
     const glass = buildGlassWithCaustics(sunDir);
-    glass.group.position.set(-2.05, 0, 0.44);
+    glass.group.position.set(-3.25, 0, 0.65);
     threeScene.add(glass.group);
 
-    // 7. Ray-Marched Physically Modeled Volumetric Vapor (coastal mist + sunlit window shafts)
-    const volumetricVapor = buildVolumetricVapor(sunDir);
+    // 7. Ray-Marched Physically Modeled Volumetric Vapor (golden sunset mist & coastal shafts)
+    const volumetricVapor = buildVolumetricVapor(sunDir, qualityTier);
     threeScene.add(volumetricVapor.group);
 
     // Pre-allocated world-space water glass position for live canopy transmission sampling
-    const glassWorldPos = new THREE.Vector3(-2.05, 0.42, 0.44);
+    const glassWorldPos = new THREE.Vector3(-3.25, 0.42, 0.65);
 
     // Preset camera tween & live animation state
     let presetTweenTarget: THREE.Vector3 | null = null;
@@ -387,7 +408,7 @@ export function StageWebGL({
     canvas.addEventListener("dblclick", onDoubleClick);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
-    // ResizeObserver with capped DPR (<= 2)
+    // ResizeObserver with quality-tier capped DPR (<= 1.5 low, <= 2 high)
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry || disposed) return;
@@ -395,7 +416,7 @@ export function StageWebGL({
       const h = Math.max(1, Math.round(entry.contentRect.height));
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       renderer.setSize(w, h, false);
     });
     resizeObserver.observe(container);
