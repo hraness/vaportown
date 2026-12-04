@@ -83,80 +83,92 @@ interface IslandSpec {
   readonly hazeStrength: number;
   readonly seedOffset: number;
   readonly rotationY: number;
-  readonly lodTier: "mid" | "far";
+  readonly lodTier: "primary" | "secondary" | "far";
   readonly surfRadius: number;
+  readonly pineCountHigh: number;
+  readonly pineCountLow: number;
 }
 
 const ARCHIPELAGO_ISLANDS: ReadonlyArray<IslandSpec> = [
-  // 1. Northwest Sunset-Silhouetted Channel Island (dist ~287 units -> mid LOD + ridge conifers)
+  // 1. Primary Pine-Forested Vista Island directly in front-left across the sunset bay
   {
-    name: "NorthwestSunsetIsland",
-    centerX: -235,
-    centerZ: -165,
-    spanX: 152,
-    spanZ: 172,
-    peakHeight: 68,
-    hazeStrength: 0.44,
-    seedOffset: 1.25,
-    rotationY: 0.22,
-    lodTier: "mid",
+    name: "PrimaryVistaIsland",
+    centerX: -38,
+    centerZ: -155,
+    spanX: 148,
+    spanZ: 148,
+    peakHeight: 38,
+    hazeStrength: 0.24,
+    seedOffset: 1.45,
+    rotationY: 0.18,
+    lodTier: "primary",
     surfRadius: 68,
+    pineCountHigh: 160,
+    pineCountLow: 70,
   },
-  // 2. Southwest Rocky Islet (dist ~251 units -> mid LOD + ridge conifers)
+  // 2. Secondary Sunset Bay Island (mid-left)
   {
-    name: "SouthwestRockyIslet",
-    centerX: -205,
-    centerZ: 145,
-    spanX: 120,
-    spanZ: 136,
-    peakHeight: 52,
-    hazeStrength: 0.40,
-    seedOffset: 3.75,
-    rotationY: -0.28,
-    lodTier: "mid",
-    surfRadius: 54,
+    name: "SecondarySunsetBayIsland",
+    centerX: -140,
+    centerZ: -235,
+    spanX: 170,
+    spanZ: 170,
+    peakHeight: 46,
+    hazeStrength: 0.36,
+    seedOffset: 3.9,
+    rotationY: -0.24,
+    lodTier: "secondary",
+    surfRadius: 76,
+    pineCountHigh: 100,
+    pineCountLow: 44,
   },
-  // 3. South Sea-Stack Headland Islet (dist ~300 units -> mid LOD + ridge conifers)
+  // 3. Right-Flank Sea-Stack & Headland Island
   {
-    name: "SouthSeaStackIslet",
-    centerX: 55,
-    centerZ: 295,
-    spanX: 114,
-    spanZ: 128,
-    peakHeight: 48,
-    hazeStrength: 0.46,
-    seedOffset: 6.15,
-    rotationY: 0.42,
-    lodTier: "mid",
+    name: "RightFlankHeadlandIsland",
+    centerX: 68,
+    centerZ: -195,
+    spanX: 116,
+    spanZ: 116,
+    peakHeight: 32,
+    hazeStrength: 0.32,
+    seedOffset: 6.25,
+    rotationY: 0.36,
+    lodTier: "secondary",
     surfRadius: 52,
+    pineCountHigh: 60,
+    pineCountLow: 26,
   },
-  // 4. North Big-Sur Headland (dist ~477 units -> far horizon LOD, pure shader, zero trees)
+  // 4. Far West Horizon Silhouette Island (pure shader, zero trees)
   {
-    name: "NorthBigSurHeadland",
-    centerX: -40,
-    centerZ: -475,
-    spanX: 245,
-    spanZ: 215,
-    peakHeight: 92,
-    hazeStrength: 0.68,
-    seedOffset: 8.9,
-    rotationY: -0.18,
-    lodTier: "far",
-    surfRadius: 96,
-  },
-  // 5. Northeast Misty Island (dist ~548 units -> far horizon LOD, pure shader, zero trees)
-  {
-    name: "NortheastMistyIsland",
-    centerX: 430,
-    centerZ: -340,
-    spanX: 228,
+    name: "FarWestHorizonIsland",
+    centerX: -240,
+    centerZ: -380,
+    spanX: 230,
     spanZ: 205,
-    peakHeight: 84,
-    hazeStrength: 0.74,
-    seedOffset: 11.4,
-    rotationY: 0.55,
+    peakHeight: 74,
+    hazeStrength: 0.64,
+    seedOffset: 8.85,
+    rotationY: -0.16,
     lodTier: "far",
-    surfRadius: 90,
+    surfRadius: 92,
+    pineCountHigh: 0,
+    pineCountLow: 0,
+  },
+  // 5. Far East Horizon Silhouette Island (pure shader, zero trees)
+  {
+    name: "FarEastHorizonIsland",
+    centerX: 185,
+    centerZ: -360,
+    spanX: 215,
+    spanZ: 195,
+    peakHeight: 68,
+    hazeStrength: 0.66,
+    seedOffset: 11.35,
+    rotationY: 0.48,
+    lodTier: "far",
+    surfRadius: 86,
+    pineCountHigh: 0,
+    pineCountLow: 0,
   },
 ];
 
@@ -170,15 +182,14 @@ interface SeaStackSpec {
 }
 
 const SEA_STACK_SPIRES: ReadonlyArray<SeaStackSpec> = [
-  // Guarding the NW sunset island channel
-  { cx: -168, cz: -124, baseRadius: 12.5, height: 38.0, hazeStrength: 0.34, seed: 1.4 },
-  { cx: -194, cz: -88, baseRadius: 9.2, height: 28.5, hazeStrength: 0.36, seed: 2.9 },
-  // Flanking the SW rocky islet
-  { cx: -158, cz: 108, baseRadius: 11.0, height: 34.0, hazeStrength: 0.32, seed: 4.7 },
-  { cx: -242, cz: 78, baseRadius: 13.5, height: 42.0, hazeStrength: 0.42, seed: 6.2 },
-  // Forming the south sea-stack cluster
-  { cx: 18, cz: 238, baseRadius: 11.8, height: 36.5, hazeStrength: 0.38, seed: 8.1 },
-  { cx: 104, cz: 254, baseRadius: 10.2, height: 31.0, hazeStrength: 0.41, seed: 9.8 },
+  // Flanking the Primary Vista Island across the front-left bay
+  { cx: -88, cz: -138, baseRadius: 9.5, height: 26.0, hazeStrength: 0.24, seed: 1.4 },
+  { cx: 16, cz: -142, baseRadius: 8.4, height: 22.5, hazeStrength: 0.25, seed: 2.9 },
+  // Guarding the channel between Primary & Secondary islands
+  { cx: -108, cz: -196, baseRadius: 10.8, height: 30.5, hazeStrength: 0.32, seed: 4.7 },
+  { cx: -192, cz: -192, baseRadius: 11.5, height: 33.0, hazeStrength: 0.38, seed: 6.2 },
+  // Near the Right-Flank Headland Island
+  { cx: 32, cz: -214, baseRadius: 9.0, height: 25.0, hazeStrength: 0.31, seed: 8.1 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -422,7 +433,7 @@ const PACIFIC_OCEAN_FRAG = /* glsl */ `
 uniform float uTime;
 uniform vec3 uSunDir;
 uniform vec3 uIslandSurf[5];
-uniform vec3 uStackSurf[6];
+uniform vec3 uStackSurf[5];
 
 varying vec3 vWorldPos;
 
@@ -617,7 +628,7 @@ void main() {
 
   // --- Animated Foamy Surf Collars around Offshore Sea Stack Spires ---
   float stackFoam = 0.0;
-  for (int j = 0; j < 6; j++) {
+  for (int j = 0; j < 5; j++) {
     vec3 st = uStackSurf[j];
     float dSt = length(vWorldPos.xz - st.xy) - st.z;
     if (dSt > -6.0 && dSt < 18.0) {
@@ -694,6 +705,65 @@ float noise2D(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+vec3 hash33(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+float noise3D(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+  float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+  float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+  float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+  float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+  float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+  float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+  float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, u.x);
+  float nx10 = mix(n010, n110, u.x);
+  float nx01 = mix(n001, n101, u.x);
+  float nx11 = mix(n011, n111, u.x);
+  return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
+}
+
+float fbm3D(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * noise3D(p);
+    p = p * 2.04 + vec3(7.3, 11.1, 5.7);
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Multi-octave 3D ridged multifractal for jagged California granite crags & fractures
+float ridged3D(vec3 p) {
+  float sum = 0.0;
+  float amp = 0.54;
+  float weight = 1.0;
+  for (int i = 0; i < 3; i++) {
+    float n = noise3D(p);
+    float sig = 1.0 - abs(n * 2.0 - 1.0);
+    sig = sig * sig * weight;
+    weight = clamp(sig * 1.85, 0.18, 1.0);
+    sum += sig * amp;
+    p = p * 2.12 + vec3(5.3, 3.7, 9.1);
+    amp *= 0.48;
+  }
+  return sum;
+}
+
 float fbmRock(vec2 p) {
   float v = 0.0;
   float a = 0.5;
@@ -706,37 +776,53 @@ float fbmRock(vec2 p) {
   return v;
 }
 
-// Multi-octave ridged multifractal for sharp cliff crags & vertical fissures
-float ridgedRock(vec2 p) {
-  float sum = 0.0;
-  float amp = 0.52;
-  float weight = 1.0;
-  mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 3; i++) {
-    float n = noise2D(p);
-    float sig = 1.0 - abs(n * 2.0 - 1.0);
-    sig = sig * sig * weight;
-    weight = clamp(sig * 1.75, 0.2, 1.0);
-    sum += sig * amp;
-    p = m * p * 2.14 + vec2(6.3, 3.1);
-    amp *= 0.48;
+// Seamless 2x2x2 3D Voronoi cellular rock fracture field (x = cell dome, y = sharp crevice edge)
+vec2 voronoiCrag3D(vec3 p) {
+  vec3 n = floor(p);
+  vec3 f = fract(p);
+  vec3 s = step(0.5, f) - 1.0;
+  float f1 = 8.0;
+  float f2 = 8.0;
+  for (int k = 0; k <= 1; k++) {
+    for (int j = 0; j <= 1; j++) {
+      for (int i = 0; i <= 1; i++) {
+        vec3 g = s + vec3(float(i), float(j), float(k));
+        vec3 o = 0.18 + 0.64 * hash33(n + g);
+        vec3 r = g + o - f;
+        float d = dot(r, r);
+        if (d < f1) {
+          f2 = f1;
+          f1 = d;
+        } else if (d < f2) {
+          f2 = d;
+        }
+      }
+    }
   }
-  return sum;
+  return vec2(sqrt(f1), sqrt(f2) - sqrt(f1));
 }
 
-// World-space analytical cliff relief field: stepped sedimentary strata + vertical crag fissures
-float evalCliffRelief(vec3 wp, float cliffWeight) {
-  // Warped horizontal sedimentary cliff ledges
-  float strataWarp = noise2D(wp.xz * 0.028) * 7.8 + noise2D(wp.xz * 0.095) * 1.9;
-  float strataCoord = (wp.y + strataWarp) * 0.62;
-  float strataLedge = sin(strataCoord) * 0.55 + sin(strataCoord * 2.35 + 0.8) * 0.28;
+// Hyper-organic 3D granite & coastal mountainside relief field (ZERO horizontal striations!)
+float evalOrganicRockRelief(vec3 wp, float cliffWeight) {
+  // 3D domain warp breaks up any axis alignment so fractures follow natural geology
+  vec3 warp = vec3(
+    noise3D(wp * 0.048 + vec3(1.7, 4.3, 2.1)),
+    noise3D(wp * 0.048 + vec3(8.2, 1.9, 6.4)),
+    noise3D(wp * 0.048 + vec3(3.5, 9.1, 0.8))
+  ) - 0.5;
+  vec3 q = wp + warp * 8.5;
 
-  // Vertical crag fissures & angular rock facets
-  vec2 cragUV = wp.xz * 0.088 + vec2(wp.y * 0.018, -wp.y * 0.014);
-  float cragRidges = ridgedRock(cragUV);
-  float fineFacet = ridgedRock(wp.xz * 0.24 + vec2(wp.y * 0.065, -wp.y * 0.05));
+  // Macro & medium 3D Voronoi granite blocks + sharp fissure cracks
+  vec2 vMacro = voronoiCrag3D(q * 0.072);
+  vec2 vDetail = voronoiCrag3D(q * 0.185 + vec3(4.2, -2.7, 6.1));
+  float blockRelief = smoothstep(0.03, 0.36, vMacro.y) * 0.82 + smoothstep(0.02, 0.28, vDetail.y) * 0.44;
 
-  return (strataLedge * 0.42 + cragRidges * 1.15 + fineFacet * 0.48) * cliffWeight;
+  // Multi-scale ridged 3D granite crags + high-frequency talus scree roughness
+  float cragRidges = ridged3D(q * 0.095);
+  float fineCrags = ridged3D(wp * 0.28 + warp * 2.2);
+  float screeGrain = (noise3D(wp * 0.78) - 0.5) * 0.32;
+
+  return (blockRelief * 0.92 + cragRidges * 1.18 + fineCrags * 0.52 + screeGrain) * cliffWeight;
 }
 
 vec3 acesFilm(vec3 x) {
@@ -758,87 +844,107 @@ void main() {
   float geomUp = clamp(Ngeom.y, 0.0, 1.0);
 
   // Biome masks from geometric normal before micro-perturbation
-  float steepCliffMask = 1.0 - smoothstep(0.50, 0.70, geomUp);
-  float upperSlopeMask = smoothstep(0.52, 0.68, geomUp);
-  float vegHeightMask = smoothstep(5.5, 19.0, heightAboveSea);
+  float steepCliffMask = 1.0 - smoothstep(0.46, 0.72, geomUp);
+  float upperSlopeMask = smoothstep(0.48, 0.70, geomUp);
+  float vegHeightMask = smoothstep(4.2, 14.5, heightAboveSea);
 
-  // --- Analytical World-Space Cliff Micro-Normal Perturbation (Zero Extra Vertices) ---
-  float detailAtten = smoothstep(760.0, 120.0, dist);
-  float eps = mix(0.32, 1.10, smoothstep(140.0, 560.0, dist));
-  float cliffWeight = mix(0.32, 1.0, steepCliffMask);
+  // --- Analytical 3D Organic Crag & Fracture Micro-Normal Perturbation ---
+  float detailAtten = smoothstep(740.0, 95.0, dist);
+  float eps = mix(0.24, 1.05, smoothstep(110.0, 540.0, dist));
+  float cliffWeight = mix(0.48, 1.15, steepCliffMask);
 
-  float hC = evalCliffRelief(vWorldPos, cliffWeight);
-  float hX = evalCliffRelief(vWorldPos + vec3(eps, 0.0, 0.0), cliffWeight);
-  float hY = evalCliffRelief(vWorldPos + vec3(0.0, eps, 0.0), cliffWeight);
-  float hZ = evalCliffRelief(vWorldPos + vec3(0.0, 0.0, eps), cliffWeight);
+  float hC = evalOrganicRockRelief(vWorldPos, cliffWeight);
+  float hX = evalOrganicRockRelief(vWorldPos + vec3(eps, 0.0, 0.0), cliffWeight);
+  float hY = evalOrganicRockRelief(vWorldPos + vec3(0.0, eps, 0.0), cliffWeight);
+  float hZ = evalOrganicRockRelief(vWorldPos + vec3(0.0, 0.0, eps), cliffWeight);
 
   vec3 rockGrad = vec3(hX - hC, hY - hC, hZ - hC) / eps;
 
-  // High-frequency coastal pine/cypress forest canopy stipple & dappled micro-relief
-  float canopyMacro = fbmRock(vWorldPos.xz * 0.046 + vec2(7.3, 1.9));
-  float canopyMid = noise2D(vWorldPos.xz * 0.34 + vec2(2.1, 5.7));
-  float canopyFine = noise2D(vWorldPos.xz * 0.78 - vec2(4.4, 1.3));
-  float canopyStipple = canopyMid * 0.62 + canopyFine * 0.38;
+  // Domain-warped organic chaparral & coastal moss/pine understory micro-relief
+  vec2 vegWarp = vec2(
+    fbmRock(vWorldPos.xz * 0.035 + vec2(3.1, 7.4)),
+    fbmRock(vWorldPos.xz * 0.035 + vec2(9.2, 1.8))
+  );
+  float canopyMacro = fbmRock(vWorldPos.xz * 0.048 + vegWarp * 2.4);
+  float canopyMid = noise2D(vWorldPos.xz * 0.36 + vec2(2.1, 5.7));
+  float canopyFine = noise2D(vWorldPos.xz * 0.86 - vec2(4.4, 1.3));
+  float canopyStipple = canopyMid * 0.60 + canopyFine * 0.40;
 
-  // Analytical canopy micro-gradient on upper forested slopes
-  float cEps = mix(0.45, 1.35, smoothstep(140.0, 560.0, dist));
-  float cX = noise2D((vWorldPos.xz + vec2(cEps, 0.0)) * 0.42 + vec2(2.1, 5.7));
-  float cZ = noise2D((vWorldPos.xz + vec2(0.0, cEps)) * 0.42 + vec2(2.1, 5.7));
+  float cEps = mix(0.38, 1.25, smoothstep(110.0, 540.0, dist));
+  float cX = noise2D((vWorldPos.xz + vec2(cEps, 0.0)) * 0.44 + vec2(2.1, 5.7));
+  float cZ = noise2D((vWorldPos.xz + vec2(0.0, cEps)) * 0.44 + vec2(2.1, 5.7));
   vec3 canopyGrad = vec3(cX - canopyMid, 0.0, cZ - canopyMid) / cEps;
 
-  float forestCoverage = upperSlopeMask * vegHeightMask * smoothstep(0.24, 0.66, canopyMacro + 0.18);
-  vec3 totalGrad = mix(rockGrad * 1.45, canopyGrad * 0.72 + rockGrad * 0.35, forestCoverage * 0.85);
+  float forestCoverage = upperSlopeMask * vegHeightMask * smoothstep(0.26, 0.66, canopyMacro + 0.14);
+  vec3 totalGrad = mix(rockGrad * 1.72, canopyGrad * 0.82 + rockGrad * 0.52, forestCoverage * 0.80);
   vec3 surfGrad = totalGrad - Ngeom * dot(totalGrad, Ngeom);
-  vec3 N = normalize(Ngeom - surfGrad * (0.46 * (0.35 + 0.65 * detailAtten)));
+  vec3 N = normalize(Ngeom - surfGrad * (0.58 * (0.38 + 0.62 * detailAtten)));
 
-  // --- Rich Multi-Biome Distant Island Albedo ---
-  // 1. Stratified warm sandstone & dark coastal basalt cliff bands (N.y < 0.65)
-  float strataWarp = fbmRock(vWorldPos.xz * 0.024) * 9.2;
-  float strataBand = 0.5 + 0.5 * sin((vWorldPos.y + strataWarp) * 0.58);
-  float fineStrata = 0.5 + 0.5 * sin((vWorldPos.y + strataWarp * 0.65) * 1.85);
-  float microRock = fbmRock(vWorldPos.xz * 0.092 + vec2(vWorldPos.y * 0.055, -vWorldPos.y * 0.042));
+  // --- Hyper-Organic California Granite, Talus Scree & Coastal Moss/Chaparral Albedo ---
+  vec3 rockWarp = vec3(
+    noise3D(vWorldPos * 0.045 + vec3(2.4, 5.1, 1.3)),
+    noise3D(vWorldPos * 0.045 + vec3(6.8, 0.9, 4.7)),
+    noise3D(vWorldPos * 0.045 + vec3(1.1, 8.3, 7.2))
+  ) - 0.5;
+  vec3 rockSamplePos = vWorldPos + rockWarp * 7.5;
+  vec2 vCell = voronoiCrag3D(rockSamplePos * 0.078);
+  float rockFbm = fbm3D(rockSamplePos * 0.068);
+  float fineGrain = noise3D(vWorldPos * 0.48);
+  float talusNoise = fbmRock(vWorldPos.xz * 0.18 + vec2(vWorldPos.y * 0.04, -vWorldPos.y * 0.03));
 
-  vec3 darkBasalt = vec3(0.115, 0.118, 0.152);
-  vec3 coastalGranite = vec3(0.24, 0.225, 0.235);
-  vec3 warmSandstone = vec3(0.50, 0.36, 0.25);
-  vec3 ochreVein = vec3(0.60, 0.44, 0.28);
+  vec3 darkBasalt = vec3(0.095, 0.102, 0.125);
+  vec3 coastalGranite = vec3(0.245, 0.232, 0.222);
+  vec3 weatheredGranite = vec3(0.395, 0.345, 0.285);
+  vec3 warmCliffOchre = vec3(0.485, 0.370, 0.265);
+  vec3 talusScree = vec3(0.320, 0.290, 0.248);
 
-  vec3 rockAlbedo = mix(darkBasalt, coastalGranite, smoothstep(0.20, 0.75, microRock));
-  rockAlbedo = mix(rockAlbedo, warmSandstone, clamp(strataBand * 0.68 + fineStrata * 0.24, 0.0, 1.0) * (0.45 + 0.55 * steepCliffMask));
-  rockAlbedo = mix(rockAlbedo, ochreVein, smoothstep(0.76, 0.96, strataBand * fineStrata) * 0.42);
+  // Organic 3D granite blotches & mineral variation (zero horizontal bands!)
+  vec3 rockAlbedo = mix(darkBasalt, coastalGranite, smoothstep(0.22, 0.72, rockFbm));
+  rockAlbedo = mix(rockAlbedo, weatheredGranite, smoothstep(0.42, 0.82, vCell.x * 0.55 + rockFbm * 0.55) * 0.78);
+  rockAlbedo = mix(rockAlbedo, warmCliffOchre, smoothstep(0.56, 0.88, fineGrain * 0.45 + rockFbm * 0.65) * 0.42);
 
-  // 2. Coastal pine/cypress forest canopy stipple & golden chaparral patches (N.y >= 0.55)
-  vec3 deepCypressShadow = vec3(0.038, 0.082, 0.062);
-  vec3 coastalPine = vec3(0.088, 0.165, 0.105);
-  vec3 sunlitCanopyTip = vec3(0.175, 0.245, 0.132);
-  vec3 goldenChaparral = vec3(0.38, 0.31, 0.155);
+  // Rocky talus scree on mid-steepness shoulders (geomUp ~ 0.35..0.62)
+  float talusMask = smoothstep(0.28, 0.48, geomUp) * (1.0 - smoothstep(0.54, 0.74, geomUp));
+  rockAlbedo = mix(rockAlbedo, talusScree * (0.78 + 0.44 * fineGrain), talusMask * smoothstep(0.30, 0.78, talusNoise) * 0.55);
 
-  float chaparralPatch = smoothstep(0.56, 0.84, canopyMacro);
-  vec3 pineCanopy = mix(deepCypressShadow, coastalPine, smoothstep(0.22, 0.68, canopyStipple));
-  pineCanopy = mix(pineCanopy, sunlitCanopyTip, smoothstep(0.66, 0.92, canopyStipple) * 0.78);
-  vec3 vegAlbedo = mix(pineCanopy, goldenChaparral, chaparralPatch * 0.62);
+  // Deep dark crevices along 3D Voronoi fractures
+  float fractureCrack = 1.0 - smoothstep(0.015, 0.16, vCell.y);
+  rockAlbedo *= 1.0 - fractureCrack * 0.48;
 
-  // Blend rock and forest cleanly using perturbed normal slope as well for rocky outcrops
-  float perturbedForestMask = forestCoverage * smoothstep(0.34, 0.58, clamp(N.y, 0.0, 1.0));
-  vec3 albedo = mix(rockAlbedo, vegAlbedo, perturbedForestMask * 0.92);
+  // Irregular dark coastal moss, pine-needle loam & olive chaparral patches on upper slopes
+  vec3 deepPineMoss = vec3(0.036, 0.078, 0.052);
+  vec3 coastalOlive = vec3(0.088, 0.148, 0.082);
+  vec3 sunlitChaparral = vec3(0.185, 0.215, 0.110);
+  vec3 goldenScrub = vec3(0.315, 0.255, 0.135);
 
-  // 3. Dark wet intertidal basalt shelf right above the waterline
-  float wetMask = 1.0 - smoothstep(0.0, 5.6, heightAboveSea);
-  albedo = mix(albedo, vec3(0.058, 0.066, 0.090), wetMask * 0.80);
+  float chaparralPatch = smoothstep(0.52, 0.84, canopyMacro);
+  vec3 mossCanopy = mix(deepPineMoss, coastalOlive, smoothstep(0.22, 0.70, canopyStipple));
+  mossCanopy = mix(mossCanopy, sunlitChaparral, smoothstep(0.64, 0.92, canopyStipple) * 0.75);
+  vec3 vegAlbedo = mix(mossCanopy, goldenScrub, chaparralPatch * 0.52);
+
+  // Exposed granite outcrops poke organically through vegetation where perturbed normal is steep
+  float outcropBreak = smoothstep(0.32, 0.60, clamp(N.y, 0.0, 1.0));
+  float perturbedForestMask = forestCoverage * outcropBreak;
+  vec3 albedo = mix(rockAlbedo, vegAlbedo, perturbedForestMask * 0.90);
+
+  // Dark wet intertidal basalt shelf right above the waterline
+  float wetMask = 1.0 - smoothstep(0.0, 5.4, heightAboveSea);
+  albedo = mix(albedo, vec3(0.052, 0.060, 0.082), wetMask * 0.82);
 
   // --- Crisp Molten-Gold Sunset Lighting vs. Deep Atmospheric Blue-Violet Shadows ---
   float rawNdotL = dot(N, L);
-  float sunLit = smoothstep(-0.08, 0.68, rawNdotL);
-  // Subtle micro-shadow pocket AO in cliff fissures & between forest crowns
-  float rockCreviceAO = mix(0.56, 1.08, clamp(hC * 0.48 + 0.42, 0.0, 1.0));
+  float sunLit = smoothstep(-0.10, 0.68, rawNdotL);
+
+  // Strong crevice ambient occlusion in Voronoi fractures & rugged rock pockets
+  float rockCreviceAO = mix(0.44, 1.12, clamp(hC * 0.42 + 0.34, 0.0, 1.0)) * (1.0 - fractureCrack * 0.26);
   float canopyPocketAO = mix(0.46, 1.12, smoothstep(0.18, 0.82, canopyStipple));
   float microAO = mix(rockCreviceAO, canopyPocketAO, perturbedForestMask);
 
-  vec3 moltenSunCol = vec3(2.38, 1.08, 0.44);
+  vec3 moltenSunCol = vec3(2.42, 1.10, 0.45);
   vec3 deepShadowBlueViolet = vec3(0.115, 0.145, 0.305);
   vec3 sunsetSkyBounce = vec3(0.44, 0.24, 0.32) * clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
 
-  vec3 litColor = albedo * (deepShadowBlueViolet * 0.92 + sunsetSkyBounce * 0.34 + moltenSunCol * sunLit * 1.24) * microAO;
+  vec3 litColor = albedo * (deepShadowBlueViolet * 0.92 + sunsetSkyBounce * 0.34 + moltenSunCol * sunLit * 1.28) * microAO;
 
   // Wet tidal rock specular glint catching low sunset light
   vec3 H = normalize(L + V);
@@ -851,9 +957,9 @@ void main() {
   float westRidge = clamp(dot(normalize(vec2(N.x, N.z) + vec2(1e-5)), normalize(L.xz + vec2(1e-5))), 0.0, 1.0);
   float silhouetteBoost = pow(max(dot(-V, L), 0.0), 2.5);
   vec3 rimGlow = vec3(2.65, 1.18, 0.40) * fresnelRim * (0.24 + 0.68 * sunFacing + 0.52 * westRidge + 0.55 * silhouetteBoost);
-  litColor += rimGlow * smoothstep(0.8, 14.0, heightAboveSea) * 0.72;
+  litColor += rimGlow * smoothstep(0.8, 12.0, heightAboveSea) * 0.72;
 
-  // 4. Animated whitewater surf foam lapping the island base
+  // Animated whitewater surf foam lapping the island base
   float surfNoise = fbmRock(vWorldPos.xz * 0.12 + vec2(uTime * 0.16, -uTime * 0.10));
   float surfFine = noise2D(vWorldPos.xz * 0.42 - vec2(uTime * 0.28, uTime * 0.16));
   float surfWave = 0.5 + 0.5 * sin(uTime * 1.42 + surfNoise * 5.4);
@@ -868,14 +974,14 @@ void main() {
   vec2 sunHoriz = normalize(L.xz + vec2(1e-5, 0.0));
   float sunAzimuth = 0.5 + 0.5 * dot(horizView, sunHoriz);
 
-  float distHaze = smoothstep(150.0, 700.0, dist);
-  float lowMist = 1.0 - smoothstep(0.0, 42.0, heightAboveSea);
+  float distHaze = smoothstep(135.0, 660.0, dist);
+  float lowMist = 1.0 - smoothstep(0.0, 36.0, heightAboveSea);
 
   vec3 coolHaze = vec3(0.40, 0.33, 0.48);
   vec3 warmHaze = vec3(1.28, 0.64, 0.35);
   vec3 hazeCol = mix(coolHaze, warmHaze, clamp(pow(sunAzimuth, 1.25) * 0.78 + lowMist * 0.25, 0.0, 1.0));
 
-  float hazeFactor = clamp(distHaze * uHazeStrength + lowMist * 0.15, 0.0, 0.84);
+  float hazeFactor = clamp(distHaze * uHazeStrength + lowMist * 0.12, 0.0, 0.82);
   vec3 finalCol = mix(litColor, hazeCol, hazeFactor);
 
   gl_FragColor = vec4(acesFilm(finalCol * 0.96), 1.0);
@@ -883,17 +989,21 @@ void main() {
 `;
 
 // ---------------------------------------------------------------------------
-// 4. Lightweight Instanced Coastal Conifer / Cypress Silhouette Shader (High LOD)
+// 4. Lightweight Instanced Coastal Pine Tree Shader (Single InstancedMesh)
 // ---------------------------------------------------------------------------
 
 const RIDGE_CONIFER_VERT = /* glsl */ `
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
 varying float vCrownT;
+varying float vIsFoliage;
+varying float vTierShade;
 
 void main() {
   // Normalized vertical height along tree silhouette (0 = trunk base, 1 = crown tip)
-  vCrownT = clamp(position.y / 10.5, 0.0, 1.0);
+  vCrownT = clamp(position.y / 11.2, 0.0, 1.0);
+  vIsFoliage = uv.x;
+  vTierShade = uv.y;
   vec4 localPos = vec4(position, 1.0);
   #ifdef USE_INSTANCING
     mat4 worldMat = modelMatrix * instanceMatrix;
@@ -913,6 +1023,14 @@ uniform vec3 uSunDir;
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
 varying float vCrownT;
+varying float vIsFoliage;
+varying float vTierShade;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.53);
+  return fract(p.x * p.y);
+}
 
 vec3 acesFilm(vec3 x) {
   const float a = 2.51;
@@ -928,20 +1046,31 @@ void main() {
   vec3 L = normalize(uSunDir);
   vec3 V = normalize(cameraPosition - vWorldPos);
 
-  vec3 trunkCol = vec3(0.11, 0.085, 0.07);
-  vec3 cypressDark = vec3(0.055, 0.105, 0.075);
-  vec3 cypressCrown = vec3(0.095, 0.165, 0.105);
-  vec3 baseCol = mix(trunkCol, mix(cypressDark, cypressCrown, vCrownT), smoothstep(0.08, 0.24, vCrownT));
+  // Subtle per-tree organic evergreen hue variation from world position
+  float treeVar = hash21(floor(vWorldPos.xz * 0.25));
+  vec3 trunkCol = vec3(0.095, 0.068, 0.050);
+  vec3 pineDeep = mix(vec3(0.032, 0.082, 0.052), vec3(0.044, 0.096, 0.058), treeVar);
+  vec3 pineMid = mix(vec3(0.064, 0.142, 0.078), vec3(0.085, 0.168, 0.086), treeVar);
+  vec3 pineSunTip = vec3(0.145, 0.225, 0.105);
 
-  float sunLit = smoothstep(-0.18, 0.72, dot(N, L));
-  vec3 sunLight = vec3(2.05, 0.98, 0.44) * sunLit * 0.95;
-  vec3 skyFill = vec3(0.18, 0.22, 0.36) * (0.68 + 0.32 * vCrownT);
+  vec3 crownCol = mix(pineDeep, pineMid, clamp(vTierShade * 0.72 + vCrownT * 0.35, 0.0, 1.0));
+  crownCol = mix(crownCol, pineSunTip, smoothstep(0.55, 1.0, vCrownT) * 0.55);
+  vec3 baseCol = mix(trunkCol, crownCol, smoothstep(0.25, 0.75, vIsFoliage));
+
+  // Whorl underside self-shadowing + warm western sunset illumination
+  float whorlAO = mix(0.62, 1.10, vTierShade);
+  float rawNdotL = dot(N, L);
+  float sunLit = smoothstep(-0.22, 0.72, rawNdotL);
+  float westSide = clamp(dot(normalize(vec2(N.x, N.z) + vec2(1e-5)), normalize(L.xz + vec2(1e-5))), 0.0, 1.0);
+
+  vec3 sunLight = vec3(2.25, 1.06, 0.44) * (sunLit * 0.92 + westSide * 0.28) * whorlAO;
+  vec3 skyFill = vec3(0.16, 0.21, 0.35) * (0.62 + 0.38 * vCrownT) * whorlAO;
   vec3 litColor = baseCol * (skyFill + sunLight);
 
-  // Backlit golden sunset rim on ridge conifer crowns
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-  float backGlow = pow(max(dot(-V, L), 0.0), 2.4);
-  litColor += vec3(2.15, 0.96, 0.36) * rim * (0.22 + 0.78 * backGlow) * vCrownT * 0.62;
+  // Molten-gold sunset rim lighting on western-facing pine crowns
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+  float backGlow = pow(max(dot(-V, L), 0.0), 2.2);
+  litColor += vec3(2.45, 1.12, 0.38) * rim * (0.22 + 0.65 * westSide + 0.62 * backGlow) * vIsFoliage * (0.35 + 0.65 * vCrownT) * 0.72;
 
   // Coherent golden-hour aerial perspective
   float dist = length(cameraPosition - vWorldPos);
@@ -950,12 +1079,12 @@ void main() {
   vec2 sunHoriz = normalize(L.xz + vec2(1e-5, 0.0));
   float sunAzimuth = 0.5 + 0.5 * dot(horizView, sunHoriz);
 
-  float distHaze = smoothstep(140.0, 680.0, dist);
+  float distHaze = smoothstep(135.0, 640.0, dist);
   vec3 coolHaze = vec3(0.42, 0.34, 0.48);
   vec3 warmHaze = vec3(1.28, 0.64, 0.35);
   vec3 hazeCol = mix(coolHaze, warmHaze, pow(sunAzimuth, 1.25) * 0.80);
 
-  vec3 finalCol = mix(litColor, hazeCol, clamp(distHaze * 0.48, 0.0, 0.78));
+  vec3 finalCol = mix(litColor, hazeCol, clamp(distHaze * 0.38, 0.0, 0.74));
   gl_FragColor = vec4(acesFilm(finalCol * 0.96), 1.0);
 }
 `;
@@ -1017,110 +1146,120 @@ function evaluateIslandElevation(spec: IslandSpec, lx: number, lz: number): numb
   const nz = lz / (spec.spanZ * 0.5);
 
   const spineCurve =
-    Math.sin(nx * 2.1 + spec.seedOffset) * 0.24 +
-    Math.cos(nx * 3.4 - spec.seedOffset) * 0.08;
+    Math.sin(nx * 2.1 + spec.seedOffset) * 0.22 +
+    Math.cos(nx * 3.4 - spec.seedOffset) * 0.09;
   const coveWarp =
-    (fbmRock(nx * 2.2 + spec.seedOffset, nz * 2.2 - spec.seedOffset, 3) - 0.5) * 0.26;
-  const radial = Math.sqrt(nx * nx * 0.88 + Math.pow(nz - spineCurve, 2) * 1.18) + coveWarp;
+    (fbmRock(nx * 2.3 + spec.seedOffset, nz * 2.3 - spec.seedOffset, 4) - 0.5) * 0.30;
+  const radial = Math.sqrt(nx * nx * 0.86 + Math.pow(nz - spineCurve, 2) * 1.16) + coveWarp;
 
   const baseMask = THREE.MathUtils.clamp(1.0 - radial, 0, 1);
-  const cliffShelf = THREE.MathUtils.smoothstep(baseMask, 0.02, 0.20);
-  const mountainRise = Math.pow(baseMask, 1.32);
+  const cliffShelf = THREE.MathUtils.smoothstep(baseMask, 0.02, 0.22);
+  const mountainRise = Math.pow(baseMask, 1.26);
 
+  // Primary eroded mountain spine & secondary craggy rocky shoulders
   const spineRidge = ridgedFbm(
-    (lx + spec.seedOffset * 55.0) * 0.017,
-    (lz - spec.seedOffset * 41.0) * 0.017,
+    (lx + spec.seedOffset * 55.0) * 0.019,
+    (lz - spec.seedOffset * 41.0) * 0.019,
     5,
   );
+  const shoulderCrags = ridgedFbm(
+    (lx - spec.seedOffset * 29.0) * 0.044,
+    (lz + spec.seedOffset * 37.0) * 0.044,
+    4,
+  );
+
+  // Organic radial gullies & rocky spurs
   const angle = Math.atan2(nz - spineCurve, nx);
   const gullies =
-    Math.sin(angle * 11.0 + fbmRock(nx * 3.0 + spec.seedOffset, nz * 3.0, 3) * 4.5) * 0.5 + 0.5;
-  const gullyCarve = (1.0 - gullies) * baseMask * (1.0 - baseMask) * (spec.peakHeight * 0.16);
+    Math.sin(angle * 9.0 + fbmRock(nx * 3.2 + spec.seedOffset, nz * 3.2, 3) * 5.0) * 0.5 + 0.5;
+  const gullyCarve = (1.0 - gullies) * baseMask * (1.0 - baseMask) * (spec.peakHeight * 0.18);
 
-  const crags = fbmRock(lx * 0.048 + 5.3, lz * 0.048 - 3.2, 4);
+  // Higher-frequency eroded rock outcrops & crag bumps
+  const fineCrags = (fbmRock(lx * 0.088 + 5.3, lz * 0.088 - 3.2, 4) - 0.5) * (spec.peakHeight * 0.15);
+
   const rawElev =
-    cliffShelf * (spec.peakHeight * 0.22) +
-    mountainRise * spec.peakHeight * (0.48 + spineRidge * 0.82) +
-    mountainRise * crags * (spec.peakHeight * 0.12) -
+    cliffShelf * (spec.peakHeight * 0.20) +
+    mountainRise * spec.peakHeight * (0.44 + spineRidge * 0.72 + shoulderCrags * 0.26) +
+    baseMask * fineCrags -
     gullyCarve;
 
   return OCEAN_Y - 5.2 + rawElev;
 }
 
-// Builds a single lightweight merged BufferGeometry for a wind-swept coastal cypress/conifer
+// Crisp multi-tier tapered coastal pine geometry: 3 stacked irregular foliage whorls + dark trunk (18 triangles)
 function createConiferSilhouetteGeometry(): THREE.BufferGeometry {
-  const tiers: Array<{
-    readonly radiusBottom: number;
-    readonly radiusTop: number;
-    readonly height: number;
-    readonly yBottom: number;
-    readonly leanX: number;
-    readonly radialSegs: number;
-  }> = [
-    // Short tapered trunk
-    { radiusBottom: 0.45, radiusTop: 0.28, height: 2.8, yBottom: 0.0, leanX: 0.12, radialSegs: 5 },
-    // Lower foliage tier
-    { radiusBottom: 2.35, radiusTop: 0.65, height: 3.6, yBottom: 2.1, leanX: 0.25, radialSegs: 6 },
-    // Mid foliage tier
-    { radiusBottom: 1.95, radiusTop: 0.42, height: 3.4, yBottom: 4.5, leanX: 0.45, radialSegs: 6 },
-    // Wind-swept crown spire
-    { radiusBottom: 1.35, radiusTop: 0.05, height: 3.2, yBottom: 7.0, leanX: 0.68, radialSegs: 5 },
-  ];
-
   const positions: number[] = [];
   const normals: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
-  let vertexOffset = 0;
 
-  for (const tier of tiers) {
-    const segs = tier.radialSegs;
-    const slope = (tier.radiusBottom - tier.radiusTop) / tier.height;
+  const addIrregularCone = (
+    sides: number,
+    yBottom: number,
+    height: number,
+    radiusBottom: number,
+    leanBottomX: number,
+    leanTopX: number,
+    phaseOffset: number,
+    wobbleAmp: number,
+    isFoliage: number,
+  ): void => {
+    const slope = radiusBottom / height;
     const ny = slope / Math.sqrt(1 + slope * slope);
     const nr = 1 / Math.sqrt(1 + slope * slope);
 
-    for (let i = 0; i <= segs; i++) {
-      const theta = (i / segs) * Math.PI * 2;
-      const cosT = Math.cos(theta);
-      const sinT = Math.sin(theta);
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2 + phaseOffset;
+      const a1 = ((i + 1) / sides) * Math.PI * 2 + phaseOffset;
+      const r0 = radiusBottom * (1.0 + wobbleAmp * Math.sin(a0 * 2.0 + phaseOffset * 3.1));
+      const r1 = radiusBottom * (1.0 + wobbleAmp * Math.sin(a1 * 2.0 + phaseOffset * 3.1));
 
-      // Bottom ring vertex
-      positions.push(
-        cosT * tier.radiusBottom + tier.leanX * 0.6,
-        tier.yBottom,
-        sinT * tier.radiusBottom,
-      );
-      normals.push(cosT * nr, ny, sinT * nr);
+      const x0 = Math.cos(a0) * r0 + leanBottomX;
+      const z0 = Math.sin(a0) * r0;
+      const x1 = Math.cos(a1) * r1 + leanBottomX;
+      const z1 = Math.sin(a1) * r1;
+      const ax = leanTopX;
+      const ay = yBottom + height;
+      const az = 0;
 
-      // Top ring vertex
-      positions.push(
-        cosT * tier.radiusTop + tier.leanX,
-        tier.yBottom + tier.height,
-        sinT * tier.radiusTop,
-      );
-      normals.push(cosT * nr, ny, sinT * nr);
+      const midA = (a0 + a1) * 0.5;
+      const n0x = Math.cos(a0) * nr;
+      const n0z = Math.sin(a0) * nr;
+      const n1x = Math.cos(a1) * nr;
+      const n1z = Math.sin(a1) * nr;
+      const nAx = Math.cos(midA) * nr;
+      const nAz = Math.sin(midA) * nr;
+
+      const base = positions.length / 3;
+      // Winding order: (b0, b1, apex) -> outward facing
+      positions.push(x0, yBottom, z0, x1, yBottom, z1, ax, ay, az);
+      normals.push(n0x, ny, n0z, n1x, ny, n1z, nAx, ny * 1.15, nAz);
+      // uv.x = foliage flag (0=trunk, 1=foliage), uv.y = vertical whorl shade (0=base, 1=tip)
+      uvs.push(isFoliage, 0.12, isFoliage, 0.12, isFoliage, 1.0);
+      indices.push(base, base + 2, base + 1);
     }
+  };
 
-    for (let i = 0; i < segs; i++) {
-      const b0 = vertexOffset + i * 2;
-      const t0 = b0 + 1;
-      const b1 = b0 + 2;
-      const t1 = b0 + 3;
-      indices.push(b0, b1, t0);
-      indices.push(t0, b1, t1);
-    }
-
-    vertexOffset += (segs + 1) * 2;
-  }
+  // Dark tapered trunk (3 triangles)
+  addIrregularCone(3, 0.0, 3.8, 0.44, 0.0, 0.14, 0.2, 0.0, 0.0);
+  // Lower organic pine whorl (5 triangles)
+  addIrregularCone(5, 1.9, 4.2, 2.75, 0.08, 0.26, 0.0, 0.16, 1.0);
+  // Mid organic pine whorl (5 triangles)
+  addIrregularCone(5, 4.5, 4.1, 2.15, 0.22, 0.44, 0.62, 0.18, 1.0);
+  // Upper crown spire whorl (5 triangles)
+  addIrregularCone(5, 7.1, 4.1, 1.42, 0.38, 0.64, 1.24, 0.15, 1.0);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
+  geo.computeBoundingSphere();
   return geo;
 }
 
 // ---------------------------------------------------------------------------
-// 5. Archipelago, Sea Stacks & Smart-LOD Conifer Builder
+// 5. Archipelago, Sea Stacks & Single-InstancedMesh Coastal Pine Builder
 // ---------------------------------------------------------------------------
 
 interface IslandUniformTracker {
@@ -1155,17 +1294,26 @@ function buildArchipelagoAndStacks(
     );
   };
 
-  // Collect ridge conifer transforms for mid-distance islands (high tier only)
+  // Collect coastal pine transforms for primary, secondary & right-flank islands (both tiers!)
   const treeTransforms: THREE.Matrix4[] = [];
   const treeRand = mulberry32(88421);
   const dummy = new THREE.Object3D();
 
   for (const spec of ARCHIPELAGO_ISLANDS) {
-    // Smart LOD segment resolution:
-    // Mid-distance: 64x64 on high, 36x36 on low
-    // Far-horizon:  32x32 (pure shader silhouette, zero tree instances)
+    // High-resolution organic terrain displacement:
+    // Primary vista island: 72x72 high / 44x44 low
+    // Secondary islands:    56x56 high / 36x36 low
+    // Far horizon islands:  32x32
     const segs =
-      spec.lodTier === "far" ? 32 : qualityTier === "high" ? 64 : 36;
+      spec.lodTier === "far"
+        ? 32
+        : spec.lodTier === "primary"
+          ? qualityTier === "high"
+            ? 72
+            : 44
+          : qualityTier === "high"
+            ? 56
+            : 36;
 
     const geo = reg.trackGeo(new THREE.PlaneGeometry(spec.spanX, spec.spanZ, segs, segs));
     geo.rotateX(-Math.PI * 0.5);
@@ -1189,46 +1337,54 @@ function buildArchipelagoAndStacks(
     mesh.updateMatrix();
     archiGroup.add(mesh);
 
-    // Populate ~60 coastal conifer/cypress silhouettes on each mid-distance island's ridges
-    // (3 mid-distance islands * ~60 = ~180 total instances in one InstancedMesh; skipped on "low"!)
-    if (qualityTier === "high" && spec.lodTier === "mid") {
-      const targetTrees = 60;
+    // Populate dense coastal pines crowning the ridges, shoulders & upper slopes
+    const targetTrees =
+      qualityTier === "high" ? spec.pineCountHigh : spec.pineCountLow;
+    if (targetTrees > 0) {
       const cosR = Math.cos(spec.rotationY);
       const sinR = Math.sin(spec.rotationY);
       let placed = 0;
       let attempts = 0;
+      const maxAttempts = targetTrees * 14;
 
-      while (placed < targetTrees && attempts < 480) {
+      while (placed < targetTrees && attempts < maxAttempts) {
         attempts++;
-        const lx = (treeRand() - 0.5) * spec.spanX * 0.68;
-        const lz = (treeRand() - 0.5) * spec.spanZ * 0.68;
+        const lx = (treeRand() - 0.5) * spec.spanX * 0.72;
+        const lz = (treeRand() - 0.5) * spec.spanZ * 0.72;
         const elev = evaluateIslandElevation(spec, lx, lz);
         const heightAboveSea = elev - OCEAN_Y;
 
-        // Place only on elevated mossy ridges well above wave splash
-        if (heightAboveSea < spec.peakHeight * 0.24) {
+        // Place on ridges, shoulders, and upper slopes above the splash zone
+        if (heightAboveSea < spec.peakHeight * 0.16) {
           continue;
         }
 
-        // Estimate local slope to avoid sheer vertical cliff faces
+        // Avoid sheer vertical cliff faces so trees sit naturally on shoulders & ridges
         const eps = 2.0;
         const dHx = evaluateIslandElevation(spec, lx + eps, lz) - elev;
         const dHz = evaluateIslandElevation(spec, lx, lz + eps) - elev;
         const slope = Math.sqrt(dHx * dHx + dHz * dHz) / eps;
-        if (slope > 0.85) {
+        if (slope > 1.12) {
+          continue;
+        }
+
+        // Subtle organic grove clumping so pines form rich coastal forest stands
+        const groveNoise = fbmRock(lx * 0.055 + spec.seedOffset, lz * 0.055 - spec.seedOffset, 2);
+        if (treeRand() > 0.35 + groveNoise * 0.85) {
           continue;
         }
 
         const wx = spec.centerX + lx * cosR + lz * sinR;
         const wz = spec.centerZ - lx * sinR + lz * cosR;
-        const scale = 0.65 + treeRand() * 0.72;
-        const scaleY = scale * (0.85 + treeRand() * 0.45);
+        const isPrimary = spec.lodTier === "primary";
+        const scale = (isPrimary ? 0.68 : 0.72) + treeRand() * (isPrimary ? 0.74 : 0.78);
+        const scaleY = scale * (0.88 + treeRand() * 0.44);
 
-        dummy.position.set(wx, elev - 0.6, wz);
+        dummy.position.set(wx, elev - 0.65, wz);
         dummy.rotation.set(
-          (treeRand() - 0.5) * 0.10,
+          (treeRand() - 0.5) * 0.12,
           treeRand() * Math.PI * 2,
-          (treeRand() - 0.5) * 0.10,
+          (treeRand() - 0.5) * 0.12,
         );
         dummy.scale.set(scale, scaleY, scale);
         dummy.updateMatrix();
@@ -1238,8 +1394,8 @@ function buildArchipelagoAndStacks(
     }
   }
 
-  // Single lightweight InstancedMesh for all mid-distance island conifers (high tier only)
-  if (qualityTier === "high" && treeTransforms.length > 0) {
+  // Single fast InstancedMesh for ALL coastal pine trees (~320 high / ~140 low)
+  if (treeTransforms.length > 0) {
     const coniferGeo = reg.trackGeo(createConiferSilhouetteGeometry());
     const coniferMat = reg.trackMat(
       new THREE.ShaderMaterial({
@@ -1258,7 +1414,7 @@ function buildArchipelagoAndStacks(
       coniferMat,
       treeTransforms.length,
     );
-    coniferInstanced.name = "MidDistanceRidgeConifers";
+    coniferInstanced.name = "VistaIslandCoastalPines";
     coniferInstanced.frustumCulled = false;
 
     for (let i = 0; i < treeTransforms.length; i++) {
@@ -1273,7 +1429,7 @@ function buildArchipelagoAndStacks(
     archiGroup.add(coniferInstanced);
   }
 
-  // Craggy offshore sea stack spires emerging from foamy surf collars
+  // 5 Craggy offshore sea stack spires emerging from foamy surf collars
   const stackRadialSegs = qualityTier === "high" ? 20 : 12;
   const stackHeightSegs = qualityTier === "high" ? 14 : 10;
 
@@ -1301,18 +1457,19 @@ function buildArchipelagoAndStacks(
 
         const waveNotch = 1.0 - 0.14 * Math.exp(-Math.pow((hT - 0.16) * 7.5, 2));
         const rockRibs =
-          0.68 +
-          0.55 *
+          0.66 +
+          0.56 *
             ridgedFbm(
-              Math.cos(ang) * 1.8 + stack.seed,
-              Math.sin(ang) * 1.8 + hT * 2.4,
+              Math.cos(ang) * 1.9 + stack.seed,
+              Math.sin(ang) * 1.9 + hT * 2.2,
               4,
             );
-        const strataStep = 1.0 + Math.sin(hT * 16.0 + stack.seed) * 0.07;
+        const organicCrag =
+          0.92 + 0.18 * fbmRock(Math.cos(ang) * 2.6 + hT * 3.1, Math.sin(ang) * 2.6 + stack.seed, 3);
         const leanX = Math.sin(stack.seed * 3.1) * hT * stack.baseRadius * 0.25;
         const leanZ = Math.cos(stack.seed * 2.3) * hT * stack.baseRadius * 0.25;
 
-        const rScale = waveNotch * rockRibs * strataStep;
+        const rScale = waveNotch * rockRibs * organicCrag;
         const peakJitter =
           hT > 0.85
             ? (ridgedFbm(vx * 0.25 + stack.seed, vz * 0.25 - stack.seed, 3) - 0.3) *
