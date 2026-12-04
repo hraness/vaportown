@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NerdGlyph } from "./NerdGlyph";
+import { NerdGlyph, useToast } from "@vaportown/ui";
 
 export interface TerminalFrameProps {
   readonly title: string;
@@ -8,11 +8,17 @@ export interface TerminalFrameProps {
 
 export function TerminalFrame({ title, commands }: TerminalFrameProps) {
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(commands.join("\n"));
       setCopied(true);
+      toast.push({
+        title: "Commands copied",
+        description: title,
+        tone: "ok",
+      });
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);

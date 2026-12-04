@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Accordion, NerdGlyph, StatusBadge, Tabs } from "@vaportown/ui";
 import { CodeBlock } from "../components/CodeBlock";
 import { Guides } from "../components/Guides";
 import { HatchBar } from "../components/HatchBar";
 import { MarkdownView } from "../components/MarkdownView";
 import { MermaidDiagram } from "../components/MermaidDiagram";
-import { NerdGlyph } from "../components/NerdGlyph";
 import { TerminalFrame } from "../components/TerminalFrame";
 import {
   CRATE_GRAPH_MERMAID,
@@ -13,27 +13,6 @@ import {
   ROTATION_MERMAID,
   SITE_META,
 } from "../data/docs";
-
-const DIAGRAM_TABS = [
-  {
-    id: "rotation",
-    label: "In-Place Rotation",
-    title: "InPlaceRotation.tla — 7-Phase PTY Handoff",
-    chart: ROTATION_MERMAID,
-  },
-  {
-    id: "pool",
-    label: "Pool Topology",
-    title: "vapord Multi-Machine Fencing & Handoff",
-    chart: POOL_TOPOLOGY_MERMAID,
-  },
-  {
-    id: "crates",
-    label: "Rust Workspace",
-    title: "hraness/vapor — 8-Crate Dependency Graph",
-    chart: CRATE_GRAPH_MERMAID,
-  },
-] as const;
 
 const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/tokscale/plugin.toml
 name = "tokscale"
@@ -85,14 +64,39 @@ flowchart LR
   D -->|OSC 7501| E[Rex Desktop & iOS]
 \`\`\``;
 
-export function HomePage() {
-  const [activeDiagram, setActiveDiagram] = useState<
-    (typeof DIAGRAM_TABS)[number]["id"]
-  >("rotation");
-  const [labMarkdown, setLabMarkdown] = useState(DEFAULT_LAB_MARKDOWN);
+const FAQ_ITEMS = [
+  {
+    id: "credentials",
+    title: "Does Vapor ever read, store, or transmit my OAuth tokens or API keys?",
+    tag: "SECURITY",
+    content:
+      "No. Vapor never reads, logs, or transmits raw credentials. Each account remains inside its native provider config directory (~/.claude, ~/.codex, ~/.gemini/antigravity-cli, or ~/.config/vapor/profiles/*), and Vapor only swaps profile environment paths and coordinates fencing leases.",
+  },
+  {
+    id: "rex-required",
+    title: "Do I have to use Rex, or does Vapor work in Ghostty, tmux, and plain terminals?",
+    tag: "TERMINAL",
+    content:
+      "Vapor is designed to run natively inside Rex (with Kitty Graphics Protocol charts and OSC 7501 mobile status), and works cleanly in Ghostty and any standard terminal emulator with automatic Unicode fallback (--no-graphics).",
+  },
+  {
+    id: "no-stale-stop",
+    title: "What prevents Vapor from killing an agent that recovered right before a swap?",
+    tag: "TLA+",
+    content:
+      "Before stopping the original child PTY, vapor-core enters the confirming_original phase and checks NoStaleOriginalStop: if the transcript advanced, the quota window renewed, or the account is no longer rate-limited, Vapor withdraws instead of stopping the original process.",
+  },
+  {
+    id: "platforms",
+    title: "Which platforms and Rust toolchains are supported?",
+    tag: "BUILD",
+    content:
+      "Prebuilt release binaries ship for Linux x86_64, Linux ARM64, and macOS ARM64 via install.sh. Building from source requires only stable Rust (Edition 2024) — no nightly compiler plugins.",
+  },
+];
 
-  const selectedDiagram =
-    DIAGRAM_TABS.find((tab) => tab.id === activeDiagram) ?? DIAGRAM_TABS[0];
+export function HomePage() {
+  const [labMarkdown, setLabMarkdown] = useState(DEFAULT_LAB_MARKDOWN);
 
   return (
     <>
@@ -117,6 +121,9 @@ export function HomePage() {
                   <NerdGlyph name="sync" /> 01
                 </span>
                 <span>IN-PLACE PTY ACCOUNT ROTATION</span>
+                <StatusBadge tone="ok" glyph="verified">
+                  MIT
+                </StatusBadge>
               </div>
               <h1 className="hero-claim">
                 Never lose a terminal session to a quota wall.
@@ -140,6 +147,10 @@ export function HomePage() {
                   <span>Read Docs</span>
                   <NerdGlyph name="arrowRight" />
                 </Link>
+                <Link to="/lab" className="btn">
+                  <NerdGlyph name="sliders" />
+                  <span>Component Lab</span>
+                </Link>
                 <a
                   href={SITE_META.repoUrl}
                   target="_blank"
@@ -149,21 +160,61 @@ export function HomePage() {
                   <NerdGlyph name="repo" />
                   <span>hraness/vapor</span>
                 </a>
-                <a href="/llms.txt" className="btn">
-                  <NerdGlyph name="markdown" />
-                  <span>/llms.txt</span>
-                </a>
               </div>
             </div>
 
             <div className="hero-term-col">
-              <TerminalFrame
-                title="Quickstart // Install & Wrap"
-                commands={[
-                  "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
-                  "vapor pool import && vapor pool ls",
-                  "vapor claude   # or vapor codex / vapor agy",
-                  "vapor          # live Pool TUI (Kitty Graphics)",
+              <Tabs
+                ariaLabel="Install Vapor"
+                items={[
+                  {
+                    id: "curl",
+                    label: "Install Script",
+                    glyph: "octTerminal",
+                    content: (
+                      <TerminalFrame
+                        title="Quickstart // macOS ARM64 & Linux"
+                        commands={[
+                          "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
+                          "vapor pool import && vapor pool ls",
+                          "vapor claude   # or vapor codex / vapor agy",
+                          "vapor          # live Pool TUI (Kitty Graphics)",
+                        ]}
+                      />
+                    ),
+                  },
+                  {
+                    id: "cargo",
+                    label: "Cargo",
+                    glyph: "rust",
+                    content: (
+                      <TerminalFrame
+                        title="From Source // Stable Rust"
+                        commands={[
+                          "cargo install --git https://github.com/hraness/vapor.git vapor vapord",
+                          "vapor pool import",
+                          "vapor claude",
+                        ]}
+                      />
+                    ),
+                  },
+                  {
+                    id: "daemon",
+                    label: "Rex Home",
+                    glyph: "server",
+                    content: (
+                      <TerminalFrame
+                        title="Shared Pool Daemon (vapord)"
+                        commands={[
+                          "# On your Rex home server:",
+                          "vapord",
+                          "# On remote workstations:",
+                          "export VAPOR_DAEMON_URL=http://127.0.0.1:7845",
+                          "vapor pool status",
+                        ]}
+                      />
+                    ),
+                  },
                 ]}
               />
             </div>
@@ -306,32 +357,56 @@ export function HomePage() {
             <span>ZERO-DEPENDENCY SVG · TEXTMATE HIGHLIGHTING</span>
           </div>
 
-          <div className="section-head">
+          <div className="section-head" style={{ marginBottom: 18 }}>
             <h2 className="section-title">
               Inspect the rotation protocol &amp; pool topology.
             </h2>
-            <div className="cta-row" style={{ justifyContent: "flex-end" }}>
-              {DIAGRAM_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={
-                    activeDiagram === tab.id ? "btn btn-primary" : "btn"
-                  }
-                  onClick={() => setActiveDiagram(tab.id)}
-                >
-                  <NerdGlyph name="graph" />
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
+            <p className="section-lead">
+              Switch diagrams with arrow keys (React Aria Tabs). Click{" "}
+              <strong>Source</strong> on any Pele diagram to inspect its raw
+              Mermaid syntax.
+            </p>
           </div>
 
           <div className="split-12">
             <div className="span-7">
-              <MermaidDiagram
-                title={selectedDiagram.title}
-                chart={selectedDiagram.chart}
+              <Tabs
+                ariaLabel="Vapor architecture diagrams"
+                items={[
+                  {
+                    id: "rotation",
+                    label: "In-Place Rotation",
+                    glyph: "sync",
+                    content: (
+                      <MermaidDiagram
+                        title="InPlaceRotation.tla — 7-Phase PTY Handoff"
+                        chart={ROTATION_MERMAID}
+                      />
+                    ),
+                  },
+                  {
+                    id: "pool",
+                    label: "Pool Topology",
+                    glyph: "server",
+                    content: (
+                      <MermaidDiagram
+                        title="vapord Multi-Machine Fencing & Handoff"
+                        chart={POOL_TOPOLOGY_MERMAID}
+                      />
+                    ),
+                  },
+                  {
+                    id: "crates",
+                    label: "Rust Workspace",
+                    glyph: "rust",
+                    content: (
+                      <MermaidDiagram
+                        title="hraness/vapor — 8-Crate Dependency Graph"
+                        chart={CRATE_GRAPH_MERMAID}
+                      />
+                    ),
+                  },
+                ]}
               />
             </div>
 
@@ -543,6 +618,33 @@ export function HomePage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="panel t-light">
+        <Guides />
+        <div className="panel-inner">
+          <div className="meta bottom-rule">
+            <span>
+              <NerdGlyph name="question" />{" "}
+              <strong>05 // TECHNICAL FAQ</strong> — REACT ARIA DISCLOSURE GROUP
+            </span>
+            <span>SECURITY · TERMINALS · FORMAL INVARIANTS</span>
+          </div>
+
+          <div className="section-head" style={{ marginBottom: 18 }}>
+            <h2 className="section-title">Common operational questions.</h2>
+            <p className="section-lead">
+              Keyboard-navigable disclosures built with{" "}
+              <code>@vaportown/ui</code>. Press <NerdGlyph name="keyboard" />{" "}
+              <code>?</code> anywhere to inspect all global shortcuts.
+            </p>
+          </div>
+
+          <Accordion
+            defaultExpandedKeys={["credentials"]}
+            items={FAQ_ITEMS}
+          />
         </div>
       </section>
     </>
