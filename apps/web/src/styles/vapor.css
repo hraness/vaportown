@@ -157,22 +157,22 @@ samp {
   font-family: var(--font-mono);
   font-style: normal;
   font-weight: 400;
-  font-size: 18px;
+  font-size: 22px;
   line-height: 1;
   flex-shrink: 0;
   user-select: none;
 }
 
 .nf-glyph[data-size="sm"] {
-  font-size: 15px;
-}
-
-.nf-glyph[data-size="md"] {
   font-size: 18px;
 }
 
-.nf-glyph[data-size="lg"] {
+.nf-glyph[data-size="md"] {
   font-size: 22px;
+}
+
+.nf-glyph[data-size="lg"] {
+  font-size: 26px;
 }
 
 .eyebrow-quiet {
@@ -836,8 +836,13 @@ samp {
 .code-lang-badge {
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid rgba(242, 242, 240, 0.18);
+  border: 1px solid var(--rule);
   font-size: 10px;
+  color: var(--muted);
+}
+
+.code-head .code-lang-badge {
+  border-color: rgba(242, 242, 240, 0.22);
   color: rgba(242, 242, 240, 0.78);
 }
 
