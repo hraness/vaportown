@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { marked, type Token, type Tokens } from "marked";
 import { CodeBlock } from "./CodeBlock";
-import { MermaidDiagram } from "./MermaidDiagram";
+import { VaporDiagram } from "./VaporDiagram";
 import { NerdGlyph } from "./NerdGlyph";
 
 export interface MarkdownViewProps {
@@ -103,8 +103,8 @@ function renderBlocks(tokens: readonly Token[], keyPrefix: string): ReactNode {
         const lang = (langRaw ?? "").toLowerCase();
         const title = titleParts.length > 0 ? titleParts.join(" ") : undefined;
 
-        if (lang === "mermaid") {
-          return <MermaidDiagram key={key} chart={t.text} title={title} />;
+        if (lang === "vapor-diagram" || lang === "diagram") {
+          return <VaporDiagram key={key} diagram={t.text} title={title} />;
         }
 
         return (

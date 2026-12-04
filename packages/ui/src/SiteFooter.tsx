@@ -35,7 +35,7 @@ export function SiteFooter({
   domain,
   licenseLabel,
   description,
-  metaRight = "OPENMONO NERD · REACT ARIA · SHIKI · PELE",
+  metaRight = "OPENMONO NERD · REACT ARIA · SHIKI · VAPOR-DIAGRAMS",
   badgeText = "LINUX-FIRST",
   badgeSub = "CLAUDE CODE · CODEX · ANTIGRAVITY · REX",
   columns,

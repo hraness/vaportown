@@ -14,8 +14,7 @@ import { Button as AriaButton } from "react-aria-components";
 import { CodeBlock } from "../components/CodeBlock";
 import { Guides } from "../components/Guides";
 import { HatchBar } from "../components/HatchBar";
-import { MermaidDiagram } from "../components/MermaidDiagram";
-import { CRATE_GRAPH_MERMAID } from "../data/docs";
+import { VaporDiagram } from "../components/VaporDiagram";
 
 const SAMPLE_SNIPPET = `import { DropdownMenu, Tooltip, Kbd, useToast } from "@vaportown/ui";
 
@@ -249,7 +248,7 @@ export function LabPage() {
 
       <HatchBar
         theme="t-light"
-        label="PAPER SURFACE // TABS · ACCORDION · CALLOUTS · SHIKI · PELE"
+        label="PAPER SURFACE // TABS · ACCORDION · CALLOUTS · SHIKI · VAPOR-DIAGRAMS"
         leftGlyphs={["layers", "code"]}
         rightGlyph="sparkle"
       />
@@ -280,12 +279,13 @@ export function LabPage() {
                   },
                   {
                     id: "diagram",
-                    label: "Pele Diagram",
+                    label: "Vapor Diagram",
                     glyph: "graph",
                     content: (
-                      <MermaidDiagram
-                        title="Workspace Graph (Paper Theme)"
-                        chart={CRATE_GRAPH_MERMAID}
+                      <VaporDiagram
+                        title="Vapor Architecture (Paper Theme)"
+                        diagram="vapor"
+                        theme="light"
                       />
                     ),
                   },

@@ -1,7 +1,7 @@
 /* ==========================================================================
    VAPOR.TOWN — Monospace-Forward Swiss-Grid Industrial Editorial System
    Typography: OpenMono Nerd v1.001 (self-hosted WOFF2, SIL OFL 1.1)
-   Syntax: Shiki v4 (TextMate JS Engine) | Diagrams: Pele (Mermaid -> SVG)
+   Syntax: Shiki v4 (TextMate JS Engine) | Diagrams: vapor-diagrams (OpenMono Nerd SVG)
    ========================================================================== */
 
 @font-face {
@@ -852,10 +852,10 @@ samp {
 }
 
 /* ==========================================================================
-   Pele Mermaid Diagrams (Native CSS Variable Theming)
+   Vapor Diagrams (OpenMono Nerd Inline SVG)
    ========================================================================== */
 
-.mermaid-frame {
+.diagram-frame {
   border: 1px solid var(--rule);
   border-radius: 10px;
   overflow: hidden;
@@ -863,7 +863,7 @@ samp {
   margin: 16px 0;
 }
 
-.mermaid-head {
+.diagram-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -877,24 +877,24 @@ samp {
   color: var(--muted);
 }
 
-.mermaid-head .frame-btn {
+.diagram-head .frame-btn {
   border-color: var(--rule);
   color: inherit;
 }
 
-.mermaid-head .frame-btn:hover {
+.diagram-head .frame-btn:hover {
   background: var(--surface-hover);
   border-color: currentColor;
 }
 
-.mermaid-head .frame-btn[data-active="true"] {
+.diagram-head .frame-btn[data-active="true"] {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
 }
 
-.mermaid-stage {
-  padding: 20px 16px;
+.diagram-stage {
+  padding: 16px;
   overflow-x: auto;
   display: flex;
   justify-content: center;
@@ -902,57 +902,18 @@ samp {
   min-height: 120px;
 }
 
-.mermaid-stage svg {
+.diagram-stage svg {
+  width: 100%;
   max-width: 100%;
   height: auto;
   display: block;
 }
 
-.mermaid-error {
+.diagram-error {
   padding: 14px 16px;
   font-size: 12px;
   color: var(--err);
   white-space: pre-wrap;
-}
-
-/* Pele CSS Variables — Paper / Light Panels */
-.t-paper .pele,
-.t-light .pele {
-  --pele-bg: #ededeb;
-  --pele-fg: #141414;
-  --pele-muted: rgba(20, 20, 20, 0.62);
-  --pele-line: #1c1c1c;
-  --pele-surface: #e2e2df;
-  --pele-surface-alt: #d7d7d3;
-  --pele-border: rgba(20, 20, 20, 0.34);
-  --pele-accent: #e85d2a;
-  --pele-font: "OpenMono Nerd", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  --pele-radius: 6px;
-  --pele-series-1: #e85d2a;
-  --pele-series-2: #2fa36b;
-  --pele-series-3: #2a6de8;
-  --pele-series-4: #b98216;
-  --pele-series-5: #8a4be8;
-}
-
-/* Pele CSS Variables — Dark / Black Panels */
-.t-dark .pele,
-.t-black .pele {
-  --pele-bg: #181818;
-  --pele-fg: #f2f2f0;
-  --pele-muted: rgba(242, 242, 240, 0.64);
-  --pele-line: rgba(242, 242, 240, 0.72);
-  --pele-surface: #232323;
-  --pele-surface-alt: #2d2d2d;
-  --pele-border: rgba(242, 242, 240, 0.28);
-  --pele-accent: #e85d2a;
-  --pele-font: "OpenMono Nerd", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  --pele-radius: 6px;
-  --pele-series-1: #e85d2a;
-  --pele-series-2: #3cc17f;
-  --pele-series-3: #639bff;
-  --pele-series-4: #e5b242;
-  --pele-series-5: #b282ff;
 }
 
 /* ==========================================================================
@@ -1363,7 +1324,7 @@ samp {
 }
 
 /* ==========================================================================
-   Interactive Markdown + Pele Lab
+   Interactive Markdown + vapor-diagrams Lab
    ========================================================================== */
 
 .lab-grid {

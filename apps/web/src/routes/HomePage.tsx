@@ -5,15 +5,9 @@ import { CodeBlock } from "../components/CodeBlock";
 import { Guides } from "../components/Guides";
 import { HatchBar } from "../components/HatchBar";
 import { MarkdownView } from "../components/MarkdownView";
-import { MermaidDiagram } from "../components/MermaidDiagram";
+import { VaporDiagram } from "../components/VaporDiagram";
 import { TerminalFrame } from "../components/TerminalFrame";
-import {
-  CRATE_GRAPH_MERMAID,
-  POOL_TOPOLOGY_MERMAID,
-  ROTATION_MERMAID,
-  SITE_META,
-} from "../data/docs";
-
+import { SITE_META } from "../data/docs";
 const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/tokscale/plugin.toml
 name = "tokscale"
 mode = "hook"
@@ -34,7 +28,7 @@ pub enum RotationPhase {
 
 const DEFAULT_LAB_MARKDOWN = `# Vapor Monospace Markdown Lab
 
-Edit this Markdown live to feel out **OpenMono Nerd** prose, **Shiki** syntax highlighting, and **Pele** Mermaid rendering.
+Edit this Markdown live to feel out **OpenMono Nerd** prose, **Shiki** syntax highlighting, and **vapor-diagrams** inline SVG rendering.
 
 > Vapor swaps child PTYs **in-place** inside Rex — your scrollback, queued prompts, and mobile \`OSC 7501\` status stay intact.
 
@@ -54,14 +48,10 @@ events = ["limit_hit", "handoff_committed", "reset_eligible"]
 command = ["vapor-notify", "--rex"]
 \`\`\`
 
-## Live Pele Diagram
+## Live Vapor Diagram
 
-\`\`\`mermaid Agent Handoff Pipeline
-flowchart LR
-  A[vapor claude] -->|limit_hit| B{vapord pool}
-  B -->|lease token 43| C[stage handoff]
-  C -->|NoStaleOriginalStop| D[swap PTY in-place]
-  D -->|OSC 7501| E[Rex Desktop & iOS]
+\`\`\`vapor-diagram Vapor Pool Architecture
+vapor
 \`\`\``;
 
 const FAQ_ITEMS = [
@@ -351,10 +341,10 @@ export function HomePage() {
           <div className="meta bottom-rule">
             <span>
               <NerdGlyph name="graph" />{" "}
-              <strong>02 // ARCHITECTURE &amp; PROTOCOL</strong> — PELE MERMAID +
-              SHIKI
+              <strong>02 // ARCHITECTURE &amp; PROTOCOL</strong> — VAPOR-DIAGRAMS
+              + SHIKI
             </span>
-            <span>ZERO-DEPENDENCY SVG · TEXTMATE HIGHLIGHTING</span>
+            <span>OPENMONO NERD SVG · TEXTMATE HIGHLIGHTING</span>
           </div>
 
           <div className="section-head" style={{ marginBottom: 18 }}>
@@ -363,8 +353,8 @@ export function HomePage() {
             </h2>
             <p className="section-lead">
               Switch diagrams with arrow keys (React Aria Tabs). Click{" "}
-              <strong>Source</strong> on any Pele diagram to inspect its raw
-              Mermaid syntax.
+              <strong>Source</strong> on any diagram to inspect its declarative
+              JSON spec.
             </p>
           </div>
 
@@ -374,35 +364,50 @@ export function HomePage() {
                 ariaLabel="Vapor architecture diagrams"
                 items={[
                   {
-                    id: "rotation",
-                    label: "In-Place Rotation",
+                    id: "vapor",
+                    label: "Vapor Pool",
                     glyph: "sync",
                     content: (
-                      <MermaidDiagram
-                        title="InPlaceRotation.tla — 7-Phase PTY Handoff"
-                        chart={ROTATION_MERMAID}
+                      <VaporDiagram
+                        title="Vapor Architecture — PTY Wrapper, vapord & Plugins"
+                        diagram="vapor"
+                        theme="dark"
                       />
                     ),
                   },
                   {
-                    id: "pool",
-                    label: "Pool Topology",
+                    id: "vapor-browser",
+                    label: "vapor-browser",
+                    glyph: "globe",
+                    content: (
+                      <VaporDiagram
+                        title="vapor-browser — Native macOS WKWebView MCP"
+                        diagram="vapor-browser"
+                        theme="dark"
+                      />
+                    ),
+                  },
+                  {
+                    id: "claude-reset",
+                    label: "Claude Reset",
                     glyph: "server",
                     content: (
-                      <MermaidDiagram
-                        title="vapord Multi-Machine Fencing & Handoff"
-                        chart={POOL_TOPOLOGY_MERMAID}
+                      <VaporDiagram
+                        title="vapor-plugin-claude-reset — TLA+ Verified Reset Claim"
+                        diagram="claude-reset"
+                        theme="dark"
                       />
                     ),
                   },
                   {
-                    id: "crates",
-                    label: "Rust Workspace",
-                    glyph: "rust",
+                    id: "vaportown-auth",
+                    label: "Auth & Verify",
+                    glyph: "shield",
                     content: (
-                      <MermaidDiagram
-                        title="hraness/vapor — 8-Crate Dependency Graph"
-                        chart={CRATE_GRAPH_MERMAID}
+                      <VaporDiagram
+                        title="vapor.town — Formally Verified Auth & Edge Stack"
+                        diagram="vaportown-auth"
+                        theme="dark"
                       />
                     ),
                   },
@@ -553,7 +558,7 @@ export function HomePage() {
 
       <HatchBar
         theme="t-dark"
-        label="04 // MONOSPACE MARKDOWN + PELE LAB"
+        label="04 // MONOSPACE MARKDOWN + VAPOR-DIAGRAMS LAB"
         leftGlyphs={["markdown", "code"]}
         rightGlyph="sparkle"
       />
@@ -565,19 +570,20 @@ export function HomePage() {
             <span>
               <NerdGlyph name="markdown" />{" "}
               <strong>04 // INTERACTIVE RENDERER</strong> — OPENMONO NERD · SHIKI
-              · PELE
+              · VAPOR-DIAGRAMS
             </span>
             <span>LIVE EDIT · ZERO EXTERNAL ICON PACKS</span>
           </div>
 
           <div className="section-head" style={{ marginBottom: 14 }}>
             <h2 className="section-title">
-              Test monospace Markdown &amp; Mermaid live.
+              Test monospace Markdown &amp; diagrams live.
             </h2>
             <p className="section-lead">
               Every doc page on vapor.town ships as both monospace-rendered HTML
               and raw <code>/docs/:slug.md</code>. Edit the buffer below to test
-              Shiki highlighting and Pele&apos;s synchronous SVG diagrams.
+              Shiki highlighting and vapor-diagrams synchronous OpenMono Nerd
+              SVGs.
             </p>
           </div>
 
@@ -611,7 +617,7 @@ export function HomePage() {
                 <span>
                   <NerdGlyph name="preview" /> Rendered Preview (OpenMono Nerd)
                 </span>
-                <span>SHIKI + PELE</span>
+                <span>SHIKI + VAPOR-DIAGRAMS</span>
               </div>
               <div className="lab-preview">
                 <MarkdownView markdown={labMarkdown} />
