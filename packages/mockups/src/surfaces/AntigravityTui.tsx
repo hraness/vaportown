@@ -1,4 +1,3 @@
-import { NerdGlyph } from "@vaportown/ui";
 import type { AgyStep, AgyTuiState } from "../types.js";
 
 export interface AntigravityTuiProps {
@@ -20,7 +19,7 @@ function StepMarker({ status }: { readonly status: AgyStep["status"] }) {
     case "done":
       return (
         <span className="mk-agy-marker" data-status="done" aria-hidden="true">
-          <NerdGlyph name="check" size="sm" className="mk-inline-glyph" />
+          ✓
         </span>
       );
     case "active":
@@ -30,7 +29,7 @@ function StepMarker({ status }: { readonly status: AgyStep["status"] }) {
           data-status="active"
           aria-hidden="true"
         >
-          ▸
+          ◐
         </span>
       );
     case "pending":
@@ -49,6 +48,7 @@ function StepMarker({ status }: { readonly status: AgyStep["status"] }) {
 export function AntigravityTui({ state }: AntigravityTuiProps) {
   const pct = clampPct(state.quotaPct);
   const qTone = quotaTone(pct);
+  const doneCount = state.steps.filter((s) => s.status === "done").length;
 
   return (
     <div className="mk-tui mk-agy">
@@ -64,15 +64,8 @@ export function AntigravityTui({ state }: AntigravityTuiProps) {
           <span className="mk-tui-account">{state.account}</span>
         </div>
         <div className="mk-tui-head-right">
-          <span className="mk-tui-metric" data-tone={qTone}>
-            <span className="mk-tui-metric-label">quota</span>
-            <span className="mk-mini-bar" aria-hidden="true">
-              <span
-                className="mk-mini-bar-fill"
-                style={{ width: `${pct}%` }}
-              />
-            </span>
-            <span className="mk-num">{pct}%</span>
+          <span className="mk-agy-progress mk-num">
+            {doneCount}/{state.steps.length} steps
           </span>
         </div>
       </div>
@@ -92,6 +85,7 @@ export function AntigravityTui({ state }: AntigravityTuiProps) {
       </div>
 
       <div className="mk-agy-tool">
+        <span className="mk-agy-tool-dot" aria-hidden="true" />
         <span className="mk-agy-tool-tag">tool</span>
         <span className="mk-agy-tool-cmd">{state.activeTool}</span>
       </div>
@@ -105,6 +99,27 @@ export function AntigravityTui({ state }: AntigravityTuiProps) {
             <span className="mk-agy-log-text">{line}</span>
           </div>
         ))}
+      </div>
+
+      {/* Quota footer */}
+      <div className="mk-agy-footer">
+        <div className="mk-agy-footer-left">
+          <span className="mk-agy-footer-acct">{state.account}</span>
+          <span className="mk-tui-sep" aria-hidden="true">
+            ·
+          </span>
+          <span className="mk-agy-footer-model">{state.model}</span>
+        </div>
+        <span className="mk-tui-metric" data-tone={qTone}>
+          <span className="mk-tui-metric-label">quota</span>
+          <span className="mk-mini-bar" aria-hidden="true">
+            <span
+              className="mk-mini-bar-fill"
+              style={{ width: `${pct}%` }}
+            />
+          </span>
+          <span className="mk-num">{pct}%</span>
+        </span>
       </div>
     </div>
   );

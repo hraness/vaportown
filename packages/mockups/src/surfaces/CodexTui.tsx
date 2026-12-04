@@ -15,7 +15,7 @@ function quotaTone(pct: number): "ok" | "warn" | "err" {
   return "ok";
 }
 
-function diffGutter(kind: CodexDiffLine["kind"]): string {
+function diffMarker(kind: CodexDiffLine["kind"]): string {
   switch (kind) {
     case "add":
       return "+";
@@ -28,9 +28,70 @@ function diffGutter(kind: CodexDiffLine["kind"]): string {
   }
 }
 
+interface NumberedDiffLine {
+  readonly kind: CodexDiffLine["kind"];
+  readonly text: string;
+  readonly lineNum: string;
+}
+
+function numberDiffLines(
+  lines: readonly CodexDiffLine[],
+): readonly NumberedDiffLine[] {
+  let oldLine = 42;
+  let newLine = 42;
+  const result: NumberedDiffLine[] = [];
+
+  for (const line of lines) {
+    if (line.kind === "hunk") {
+      const match = /@@\s*-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s*@@/.exec(
+        line.text,
+      );
+      if (match) {
+        const parsedOld = Number.parseInt(match[1] ?? "", 10);
+        const parsedNew = Number.parseInt(match[2] ?? "", 10);
+        if (!Number.isNaN(parsedOld)) oldLine = parsedOld;
+        if (!Number.isNaN(parsedNew)) newLine = parsedNew;
+      }
+      result.push({ kind: line.kind, text: line.text, lineNum: "··" });
+      continue;
+    }
+
+    if (line.kind === "del") {
+      result.push({
+        kind: line.kind,
+        text: line.text,
+        lineNum: String(oldLine),
+      });
+      oldLine += 1;
+      continue;
+    }
+
+    if (line.kind === "add") {
+      result.push({
+        kind: line.kind,
+        text: line.text,
+        lineNum: String(newLine),
+      });
+      newLine += 1;
+      continue;
+    }
+
+    result.push({
+      kind: line.kind,
+      text: line.text,
+      lineNum: String(newLine),
+    });
+    oldLine += 1;
+    newLine += 1;
+  }
+
+  return result;
+}
+
 export function CodexTui({ state }: CodexTuiProps) {
   const pct = clampPct(state.quota5hPct);
   const qTone = quotaTone(pct);
+  const numberedDiff = numberDiffLines(state.diff);
 
   let additions = 0;
   let deletions = 0;
@@ -93,14 +154,17 @@ export function CodexTui({ state }: CodexTuiProps) {
           </span>
         </div>
         <div className="mk-codex-diff-body" role="region" aria-label="Diff">
-          {state.diff.map((line, idx) => (
+          {numberedDiff.map((line, idx) => (
             <div
               key={`${line.kind}-${idx}`}
               className="mk-diff-line"
               data-kind={line.kind}
             >
+              <span className="mk-diff-lnum mk-num" aria-hidden="true">
+                {line.lineNum}
+              </span>
               <span className="mk-diff-gutter" aria-hidden="true">
-                {diffGutter(line.kind)}
+                {diffMarker(line.kind)}
               </span>
               <span className="mk-diff-text">{line.text}</span>
             </div>

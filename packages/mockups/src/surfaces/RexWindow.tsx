@@ -1,9 +1,10 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type {
   EvaluatedScene,
   Osc7501State,
   PaneTuiState,
   RexPane,
+  RexTab,
   TerminalTheme,
 } from "../types.js";
 import { AntigravityTui } from "./AntigravityTui.js";
@@ -58,6 +59,87 @@ function oscLabel(state: Osc7501State): string {
   }
 }
 
+interface SidebarEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly osc7501: Osc7501State;
+  readonly active: boolean;
+  readonly detail?: string | undefined;
+}
+
+interface SidebarGroup {
+  readonly host: string;
+  readonly badge: string;
+  readonly entries: readonly SidebarEntry[];
+}
+
+function isLocalTab(tab: RexTab): boolean {
+  const lower = tab.label.toLowerCase();
+  return (
+    lower.includes("local") ||
+    lower.includes("vapor") ||
+    lower.includes("daemon") ||
+    lower.includes("pool")
+  );
+}
+
+function buildSidebarGroups(scene: EvaluatedScene): readonly SidebarGroup[] {
+  const remoteEntries: SidebarEntry[] = [];
+  const localEntries: SidebarEntry[] = [];
+
+  for (const tab of scene.tabs) {
+    const entry: SidebarEntry = {
+      id: tab.id,
+      label: tab.label,
+      osc7501: tab.osc7501,
+      active: tab.active === true,
+    };
+    if (isLocalTab(tab)) {
+      localEntries.push(entry);
+    } else {
+      remoteEntries.push(entry);
+    }
+  }
+
+  // Ensure both "rex home" and "local" groups are authentically populated
+  if (remoteEntries.length === 0 && localEntries.length > 0) {
+    const first = localEntries.shift();
+    if (first) {
+      remoteEntries.push(first);
+    }
+  }
+
+  if (localEntries.length === 0) {
+    const vaporPane = scene.panes.find((p) => p.tui.kind === "vapor");
+    localEntries.push({
+      id: "local-vapord",
+      label: vaporPane ? vaporPane.title : "vapord :7845",
+      osc7501: vaporPane ? vaporPane.osc7501 : "done",
+      active: false,
+      detail: "daemon",
+    });
+    localEntries.push({
+      id: "local-shell",
+      label: "zsh · ~/src",
+      osc7501: "idle",
+      active: false,
+    });
+  }
+
+  return [
+    {
+      host: "rex home",
+      badge: `${remoteEntries.length}`,
+      entries: remoteEntries,
+    },
+    {
+      host: "local",
+      badge: `${localEntries.length}`,
+      entries: localEntries,
+    },
+  ];
+}
+
 function PaneSurface({ tui }: { readonly tui: PaneTuiState }) {
   switch (tui.kind) {
     case "claude":
@@ -89,7 +171,11 @@ function RexPaneView({ pane }: { readonly pane: RexPane }) {
             <span className="mk-rex-osc-detail">{pane.oscDetail}</span>
           ) : null}
           <span className="mk-osc-pill" data-osc={pane.osc7501}>
-            <span className="mk-osc-dot" data-osc={pane.osc7501} aria-hidden="true" />
+            <span
+              className="mk-osc-dot"
+              data-osc={pane.osc7501}
+              aria-hidden="true"
+            />
             <span>{oscLabel(pane.osc7501)}</span>
           </span>
         </div>
@@ -138,7 +224,9 @@ function RexLayoutBody({ scene }: { readonly scene: EvaluatedScene }) {
 }
 
 export function RexWindow({ scene, theme, className }: RexWindowProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const rootClass = className ? `mk-rex-window ${className}` : "mk-rex-window";
+  const sidebarGroups = buildSidebarGroups(scene);
 
   return (
     <div
@@ -147,64 +235,170 @@ export function RexWindow({ scene, theme, className }: RexWindowProps) {
       data-theme-mode={theme.mode}
       data-theme-id={theme.id}
       data-layout={scene.layout}
+      data-sidebar={sidebarOpen ? "open" : "collapsed"}
     >
-      {/* Window chrome */}
+      {/* macOS Liquid Glass Titlebar */}
       <div className="mk-rex-titlebar">
         <div className="mk-rex-titlebar-left">
-          <span className="mk-rex-lights" aria-hidden="true">
-            <span className="mk-rex-light" />
-            <span className="mk-rex-light" />
-            <span className="mk-rex-light" />
-          </span>
+          <div className="mk-rex-lights" aria-hidden="true">
+            <span className="mk-rex-light" data-action="close">
+              <span className="mk-rex-light-glyph">×</span>
+            </span>
+            <span className="mk-rex-light" data-action="minimize">
+              <span className="mk-rex-light-glyph">−</span>
+            </span>
+            <span className="mk-rex-light" data-action="zoom">
+              <span className="mk-rex-light-glyph">+</span>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="mk-rex-sidebar-toggle"
+            onClick={() => setSidebarOpen((open) => !open)}
+            aria-label={sidebarOpen ? "Collapse Rex sidebar" : "Expand Rex sidebar"}
+            aria-pressed={sidebarOpen}
+            title="Toggle sidebar"
+          >
+            <svg
+              width="13"
+              height="11"
+              viewBox="0 0 13 11"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="0.75"
+                y="0.75"
+                width="11.5"
+                height="9.5"
+                rx="2"
+                stroke="currentColor"
+                strokeWidth="1.1"
+              />
+              <line
+                x1="4.4"
+                y1="1"
+                x2="4.4"
+                y2="10"
+                stroke="currentColor"
+                strokeWidth="1.1"
+              />
+            </svg>
+          </button>
+
           <span className="mk-rex-host">{scene.hostLabel}</span>
         </div>
+
         <div className="mk-rex-titlebar-right">
           <span className="mk-rex-phase">{scene.phaseLabel}</span>
           <span className="mk-rex-proto">OSC 7501</span>
         </div>
       </div>
 
-      {/* Tab strip with live OSC 7501 dots */}
-      <div className="mk-rex-tabs" role="tablist" aria-label="Rex tabs">
-        {scene.tabs.map((tab) => (
-          <div
-            key={tab.id}
-            className="mk-rex-tab"
-            role="tab"
-            aria-selected={tab.active ? true : false}
-            data-active={tab.active ? "true" : undefined}
-          >
-            <span
-              className="mk-osc-dot"
-              data-osc={tab.osc7501}
-              aria-hidden="true"
-            />
-            <span className="mk-rex-tab-label">{tab.label}</span>
-          </div>
-        ))}
-      </div>
+      {/* Main macOS split: Liquid Glass Sidebar + Workspace */}
+      <div className="mk-rex-shell">
+        {sidebarOpen ? (
+          <aside className="mk-rex-sidebar" aria-label="Rex sessions">
+            <div className="mk-rex-sidebar-brand">
+              <span className="mk-rex-sidebar-app">Rex</span>
+              <span className="mk-rex-sidebar-live">
+                <span className="mk-osc-dot" data-osc="done" aria-hidden="true" />
+                <span>live</span>
+              </span>
+            </div>
 
-      {/* Pane layout */}
-      <div className="mk-rex-body">
-        <RexLayoutBody scene={scene} />
+            <div className="mk-rex-sidebar-groups">
+              {sidebarGroups.map((group) => (
+                <div key={group.host} className="mk-rex-sidebar-group">
+                  <div className="mk-rex-sidebar-group-head">
+                    <span className="mk-rex-sidebar-host">{group.host}</span>
+                    <span className="mk-rex-sidebar-count mk-num">
+                      {group.badge}
+                    </span>
+                  </div>
+                  <div className="mk-rex-sidebar-list" role="list">
+                    {group.entries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="mk-rex-sidebar-item"
+                        role="listitem"
+                        data-active={entry.active ? "true" : undefined}
+                        data-osc={entry.osc7501}
+                      >
+                        <span
+                          className="mk-osc-dot"
+                          data-osc={entry.osc7501}
+                          aria-hidden="true"
+                        />
+                        <span className="mk-rex-sidebar-item-label">
+                          {entry.label}
+                        </span>
+                        {entry.detail ? (
+                          <span className="mk-rex-sidebar-item-meta">
+                            {entry.detail}
+                          </span>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
 
-        {scene.callout ? (
-          <aside
-            className="mk-rex-callout"
-            data-tone={scene.callout.tone}
-            aria-live="polite"
-          >
-            <span className="mk-rex-callout-dot" aria-hidden="true" />
-            <div className="mk-rex-callout-copy">
-              <strong className="mk-rex-callout-title">
-                {scene.callout.title}
-              </strong>
-              <span className="mk-rex-callout-detail">
-                {scene.callout.detail}
+            <div className="mk-rex-sidebar-foot">
+              <span className="mk-rex-sidebar-foot-dot" aria-hidden="true" />
+              <span className="mk-rex-sidebar-foot-label">
+                mux · {scene.panes.length} {scene.panes.length === 1 ? "pane" : "panes"}
               </span>
             </div>
           </aside>
         ) : null}
+
+        <div className="mk-rex-workspace">
+          {/* Tab strip with live OSC 7501 dots */}
+          <div className="mk-rex-tabs" role="tablist" aria-label="Rex tabs">
+            {scene.tabs.map((tab) => (
+              <div
+                key={tab.id}
+                className="mk-rex-tab"
+                role="tab"
+                aria-selected={tab.active ? true : false}
+                data-active={tab.active ? "true" : undefined}
+              >
+                <span
+                  className="mk-osc-dot"
+                  data-osc={tab.osc7501}
+                  aria-hidden="true"
+                />
+                <span className="mk-rex-tab-label">{tab.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Pane layout */}
+          <div className="mk-rex-body">
+            <RexLayoutBody scene={scene} />
+
+            {scene.callout ? (
+              <aside
+                className="mk-rex-callout"
+                data-tone={scene.callout.tone}
+                aria-live="polite"
+              >
+                <span className="mk-rex-callout-dot" aria-hidden="true" />
+                <div className="mk-rex-callout-copy">
+                  <strong className="mk-rex-callout-title">
+                    {scene.callout.title}
+                  </strong>
+                  <span className="mk-rex-callout-detail">
+                    {scene.callout.detail}
+                  </span>
+                </div>
+              </aside>
+            ) : null}
+          </div>
+        </div>
       </div>
     </div>
   );
