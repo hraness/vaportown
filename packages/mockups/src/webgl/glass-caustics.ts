@@ -30,9 +30,7 @@ const WALL_T_CM = 0.2; // 0.020 Three.js units
 const BASE_T_CM = 1.15; // 0.115 Three.js units
 const WATER_H_CM = 5.6; // 0.560 Three.js units
 
-const CAUSTIC_RES = 512;
-const PHOTON_N = 96;
-const PHOTON_INTERVAL_SEC = 1 / 30;
+// Quality-tier adaptive photon & caustic render-target budgets are configured in buildGlassWithCaustics()
 
 // Shared GLSL 300 es optical physics core (ported from Aureliengmz/glasslight, MIT)
 const GLSL_COMMON = /* glsl */ `
@@ -896,9 +894,10 @@ function createPhotonGridGeometry(n: number): THREE.BufferGeometry {
 }
 
 function createCausticRenderTarget(
+  rtSize: number,
   useHalfFloat: boolean,
 ): THREE.WebGLRenderTarget {
-  return new THREE.WebGLRenderTarget(CAUSTIC_RES, CAUSTIC_RES, {
+  return new THREE.WebGLRenderTarget(rtSize, rtSize, {
     type: useHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
     format: THREE.RGBAFormat,
     minFilter: THREE.LinearFilter,
@@ -913,7 +912,13 @@ function createCausticRenderTarget(
 
 export function buildGlassWithCaustics(
   sunDirection: THREE.Vector3,
+  qualityTier: "low" | "high" = "high",
 ): GlassWithCaustics {
+  const isLow = qualityTier === "low";
+  const PHOTON_N = isLow ? 56 : 80;
+  const RT_SIZE = isLow ? 384 : 512;
+  const PHOTON_INTERVAL_SEC = isLow ? 1 / 12 : 1 / 20;
+
   const group = new THREE.Group();
   group.name = "SunlitWaterGlass";
 
@@ -928,7 +933,7 @@ export function buildGlassWithCaustics(
   const domCenterDist = slen * 0.4;
   const domCx = sdX * domCenterDist;
   const domCz = sdZ * domCenterDist;
-  const texelCm = domSizeCm / CAUSTIC_RES;
+  const texelCm = domSizeCm / RT_SIZE;
 
   // Orthonormal photon basis perpendicular to sun direction L
   const up = new THREE.Vector3(0, 1, 0);
@@ -944,8 +949,8 @@ export function buildGlassWithCaustics(
   const sunCol = new THREE.Vector3(1.0, 0.83 + 0.09 * elT, 0.62 + 0.2 * elT);
 
   // Offscreen render targets for Pass 1 (photon splatting + separable sun-size blur)
-  let rtA = createCausticRenderTarget(true);
-  let rtB = createCausticRenderTarget(true);
+  let rtA = createCausticRenderTarget(RT_SIZE, true);
+  let rtB = createCausticRenderTarget(RT_SIZE, true);
   let lscale = 1.0;
   let checkedFloatSupport = false;
 
@@ -1005,7 +1010,7 @@ export function buildGlassWithCaustics(
     fragmentShader: FS_BLUR,
     uniforms: {
       uTex: { value: rtA.texture },
-      uDir: { value: new THREE.Vector2(1 / CAUSTIC_RES, 0) },
+      uDir: { value: new THREE.Vector2(1 / RT_SIZE, 0) },
       uDom: { value: uDom },
       uTexelCm: { value: texelCm },
       uR0: { value: R0_CM },
@@ -1154,8 +1159,8 @@ export function buildGlassWithCaustics(
     if (!floatOk) {
       rtA.dispose();
       rtB.dispose();
-      rtA = createCausticRenderTarget(false);
-      rtB = createCausticRenderTarget(false);
+      rtA = createCausticRenderTarget(RT_SIZE, false);
+      rtB = createCausticRenderTarget(RT_SIZE, false);
       lscale = 1 / 12;
       uDom.w = lscale;
       const scaleU = photonMat.uniforms["uScale"];
@@ -1214,14 +1219,14 @@ export function buildGlassWithCaustics(
     const blurChromaU = blurMat.uniforms["uChroma"];
 
     if (blurTexU) blurTexU.value = rtA.texture;
-    if (blurDirU) (blurDirU.value as THREE.Vector2).set(1 / CAUSTIC_RES, 0);
+    if (blurDirU) (blurDirU.value as THREE.Vector2).set(1 / RT_SIZE, 0);
     if (blurChromaU) blurChromaU.value = 1.0;
     renderer.setRenderTarget(rtB);
     renderer.clear(true, false, false);
     renderer.render(blurScene, orthoCam);
 
     if (blurTexU) blurTexU.value = rtB.texture;
-    if (blurDirU) (blurDirU.value as THREE.Vector2).set(0, 1 / CAUSTIC_RES);
+    if (blurDirU) (blurDirU.value as THREE.Vector2).set(0, 1 / RT_SIZE);
     if (blurChromaU) blurChromaU.value = 0.78;
     renderer.setRenderTarget(rtA);
     renderer.clear(true, false, false);

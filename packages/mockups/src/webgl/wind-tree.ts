@@ -26,11 +26,11 @@ const ISLAND_MESH_RADIUS = 84.0;
 const SEABED_Y = -34.5;
 const PLATFORM_CREST_Y = -8.6;
 
-// Sprig geometry base sizes (10 cm units -> ~48–56 cm wide/tall botanical sprays)
-const CONIFER_SPRIG_W = 5.6;
-const CONIFER_SPRIG_H = 4.6;
-const OAK_SPRIG_W = 4.8;
-const OAK_SPRIG_H = 5.4;
+// Sprig geometry base sizes (10 cm units -> ~29–32 cm fine botanical tufts)
+const CONIFER_SPRIG_W = 3.2;
+const CONIFER_SPRIG_H = 2.7;
+const OAK_SPRIG_W = 2.9;
+const OAK_SPRIG_H = 3.1;
 
 // Deterministic PRNG (Mulberry32)
 function createRng(seed: number): () => number {
@@ -82,6 +82,54 @@ function fbm2(x: number, y: number, octaves = 4): number {
   for (let i = 0; i < octaves; i++) {
     sum += amp * valueNoise2(x * freq, y * freq);
     freq *= 2.04;
+    amp *= 0.5;
+  }
+  return sum;
+}
+
+function hash3(x: number, y: number, z: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function valueNoise3(x: number, y: number, z: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fy = y - iy;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const uz = fz * fz * (3 - 2 * fz);
+
+  const n000 = hash3(ix, iy, iz);
+  const n100 = hash3(ix + 1, iy, iz);
+  const n010 = hash3(ix, iy + 1, iz);
+  const n110 = hash3(ix + 1, iy + 1, iz);
+  const n001 = hash3(ix, iy, iz + 1);
+  const n101 = hash3(ix + 1, iy, iz + 1);
+  const n011 = hash3(ix, iy + 1, iz + 1);
+  const n111 = hash3(ix + 1, iy + 1, iz + 1);
+
+  const nx00 = n000 + (n100 - n000) * ux;
+  const nx10 = n010 + (n110 - n010) * ux;
+  const nx01 = n001 + (n101 - n001) * ux;
+  const nx11 = n011 + (n111 - n011) * ux;
+
+  const nxy0 = nx00 + (nx10 - nx00) * uy;
+  const nxy1 = nx01 + (nx11 - nx01) * uy;
+
+  return nxy0 + (nxy1 - nxy0) * uz;
+}
+
+function fbm3(x: number, y: number, z: number, octaves = 4): number {
+  let sum = 0;
+  let amp = 0.5;
+  let freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    sum += amp * valueNoise3(x * freq, y * freq, z * freq);
+    freq *= 2.03;
     amp *= 0.5;
   }
   return sum;
@@ -475,26 +523,66 @@ function createIslandTerrainGeometry(
 // 3. AAA Micro-Detail Ground Dressing Geometries & Textures
 // ============================================================================
 function createSculptedBoulderGeometry(): THREE.BufferGeometry {
-  const ico = new THREE.IcosahedronGeometry(1.0, 2);
-  const geo = ico.toNonIndexed();
-  ico.dispose();
-
+  // High-subdivision indexed SphereGeometry displaced strictly by continuous 3D unit-sphere
+  // direction (dx, dy, dz): 100% seamless, smooth-shaded, zero diamonds/facets.
+  const geo = new THREE.SphereGeometry(1.0, 24, 18);
   const pos = geo.attributes["position"] as THREE.BufferAttribute;
   const v = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    const n1 = fbm2(v.x * 1.9 + 2.7, v.z * 1.9 + v.y * 1.5 - 1.8, 3);
-    const n2 = valueNoise2(v.x * 4.2 - 3.1, v.y * 4.2 + v.z * 3.7);
-    const angular = 0.78 + 0.36 * (1.0 - Math.abs(n1 - 0.5) * 1.4) + (n2 - 0.5) * 0.14;
-    v.multiplyScalar(angular);
-    // Flatten underside slightly so boulders embed solidly into rock & moss
-    if (v.y < -0.28) {
-      v.y = -0.28 + (v.y + 0.28) * 0.42;
+    dir.copy(v).normalize();
+    // Snap tiny floating-point seam drift so seam/pole vertices evaluate identically
+    const dx = Math.abs(dir.x) < 1e-6 ? 0 : dir.x;
+    const dy = Math.abs(dir.y) < 1e-6 ? 0 : dir.y;
+    const dz = Math.abs(dir.z) < 1e-6 ? 0 : dir.z;
+
+    // Continuous 3D multi-octave coastal granite/basalt form + soft strata ledges
+    const macro = fbm3(dx * 1.35 + 2.7, dy * 1.35 - 1.4, dz * 1.35 + 4.1, 3);
+    const ridgeRaw = fbm3(dx * 2.5 - 3.2, dy * 2.9 + 1.8, dz * 2.5 - 2.6, 3);
+    const ridge = 1.0 - Math.abs(ridgeRaw * 2.0 - 1.0);
+    const strata = Math.sin(dy * 5.2 + macro * 3.1) * 0.055;
+    const fine = (valueNoise3(dx * 4.8 + 6.1, dy * 4.8 - 2.3, dz * 4.8 + 1.7) - 0.5) * 0.07;
+
+    const radial = 0.78 + macro * 0.24 + ridge * 0.14 + strata + fine;
+    v.set(dx * radial, dy * radial, dz * radial);
+
+    // Gently flatten underside so boulders bed naturally into moss, pebbles & cliff rock
+    if (v.y < -0.32) {
+      v.y = -0.32 + (v.y + 0.32) * 0.44;
     }
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   pos.needsUpdate = true;
   geo.computeVertexNormals();
+
+  // Weld & smoothly average vertex normals across coincident seam/pole vertices
+  // so there is zero lighting crease along the sphere UV seam.
+  const norm = geo.attributes["normal"] as THREE.BufferAttribute;
+  const welded = new Map<string, [number, number, number]>();
+  const keyFor = (idx: number): string =>
+    `${Math.round(pos.getX(idx) * 2000)},${Math.round(pos.getY(idx) * 2000)},${Math.round(pos.getZ(idx) * 2000)}`;
+
+  for (let i = 0; i < pos.count; i++) {
+    const key = keyFor(i);
+    const acc = welded.get(key);
+    if (acc) {
+      acc[0] += norm.getX(i);
+      acc[1] += norm.getY(i);
+      acc[2] += norm.getZ(i);
+    } else {
+      welded.set(key, [norm.getX(i), norm.getY(i), norm.getZ(i)]);
+    }
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const acc = welded.get(keyFor(i));
+    if (acc) {
+      const len = Math.hypot(acc[0], acc[1], acc[2]) || 1;
+      norm.setXYZ(i, acc[0] / len, acc[1] / len, acc[2] / len);
+    }
+  }
+  norm.needsUpdate = true;
   geo.computeBoundingSphere();
   return geo;
 }
@@ -940,88 +1028,113 @@ function createConiferNeedleSprayTexture(): THREE.CanvasTexture {
     ctx.clearRect(0, 0, SIZE, SIZE);
     const rng = createRng(417293);
 
-    const drawNeedleFan = (
-      cx: number,
-      cy: number,
+    // Fine lacy Monterey Cypress / Shore Pine spray: hundreds of crisp 2-3px needles
+    // radiating from slender branched woody twigs with airy gaps around the silhouette.
+    const drawFineNeedleTwig = (
+      x0: number,
+      y0: number,
       dirAngle: number,
       length: number,
-      spreadRad: number,
-      needleCount: number,
+      needlePairs: number,
       lightShift: number,
     ): void => {
       ctx.save();
-      ctx.translate(cx, cy);
+      ctx.translate(x0, y0);
       ctx.rotate(dirAngle);
 
-      // Woody shoot core
-      ctx.strokeStyle = "#4c3e2e";
-      ctx.lineWidth = 4.2;
+      // Slender woody shoot
+      ctx.strokeStyle = "#483a2b";
+      ctx.lineWidth = 2.4;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(0, 8);
-      ctx.lineTo(0, -length * 0.72);
+      ctx.moveTo(0, 4);
+      ctx.quadraticCurveTo((rng() - 0.5) * 8, -length * 0.45, (rng() - 0.5) * 6, -length * 0.9);
       ctx.stroke();
 
-      // Layered feathery needle clusters along the shoot
-      for (let i = 0; i < needleCount; i++) {
-        const t = i / Math.max(1, needleCount - 1);
-        const y0 = -t * length * 0.78;
-        const side = i % 2 === 0 ? -1 : 1;
-        const nAngle = side * (0.34 + (1.0 - t * 0.55) * spreadRad) + (rng() - 0.5) * 0.18;
-        const nLen = length * (0.28 + 0.32 * Math.sin(t * Math.PI * 0.85 + 0.25)) * (0.85 + rng() * 0.3);
+      // Dense feathery pairs of tiny 2-3px dark-emerald & blue-green needles
+      for (let i = 0; i < needlePairs; i++) {
+        const t = i / Math.max(1, needlePairs - 1);
+        const ny = -t * length * 0.92;
+        const envelope = Math.sin(Math.pow(t, 0.72) * Math.PI * 0.92 + 0.16);
+        const baseNeedleLen = (14 + envelope * 24) * (0.78 + rng() * 0.44);
 
-        const r = Math.round(clamp(46 + lightShift * 26 + t * 22 + (rng() - 0.5) * 14, 24, 145));
-        const g = Math.round(clamp(82 + lightShift * 34 + t * 28 + (rng() - 0.5) * 16, 46, 178));
-        const b = Math.round(clamp(48 + lightShift * 16 + t * 14 + (rng() - 0.5) * 10, 26, 120));
+        for (const side of [-1, 1]) {
+          // 2 overlapping fine needles per node for airy, feathery conifer texture
+          for (let sub = 0; sub < 2; sub++) {
+            const spread =
+              side * (0.42 + (1.0 - t * 0.48) * 0.62 + sub * 0.18) + (rng() - 0.5) * 0.24;
+            const nLen = baseNeedleLen * (sub === 0 ? 1.0 : 0.72);
+            const tipShift = sub * 0.16 + t * 0.28 + lightShift;
+            const blueTint = rng() > 0.55 ? 12 : 0;
 
-        ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
-        ctx.lineWidth = 4.2 + (1.0 - t) * 2.2;
+            const r = Math.round(clamp(34 + tipShift * 26 + (rng() - 0.5) * 14, 20, 128));
+            const g = Math.round(clamp(70 + tipShift * 36 + (rng() - 0.5) * 16, 40, 166));
+            const b = Math.round(clamp(44 + blueTint + tipShift * 20 + (rng() - 0.5) * 12, 24, 124));
+
+            ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
+            ctx.lineWidth = sub === 0 ? 2.2 + rng() * 0.9 : 1.7 + rng() * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(0, ny);
+            const ex = Math.sin(spread) * nLen;
+            const ey = ny - Math.cos(spread) * nLen;
+            ctx.quadraticCurveTo(
+              ex * 0.55 + side * 2.5,
+              ny - Math.cos(spread) * nLen * 0.45,
+              ex,
+              ey,
+            );
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Delicate apical needle tuft at shoot tip
+      for (let k = -2; k <= 2; k++) {
+        const a = k * 0.22 + (rng() - 0.5) * 0.1;
+        const nLen = 14 + rng() * 9;
+        ctx.strokeStyle = `rgb(${Math.round(clamp(62 + lightShift * 28, 34, 146))}, ${Math.round(clamp(108 + lightShift * 32, 64, 184))}, ${Math.round(clamp(68 + lightShift * 18, 42, 134))})`;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.moveTo(0, y0);
-        ctx.lineTo(Math.sin(nAngle) * nLen, y0 - Math.cos(nAngle) * nLen);
-        ctx.stroke();
-
-        // Fine secondary needle barbs for feathery silhouette
-        const bx = Math.sin(nAngle) * nLen * 0.62;
-        const by = y0 - Math.cos(nAngle) * nLen * 0.62;
-        ctx.strokeStyle = `rgb(${Math.min(185, r + 18)}, ${Math.min(205, g + 22)}, ${Math.min(140, b + 12)})`;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(
-          bx + Math.sin(nAngle + side * 0.36) * nLen * 0.42,
-          by - Math.cos(nAngle + side * 0.36) * nLen * 0.42,
-        );
+        ctx.moveTo(0, -length * 0.9);
+        ctx.lineTo(Math.sin(a) * nLen, -length * 0.9 - Math.cos(a) * nLen);
         ctx.stroke();
       }
 
       ctx.restore();
     };
 
-    // Main central woody branch
-    ctx.strokeStyle = "#46392a";
-    ctx.lineWidth = 7.0;
+    // Main central woody twig
+    ctx.strokeStyle = "#463829";
+    ctx.lineWidth = 4.6;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(256, 496);
-    ctx.quadraticCurveTo(252, 340, 256, 120);
+    ctx.moveTo(256, 492);
+    ctx.quadraticCurveTo(251, 336, 256, 138);
     ctx.stroke();
 
-    // Rich fan of cypress/pine needle sprays creating dense windswept foliage pads
-    const fans = [
-      { x: 256, y: 428, ang: -1.12, len: 168, sp: 0.72, cnt: 24, lt: -0.35 },
-      { x: 256, y: 416, ang: 1.1, len: 172, sp: 0.72, cnt: 24, lt: -0.25 },
-      { x: 254, y: 344, ang: -0.92, len: 185, sp: 0.68, cnt: 26, lt: -0.05 },
-      { x: 258, y: 334, ang: 0.9, len: 185, sp: 0.68, cnt: 26, lt: 0.05 },
-      { x: 254, y: 256, ang: -0.68, len: 176, sp: 0.62, cnt: 24, lt: 0.2 },
-      { x: 258, y: 248, ang: 0.66, len: 176, sp: 0.62, cnt: 24, lt: 0.25 },
-      { x: 255, y: 186, ang: -0.36, len: 152, sp: 0.54, cnt: 22, lt: 0.4 },
-      { x: 257, y: 182, ang: 0.34, len: 152, sp: 0.54, cnt: 22, lt: 0.45 },
-      { x: 256, y: 146, ang: 0.0, len: 136, sp: 0.48, cnt: 20, lt: 0.58 },
+    // Branching secondary twigs creating a natural airy lacy conifer spray
+    const twigs = [
+      // Lower flanking shoots
+      { x: 255, y: 422, ang: -1.16, len: 132, cnt: 19, lt: -0.35 },
+      { x: 257, y: 410, ang: 1.14, len: 136, cnt: 19, lt: -0.25 },
+      { x: 184, y: 378, ang: -0.74, len: 86, cnt: 13, lt: -0.1 },
+      { x: 328, y: 368, ang: 0.72, len: 88, cnt: 13, lt: -0.05 },
+      // Mid-spray feathery forks
+      { x: 254, y: 336, ang: -0.94, len: 148, cnt: 21, lt: -0.05 },
+      { x: 258, y: 326, ang: 0.92, len: 148, cnt: 21, lt: 0.05 },
+      { x: 168, y: 274, ang: -0.52, len: 92, cnt: 14, lt: 0.2 },
+      { x: 344, y: 266, ang: 0.54, len: 92, cnt: 14, lt: 0.25 },
+      // Upper airy lace shoots
+      { x: 255, y: 252, ang: -0.66, len: 136, cnt: 19, lt: 0.22 },
+      { x: 257, y: 244, ang: 0.64, len: 136, cnt: 19, lt: 0.28 },
+      { x: 255, y: 184, ang: -0.36, len: 112, cnt: 16, lt: 0.42 },
+      { x: 257, y: 178, ang: 0.34, len: 112, cnt: 16, lt: 0.48 },
+      // Crown leader shoot
+      { x: 256, y: 142, ang: 0.0, len: 108, cnt: 16, lt: 0.56 },
     ];
 
-    for (const f of fans) {
-      drawNeedleFan(f.x, f.y, f.ang, f.len, f.sp, f.cnt, f.lt);
+    for (const tw of twigs) {
+      drawFineNeedleTwig(tw.x, tw.y, tw.ang, tw.len, tw.cnt, tw.lt);
     }
   }
 
@@ -1044,14 +1157,17 @@ function createLiveOakSprigTexture(): THREE.CanvasTexture {
 
   if (ctx) {
     ctx.clearRect(0, 0, SIZE, SIZE);
+    const rng = createRng(739151);
 
-    const drawOakLeaf = (
+    // Paint small, delicate, curled California coast live-oak leaves (12-18px each!)
+    // clustered along fine gnarled twigs with crisp sunlit air gaps.
+    const drawMicroOakLeaf = (
       baseX: number,
       baseY: number,
       angleRad: number,
       length: number,
       width: number,
-      curveBias: number,
+      curl: number,
       hueShift: number,
       lightShift: number,
     ): void => {
@@ -1059,112 +1175,151 @@ function createLiveOakSprigTexture(): THREE.CanvasTexture {
       ctx.translate(baseX, baseY);
       ctx.rotate(angleRad);
 
-      ctx.strokeStyle = "#5b513e";
-      ctx.lineWidth = 3.2;
+      // Tiny petiole
+      ctx.strokeStyle = "#564c3a";
+      ctx.lineWidth = 1.6;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, -10);
+      ctx.lineTo(0, -4);
       ctx.stroke();
 
-      const y0 = -8;
+      const y0 = -3.5;
       const yTip = y0 - length;
-      const midY = y0 - length * 0.46;
-      const cX = curveBias * width * 0.35;
+      const cX = curl * width * 0.42;
 
+      // Subtle holly-oak cupped/slightly wavy outline
       ctx.beginPath();
       ctx.moveTo(0, y0);
       ctx.bezierCurveTo(
-        -width * 0.68 + cX * 0.4,
-        y0 - length * 0.24,
-        -width * 0.56 + cX,
-        y0 - length * 0.72,
-        cX * 0.6,
+        -width * 0.72 + cX * 0.3,
+        y0 - length * 0.28,
+        -width * 0.64 + cX,
+        y0 - length * 0.74,
+        cX * 0.55,
         yTip,
       );
       ctx.bezierCurveTo(
-        width * 0.56 + cX,
-        y0 - length * 0.72,
-        width * 0.68 + cX * 0.4,
-        y0 - length * 0.24,
+        width * 0.64 + cX,
+        y0 - length * 0.74,
+        width * 0.72 + cX * 0.3,
+        y0 - length * 0.28,
         0,
         y0,
       );
       ctx.closePath();
 
-      const grad = ctx.createLinearGradient(-width * 0.45, y0, width * 0.45, yTip);
-      const rBase = Math.round(clamp(76 + hueShift * 14 + lightShift * 26, 38, 158));
-      const gBase = Math.round(clamp(96 + hueShift * 10 + lightShift * 30, 54, 174));
-      const bBase = Math.round(clamp(62 - hueShift * 6 + lightShift * 24, 34, 134));
-
-      const rTip = Math.round(clamp(rBase + 28, 42, 188));
-      const gTip = Math.round(clamp(gBase + 32, 62, 202));
-      const bTip = Math.round(clamp(bBase + 20, 38, 158));
+      const grad = ctx.createLinearGradient(-width * 0.4, y0, width * 0.4, yTip);
+      const rBase = Math.round(clamp(68 + hueShift * 18 + lightShift * 28, 36, 152));
+      const gBase = Math.round(clamp(90 + hueShift * 12 + lightShift * 32, 50, 170));
+      const bBase = Math.round(clamp(56 - hueShift * 8 + lightShift * 22, 30, 126));
 
       const rShade = Math.round(clamp(rBase - 18, 22, 120));
-      const gShade = Math.round(clamp(gBase - 20, 32, 136));
-      const bShade = Math.round(clamp(bBase - 12, 18, 100));
+      const gShade = Math.round(clamp(gBase - 20, 30, 136));
+      const bShade = Math.round(clamp(bBase - 12, 18, 96));
+
+      const rTip = Math.round(clamp(rBase + 24, 44, 186));
+      const gTip = Math.round(clamp(gBase + 28, 60, 198));
+      const bTip = Math.round(clamp(bBase + 18, 38, 154));
 
       grad.addColorStop(0.0, `rgb(${rShade}, ${gShade}, ${bShade})`);
-      grad.addColorStop(0.45, `rgb(${rBase}, ${gBase}, ${bBase})`);
-      grad.addColorStop(0.86, `rgb(${rTip}, ${gTip}, ${bTip})`);
-      grad.addColorStop(
-        1.0,
-        `rgb(${Math.min(214, rTip + 14)}, ${Math.min(220, gTip + 12)}, ${Math.min(176, bTip + 10)})`,
-      );
+      grad.addColorStop(0.5, `rgb(${rBase}, ${gBase}, ${bBase})`);
+      grad.addColorStop(1.0, `rgb(${rTip}, ${gTip}, ${bTip})`);
 
       ctx.fillStyle = grad;
       ctx.fill();
 
-      ctx.strokeStyle = `rgba(${Math.max(18, rShade - 14)}, ${Math.max(24, gShade - 14)}, ${Math.max(14, bShade - 10)}, 0.55)`;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgba(${Math.max(16, rShade - 14)}, ${Math.max(22, gShade - 14)}, ${Math.max(14, bShade - 10)}, 0.52)`;
+      ctx.lineWidth = 0.9;
       ctx.stroke();
 
-      ctx.clip();
-
-      ctx.strokeStyle = `rgba(${Math.min(225, rTip + 36)}, ${Math.min(228, gTip + 34)}, ${Math.min(184, bTip + 28)}, 0.55)`;
-      ctx.lineWidth = 1.8;
+      // Delicate pale olive midrib
+      ctx.strokeStyle = `rgba(${Math.min(220, rTip + 32)}, ${Math.min(224, gTip + 28)}, ${Math.min(176, bTip + 24)}, 0.48)`;
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(0, y0 + 2);
-      ctx.quadraticCurveTo(cX * 0.65, midY, cX * 0.6, yTip + 4);
+      ctx.moveTo(0, y0 - 1);
+      ctx.quadraticCurveTo(cX * 0.5, y0 - length * 0.5, cX * 0.5, yTip + 2);
       ctx.stroke();
 
       ctx.restore();
     };
 
-    ctx.strokeStyle = "#4d4334";
-    ctx.lineWidth = 6.5;
+    // Draw a fine gnarled woody sprig with 7 forked sub-twigs
+    ctx.strokeStyle = "#4b4133";
+    ctx.lineWidth = 4.4;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(256, 496);
-    ctx.bezierCurveTo(250, 390, 268, 250, 256, 98);
+    ctx.moveTo(256, 492);
+    ctx.bezierCurveTo(246, 386, 268, 264, 256, 108);
     ctx.stroke();
 
-    ctx.strokeStyle = "#524838";
-    ctx.lineWidth = 4.0;
-    ctx.beginPath();
-    ctx.moveTo(255, 368);
-    ctx.quadraticCurveTo(212, 336, 174, 286);
-    ctx.moveTo(260, 294);
-    ctx.quadraticCurveTo(306, 260, 344, 214);
-    ctx.stroke();
+    interface TwigBranch {
+      readonly x0: number;
+      readonly y0: number;
+      readonly cx: number;
+      readonly cy: number;
+      readonly x1: number;
+      readonly y1: number;
+      readonly leaves: number;
+      readonly light: number;
+    }
 
-    const leafSpecs = [
-      { x: 254, y: 424, angle: -1.08, len: 122, wid: 36, curve: -0.45, hue: -0.4, light: -0.35 },
-      { x: 256, y: 410, angle: 1.04, len: 126, wid: 37, curve: 0.4, hue: 0.1, light: -0.2 },
-      { x: 214, y: 334, angle: -1.32, len: 112, wid: 33, curve: -0.3, hue: 0.25, light: 0.15 },
-      { x: 178, y: 292, angle: -0.78, len: 118, wid: 34, curve: -0.2, hue: -0.1, light: 0.35 },
-      { x: 258, y: 336, angle: 0.88, len: 132, wid: 38, curve: 0.35, hue: 0.3, light: 0.05 },
-      { x: 261, y: 274, angle: -0.82, len: 130, wid: 37, curve: -0.35, hue: -0.2, light: 0.2 },
-      { x: 306, y: 256, angle: 1.24, len: 112, wid: 32, curve: 0.35, hue: 0.4, light: 0.25 },
-      { x: 340, y: 218, angle: 0.72, len: 116, wid: 33, curve: 0.2, hue: 0.15, light: 0.45 },
-      { x: 259, y: 196, angle: -0.68, len: 122, wid: 35, curve: -0.25, hue: 0.2, light: 0.4 },
-      { x: 260, y: 182, angle: 0.66, len: 120, wid: 34, curve: 0.25, hue: -0.15, light: 0.5 },
-      { x: 256, y: 118, angle: -0.06, len: 112, wid: 32, curve: 0.12, hue: 0.35, light: 0.62 },
+    const subTwigs: readonly TwigBranch[] = [
+      { x0: 254, y0: 418, cx: 192, cy: 392, x1: 128, y1: 356, leaves: 8, light: -0.3 },
+      { x0: 257, y0: 406, cx: 318, cy: 382, x1: 384, y1: 344, leaves: 8, light: -0.2 },
+      { x0: 254, y0: 332, cx: 184, cy: 296, x1: 112, y1: 248, leaves: 9, light: 0.05 },
+      { x0: 259, y0: 320, cx: 328, cy: 284, x1: 400, y1: 238, leaves: 9, light: 0.1 },
+      { x0: 257, y0: 246, cx: 196, cy: 204, x1: 146, y1: 150, leaves: 8, light: 0.25 },
+      { x0: 258, y0: 236, cx: 316, cy: 194, x1: 368, y1: 142, leaves: 8, light: 0.32 },
+      { x0: 256, y0: 174, cx: 252, cy: 122, x1: 256, y1: 68, leaves: 7, light: 0.52 },
     ];
 
-    for (const lf of leafSpecs) {
-      drawOakLeaf(lf.x, lf.y, lf.angle, lf.len, lf.wid, lf.curve, lf.hue, lf.light);
+    ctx.strokeStyle = "#544939";
+    ctx.lineWidth = 2.4;
+    for (const tw of subTwigs) {
+      ctx.beginPath();
+      ctx.moveTo(tw.x0, tw.y0);
+      ctx.quadraticCurveTo(tw.cx, tw.cy, tw.x1, tw.y1);
+      ctx.stroke();
+    }
+
+    // 57 small delicate holly-oak leaves (22-34px in 512px tex -> ~11-16px rendered!)
+    // clustered organically along the twigs with airy sunlit gaps
+    for (const tw of subTwigs) {
+      for (let i = 0; i < tw.leaves; i++) {
+        const t = 0.2 + (i / Math.max(1, tw.leaves - 1)) * 0.82;
+        const omt = 1 - t;
+        const px = omt * omt * tw.x0 + 2 * omt * t * tw.cx + t * t * tw.x1;
+        const py = omt * omt * tw.y0 + 2 * omt * t * tw.cy + t * t * tw.y1;
+
+        const tx = 2 * omt * (tw.cx - tw.x0) + 2 * t * (tw.x1 - tw.cx);
+        const ty = 2 * omt * (tw.cy - tw.y0) + 2 * t * (tw.y1 - tw.cy);
+        const twigAngle = Math.atan2(tx, -ty);
+
+        const side = i % 2 === 0 ? -1 : 1;
+        const isTip = i === tw.leaves - 1;
+        const leafAng = isTip
+          ? twigAngle + (rng() - 0.5) * 0.35
+          : twigAngle + side * (0.55 + rng() * 0.58);
+
+        // Small crisp holly-oak micro-leaf proportions (never giant flat cards!)
+        const len = 24 + rng() * 14;
+        const wid = 12 + rng() * 7;
+        const curl = (rng() - 0.5) * 0.9;
+        const hue = (rng() - 0.5) * 0.9;
+        const lt = tw.light + t * 0.25 + (rng() - 0.5) * 0.22;
+
+        drawMicroOakLeaf(
+          px + (rng() - 0.5) * 5,
+          py + (rng() - 0.5) * 5,
+          leafAng,
+          len,
+          wid,
+          curl,
+          hue,
+          lt,
+        );
+      }
     }
   }
 
@@ -1183,6 +1338,8 @@ function createCrossedArchedSprigGeometry(
   height: number,
   flatBias = 0,
 ): THREE.BufferGeometry {
+  // 3-plane star-crossed 3D tuft geometry at 60-degree intervals (12 triangles per cluster):
+  // reads as lush 3D volume from every viewing angle with zero edge-on card vanishing.
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
@@ -1195,7 +1352,7 @@ function createCrossedArchedSprigGeometry(
     offsetY: number,
   ): void => {
     const baseVertex = positions.length / 3;
-    const rows = 3;
+    const rows = 2; // 2 quads = 4 triangles per plane x 3 planes = 12 triangles total
     const cosY = Math.cos(rotY);
     const sinY = Math.sin(rotY);
     const cosT = Math.cos(tiltX);
@@ -1207,8 +1364,8 @@ function createCrossedArchedSprigGeometry(
     for (let r = 0; r <= rows; r++) {
       const v = r / rows;
       const localY = v * h + offsetY;
-      const archZ = -0.14 * h * v * v;
-      const dzdv = -0.28 * h * v;
+      const archZ = -0.15 * h * v * v;
+      const dzdv = -0.3 * h * v;
       const nLocal = new THREE.Vector3(0, -dzdv / Math.max(0.1, h), 1).normalize();
 
       for (let c = 0; c <= 1; c++) {
@@ -1243,8 +1400,9 @@ function createCrossedArchedSprigGeometry(
     }
   };
 
-  addArchedCard(0.0, 0.16 + flatBias, 1.0, 0.0);
-  addArchedCard(1.16, -0.2 - flatBias * 0.7, 0.92, 0.25);
+  addArchedCard(0.0, 0.14 + flatBias, 1.0, 0.0);
+  addArchedCard(Math.PI / 3, -0.12 - flatBias * 0.6, 0.94, 0.12);
+  addArchedCard((2 * Math.PI) / 3, 0.16 + flatBias * 0.5, 0.9, -0.06);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -1425,6 +1583,7 @@ interface BranchAnchor {
   readonly position: THREE.Vector3;
   readonly direction: THREE.Vector3;
   readonly treeOrigin: THREE.Vector3;
+  readonly crownCenter: THREE.Vector3;
   readonly treeHeight: number;
   readonly species: TreeSpecies;
   readonly branchGroupId: number;
@@ -1589,6 +1748,14 @@ function buildIslandTreesSkeleton(rng: () => number): GroveSkeletonResult {
     const baseY = groundY - 2.2;
     const origin = new THREE.Vector3(spec.x, baseY, spec.z);
     const totalHeight = spec.trunkHeight + spec.canopyHeight;
+    const crownCenter = new THREE.Vector3(
+      spec.x + spec.leanX,
+      baseY +
+        (spec.species === "shore-pine"
+          ? spec.trunkHeight * 0.72
+          : spec.trunkHeight + spec.canopyHeight * 0.34),
+      spec.z + spec.leanZ,
+    );
 
     // Species-tailored trunk curve
     const gnarl =
@@ -1687,29 +1854,31 @@ function buildIslandTreesSkeleton(rng: () => number): GroveSkeletonResult {
         const groupId = spec.id * 10 + (b % 5) + 1;
         const bCurve = new THREE.CatmullRomCurve3([bStart, bMid, bEnd]);
 
-        // Mid-bough & tip feathery conifer pads
+        // Mid-bough & tip feathery conifer pads (tightly clustered around branch tips)
         anchors.push({
           position: bCurve.getPoint(0.62),
           direction: bDir,
           treeOrigin: origin,
+          crownCenter,
           treeHeight: totalHeight,
           species: spec.species,
           branchGroupId: groupId,
-          clusterRadius: (4.4 + rng() * 1.6) * spec.sprigScale * lerp(1.1, 0.65, tierFrac),
-          sprigCount: Math.max(4, Math.round(6 * spec.sprigMultiplier * lerp(1.1, 0.7, tierFrac))),
-          sprigScale: spec.sprigScale * lerp(1.05, 0.78, tierFrac),
+          clusterRadius: (3.4 + rng() * 1.2) * spec.sprigScale * lerp(1.1, 0.65, tierFrac),
+          sprigCount: Math.max(5, Math.round(7 * spec.sprigMultiplier * lerp(1.1, 0.7, tierFrac))),
+          sprigScale: spec.sprigScale * lerp(1.02, 0.76, tierFrac),
           flatPad: true,
         });
         anchors.push({
           position: bEnd,
           direction: bDir,
           treeOrigin: origin,
+          crownCenter,
           treeHeight: totalHeight,
           species: spec.species,
           branchGroupId: groupId,
-          clusterRadius: (5.2 + rng() * 1.8) * spec.sprigScale * lerp(1.1, 0.65, tierFrac),
-          sprigCount: Math.max(5, Math.round(9 * spec.sprigMultiplier * lerp(1.15, 0.72, tierFrac))),
-          sprigScale: spec.sprigScale * lerp(1.05, 0.76, tierFrac),
+          clusterRadius: (4.1 + rng() * 1.4) * spec.sprigScale * lerp(1.1, 0.65, tierFrac),
+          sprigCount: Math.max(6, Math.round(11 * spec.sprigMultiplier * lerp(1.15, 0.72, tierFrac))),
+          sprigScale: spec.sprigScale * lerp(1.02, 0.74, tierFrac),
           flatPad: true,
         });
       }
@@ -1732,12 +1901,13 @@ function buildIslandTreesSkeleton(rng: () => number): GroveSkeletonResult {
         position: spireTop,
         direction: new THREE.Vector3(0, 1, 0),
         treeOrigin: origin,
+        crownCenter,
         treeHeight: totalHeight,
         species: spec.species,
         branchGroupId: spec.id * 10 + 9,
-        clusterRadius: 4.8 * spec.sprigScale,
-        sprigCount: Math.round(9 * spec.sprigMultiplier),
-        sprigScale: spec.sprigScale * 0.9,
+        clusterRadius: 3.7 * spec.sprigScale,
+        sprigCount: Math.round(10 * spec.sprigMultiplier),
+        sprigScale: spec.sprigScale * 0.88,
         flatPad: false,
       });
     } else {
@@ -1864,16 +2034,17 @@ function buildIslandTreesSkeleton(rng: () => number): GroveSkeletonResult {
             false,
           );
 
-          // Interior crown cluster
+          // Interior crown cluster (tight fine-foliage grouping)
           anchors.push({
             position: sCurve.getPoint(0.75),
             direction: sCurve.getTangent(0.75).normalize(),
             treeOrigin: origin,
+            crownCenter,
             treeHeight: totalHeight,
             species: spec.species,
             branchGroupId: groupId,
-            clusterRadius: (4.6 + rng() * 1.6) * spec.sprigScale,
-            sprigCount: Math.max(4, Math.round((5 + Math.floor(rng() * 3)) * spec.sprigMultiplier)),
+            clusterRadius: (3.6 + rng() * 1.3) * spec.sprigScale,
+            sprigCount: Math.max(5, Math.round((7 + Math.floor(rng() * 3)) * spec.sprigMultiplier)),
             sprigScale: spec.sprigScale,
             flatPad: isCypress,
           });
@@ -1883,12 +2054,13 @@ function buildIslandTreesSkeleton(rng: () => number): GroveSkeletonResult {
             position: sEnd,
             direction: sDir,
             treeOrigin: origin,
+            crownCenter,
             treeHeight: totalHeight,
             species: spec.species,
             branchGroupId: groupId,
-            clusterRadius: (5.6 + rng() * 2.0) * spec.sprigScale,
-            sprigCount: Math.max(7, Math.round((9 + Math.floor(rng() * 4)) * spec.sprigMultiplier)),
-            sprigScale: spec.sprigScale * 1.05,
+            clusterRadius: (4.4 + rng() * 1.5) * spec.sprigScale,
+            sprigCount: Math.max(8, Math.round((11 + Math.floor(rng() * 4)) * spec.sprigMultiplier)),
+            sprigScale: spec.sprigScale * 1.04,
             flatPad: isCypress,
           });
         }
@@ -2117,17 +2289,17 @@ roughnessFactor = mix(roughnessFactor, 0.28, wetShore * 0.88);`,
   terrainMesh.name = "CaliforniaIslandTerrain";
   terrainMesh.receiveShadow = true;
   terrainMesh.castShadow = true;
+  terrainMesh.matrixAutoUpdate = false;
+  terrainMesh.updateMatrix();
   group.add(terrainMesh);
 
-  // ---- B. Mossy Granite & Basalt Boulders (1 InstancedMesh Draw Call: ~56 high / ~28 low)
+  // ---- B. Smooth Triplanar-Micro-Detailed Coastal Granite & Basalt Boulders (1 InstancedMesh)
   const boulderGeo = createSculptedBoulderGeometry();
   const boulderMat = new THREE.MeshStandardMaterial({
-    bumpMap: terrainTextures.bumpMap,
-    bumpScale: 0.25,
     roughness: 0.88,
     metalness: 0.03,
   });
-  boulderMat.customProgramCacheKey = () => "island-mossy-boulder-v1";
+  boulderMat.customProgramCacheKey = () => "island-triplanar-rock-boulder-v2";
   boulderMat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -2154,27 +2326,110 @@ vRockWorldNormal = normalize(mat3(modelMatrix) * rockN);`,
         "#include <common>",
         `#include <common>
 varying vec3 vRockWorldPos;
-varying vec3 vRockWorldNormal;`,
+varying vec3 vRockWorldNormal;
+
+float rockHash3(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+float rockNoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float n000 = rockHash3(i + vec3(0.0, 0.0, 0.0));
+  float n100 = rockHash3(i + vec3(1.0, 0.0, 0.0));
+  float n010 = rockHash3(i + vec3(0.0, 1.0, 0.0));
+  float n110 = rockHash3(i + vec3(1.0, 1.0, 0.0));
+  float n001 = rockHash3(i + vec3(0.0, 0.0, 1.0));
+  float n101 = rockHash3(i + vec3(1.0, 0.0, 1.0));
+  float n011 = rockHash3(i + vec3(0.0, 1.0, 1.0));
+  float n111 = rockHash3(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, u.x);
+  float nx10 = mix(n010, n110, u.x);
+  float nx01 = mix(n001, n101, u.x);
+  float nx11 = mix(n011, n111, u.x);
+  float nxy0 = mix(nx00, nx10, u.y);
+  float nxy1 = mix(nx01, nx11, u.y);
+  return mix(nxy0, nxy1, u.z);
+}
+
+float rockFbm3(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  v += a * rockNoise3(p); p *= 2.03; a *= 0.5;
+  v += a * rockNoise3(p); p *= 2.07; a *= 0.5;
+  v += a * rockNoise3(p);
+  return v;
+}
+
+float sampleRockMicroHeight(vec3 p) {
+  float macro = rockFbm3(p * 0.42);
+  float strata = sin(p.y * 2.5 + macro * 5.2);
+  float crack = 1.0 - smoothstep(0.0, 0.14, abs(rockNoise3(p * 1.15 + vec3(macro * 1.35)) - 0.5));
+  float grain = rockNoise3(p * 4.9);
+  return macro * 0.46 + strata * 0.14 - crack * 0.28 + grain * 0.22;
+}`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-// Procedural velvety coastal green moss on upward-facing normals above the intertidal zone
-float mossNoise = 0.5 + 0.5 * sin(vRockWorldPos.x * 0.45 + sin(vRockWorldPos.z * 0.52) * 1.9);
-float upFace = smoothstep(0.42, 0.82, vRockWorldNormal.y + (mossNoise - 0.5) * 0.28);
-float aboveSplash = smoothstep(-25.8, -21.5, vRockWorldPos.y);
-float mossMask = upFace * aboveSplash * 0.84;
-vec3 mossTint = mix(vec3(0.16, 0.31, 0.12), vec3(0.27, 0.45, 0.18), mossNoise);
-diffuseColor.rgb = mix(diffuseColor.rgb, mossTint, mossMask);
-// Wet dark basalt sheen near ocean waterline
-float wetRock = 1.0 - smoothstep(-27.8, -25.0, vRockWorldPos.y);
-diffuseColor.rgb *= mix(1.0, 0.48, wetRock);`,
+// World-space triplanar / 3D procedural coastal granite & basalt micro-detail
+vec3 wp = vRockWorldPos;
+vec3 wn = normalize(vRockWorldNormal);
+float rockMacro = rockFbm3(wp * 0.36);
+float mineralGrain = rockNoise3(wp * 5.2);
+float mineralSpeck = rockNoise3(wp * 11.5);
+float strataLayer = 0.5 + 0.5 * sin(wp.y * 2.4 + rockMacro * 5.4);
+float rockCrack = 1.0 - smoothstep(0.0, 0.15, abs(rockNoise3(wp * 1.15 + vec3(rockMacro * 1.35)) - 0.5));
+
+// Granite/basalt mineral variation + sedimentary strata bands + hairline cracks
+vec3 mineralCol = diffuseColor.rgb * (0.82 + 0.26 * strataLayer + (mineralGrain - 0.5) * 0.24);
+mineralCol += vec3(0.07, 0.065, 0.055) * smoothstep(0.76, 0.94, mineralSpeck);
+mineralCol *= 1.0 - rockCrack * 0.36;
+
+// Pale coastal crustose lichen patches on dry rock faces above splash zone
+float aboveSplash = smoothstep(-25.4, -21.2, wp.y);
+float lichenField = rockFbm3(wp * 0.65 + vec3(13.4, -5.2, 8.7));
+float lichenPatch = smoothstep(0.61, 0.76, lichenField) * smoothstep(0.15, 0.65, wn.y) * aboveSplash;
+vec3 lichenCol = mix(vec3(0.56, 0.59, 0.47), vec3(0.71, 0.72, 0.58), mineralGrain);
+mineralCol = mix(mineralCol, lichenCol, lichenPatch * 0.62);
+
+// Lush velvety emerald coastal moss on upward-facing normals (normal.y > 0.55)
+float mossNoise = rockFbm3(wp * 0.52 + vec3(-4.1, 2.3, 6.8));
+float upMoss = smoothstep(0.50, 0.78, wn.y + (mossNoise - 0.5) * 0.22);
+float mossMask = upMoss * aboveSplash * 0.86;
+vec3 mossTint = mix(vec3(0.14, 0.29, 0.11), vec3(0.28, 0.47, 0.17), mossNoise * 0.7 + mineralGrain * 0.3);
+diffuseColor.rgb = mix(mineralCol, mossTint, mossMask);
+
+// Glossy wet dark basalt below y = -25.5
+float wetRock = 1.0 - smoothstep(-27.8, -25.1, wp.y);
+diffuseColor.rgb *= mix(1.0, 0.44, wetRock);`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-float wetRockR = 1.0 - smoothstep(-27.8, -25.0, vRockWorldPos.y);
-roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
+float wetRockR = 1.0 - smoothstep(-27.8, -25.1, vRockWorldPos.y);
+float mossRoughMask = smoothstep(0.54, 0.80, normalize(vRockWorldNormal).y) * smoothstep(-25.4, -21.2, vRockWorldPos.y);
+roughnessFactor = mix(roughnessFactor, 0.96, mossRoughMask * 0.8);
+roughnessFactor = mix(roughnessFactor, 0.22, wetRockR * 0.88);`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+// Analytical 3D micro-rock normal perturbation (razor-crisp close-up relief, zero facets)
+float hRockC = sampleRockMicroHeight(vRockWorldPos);
+float epsRock = 0.085;
+vec3 rockGradW = vec3(
+  sampleRockMicroHeight(vRockWorldPos + vec3(epsRock, 0.0, 0.0)) - hRockC,
+  sampleRockMicroHeight(vRockWorldPos + vec3(0.0, epsRock, 0.0)) - hRockC,
+  sampleRockMicroHeight(vRockWorldPos + vec3(0.0, 0.0, epsRock)) - hRockC
+) / epsRock;
+vec3 rockGradV = (viewMatrix * vec4(rockGradW, 0.0)).xyz;
+rockGradV -= normal * dot(rockGradV, normal);
+float rockBumpAmp = mix(0.42, 0.15, smoothstep(0.52, 0.80, normalize(vRockWorldNormal).y));
+normal = normalize(normal - rockGradV * rockBumpAmp);`,
       );
   };
 
@@ -2193,6 +2448,7 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   }
 
   const boulderPlacements: InstanceTransform[] = [];
+  const boulderCenters: { readonly x: number; readonly z: number; readonly r: number }[] = [];
   const dummy = new THREE.Object3D();
 
   // Hand-placed hero boulders around platform pilings, stair edges, cliff rim & cove shoreline
@@ -2244,6 +2500,7 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
       .clone()
       .multiplyScalar(0.86 + rng() * 0.28);
     boulderPlacements.push({ matrix: dummy.matrix.clone(), color: col });
+    boulderCenters.push({ x: hb.x, z: hb.z, r: Math.max(hb.sx, hb.sz) });
   }
 
   // Procedural medium & small boulders scattered around cliff rims, trees & cove
@@ -2296,6 +2553,7 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
       .clone()
       .multiplyScalar(0.84 + rng() * 0.3);
     boulderPlacements.push({ matrix: dummy.matrix.clone(), color: col });
+    boulderCenters.push({ x: bx, z: bz, r: Math.max(sx, sz) });
   }
 
   const boulderMesh = new THREE.InstancedMesh(
@@ -2306,6 +2564,8 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   boulderMesh.name = "IslandMossyBoulders";
   boulderMesh.castShadow = true;
   boulderMesh.receiveShadow = true;
+  boulderMesh.matrixAutoUpdate = false;
+  boulderMesh.updateMatrix();
   for (let i = 0; i < boulderPlacements.length; i++) {
     const bp = boulderPlacements[i]!;
     boulderMesh.setMatrixAt(i, bp.matrix);
@@ -2386,6 +2646,8 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   pebbleMesh.name = "CoveCoastalPebbles";
   pebbleMesh.castShadow = false;
   pebbleMesh.receiveShadow = true;
+  pebbleMesh.matrixAutoUpdate = false;
+  pebbleMesh.updateMatrix();
   for (let i = 0; i < pebblePlacements.length; i++) {
     const pp = pebblePlacements[i]!;
     pebbleMesh.setMatrixAt(i, pp.matrix);
@@ -2417,49 +2679,119 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
       .replace("#include <project_vertex>", createFloraWindProjectVertexGlsl(4.2, 0.95));
   };
 
-  const grassTargetCount = isHigh ? 380 : 140;
+  const grassTargetCount = isHigh ? 520 : 180;
   const grassPalette = [
     new THREE.Color(0x9ea86a), // coastal olive-green grass
-    new THREE.Color(0xc4b072), // golden California pampas
-    new THREE.Color(0x7e9454), // lush dune grass
-    new THREE.Color(0xb2a068), // sun-warmed straw grass
-    new THREE.Color(0x6e854c), // shaded coastal sedge
+    new THREE.Color(0xc9b06e), // dry golden California pampas
+    new THREE.Color(0x7c9252), // lush sheltered dune grass
+    new THREE.Color(0xb89658), // warm coastal ochre / straw
+    new THREE.Color(0x6c844a), // deep shaded coastal sedge
+    new THREE.Color(0xd2bc7c), // sun-bleached golden plume
   ];
+
+  // Organic 2D FBM meadow & rock-crevice clump density (ZERO uniform circular cutoff!)
+  const sampleGrassClumpNoise = (x: number, z: number): number => {
+    const macroPatch = fbm2(x * 0.044 + 11.3, z * 0.044 - 7.9, 3);
+    const driftFingers = fbm2(x * 0.115 - 4.2, z * 0.115 + 9.1, 3);
+    const microTuft = valueNoise2(x * 0.29 + 2.5, z * 0.29 - 6.4);
+    return clamp(macroPatch * 0.56 + driftFingers * 0.3 + microTuft * 0.14, 0, 1);
+  };
 
   const grassPlacements: InstanceTransform[] = [];
   attempts = 0;
-  while (grassPlacements.length < grassTargetCount && attempts < 2500) {
+  while (grassPlacements.length < grassTargetCount && attempts < 5500) {
     attempts++;
-    const ang = rng() * Math.PI * 2;
-    const rad = 18.0 + rng() * 44.0;
-    const gx = ISLAND_CENTER_X + Math.cos(ang) * rad;
-    const gz = ISLAND_CENTER_Z + Math.sin(ang) * rad;
+    let gx: number;
+    let gz: number;
+    let shelterBoost = 0;
+    const modeRoll = rng();
+
+    if (modeRoll < 0.28 && boulderCenters.length > 0) {
+      // Tucked organically into sheltered boulder crevices & rock bases
+      const host = boulderCenters[Math.floor(rng() * boulderCenters.length)]!;
+      const ang = rng() * Math.PI * 2;
+      const dist = host.r * (0.78 + rng() * 0.72) + 0.5 + rng() * 2.6;
+      gx = host.x + Math.cos(ang) * dist;
+      gz = host.z + Math.sin(ang) * dist;
+      shelterBoost = 0.42;
+    } else if (modeRoll < 0.38) {
+      // Natural tufts hugging the timber stair edges & coastal trail borders
+      gx = -50.5 + rng() * 27.5;
+      const side = rng() < 0.5 ? -1 : 1;
+      gz = sampleStairCenterZ(gx) + side * (4.35 + rng() * 4.8);
+      shelterBoost = 0.28;
+    } else {
+      // Full-island irregular sampling (square-root disk up to r=72 so there is NO fixed ring)
+      const ang = rng() * Math.PI * 2;
+      const rad = Math.sqrt(rng()) * 72.0;
+      gx = ISLAND_CENTER_X + Math.cos(ang) * rad;
+      gz = ISLAND_CENTER_Z + Math.sin(ang) * rad;
+    }
 
     if (
-      isInsidePlatformFootprint(gx, gz, 0.8) ||
+      isInsidePlatformFootprint(gx, gz, 0.7) ||
       isInsideDockFootprint(gx, gz, 2.0) ||
-      isOnStairWalkway(gx, gz, 4.2)
+      isOnStairWalkway(gx, gz, 4.15)
     ) {
       continue;
     }
 
     const gy = sampleIslandHeight(gx, gz);
-    if (gy < -22.5) continue;
+    // Noisy organic coastline/elevation fade instead of a hard contour line
+    const organicMinY = -24.8 + fbm2(gx * 0.068 + 3.1, gz * 0.068 - 5.4, 2) * 5.8;
+    if (gy < organicMinY) continue;
 
-    // Check slope via finite difference so grass grows on ledges & slopes, not vertical cliffs
-    const slopeX = Math.abs(sampleIslandHeight(gx + 1.5, gz) - gy) / 1.5;
-    const slopeZ = Math.abs(sampleIslandHeight(gx, gz + 1.5) - gy) / 1.5;
-    if (Math.hypot(slopeX, slopeZ) > 0.95) continue;
+    // Check slope via finite difference so grass grows on ledges & slopes, not sheer cliffs
+    const slopeX = (sampleIslandHeight(gx + 1.5, gz) - gy) / 1.5;
+    const slopeZ = (sampleIslandHeight(gx, gz + 1.5) - gy) / 1.5;
+    const slopeMag = Math.hypot(slopeX, slopeZ);
+    if (slopeMag > 1.02) continue;
 
-    const sc = (0.72 + rng() * 0.82) * (isHigh ? 1.0 : 1.25);
-    dummy.position.set(gx, gy - 0.15, gz);
-    dummy.rotation.set((rng() - 0.5) * 0.22, rng() * Math.PI * 2, (rng() - 0.5) * 0.22);
-    dummy.scale.set(sc * (0.85 + rng() * 0.3), sc * (0.8 + rng() * 0.45), sc * (0.85 + rng() * 0.3));
+    // 2D FBM meadow clumping + rock-crevice shelter: lush patches feathering into sparse stray tufts
+    const clump = sampleGrassClumpNoise(gx, gz);
+    const edgeFade = smoothstep(organicMinY, organicMinY + 4.5, gy);
+    const slopeFade = 1.0 - smoothstep(0.45, 1.02, slopeMag);
+    const clumpProb = clamp(
+      Math.pow(smoothstep(0.28, 0.74, clump), 1.35) * 0.88 +
+        shelterBoost +
+        0.045, // rare stray pioneer tufts on bare rock
+      0,
+      1,
+    ) * (0.35 + 0.65 * edgeFade) * (0.4 + 0.6 * slopeFade);
+    if (rng() > clumpProb) continue;
+
+    // Wide natural height variation (0.35x to 2.15x): tall pampas in meadow hearts & crevices,
+    // wind-cropped short tufts near bare rock edges
+    const lushness = clamp(clump * 0.7 + shelterBoost * 0.65 + edgeFade * 0.25, 0, 1);
+    const heightScale = clamp(
+      lerp(0.35, 1.45, rng()) * lerp(0.75, 1.55, lushness) * (isHigh ? 1.0 : 1.18),
+      0.35,
+      2.15,
+    );
+    const splayScale = clamp(
+      (0.52 + rng() * 0.88) * lerp(0.8, 1.2, lushness) * (isHigh ? 1.0 : 1.15),
+      0.42,
+      1.55,
+    );
+
+    dummy.position.set(gx, gy - 0.16, gz);
+    // Natural wind-lean + gentle terrain-slope splay
+    const leanX = clamp(-slopeZ * 0.18 + (rng() - 0.5) * 0.36, -0.42, 0.42);
+    const leanZ = clamp(slopeX * 0.18 + 0.08 + (rng() - 0.5) * 0.36, -0.42, 0.42);
+    dummy.rotation.set(leanX, rng() * Math.PI * 2, leanZ);
+    dummy.scale.set(
+      splayScale * (0.85 + rng() * 0.32),
+      heightScale,
+      splayScale * (0.85 + rng() * 0.32),
+    );
     dummy.updateMatrix();
 
-    const col = (grassPalette[Math.floor(rng() * grassPalette.length)] ?? grassPalette[0]!)
+    // Patch-correlated dry-gold / olive-green / warm-ochre color variation
+    const dryPatch = fbm2(gx * 0.075 - 8.4, gz * 0.075 + 4.6, 2);
+    const palBias = clamp(dryPatch + (rng() - 0.5) * 0.45, 0, 0.999);
+    const col = (grassPalette[Math.floor(palBias * grassPalette.length)] ?? grassPalette[0]!)
       .clone()
-      .multiplyScalar(0.84 + rng() * 0.28);
+      .multiplyScalar(0.82 + rng() * 0.3);
     grassPlacements.push({ matrix: dummy.matrix.clone(), color: col });
   }
 
@@ -2468,6 +2800,8 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   grassMesh.receiveShadow = true;
   grassMesh.castShadow = false;
   grassMesh.frustumCulled = false;
+  grassMesh.matrixAutoUpdate = false;
+  grassMesh.updateMatrix();
   for (let i = 0; i < grassPlacements.length; i++) {
     const gp = grassPlacements[i]!;
     grassMesh.setMatrixAt(i, gp.matrix);
@@ -2507,22 +2841,30 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
 
   const fernPlacements: InstanceTransform[] = [];
   attempts = 0;
-  while (fernPlacements.length < fernTargetCount && attempts < 1400) {
+  while (fernPlacements.length < fernTargetCount && attempts < 2000) {
     attempts++;
     let fx: number;
     let fz: number;
+    const roll = rng();
 
-    if (rng() < 0.65) {
-      // Clustered beneath the 9 coastal trees
+    if (roll < 0.58) {
+      // Clustered in mossy shade beneath the 9 coastal trees
       const host = ISLAND_TREE_SPECS[Math.floor(rng() * ISLAND_TREE_SPECS.length)]!;
       const ang = rng() * Math.PI * 2;
-      const dist = 3.2 + rng() * 11.5;
+      const dist = 2.8 + rng() * 12.0;
+      fx = host.x + Math.cos(ang) * dist;
+      fz = host.z + Math.sin(ang) * dist;
+    } else if (roll < 0.84 && boulderCenters.length > 0) {
+      // Nestled behind sheltered boulder crevices
+      const host = boulderCenters[Math.floor(rng() * boulderCenters.length)]!;
+      const ang = rng() * Math.PI * 2;
+      const dist = host.r * (0.8 + rng() * 0.65) + 0.6;
       fx = host.x + Math.cos(ang) * dist;
       fz = host.z + Math.sin(ang) * dist;
     } else {
-      // Shaded mossy ledges & platform perimeter crevices
+      // Shaded mossy hollows driven by organic noise
       const ang = rng() * Math.PI * 2;
-      const rad = 22.0 + rng() * 32.0;
+      const rad = Math.sqrt(rng()) * 62.0;
       fx = ISLAND_CENTER_X + Math.cos(ang) * rad;
       fz = ISLAND_CENTER_Z + Math.sin(ang) * rad;
     }
@@ -2536,12 +2878,13 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
     }
 
     const fy = sampleIslandHeight(fx, fz);
-    if (fy < -20.0) continue;
+    const fernMinY = -21.8 + fbm2(fx * 0.08 - 2.1, fz * 0.08 + 6.4, 2) * 4.2;
+    if (fy < fernMinY) continue;
 
-    const sc = (0.78 + rng() * 0.74) * (isHigh ? 1.0 : 1.2);
+    const sc = (0.62 + rng() * 0.96) * (isHigh ? 1.0 : 1.2);
     dummy.position.set(fx, fy - 0.1, fz);
     dummy.rotation.set((rng() - 0.5) * 0.25, rng() * Math.PI * 2, (rng() - 0.5) * 0.25);
-    dummy.scale.set(sc, sc * (0.85 + rng() * 0.3), sc);
+    dummy.scale.set(sc, sc * (0.82 + rng() * 0.36), sc);
     dummy.updateMatrix();
 
     const col = (fernPalette[Math.floor(rng() * fernPalette.length)] ?? fernPalette[0]!)
@@ -2555,6 +2898,8 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   fernMesh.receiveShadow = true;
   fernMesh.castShadow = false;
   fernMesh.frustumCulled = false;
+  fernMesh.matrixAutoUpdate = false;
+  fernMesh.updateMatrix();
   for (let i = 0; i < fernPlacements.length; i++) {
     const fp = fernPlacements[i]!;
     fernMesh.setMatrixAt(i, fp.matrix);
@@ -2583,12 +2928,24 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
 
   const sagePlacements: InstanceTransform[] = [];
   attempts = 0;
-  while (sagePlacements.length < sageTargetCount && attempts < 1200) {
+  while (sagePlacements.length < sageTargetCount && attempts < 1800) {
     attempts++;
-    const ang = rng() * Math.PI * 2;
-    const rad = 22.0 + rng() * 40.0;
-    const sx = ISLAND_CENTER_X + Math.cos(ang) * rad;
-    const sz = ISLAND_CENTER_Z + Math.sin(ang) * rad;
+    let sx: number;
+    let sz: number;
+
+    if (rng() < 0.45 && boulderCenters.length > 0) {
+      // Clinging organically to coastal boulder crevices & cliff ledges
+      const host = boulderCenters[Math.floor(rng() * boulderCenters.length)]!;
+      const ang = rng() * Math.PI * 2;
+      const dist = host.r * (0.82 + rng() * 0.85) + 0.5;
+      sx = host.x + Math.cos(ang) * dist;
+      sz = host.z + Math.sin(ang) * dist;
+    } else {
+      const ang = rng() * Math.PI * 2;
+      const rad = Math.sqrt(rng()) * 66.0;
+      sx = ISLAND_CENTER_X + Math.cos(ang) * rad;
+      sz = ISLAND_CENTER_Z + Math.sin(ang) * rad;
+    }
 
     if (
       isInsidePlatformFootprint(sx, sz, 0.8) ||
@@ -2599,12 +2956,16 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
     }
 
     const sy = sampleIslandHeight(sx, sz);
-    if (sy < -24.0) continue;
+    const sageMinY = -25.2 + fbm2(sx * 0.075 + 5.7, sz * 0.075 - 3.9, 2) * 4.8;
+    if (sy < sageMinY) continue;
 
-    const sc = (0.72 + rng() * 0.92) * (isHigh ? 1.0 : 1.18);
+    const sagePatch = fbm2(sx * 0.08 - 7.1, sz * 0.08 + 2.9, 2);
+    if (rng() > clamp(sagePatch * 1.15 + 0.12, 0, 1)) continue;
+
+    const sc = (0.58 + rng() * 1.08) * (isHigh ? 1.0 : 1.18);
     dummy.position.set(sx, sy - 0.12, sz);
     dummy.rotation.set((rng() - 0.5) * 0.32, rng() * Math.PI * 2, (rng() - 0.5) * 0.32);
-    dummy.scale.set(sc, sc * (0.85 + rng() * 0.3), sc);
+    dummy.scale.set(sc, sc * (0.82 + rng() * 0.36), sc);
     dummy.updateMatrix();
 
     const col = (sagePalette[Math.floor(rng() * sagePalette.length)] ?? sagePalette[0]!)
@@ -2617,6 +2978,8 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   sageMesh.name = "CoastalSagebrushAndSucculents";
   sageMesh.castShadow = true;
   sageMesh.receiveShadow = true;
+  sageMesh.matrixAutoUpdate = false;
+  sageMesh.updateMatrix();
   for (let i = 0; i < sagePlacements.length; i++) {
     const sp = sagePlacements[i]!;
     sageMesh.setMatrixAt(i, sp.matrix);
@@ -2671,17 +3034,22 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   barkMesh.castShadow = true;
   barkMesh.receiveShadow = true;
   barkMesh.customDepthMaterial = barkDepthMat;
+  barkMesh.matrixAutoUpdate = false;
+  barkMesh.updateMatrix();
   group.add(barkMesh);
 
-  // ---- F. Species-Specific Instanced Botanical Foliage (~1,800 high / ~750 low across 2 Draw Calls)
+  // ---- F. Species-Specific Instanced Fine-Needle / Micro-Leaf Foliage (2 Draw Calls + AAA Spherical Normals)
   const coniferTex = createConiferNeedleSprayTexture();
   const oakTex = createLiveOakSprigTexture();
-  const coniferGeo = createCrossedArchedSprigGeometry(CONIFER_SPRIG_W, CONIFER_SPRIG_H, 0.28);
-  const oakGeo = createCrossedArchedSprigGeometry(OAK_SPRIG_W, OAK_SPRIG_H, 0.04);
+  const coniferGeo = createCrossedArchedSprigGeometry(CONIFER_SPRIG_W, CONIFER_SPRIG_H, 0.22);
+  const oakGeo = createCrossedArchedSprigGeometry(OAK_SPRIG_W, OAK_SPRIG_H, 0.05);
 
   interface SprigPlacement {
     readonly matrix: THREE.Matrix4;
     readonly color: THREE.Color;
+    readonly canopyNormalX: number;
+    readonly canopyNormalY: number;
+    readonly canopyNormalZ: number;
     readonly flex: number;
     readonly phase: number;
     readonly freq: number;
@@ -2695,6 +3063,8 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   const upVec = new THREE.Vector3(0, 1, 0);
   const tmpPos = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
+  const tmpCanopyN = new THREE.Vector3();
+  const tmpLocalN = new THREE.Vector3();
   const tmpQuat = new THREE.Quaternion();
   const rollQuat = new THREE.Quaternion();
 
@@ -2722,9 +3092,9 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
     ],
   };
 
-  // Adaptive density factor so high ~= 1,800 sprigs and low ~= 750 larger sprigs
-  const densityScale = isHigh ? 1.08 : 0.45;
-  const qualitySprigScaleBoost = isHigh ? 1.0 : 1.44;
+  // Adaptive density for tighter fine-foliage 3-plane tufts (12 tris/cluster -> ultra-fast 60fps)
+  const densityScale = isHigh ? 1.38 : 0.62;
+  const qualitySprigScaleBoost = isHigh ? 1.0 : 1.35;
 
   for (const anchor of anchors) {
     const localX = anchor.position.x - anchor.treeOrigin.x;
@@ -2790,15 +3160,35 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
       tmpQuat.premultiply(rollQuat);
 
       const scale =
-        (0.82 + rng() * 0.56) * anchor.sprigScale * qualitySprigScaleBoost;
+        (0.76 + rng() * 0.48) * anchor.sprigScale * qualitySprigScaleBoost;
       dummy.position.copy(tmpPos);
       dummy.quaternion.copy(tmpQuat);
       dummy.scale.set(
         scale * (0.88 + rng() * 0.24),
-        scale * (anchor.flatPad ? 0.8 : 0.92 + rng() * 0.22),
+        scale * (anchor.flatPad ? 0.82 : 0.92 + rng() * 0.22),
         scale * (0.88 + rng() * 0.24),
       );
       dummy.updateMatrix();
+
+      // AAA Spherical Canopy Normal: blend outward macro-crown normal & local bough-cluster normal
+      // with slight sky bias so foliage crowns shade as soft, volumetric, sunset-lit living volumes.
+      tmpCanopyN.copy(tmpPos).sub(anchor.crownCenter);
+      if (tmpCanopyN.lengthSq() > 1e-4) {
+        tmpCanopyN.normalize();
+      } else {
+        tmpCanopyN.set(0, 1, 0);
+      }
+      tmpLocalN.copy(tmpPos).sub(anchor.position);
+      if (tmpLocalN.lengthSq() > 1e-4) {
+        tmpLocalN.normalize();
+      } else {
+        tmpLocalN.set(0, 1, 0);
+      }
+      tmpCanopyN
+        .multiplyScalar(0.62)
+        .addScaledVector(tmpLocalN, 0.38)
+        .add(new THREE.Vector3(0, 0.24, 0))
+        .normalize();
 
       // Western sunset (-X) facing sprigs & upper crowns catch warm golden-amber sunlight
       const westFacing = clamp((-localX / 20.0) * 0.5 + 0.5, 0, 1);
@@ -2819,6 +3209,9 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
       targetList.push({
         matrix: dummy.matrix.clone(),
         color: baseCol,
+        canopyNormalX: tmpCanopyN.x,
+        canopyNormalY: tmpCanopyN.y,
+        canopyNormalZ: tmpCanopyN.z,
         flex,
         phase,
         freq,
@@ -2841,27 +3234,33 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
   } => {
     const count = list.length;
     const windMetaArray = new Float32Array(count * 4);
+    const canopyNormalArray = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const p = list[i]!;
       windMetaArray[i * 4] = p.flex;
       windMetaArray[i * 4 + 1] = p.phase;
       windMetaArray[i * 4 + 2] = p.freq;
       windMetaArray[i * 4 + 3] = p.groupId;
+
+      canopyNormalArray[i * 3] = p.canopyNormalX;
+      canopyNormalArray[i * 3 + 1] = p.canopyNormalY;
+      canopyNormalArray[i * 3 + 2] = p.canopyNormalZ;
     }
     geo.setAttribute("aWindMeta", new THREE.InstancedBufferAttribute(windMetaArray, 4));
+    geo.setAttribute("aCanopyNormal", new THREE.InstancedBufferAttribute(canopyNormalArray, 3));
 
     const projectGlsl = createFoliageProjectVertexGlsl(sprigHeight);
 
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      alphaTest: 0.42,
+      alphaTest: 0.4,
       side: THREE.DoubleSide,
-      roughness: 0.64,
+      roughness: 0.66,
       metalness: 0.0,
       emissive: new THREE.Color(0x28210f),
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.14,
     });
-    mat.customProgramCacheKey = () => `${cacheKey}-mat-v3`;
+    mat.customProgramCacheKey = () => `${cacheKey}-mat-v4`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms["uTime"] = windUniforms.uTime;
       shader.uniforms["uWindDir"] = windUniforms.uWindDir;
@@ -2873,7 +3272,9 @@ roughnessFactor = mix(roughnessFactor, 0.26, wetRockR * 0.85);`,
         .replace(
           "#include <common>",
           `#include <common>
+attribute vec3 aCanopyNormal;
 uniform vec3 uSunDir;
+varying vec3 vCanopyNormalView;
 varying float vSunRim;
 varying float vSunsetBias;
 ${FOLIAGE_WIND_PARS_GLSL}`,
@@ -2881,13 +3282,10 @@ ${FOLIAGE_WIND_PARS_GLSL}`,
         .replace(
           "#include <project_vertex>",
           `${projectGlsl}
-vec3 sprigWorldNormal = normal;
-#ifdef USE_INSTANCING
-  sprigWorldNormal = normalize( mat3( instanceMatrix ) * sprigWorldNormal );
-#endif
+vCanopyNormalView = normalize( mat3( modelViewMatrix ) * aCanopyNormal );
 float canopySunExposure = clamp( aWindMeta.x * 0.82 + clamp( (windTreePos.y - 4.0) / 52.0, 0.0, 1.0 ) * 0.35, 0.0, 1.0 );
-float sunSideBoost = clamp( abs( dot( sprigWorldNormal, uSunDir ) ) * 0.65 + clamp( -uSunDir.x * clamp( (55.0 - windTreePos.x) / 40.0, 0.0, 1.0 ), 0.0, 1.0 ) * 0.35, 0.0, 1.0 );
-vSunRim = (0.35 + 0.65 * windTipWeight) * (0.3 + 0.42 * canopySunExposure + 0.32 * sunSideBoost);
+float sunSideBoost = clamp( max( 0.0, dot( aCanopyNormal, uSunDir ) ) * 0.72 + clamp( -uSunDir.x * clamp( (55.0 - windTreePos.x) / 40.0, 0.0, 1.0 ), 0.0, 1.0 ) * 0.32, 0.0, 1.0 );
+vSunRim = (0.32 + 0.68 * windTipWeight) * (0.28 + 0.42 * canopySunExposure + 0.34 * sunSideBoost);
 vSunsetBias = step( uSunDir.x, 0.0 );`,
         );
 
@@ -2895,8 +3293,15 @@ vSunsetBias = step( uSunDir.x, 0.0 );`,
         .replace(
           "#include <common>",
           `#include <common>
+varying vec3 vCanopyNormalView;
 varying float vSunRim;
 varying float vSunsetBias;`,
+        )
+        .replace(
+          "#include <normal_fragment_begin>",
+          `#include <normal_fragment_begin>
+// AAA Spherical Canopy Normals: eliminate flat-card lighting discontinuities
+normal = normalize( mix( normal, normalize( vCanopyNormalView ), 0.82 ) );`,
         )
         .replace(
           "#include <emissivemap_fragment>",
@@ -2909,10 +3314,10 @@ totalEmissiveRadiance += rimTint * vSunRim;`,
     const depthMat = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       map: tex,
-      alphaTest: 0.42,
+      alphaTest: 0.4,
       side: THREE.DoubleSide,
     });
-    depthMat.customProgramCacheKey = () => `${cacheKey}-depth-v3`;
+    depthMat.customProgramCacheKey = () => `${cacheKey}-depth-v4`;
     depthMat.onBeforeCompile = (shader) => {
       shader.uniforms["uTime"] = windUniforms.uTime;
       shader.uniforms["uWindDir"] = windUniforms.uWindDir;
@@ -2930,6 +3335,8 @@ totalEmissiveRadiance += rimTint * vSunRim;`,
     mesh.receiveShadow = true;
     mesh.customDepthMaterial = depthMat;
     mesh.frustumCulled = false;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
 
     for (let i = 0; i < count; i++) {
       const p = list[i]!;

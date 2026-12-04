@@ -706,6 +706,39 @@ float fbmRock(vec2 p) {
   return v;
 }
 
+// Multi-octave ridged multifractal for sharp cliff crags & vertical fissures
+float ridgedRock(vec2 p) {
+  float sum = 0.0;
+  float amp = 0.52;
+  float weight = 1.0;
+  mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 3; i++) {
+    float n = noise2D(p);
+    float sig = 1.0 - abs(n * 2.0 - 1.0);
+    sig = sig * sig * weight;
+    weight = clamp(sig * 1.75, 0.2, 1.0);
+    sum += sig * amp;
+    p = m * p * 2.14 + vec2(6.3, 3.1);
+    amp *= 0.48;
+  }
+  return sum;
+}
+
+// World-space analytical cliff relief field: stepped sedimentary strata + vertical crag fissures
+float evalCliffRelief(vec3 wp, float cliffWeight) {
+  // Warped horizontal sedimentary cliff ledges
+  float strataWarp = noise2D(wp.xz * 0.028) * 7.8 + noise2D(wp.xz * 0.095) * 1.9;
+  float strataCoord = (wp.y + strataWarp) * 0.62;
+  float strataLedge = sin(strataCoord) * 0.55 + sin(strataCoord * 2.35 + 0.8) * 0.28;
+
+  // Vertical crag fissures & angular rock facets
+  vec2 cragUV = wp.xz * 0.088 + vec2(wp.y * 0.018, -wp.y * 0.014);
+  float cragRidges = ridgedRock(cragUV);
+  float fineFacet = ridgedRock(wp.xz * 0.24 + vec2(wp.y * 0.065, -wp.y * 0.05));
+
+  return (strataLedge * 0.42 + cragRidges * 1.15 + fineFacet * 0.48) * cliffWeight;
+}
+
 vec3 acesFilm(vec3 x) {
   const float a = 2.51;
   const float b = 0.03;
@@ -716,81 +749,133 @@ vec3 acesFilm(vec3 x) {
 }
 
 void main() {
-  vec3 N = normalize(vWorldNormal);
+  vec3 Ngeom = normalize(vWorldNormal);
   vec3 L = normalize(uSunDir);
   vec3 V = normalize(cameraPosition - vWorldPos);
+  float dist = length(cameraPosition - vWorldPos);
 
   float heightAboveSea = vWorldPos.y - (${OCEAN_Y.toFixed(2)});
-  float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+  float geomUp = clamp(Ngeom.y, 0.0, 1.0);
 
-  // World-space procedural sedimentary strata + granite cliff fracture detail (10cm scale)
-  float strataWarp = fbmRock(vWorldPos.xz * 0.022) * 9.5;
-  float strata = 0.5 + 0.5 * sin((vWorldPos.y + strataWarp) * 0.52);
-  float microRock = fbmRock(vWorldPos.xz * 0.085 + vec2(vWorldPos.y * 0.06, -vWorldPos.y * 0.045));
+  // Biome masks from geometric normal before micro-perturbation
+  float steepCliffMask = 1.0 - smoothstep(0.50, 0.70, geomUp);
+  float upperSlopeMask = smoothstep(0.52, 0.68, geomUp);
+  float vegHeightMask = smoothstep(5.5, 19.0, heightAboveSea);
 
-  // Stratified coastal rock palette (granite slate + warm ochre sandstone bands)
-  vec3 darkBasalt = vec3(0.15, 0.145, 0.175);
-  vec3 warmSandstone = vec3(0.46, 0.35, 0.27);
-  vec3 rockAlbedo = mix(darkBasalt, warmSandstone, clamp(strata * 0.58 + microRock * 0.42, 0.0, 1.0));
+  // --- Analytical World-Space Cliff Micro-Normal Perturbation (Zero Extra Vertices) ---
+  float detailAtten = smoothstep(760.0, 120.0, dist);
+  float eps = mix(0.32, 1.10, smoothstep(140.0, 560.0, dist));
+  float cliffWeight = mix(0.32, 1.0, steepCliffMask);
 
-  // Mossy California coastal ridge vegetation (Monterey cypress green & golden chaparral)
-  float vegHeightMask = smoothstep(6.5, 22.0, heightAboveSea);
-  float vegSlopeMask = 1.0 - smoothstep(0.26, 0.62, slope);
-  float vegNoise = fbmRock(vWorldPos.xz * 0.052 + vec2(7.3, 1.9));
-  float vegMask = vegHeightMask * vegSlopeMask * smoothstep(0.26, 0.68, vegNoise + 0.18);
+  float hC = evalCliffRelief(vWorldPos, cliffWeight);
+  float hX = evalCliffRelief(vWorldPos + vec3(eps, 0.0, 0.0), cliffWeight);
+  float hY = evalCliffRelief(vWorldPos + vec3(0.0, eps, 0.0), cliffWeight);
+  float hZ = evalCliffRelief(vWorldPos + vec3(0.0, 0.0, eps), cliffWeight);
 
-  vec3 darkPine = vec3(0.082, 0.148, 0.102);
-  vec3 mossyRidge = vec3(0.20, 0.26, 0.14);
-  vec3 goldenChaparral = vec3(0.34, 0.29, 0.14);
-  vec3 vegAlbedo = mix(darkPine, mix(mossyRidge, goldenChaparral, smoothstep(0.48, 0.80, vegNoise)), 0.65);
+  vec3 rockGrad = vec3(hX - hC, hY - hC, hZ - hC) / eps;
 
-  vec3 albedo = mix(rockAlbedo, vegAlbedo, vegMask * 0.88);
+  // High-frequency coastal pine/cypress forest canopy stipple & dappled micro-relief
+  float canopyMacro = fbmRock(vWorldPos.xz * 0.046 + vec2(7.3, 1.9));
+  float canopyMid = noise2D(vWorldPos.xz * 0.34 + vec2(2.1, 5.7));
+  float canopyFine = noise2D(vWorldPos.xz * 0.78 - vec2(4.4, 1.3));
+  float canopyStipple = canopyMid * 0.62 + canopyFine * 0.38;
 
-  // Dark wet intertidal splash zone right above waterline
-  float wetMask = 1.0 - smoothstep(0.0, 5.2, heightAboveSea);
-  albedo = mix(albedo, vec3(0.075, 0.082, 0.105), wetMask * 0.74);
+  // Analytical canopy micro-gradient on upper forested slopes
+  float cEps = mix(0.45, 1.35, smoothstep(140.0, 560.0, dist));
+  float cX = noise2D((vWorldPos.xz + vec2(cEps, 0.0)) * 0.42 + vec2(2.1, 5.7));
+  float cZ = noise2D((vWorldPos.xz + vec2(0.0, cEps)) * 0.42 + vec2(2.1, 5.7));
+  vec3 canopyGrad = vec3(cX - canopyMid, 0.0, cZ - canopyMid) / cEps;
 
-  // Physical sunset lighting: molten gold sun + cool twilight indigo shadow bounce
+  float forestCoverage = upperSlopeMask * vegHeightMask * smoothstep(0.24, 0.66, canopyMacro + 0.18);
+  vec3 totalGrad = mix(rockGrad * 1.45, canopyGrad * 0.72 + rockGrad * 0.35, forestCoverage * 0.85);
+  vec3 surfGrad = totalGrad - Ngeom * dot(totalGrad, Ngeom);
+  vec3 N = normalize(Ngeom - surfGrad * (0.46 * (0.35 + 0.65 * detailAtten)));
+
+  // --- Rich Multi-Biome Distant Island Albedo ---
+  // 1. Stratified warm sandstone & dark coastal basalt cliff bands (N.y < 0.65)
+  float strataWarp = fbmRock(vWorldPos.xz * 0.024) * 9.2;
+  float strataBand = 0.5 + 0.5 * sin((vWorldPos.y + strataWarp) * 0.58);
+  float fineStrata = 0.5 + 0.5 * sin((vWorldPos.y + strataWarp * 0.65) * 1.85);
+  float microRock = fbmRock(vWorldPos.xz * 0.092 + vec2(vWorldPos.y * 0.055, -vWorldPos.y * 0.042));
+
+  vec3 darkBasalt = vec3(0.115, 0.118, 0.152);
+  vec3 coastalGranite = vec3(0.24, 0.225, 0.235);
+  vec3 warmSandstone = vec3(0.50, 0.36, 0.25);
+  vec3 ochreVein = vec3(0.60, 0.44, 0.28);
+
+  vec3 rockAlbedo = mix(darkBasalt, coastalGranite, smoothstep(0.20, 0.75, microRock));
+  rockAlbedo = mix(rockAlbedo, warmSandstone, clamp(strataBand * 0.68 + fineStrata * 0.24, 0.0, 1.0) * (0.45 + 0.55 * steepCliffMask));
+  rockAlbedo = mix(rockAlbedo, ochreVein, smoothstep(0.76, 0.96, strataBand * fineStrata) * 0.42);
+
+  // 2. Coastal pine/cypress forest canopy stipple & golden chaparral patches (N.y >= 0.55)
+  vec3 deepCypressShadow = vec3(0.038, 0.082, 0.062);
+  vec3 coastalPine = vec3(0.088, 0.165, 0.105);
+  vec3 sunlitCanopyTip = vec3(0.175, 0.245, 0.132);
+  vec3 goldenChaparral = vec3(0.38, 0.31, 0.155);
+
+  float chaparralPatch = smoothstep(0.56, 0.84, canopyMacro);
+  vec3 pineCanopy = mix(deepCypressShadow, coastalPine, smoothstep(0.22, 0.68, canopyStipple));
+  pineCanopy = mix(pineCanopy, sunlitCanopyTip, smoothstep(0.66, 0.92, canopyStipple) * 0.78);
+  vec3 vegAlbedo = mix(pineCanopy, goldenChaparral, chaparralPatch * 0.62);
+
+  // Blend rock and forest cleanly using perturbed normal slope as well for rocky outcrops
+  float perturbedForestMask = forestCoverage * smoothstep(0.34, 0.58, clamp(N.y, 0.0, 1.0));
+  vec3 albedo = mix(rockAlbedo, vegAlbedo, perturbedForestMask * 0.92);
+
+  // 3. Dark wet intertidal basalt shelf right above the waterline
+  float wetMask = 1.0 - smoothstep(0.0, 5.6, heightAboveSea);
+  albedo = mix(albedo, vec3(0.058, 0.066, 0.090), wetMask * 0.80);
+
+  // --- Crisp Molten-Gold Sunset Lighting vs. Deep Atmospheric Blue-Violet Shadows ---
   float rawNdotL = dot(N, L);
-  float sunLit = smoothstep(-0.12, 0.75, rawNdotL);
-  float creviceAO = 0.68 + 0.32 * microRock;
+  float sunLit = smoothstep(-0.08, 0.68, rawNdotL);
+  // Subtle micro-shadow pocket AO in cliff fissures & between forest crowns
+  float rockCreviceAO = mix(0.56, 1.08, clamp(hC * 0.48 + 0.42, 0.0, 1.0));
+  float canopyPocketAO = mix(0.46, 1.12, smoothstep(0.18, 0.82, canopyStipple));
+  float microAO = mix(rockCreviceAO, canopyPocketAO, perturbedForestMask);
 
-  vec3 sunLightCol = vec3(2.18, 1.04, 0.46);
-  vec3 shadowSkyCol = vec3(0.18, 0.22, 0.38);
-  vec3 sunsetBounce = vec3(0.42, 0.24, 0.28) * clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 moltenSunCol = vec3(2.38, 1.08, 0.44);
+  vec3 deepShadowBlueViolet = vec3(0.115, 0.145, 0.305);
+  vec3 sunsetSkyBounce = vec3(0.44, 0.24, 0.32) * clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
 
-  vec3 litColor = albedo * (shadowSkyCol * 0.85 + sunsetBounce * 0.35 + sunLightCol * sunLit * 1.15) * creviceAO;
+  vec3 litColor = albedo * (deepShadowBlueViolet * 0.92 + sunsetSkyBounce * 0.34 + moltenSunCol * sunLit * 1.24) * microAO;
 
-  // Warm golden sunset rim-lighting on sun-facing flanks & silhouettes
-  float fresnelRim = pow(1.0 - max(dot(N, V), 0.0), 3.2);
-  float sunFacing = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
+  // Wet tidal rock specular glint catching low sunset light
+  vec3 H = normalize(L + V);
+  float wetSpec = pow(max(dot(N, H), 0.0), 46.0) * wetMask * smoothstep(0.0, 0.35, rawNdotL);
+  litColor += vec3(1.85, 0.92, 0.44) * wetSpec * 0.48;
+
+  // Crisp molten-gold sunset rim-lighting on western-facing ridges & silhouettes
+  float fresnelRim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float sunFacing = clamp(rawNdotL * 0.5 + 0.5, 0.0, 1.0);
+  float westRidge = clamp(dot(normalize(vec2(N.x, N.z) + vec2(1e-5)), normalize(L.xz + vec2(1e-5))), 0.0, 1.0);
   float silhouetteBoost = pow(max(dot(-V, L), 0.0), 2.5);
-  vec3 rimGlow = vec3(2.38, 1.06, 0.38) * fresnelRim * (0.28 + 0.72 * sunFacing + 0.55 * silhouetteBoost);
-  litColor += rimGlow * smoothstep(0.6, 14.0, heightAboveSea) * 0.68;
+  vec3 rimGlow = vec3(2.65, 1.18, 0.40) * fresnelRim * (0.24 + 0.68 * sunFacing + 0.52 * westRidge + 0.55 * silhouetteBoost);
+  litColor += rimGlow * smoothstep(0.8, 14.0, heightAboveSea) * 0.72;
 
-  // Animated whitewater surf collar hugging the island waterline
-  float surfNoise = fbmRock(vWorldPos.xz * 0.12 + vec2(uTime * 0.15, -uTime * 0.10));
-  float surfWave = 0.5 + 0.5 * sin(uTime * 1.35 + surfNoise * 5.2);
-  float surfBand = (1.0 - smoothstep(0.0, 3.2 + surfWave * 1.4, heightAboveSea)) * smoothstep(-1.2, 0.4, heightAboveSea);
-  float surfAlpha = surfBand * smoothstep(0.30, 0.75, surfNoise + 0.16) * 0.84;
-  vec3 surfColor = vec3(1.10, 0.83, 0.64);
+  // 4. Animated whitewater surf foam lapping the island base
+  float surfNoise = fbmRock(vWorldPos.xz * 0.12 + vec2(uTime * 0.16, -uTime * 0.10));
+  float surfFine = noise2D(vWorldPos.xz * 0.42 - vec2(uTime * 0.28, uTime * 0.16));
+  float surfWave = 0.5 + 0.5 * sin(uTime * 1.42 + surfNoise * 5.4);
+  float surfBand = (1.0 - smoothstep(0.0, 3.4 + surfWave * 1.6, heightAboveSea)) * smoothstep(-1.2, 0.35, heightAboveSea);
+  float surfAlpha = surfBand * smoothstep(0.26, 0.74, surfNoise * 0.72 + surfFine * 0.38 + 0.12) * 0.88;
+  vec3 surfColor = vec3(1.14, 0.86, 0.66);
   litColor = mix(litColor, surfColor, surfAlpha);
 
   // Golden-hour aerial perspective matched seamlessly to the sunset sky dome
-  float dist = length(cameraPosition - vWorldPos);
   vec3 viewDir = normalize(vWorldPos - cameraPosition);
   vec2 horizView = normalize(viewDir.xz + vec2(1e-5, 0.0));
   vec2 sunHoriz = normalize(L.xz + vec2(1e-5, 0.0));
   float sunAzimuth = 0.5 + 0.5 * dot(horizView, sunHoriz);
 
-  float distHaze = smoothstep(140.0, 680.0, dist);
+  float distHaze = smoothstep(150.0, 700.0, dist);
   float lowMist = 1.0 - smoothstep(0.0, 42.0, heightAboveSea);
 
-  vec3 coolHaze = vec3(0.42, 0.34, 0.48);
+  vec3 coolHaze = vec3(0.40, 0.33, 0.48);
   vec3 warmHaze = vec3(1.28, 0.64, 0.35);
   vec3 hazeCol = mix(coolHaze, warmHaze, clamp(pow(sunAzimuth, 1.25) * 0.78 + lowMist * 0.25, 0.0, 1.0));
 
-  float hazeFactor = clamp(distHaze * uHazeStrength + lowMist * 0.16, 0.0, 0.86);
+  float hazeFactor = clamp(distHaze * uHazeStrength + lowMist * 0.15, 0.0, 0.84);
   vec3 finalCol = mix(litColor, hazeCol, hazeFactor);
 
   gl_FragColor = vec4(acesFilm(finalCol * 0.96), 1.0);
@@ -1100,6 +1185,8 @@ function buildArchipelagoAndStacks(
     mesh.name = spec.name;
     mesh.position.set(spec.centerX, 0, spec.centerZ);
     mesh.rotation.y = spec.rotationY;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
     archiGroup.add(mesh);
 
     // Populate ~60 coastal conifer/cypress silhouettes on each mid-distance island's ridges
@@ -1181,6 +1268,8 @@ function buildArchipelagoAndStacks(
       }
     }
     coniferInstanced.instanceMatrix.needsUpdate = true;
+    coniferInstanced.matrixAutoUpdate = false;
+    coniferInstanced.updateMatrix();
     archiGroup.add(coniferInstanced);
   }
 
@@ -1239,9 +1328,13 @@ function buildArchipelagoAndStacks(
 
     const mesh = new THREE.Mesh(geo, createIslandMaterial(stack.hazeStrength));
     mesh.position.set(stack.cx, OCEAN_Y - 3.6, stack.cz);
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
     archiGroup.add(mesh);
   }
 
+  archiGroup.matrixAutoUpdate = false;
+  archiGroup.updateMatrix();
   parent.add(archiGroup);
   return islandUniforms;
 }

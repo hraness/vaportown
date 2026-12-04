@@ -155,13 +155,18 @@ export function StageWebGL({
     const qualityTier = detectQualityTier();
     const dprCap = qualityTier === "low" ? 1.5 : 2;
     const shadowMapSize = qualityTier === "low" ? 1024 : 2048;
+    const shadowIntervalSec = qualityTier === "low" ? 0.083 : 0.05;
+    let maxDpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    let currentDpr = maxDpr;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.setPixelRatio(currentDpr);
 
     const maxAnisotropy = Math.min(
       16,
@@ -263,7 +268,7 @@ export function StageWebGL({
     threeScene.add(macbook.group);
 
     // 6. Glasslight-Physics Water Tumbler + GPU Photon-Splatted Dispersive Caustics on LEFT bare walnut
-    const glass = buildGlassWithCaustics(sunDir);
+    const glass = buildGlassWithCaustics(sunDir, qualityTier);
     glass.group.position.set(-3.25, 0, 0.65);
     threeScene.add(glass.group);
 
@@ -274,12 +279,15 @@ export function StageWebGL({
     // Pre-allocated world-space water glass position for live canopy transmission sampling
     const glassWorldPos = new THREE.Vector3(-3.25, 0.42, 0.65);
 
-    // Preset camera tween & live animation state
+    // Preset camera tween, GPU budget & dynamic frame-time governor state
     let presetTweenTarget: THREE.Vector3 | null = null;
     let isVisible = true;
     let rafId: number | null = null;
     let lastTimeMs = 0;
     let elapsedSec = 0;
+    let shadowElapsed = 0;
+    let emaFrameMs = 16.6;
+    let dprEvalElapsed = 0;
     let disposed = false;
     let lastUploadedKey = "";
 
@@ -295,12 +303,28 @@ export function StageWebGL({
       rafId = null;
       if (disposed || !isVisible) return;
 
-      const dt =
-        lastTimeMs === 0
-          ? 1 / 60
-          : clamp((nowMs - lastTimeMs) / 1000, 0.001, 0.05);
+      const hasPrev = lastTimeMs !== 0;
+      const rawDeltaMs = hasPrev ? nowMs - lastTimeMs : 16.6;
+      const dt = hasPrev ? clamp(rawDeltaMs / 1000, 0.001, 0.05) : 1 / 60;
       lastTimeMs = nowMs;
       elapsedSec += dt;
+
+      // Dynamic frame-time governor (adaptive DPR scaler)
+      if (hasPrev) {
+        const frameMs = clamp(rawDeltaMs, 4, 100);
+        emaFrameMs = emaFrameMs * 0.92 + frameMs * 0.08;
+        dprEvalElapsed += dt;
+        if (dprEvalElapsed >= 1.2) {
+          dprEvalElapsed = 0;
+          if (emaFrameMs > 23.0 && currentDpr > 1.0) {
+            currentDpr = Math.max(1.0, +(currentDpr - 0.25).toFixed(2));
+            renderer.setPixelRatio(currentDpr);
+          } else if (emaFrameMs < 15.5 && currentDpr < maxDpr) {
+            currentDpr = Math.min(maxDpr, +(currentDpr + 0.15).toFixed(2));
+            renderer.setPixelRatio(currentDpr);
+          }
+        }
+      }
 
       // Smoothly lerp toward camera preset until reached or cancelled by user drag
       if (presetTweenTarget !== null) {
@@ -327,6 +351,15 @@ export function StageWebGL({
       );
       glass.update(renderer, elapsedSec, sunTrans);
 
+      // 20Hz ("high") / 12Hz ("low") shadow map budget
+      shadowElapsed += dt;
+      if (shadowElapsed >= shadowIntervalSec) {
+        shadowElapsed -= shadowIntervalSec;
+        if (shadowElapsed >= shadowIntervalSec) shadowElapsed = 0;
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      volumetricVapor.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
 
       rafId = requestAnimationFrame(tick);
@@ -408,7 +441,7 @@ export function StageWebGL({
     canvas.addEventListener("dblclick", onDoubleClick);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
-    // ResizeObserver with quality-tier capped DPR (<= 1.5 low, <= 2 high)
+    // ResizeObserver with quality-tier capped DPR (respecting dynamic DPR governor)
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry || disposed) return;
@@ -416,7 +449,9 @@ export function StageWebGL({
       const h = Math.max(1, Math.round(entry.contentRect.height));
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      maxDpr = Math.min(window.devicePixelRatio || 1, dprCap);
+      currentDpr = Math.min(currentDpr, maxDpr);
+      renderer.setPixelRatio(currentDpr);
       renderer.setSize(w, h, false);
     });
     resizeObserver.observe(container);
