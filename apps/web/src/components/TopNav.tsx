@@ -10,7 +10,6 @@ export function TopNav() {
 
   const isHome = pathname === "/";
   const isDocs = pathname === "/docs" || pathname.startsWith("/docs/");
-  const isAuth = pathname === "/auth";
 
   return (
     <header className="panel t-black nav-panel">
@@ -27,7 +26,7 @@ export function TopNav() {
         <nav className="nav-links" aria-label="Primary navigation">
           <Link to="/" className="nav-link" data-active={isHome}>
             <NerdGlyph name="layers" />
-            <span>00 / Index</span>
+            <span>Overview</span>
           </Link>
           <Link
             to="/docs/$slug"
@@ -36,11 +35,7 @@ export function TopNav() {
             data-active={isDocs}
           >
             <NerdGlyph name="book" />
-            <span>01 / Docs</span>
-          </Link>
-          <Link to="/auth" className="nav-link" data-active={isAuth}>
-            <NerdGlyph name="lock" />
-            <span>02 / Auth</span>
+            <span>Docs</span>
           </Link>
         </nav>
 
@@ -57,10 +52,6 @@ export function TopNav() {
           >
             <NerdGlyph name="repo" />
             <span>GitHub</span>
-          </a>
-          <a href="/api/health" className="pill">
-            <NerdGlyph name="pulse" className="glyph-ok" />
-            <span>Edge</span>
           </a>
         </div>
       </div>

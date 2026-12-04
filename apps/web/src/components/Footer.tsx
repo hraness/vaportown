@@ -16,7 +16,7 @@ export function Footer() {
           <span>
             <NerdGlyph name="rust" /> HRANESS/VAPOR ({SITE_META.licenseLabel})
           </span>
-          <span>OPENMONO NERD · SHIKI · VAPOR-DIAGRAMS</span>
+          <span>CLAUDE CODE · CODEX · ANTIGRAVITY · REX</span>
         </div>
 
         <div className="footer-grid">
