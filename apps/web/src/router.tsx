@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import {
   Link,
   Outlet,
@@ -7,15 +8,24 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
 import { Guides } from "./components/Guides";
-import { AuthPage } from "./routes/AuthPage";
-import { DocsPage } from "./routes/DocsPage";
 import { HomePage } from "./routes/HomePage";
-import { LabPage } from "./routes/LabPage";
+
+const AuthPage = lazy(() =>
+  import("./routes/AuthPage").then((m) => ({ default: m.AuthPage })),
+);
+const DocsPage = lazy(() =>
+  import("./routes/DocsPage").then((m) => ({ default: m.DocsPage })),
+);
+const LabPage = lazy(() =>
+  import("./routes/LabPage").then((m) => ({ default: m.LabPage })),
+);
 
 function RootLayout() {
   return (
     <AppShell>
-      <Outlet />
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
 }

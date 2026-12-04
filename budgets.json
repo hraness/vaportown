@@ -3,10 +3,10 @@
   "ratchetHeadroomRatio": 0.2,
   "budgets": {
     "client_index_gzip_kb": {
-      "max": 350,
+      "max": 200,
       "unit": "kB",
       "goal": 140,
-      "note": "Main client JS bundle (gzip). Burn down by lazy-loading Shiki & Lab."
+      "note": "Main client JS bundle (gzip). Ratcheted from 350 -> 200 kB after lazy routes + on-demand Shiki."
     },
     "webgl_chunk_gzip_kb": {
       "max": 230,
@@ -27,9 +27,9 @@
       "note": "Global stylesheet (gzip)."
     },
     "vapor_icon_p99_us": {
-      "max": 1200,
+      "max": 800,
       "unit": "us",
-      "goal": 500,
+      "goal": 300,
       "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG."
     }
   }
