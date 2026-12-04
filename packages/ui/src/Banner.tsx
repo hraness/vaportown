@@ -95,7 +95,7 @@ function calloutGlyph(tone: CalloutTone): NerdGlyphName {
 export function Callout({ tone = "info", title, children }: CalloutProps) {
   return (
     <aside className="ui-callout" data-tone={tone}>
-      <NerdGlyph name={calloutGlyph(tone)} className="ui-callout-glyph" />
+      <NerdGlyph name={calloutGlyph(tone)} size="lg" className="ui-callout-glyph" />
       <div className="ui-callout-content">
         {title && <div className="ui-callout-title">{title}</div>}
         <div className="ui-callout-body">{children}</div>

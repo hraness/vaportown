@@ -8,6 +8,7 @@ import {
 } from "../lib/vapor-diagrams";
 import { CodeBlock } from "./CodeBlock";
 import { NerdGlyph } from "./NerdGlyph";
+import { VaporPlume } from "./VaporIconLab";
 
 export interface VaporDiagramProps {
   readonly diagram: CatalogDiagramId | DiagramSpec | string;
@@ -114,9 +115,8 @@ export function VaporDiagram({
     <figure className="diagram-frame">
       <div className="diagram-head">
         <span className="code-title">
-          <NerdGlyph name="graph" className="glyph-accent" />
+          <VaporPlume size={15} className="vapor-plume-accent" />
           <span>{displayTitle}</span>
-          <span className="code-lang-badge">vapor-diagrams</span>
         </span>
         <div className="code-actions">
           <button

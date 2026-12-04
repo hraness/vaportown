@@ -35,3 +35,18 @@ Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add 
 - `npm run spec:lean` — Lean 4 proofs (`lake build`)
 - `npm run spec:tla` — TLA+ TLC model checker
 - `npm run verify:public` — public-repo hygiene & secret/ID leak check
+
+## Iconography & Surface Contrast Contract
+
+1. **Semantic icon discipline (`NerdGlyph`)**:
+   - Reserve `NerdGlyph` strictly for **literal functional affordances** (`copy`, `check`, `search`, `external`, `close`, `chevronDown`, `chevronRight`, `keyboard`, `code`, `eye`, `arrowRight`) and **explicit semantic states** (`info`, `warn`, `error`, `pass`).
+   - Never use metaphorical or mismatched glyphs (e.g., stock-chart `graph` on system diagrams) or internal library badges (`vapor-diagrams`) in user-facing UI chrome.
+2. **Vapor-native brand accents**:
+   - Use `<VaporIconMark />` (canonical Euler Spiral) for brand identity (header, favicon, READMEs).
+   - Use `<VaporPlume />` (single central Fresnel Clothoid stroke) sparingly as a quiet editorial fleuron (section eyebrows, diagram headers).
+   - Use `<VaporWatermark />` only on widely separated panels — **never on two adjacent panels**.
+3. **Optical icon scale**:
+   - Single-cell OpenMono Nerd glyphs fill ~68% of the em-square. Keep the global scale at `sm` (`18px`) for compact pills/buttons, `md` (`22px`) default inline, and `lg` (`26px`) for callouts and toasts.
+4. **Surface-safe contrast tokens**:
+   - Never hardcode light-ink RGBA values (`rgba(242, 242, 240, ...)`) in components that can render inside `.t-paper` or `.t-light` panels. Always inherit from semantic surface tokens (`var(--muted)`, `var(--rule)`, `var(--surface-sub)`).
+   - Every section/heading `#id` must clear the sticky header via the global `[id] { scroll-margin-top: var(--anchor-offset); }` convention.

@@ -83,7 +83,7 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
           const tone = toast.tone ?? "info";
           return (
             <div key={toast.id} className="ui-toast" data-tone={tone}>
-              <NerdGlyph name={glyphForTone(tone)} className="ui-toast-glyph" />
+              <NerdGlyph name={glyphForTone(tone)} size="lg" className="ui-toast-glyph" />
               <div className="ui-toast-body">
                 <div className="ui-toast-title">{toast.title}</div>
                 {toast.description && (
