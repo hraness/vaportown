@@ -3,6 +3,10 @@ import * as THREE from "three";
 export interface VolumetricVaporAssembly {
   readonly group: THREE.Group;
   readonly update: (elapsedSec: number) => void;
+  readonly renderPass: (
+    renderer: THREE.WebGLRenderer,
+    camera: THREE.PerspectiveCamera,
+  ) => void;
   readonly dispose: () => void;
 }
 
@@ -160,6 +164,37 @@ float computeReadabilityPocket(vec3 p) {
 
   return clearScreen * clearGlass;
 }
+
+// Analytical scene occlusion clamping for offscreen half-res volumetric ray-marching:
+// - Ocean plane (y = -28.0)
+// - Hero island silhouette / timber platform crest (y = -7.4 inside x in [-23, 23], z in [-20, 16])
+// - Walnut desk tabletop (y = 0.0 inside x in [-7.4, 7.4], z in [-3.6, 3.6])
+const float OCCLUDE_OCEAN_Y = -28.0;
+const vec3 OCCLUDE_PLATFORM_MIN = vec3(-23.0, -28.0, -20.0);
+const vec3 OCCLUDE_PLATFORM_MAX = vec3(23.0, -7.4, 16.0);
+const vec3 OCCLUDE_DESK_MIN = vec3(-7.4, -0.8, -3.6);
+const vec3 OCCLUDE_DESK_MAX = vec3(7.4, 0.0, 3.6);
+
+float clampAnalyticalOcclusion(vec3 ro, vec3 rd, float tFar) {
+  if (rd.y < -1e-5 && ro.y > OCCLUDE_OCEAN_Y) {
+    float tOcean = (OCCLUDE_OCEAN_Y - ro.y) / rd.y;
+    if (tOcean > 0.0) {
+      tFar = min(tFar, tOcean);
+    }
+  }
+
+  vec2 hitPlatform = intersectBox(ro, rd, OCCLUDE_PLATFORM_MIN, OCCLUDE_PLATFORM_MAX);
+  if (hitPlatform.y > max(0.0, hitPlatform.x) && hitPlatform.x > 0.0) {
+    tFar = min(tFar, hitPlatform.x);
+  }
+
+  vec2 hitDesk = intersectBox(ro, rd, OCCLUDE_DESK_MIN, OCCLUDE_DESK_MAX);
+  if (hitDesk.y > max(0.0, hitDesk.x) && hitDesk.x > 0.0) {
+    tFar = min(tFar, hitDesk.x);
+  }
+
+  return tFar;
+}
 `;
 
 // ===========================================================================
@@ -296,7 +331,7 @@ void main() {
 
   vec2 hit = intersectBox(ro, rd, uBoxMin, uBoxMax);
   float tStart = max(0.0, hit.x);
-  float tEnd = hit.y;
+  float tEnd = clampAnalyticalOcclusion(ro, rd, hit.y);
   if (tEnd <= tStart) {
     discard;
   }
@@ -375,7 +410,9 @@ void main() {
   float maxAlpha = mix(OCEAN_MAX_ALPHA, PLATFORM_MAX_ALPHA, uLayerMode);
   float finalAlpha = min(rawAlpha, maxAlpha);
   vec3 finalColor = accumLight / max(rawAlpha, 1e-4);
-  fragColor = vec4(finalColor, finalAlpha);
+  // Gentle filmic shoulder so peak sunset glow stays rich inside 8-bit UNORM premultiplied RGBA
+  finalColor = finalColor / (1.0 + max(finalColor - 0.85, 0.0) * 0.45);
+  fragColor = vec4(min(finalColor * finalAlpha, vec3(1.0)), finalAlpha);
 }
 `;
 }
@@ -482,7 +519,7 @@ void main() {
 
   vec2 hit = intersectBox(ro, rd, uBoxMin, uBoxMax);
   float tStart = max(0.0, hit.x);
-  float tEnd = hit.y;
+  float tEnd = clampAnalyticalOcclusion(ro, rd, hit.y);
   if (tEnd <= tStart) {
     discard;
   }
@@ -536,10 +573,37 @@ void main() {
 
   float finalAlpha = min(rawAlpha, SHAFT_MAX_ALPHA);
   vec3 finalColor = accumLight / max(rawAlpha, 1e-4);
-  fragColor = vec4(finalColor, finalAlpha);
+  finalColor = finalColor / (1.0 + max(finalColor - 0.85, 0.0) * 0.45);
+  fragColor = vec4(min(finalColor * finalAlpha, vec3(1.0)), finalAlpha);
 }
 `;
 }
+
+// ===========================================================================
+// Fullscreen Linear Upsample Composite Quad Shaders (Main Pass)
+// ===========================================================================
+const COMPOSITE_VERTEX_SHADER = /* glsl */ `
+out vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+const COMPOSITE_FRAGMENT_SHADER = /* glsl */ `
+precision highp float;
+
+uniform sampler2D uVaporTex;
+in vec2 vUv;
+out vec4 fragColor;
+
+void main() {
+  vec4 vapor = texture(uVaporTex, vUv);
+  if (vapor.a < 0.001) discard;
+  fragColor = vapor;
+}
+`;
 
 interface VolumeMeshHandle {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
@@ -554,6 +618,7 @@ function createCoastalVolumeMesh(
   fullMax: THREE.Vector3,
   sunDirNormalized: THREE.Vector3,
   layerMode: number,
+  renderOrder: number,
   fragmentShader: string,
 ): VolumeMeshHandle {
   const size = new THREE.Vector3().subVectors(meshMax, meshMin);
@@ -578,15 +643,23 @@ function createCoastalVolumeMesh(
     side: THREE.BackSide,
     transparent: true,
     depthWrite: false,
-    depthTest: true,
-    blending: THREE.NormalBlending,
+    depthTest: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
   });
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.position.copy(center);
-  mesh.renderOrder = 6;
+  mesh.renderOrder = renderOrder;
   mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
 
   return { mesh, timeUniform };
 }
@@ -596,6 +669,7 @@ function createShaftsVolumeMesh(
   boxMin: THREE.Vector3,
   boxMax: THREE.Vector3,
   sunDirNormalized: THREE.Vector3,
+  renderOrder: number,
   fragmentShader: string,
 ): VolumeMeshHandle {
   const size = new THREE.Vector3().subVectors(boxMax, boxMin);
@@ -617,24 +691,34 @@ function createShaftsVolumeMesh(
     side: THREE.BackSide,
     transparent: true,
     depthWrite: false,
-    depthTest: true,
-    blending: THREE.NormalBlending,
+    depthTest: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
   });
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.position.copy(center);
-  mesh.renderOrder = 6;
+  mesh.renderOrder = renderOrder;
   mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
 
   return { mesh, timeUniform };
 }
 
 /**
- * Builds the real-time ray-marched volumetric coastal vapor & sunset light-shaft system
- * scaled cleanly to the true 1 unit = 10 cm California island world:
- * - Volume A: Rolling Pacific marine-layer fog banks (ocean/cove/dock + timber platform/cypress wisps)
+ * Builds the real-time half-resolution ray-marched volumetric coastal vapor &
+ * sunset light-shaft system scaled cleanly to the true 1 unit = 10 cm world:
+ * - Offscreen half-res WebGLRenderTarget (0.45x on "high", 0.33x on "low")
+ * - Volume A: Rolling Pacific marine-layer fog banks (ocean/cove/dock + platform/cypress wisps)
  * - Volume B: Golden sunset atmospheric light shafts streaming across the island crest
+ * - Single lightweight fullscreen composite quad in `group` with LinearFilter upsampling
  */
 export function buildVolumetricVapor(
   sunDir: THREE.Vector3,
@@ -650,8 +734,20 @@ export function buildVolumetricVapor(
     sunDirNormalized.normalize();
   }
 
-  // Adaptive IGN-jittered ray-march steps: 14 on "low", 22 on "high"
-  const marchSteps = qualityTier === "low" ? 14 : 22;
+  // Dedicated offscreen half-resolution render target (premultiplied 8-bit RGBA, LinearFilter)
+  const rtScale = qualityTier === "high" ? 0.45 : 0.33;
+  const vaporRT = new THREE.WebGLRenderTarget(320, 180, {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType,
+    depthBuffer: false,
+    stencilBuffer: false,
+  });
+  vaporRT.texture.generateMipmaps = false;
+
+  // Half-resolution IGN-jittered ray-march steps: 11 on "low", 16 on "high"
+  const marchSteps = qualityTier === "low" ? 11 : 16;
   const coastalFragmentShader = createCoastalFragmentShader(marchSteps);
   const shaftsFragmentShader = createShaftsFragmentShader(marchSteps);
 
@@ -663,6 +759,7 @@ export function buildVolumetricVapor(
     COASTAL_MAX,
     sunDirNormalized,
     0.0,
+    1,
     coastalFragmentShader,
   );
 
@@ -674,6 +771,7 @@ export function buildVolumetricVapor(
     COASTAL_MAX,
     sunDirNormalized,
     1.0,
+    2,
     coastalFragmentShader,
   );
 
@@ -682,15 +780,80 @@ export function buildVolumetricVapor(
     SHAFTS_MIN,
     SHAFTS_MAX,
     sunDirNormalized,
+    3,
     shaftsFragmentShader,
   );
 
-  group.add(coastalOcean.mesh, coastalPlatform.mesh, sunsetShafts.mesh);
+  // Offscreen scene holding the ray-marched volumes (rendered into vaporRT in renderPass)
+  const vaporScene = new THREE.Scene();
+  vaporScene.add(coastalOcean.mesh, coastalPlatform.mesh, sunsetShafts.mesh);
+
+  // Single lightweight fullscreen composite quad in `group` (< 0.05 ms main-pass cost)
+  const compositeGeo = new THREE.PlaneGeometry(2, 2);
+  const compositeMat = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: COMPOSITE_VERTEX_SHADER,
+    fragmentShader: COMPOSITE_FRAGMENT_SHADER,
+    uniforms: {
+      uVaporTex: { value: vaporRT.texture },
+    },
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    toneMapped: false,
+  });
+
+  const compositeQuad = new THREE.Mesh(compositeGeo, compositeMat);
+  compositeQuad.name = "VolumetricVaporCompositeQuad";
+  compositeQuad.frustumCulled = false;
+  compositeQuad.renderOrder = 10;
+  compositeQuad.matrixAutoUpdate = false;
+  compositeQuad.updateMatrix();
+  group.add(compositeQuad);
+
+  // Pre-allocated scratch objects for zero-GC per-frame renderPass
+  const drawingBufSize = new THREE.Vector2();
+  const savedClearColor = new THREE.Color();
+  const clearBlack = new THREE.Color(0x000000);
 
   const update = (elapsedSec: number): void => {
     coastalOcean.timeUniform.value = elapsedSec;
     coastalPlatform.timeUniform.value = elapsedSec;
     sunsetShafts.timeUniform.value = elapsedSec;
+  };
+
+  const renderPass = (
+    renderer: THREE.WebGLRenderer,
+    camera: THREE.PerspectiveCamera,
+  ): void => {
+    renderer.getDrawingBufferSize(drawingBufSize);
+    const targetW = Math.max(160, Math.round(drawingBufSize.x * rtScale));
+    const targetH = Math.max(90, Math.round(drawingBufSize.y * rtScale));
+    if (vaporRT.width !== targetW || vaporRT.height !== targetH) {
+      vaporRT.setSize(targetW, targetH);
+    }
+
+    const prevTarget = renderer.getRenderTarget();
+    const prevAutoClear = renderer.autoClear;
+    renderer.getClearColor(savedClearColor);
+    const prevClearAlpha = renderer.getClearAlpha();
+
+    renderer.setRenderTarget(vaporRT);
+    renderer.autoClear = false;
+    renderer.setClearColor(clearBlack, 0);
+    renderer.clear(true, false, false);
+    renderer.render(vaporScene, camera);
+
+    renderer.setClearColor(savedClearColor, prevClearAlpha);
+    renderer.autoClear = prevAutoClear;
+    renderer.setRenderTarget(prevTarget);
   };
 
   const dispose = (): void => {
@@ -700,11 +863,15 @@ export function buildVolumetricVapor(
     coastalPlatform.mesh.material.dispose();
     sunsetShafts.mesh.geometry.dispose();
     sunsetShafts.mesh.material.dispose();
+    compositeGeo.dispose();
+    compositeMat.dispose();
+    vaporRT.dispose();
   };
 
   return {
     group,
     update,
+    renderPass,
     dispose,
   };
 }
