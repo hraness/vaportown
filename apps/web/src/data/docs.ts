@@ -18,59 +18,6 @@ export const DOC_GROUPS: readonly DocPage["group"][] = [
   "Operations",
 ];
 
-export const ROTATION_MERMAID = `stateDiagram-v2
-  [*] --> running
-  running --> looking_for_account: limit_hit
-  looking_for_account --> staging_replacement: candidate_leased
-  looking_for_account --> running: no_candidate
-  staging_replacement --> awaiting_admission: handoff_staged
-  awaiting_admission --> confirming_original: replacement_ready
-  confirming_original --> swapping_in_place: still_limited
-  confirming_original --> withdrawing: transcript_advanced / quota_renewed
-  swapping_in_place --> running: swap_committed
-  withdrawing --> running: replacement_retired_or_released`;
-
-export const POOL_TOPOLOGY_MERMAID = `sequenceDiagram
-  autonumber
-  participant Pane as Rex Pane (vapor claude)
-  participant Daemon as vapord (rex home :7845)
-  participant Probe as Native Quota Prober
-  participant Plugin as Lifecycle Plugin
-
-  Pane->>Daemon: acquire_lease(provider=claude, tier=frontier)
-  Daemon->>Probe: check cached 5h / 7d windows
-  Probe-->>Daemon: best ranked account + fencing_token=42
-  Daemon-->>Pane: LeaseGranted(account=claude:pro-2, token=42)
-  Note over Pane: Agent hits usage limit mid-turn
-  Pane->>Daemon: report_limit_hit(token=42)
-  Daemon->>Plugin: emit("limit_hit", payload)
-  Daemon-->>Pane: candidate(claude:pro-3, token=43)
-  Pane->>Pane: stage transcript + verify NoStaleOriginalStop
-  Pane->>Daemon: commit_handoff(old=42, new=43)
-  Daemon->>Plugin: emit("handoff_committed", payload)`;
-
-export const CRATE_GRAPH_MERMAID = `flowchart LR
-  proto["vapor-proto\\nContracts & Wire Types"]
-  core["vapor-core\\nRotation · Ranking · Lease"]
-  vt["vapor-vt\\nVT Grid · OSC 7501 · Kani"]
-  prov["vapor-providers\\nClaude · Codex · Agy"]
-  tui["vapor-tui\\nRatatui · Kitty Graphics"]
-  daemon["vapord\\nPool Coordinator · Plugins"]
-  cli["vapor\\nCLI & In-Place PTY Wrapper"]
-  sim["vapor-sim\\nSeeded DST & Chaos"]
-
-  proto --> core
-  proto --> prov
-  proto --> daemon
-  core --> daemon
-  core --> cli
-  core --> sim
-  vt --> cli
-  vt --> tui
-  prov --> daemon
-  prov --> cli
-  tui --> cli`;
-
 export const DOC_PAGES: readonly DocPage[] = [
   {
     slug: "getting-started",
@@ -163,8 +110,8 @@ vapor rex status`,
           "Every account rotation is driven by a pure, zero-I/O state machine in crates/vapor-core/src/rotation.rs whose transitions mirror specs/InPlaceRotation.tla 1:1.",
         ],
         diagram: {
-          title: "InPlaceRotation.tla State Machine",
-          chart: ROTATION_MERMAID,
+          title: "Vapor Architecture — PTY Wrapper, vapord & Pool Engine",
+          chart: "vapor",
         },
         markdown: `Before Vapor ever tears down the original child PTY, it enters \`confirming_original\` and re-checks three conditions:
 
@@ -256,8 +203,8 @@ pub struct LeaseToken(pub u64);`,
           "Run one vapord coordinator on your Rex home server (rex home). Remote laptops and workstations connect via rex forward or Tailscale to share account leases, usage telemetry, and fallback routing.",
         ],
         diagram: {
-          title: "Multi-Machine Lease & Handoff Flow",
-          chart: POOL_TOPOLOGY_MERMAID,
+          title: "vapor-browser — Native WKWebView MCP & Isolated Stores",
+          chart: "vapor-browser",
         },
         terminal: {
           title: "Run & Connect to vapord",
@@ -329,6 +276,10 @@ vapor pool ls --json`,
         paragraphs: [
           "Vapor discovers plugins automatically from ~/.config/vapor/plugins/<name>/plugin.toml (or plugin.json). Hook plugins receive structured JSON event payloads on stdin with zero daemon recompilation.",
         ],
+        diagram: {
+          title: "vapor-plugin-claude-reset — TLA+ Verified Reset Claim",
+          chart: "claude-reset",
+        },
         codeBlocks: [
           {
             title: "~/.config/vapor/plugins/tokscale/plugin.toml",
@@ -397,8 +348,8 @@ command = ["tokscale", "sync"]`,
           "vapor-proto, vapor-core, and vapor-vt are strictly zero-I/O with minimal dependencies so incremental checks finish in under one second.",
         ],
         diagram: {
-          title: "hraness/vapor Workspace Dependency Graph",
-          chart: CRATE_GRAPH_MERMAID,
+          title: "vapor.town — Formally Verified Auth & Verification Layers",
+          chart: "vaportown-auth",
         },
       },
       {

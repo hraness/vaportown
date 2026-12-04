@@ -23,7 +23,8 @@ function glyphForLang(lang?: string): NerdGlyphName {
     case "md":
     case "markdown":
       return "markdown";
-    case "mermaid":
+    case "vapor-diagram":
+    case "diagram":
       return "graph";
     case "toml":
     case "json":

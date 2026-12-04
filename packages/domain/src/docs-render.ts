@@ -68,7 +68,7 @@ export function renderDocMarkdown(page: DocPage, site: SiteMeta): string {
     }
 
     if (section.diagram !== undefined && section.diagram.chart.trim().length > 0) {
-      lines.push(`\`\`\`mermaid ${section.diagram.title}`, section.diagram.chart.trim(), "```", "");
+      lines.push(`\`\`\`vapor-diagram ${section.diagram.title}`, section.diagram.chart.trim(), "```", "");
     }
 
     if (section.codeBlocks !== undefined && section.codeBlocks.length > 0) {

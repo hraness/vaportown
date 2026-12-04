@@ -4,7 +4,7 @@ import { renderDocMarkdown } from "@vaportown/domain";
 import { CodeBlock } from "../components/CodeBlock";
 import { Guides } from "../components/Guides";
 import { MarkdownView } from "../components/MarkdownView";
-import { MermaidDiagram } from "../components/MermaidDiagram";
+import { VaporDiagram } from "../components/VaporDiagram";
 import { NerdGlyph } from "../components/NerdGlyph";
 import { TerminalFrame } from "../components/TerminalFrame";
 import {
@@ -187,9 +187,10 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   )}
 
                   {section.diagram && (
-                    <MermaidDiagram
+                    <VaporDiagram
                       title={section.diagram.title}
-                      chart={section.diagram.chart}
+                      diagram={section.diagram.chart}
+                      theme="light"
                     />
                   )}
 

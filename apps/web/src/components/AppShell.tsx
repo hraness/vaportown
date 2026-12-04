@@ -387,7 +387,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       <AnnouncementBanner
         id="vapor-v01-design-system"
         badge="VAPOR"
-        message="OpenMono Nerd + React Aria shared design system & live Pele Mermaid docs."
+        message="OpenMono Nerd + React Aria shared design system & vapor-diagrams docs."
         ctaLabel="Explore /lab"
         onCtaClick={() => go("/lab")}
       />
