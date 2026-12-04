@@ -2230,18 +2230,28 @@ samp {
   transform: rotate(-10deg);
 }
 
-.vapor-watermark-faq {
-  right: -38px;
-  bottom: -68px;
-  opacity: 0.046;
-  transform: rotate(5deg);
-}
-
 .vapor-watermark-docs {
   right: -46px;
   top: -38px;
   opacity: 0.04;
   transform: rotate(6deg);
+}
+
+.eyebrow-plume {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vapor-plume {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.vapor-plume-accent {
+  color: var(--accent);
+  opacity: 0.88;
 }
 
 @media (max-width: 760px) {
