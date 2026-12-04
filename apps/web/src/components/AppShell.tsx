@@ -17,17 +17,19 @@ import {
 import { DOC_NAV_ITEMS, SITE_META } from "../data/doc-nav";
 
 const CommandMenu = lazy(() =>
-  import("@vaportown/ui").then((m) => ({ default: m.CommandMenu })),
+  import("@vaportown/ui/CommandMenu").then((m) => ({ default: m.CommandMenu })),
 );
 const ShortcutCheatsheet = lazy(() =>
-  import("@vaportown/ui").then((m) => ({ default: m.ShortcutCheatsheet })),
+  import("@vaportown/ui/ShortcutCheatsheet").then((m) => ({
+    default: m.ShortcutCheatsheet,
+  })),
 );
 import { trackPageView } from "../lib/analytics";
 import {
   CANONICAL_VAPOR_ICON_PARAMS,
   renderVaporIcon,
 } from "../lib/vapor-icon";
-import { VaporIconMark } from "./VaporIconLab";
+import { VaporIconMark } from "./VaporMark";
 import { VaporWatermark } from "./VaporWatermark";
 
 const INSTALL_CMD =
