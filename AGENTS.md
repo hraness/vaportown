@@ -35,6 +35,7 @@ Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add 
 - `npm run spec:lean` — Lean 4 proofs (`lake build`)
 - `npm run spec:tla` — TLA+ TLC model checker
 - `npm run verify:public` — public-repo hygiene & secret/ID leak check
+- `npm run buildlog:sync` / `buildlog:build` / `buildlog:check` — incremental multi-repo buildlog cache, compiler, and integrity check (see `buildlog/EDITORIAL.md` for the editorial process)
 
 ## Iconography & Surface Contrast Contract
 

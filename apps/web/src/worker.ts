@@ -209,7 +209,14 @@ export default {
 
     if (pathname === "/sitemap.xml" && method === "GET") {
       return new Response(
-        renderSitemapXml(DOC_PAGES, siteForOrigin, ["/", "/docs", "/lab", "/auth", "/llms.txt"]),
+        renderSitemapXml(DOC_PAGES, siteForOrigin, [
+          "/",
+          "/buildlog",
+          "/docs",
+          "/lab",
+          "/auth",
+          "/llms.txt",
+        ]),
         {
           status: 200,
           headers: {

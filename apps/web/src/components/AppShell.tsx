@@ -167,6 +167,13 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onTrigger: () => go("/docs/getting-started"),
       },
       {
+        id: "go-buildlog",
+        keys: "g b",
+        label: "Go to Buildlog",
+        group: "Navigation",
+        onTrigger: () => go("/buildlog"),
+      },
+      {
         id: "go-lab",
         keys: "g l",
         label: "Go to Component Lab",
@@ -295,6 +302,13 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             title: "vapor.town",
             items: [
               {
+                id: "nav-buildlog",
+                label: "Buildlog",
+                description: "Chronological multi-repo chronicle & swimlane",
+                shortcut: "g b",
+                href: "/buildlog",
+              },
+              {
                 id: "nav-lab",
                 label: "Component Lab",
                 description: "Shared React Aria + OpenMono Nerd UI",
@@ -353,6 +367,15 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         shortcut: "g h",
         keywords: ["home", "landing", "vapor"],
         onSelect: () => go("/"),
+      },
+      {
+        id: "cmd-buildlog",
+        label: "Buildlog (/buildlog)",
+        description: "Chronological multi-repo build chronicle & swimlane",
+        group: "Pages",
+        shortcut: "g b",
+        keywords: ["buildlog", "timeline", "commits", "waves", "history", "repos"],
+        onSelect: () => go("/buildlog"),
       },
       {
         id: "cmd-updates",
@@ -495,6 +518,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             href: "/lab",
             active: pathname === "/lab",
           },
+          {
+            id: "nav-buildlog",
+            label: "Buildlog",
+            href: "/buildlog",
+            active: pathname === "/buildlog",
+          },
         ]}
         dropdowns={dropdowns}
         onNavigate={go}
@@ -528,6 +557,9 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             </a>
             <a href="/changelog" onClick={(e) => { e.preventDefault(); go("/changelog"); }}>
               Changelog
+            </a>
+            <a href="/buildlog" onClick={(e) => { e.preventDefault(); go("/buildlog"); }}>
+              Buildlog
             </a>
             <a href="/docs/getting-started" onClick={(e) => { e.preventDefault(); go("/docs/getting-started"); }}>
               Docs

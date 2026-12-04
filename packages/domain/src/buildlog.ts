@@ -1,0 +1,442 @@
+import type {
+  BuildlogChapter,
+  BuildlogChapterInput,
+  BuildlogChaptersFile,
+  BuildlogCommit,
+  BuildlogDataset,
+  BuildlogRepo,
+  BuildlogRepoSummary,
+  BuildlogVelocityBucket,
+} from "@vaportown/contracts";
+
+export function commitKey(repo: string, sha: string): string {
+  return `${repo}:${sha}`;
+}
+
+export function extractPrNumber(subject: string): number | undefined {
+  const match = subject.match(/\(#(\d+)\)\s*$/);
+  if (!match?.[1]) return undefined;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+export function compareCommitsChronological(
+  a: BuildlogCommit,
+  b: BuildlogCommit,
+): number {
+  if (a.timestampMs !== b.timestampMs) return a.timestampMs - b.timestampMs;
+  if (a.repo !== b.repo) return a.repo.localeCompare(b.repo);
+  return a.sha.localeCompare(b.sha);
+}
+
+/**
+ * Pure idempotent cache merge: keeps all existing cached commits intact and appends
+ * only unseen `(repo, sha)` pairs, sorted deterministically in chronological order.
+ */
+export function mergeCommitCache(
+  existing: readonly BuildlogCommit[],
+  incoming: readonly BuildlogCommit[],
+): readonly BuildlogCommit[] {
+  const byKey = new Map<string, BuildlogCommit>();
+  for (const commit of existing) {
+    byKey.set(commitKey(commit.repo, commit.sha), commit);
+  }
+  for (const commit of incoming) {
+    const key = commitKey(commit.repo, commit.sha);
+    if (!byKey.has(key)) {
+      byKey.set(key, commit);
+    }
+  }
+  return Array.from(byKey.values()).sort(compareCommitsChronological);
+}
+
+export function findUnsummarizedCommits(
+  commits: readonly BuildlogCommit[],
+  chapters: readonly BuildlogChapterInput[],
+): readonly BuildlogCommit[] {
+  const covered = new Set<string>();
+  for (const chapter of chapters) {
+    for (const ref of chapter.commits) {
+      covered.add(commitKey(ref.repo, ref.sha));
+    }
+  }
+  return commits
+    .filter((c) => !covered.has(commitKey(c.repo, c.sha)))
+    .sort(compareCommitsChronological);
+}
+
+function formatUtcHHMM(ms: number): string {
+  const d = new Date(ms);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+export function computeVelocityBuckets(
+  commits: readonly BuildlogCommit[],
+  bucketMinutes = 30,
+): readonly BuildlogVelocityBucket[] {
+  if (commits.length === 0) return [];
+  const stepMs = Math.max(1, Math.floor(bucketMinutes)) * 60_000;
+  const sorted = [...commits].sort(compareCommitsChronological);
+  const firstMs = sorted[0]!.timestampMs;
+  const lastMs = sorted[sorted.length - 1]!.timestampMs;
+
+  const startFloor = Math.floor(firstMs / stepMs) * stepMs;
+  const endCeil = Math.floor(lastMs / stepMs) * stepMs + stepMs;
+
+  const buckets: {
+    startMs: number;
+    endMs: number;
+    label: string;
+    total: number;
+    byRepo: Record<string, number>;
+  }[] = [];
+
+  for (let t = startFloor; t < endCeil; t += stepMs) {
+    buckets.push({
+      startMs: t,
+      endMs: t + stepMs,
+      label: formatUtcHHMM(t),
+      total: 0,
+      byRepo: {},
+    });
+  }
+
+  for (const commit of sorted) {
+    const idx = Math.floor((commit.timestampMs - startFloor) / stepMs);
+    const bucket = buckets[idx];
+    if (!bucket) continue;
+    bucket.total += 1;
+    bucket.byRepo[commit.repo] = (bucket.byRepo[commit.repo] ?? 0) + 1;
+  }
+
+  return buckets;
+}
+
+export interface CompileBuildlogResult {
+  readonly dataset: BuildlogDataset;
+  readonly errors: readonly string[];
+  readonly unsummarized: readonly BuildlogCommit[];
+}
+
+export function compileBuildlogDataset(
+  repos: readonly BuildlogRepo[],
+  commits: readonly BuildlogCommit[],
+  chaptersFile: BuildlogChaptersFile,
+  bucketMinutes = 30,
+): CompileBuildlogResult {
+  const errors: string[] = [];
+  const repoMap = new Map<string, BuildlogRepo>();
+  for (const repo of repos) {
+    if (repoMap.has(repo.id)) {
+      errors.push(`Duplicate repo id "${repo.id}" in repos manifest.`);
+    }
+    repoMap.set(repo.id, repo);
+  }
+
+  const sortedCommits = [...commits].sort(compareCommitsChronological);
+  const commitMap = new Map<string, BuildlogCommit>();
+  for (const commit of sortedCommits) {
+    if (!repoMap.has(commit.repo)) {
+      errors.push(`Commit ${commit.sha} references unknown repo "${commit.repo}".`);
+    }
+    commitMap.set(commitKey(commit.repo, commit.sha), commit);
+  }
+
+  const seenChapterIds = new Set<string>();
+  const assignedCommits = new Map<string, string>();
+  const compiledChapters: BuildlogChapter[] = [];
+
+  for (const ch of chaptersFile.chapters) {
+    if (seenChapterIds.has(ch.id)) {
+      errors.push(`Duplicate chapter id "${ch.id}".`);
+    }
+    seenChapterIds.add(ch.id);
+
+    const chapterCommits: BuildlogCommit[] = [];
+    for (const ref of ch.commits) {
+      const key = commitKey(ref.repo, ref.sha);
+      const found = commitMap.get(key);
+      if (!found) {
+        errors.push(`Chapter "${ch.id}" references missing commit ${key}.`);
+        continue;
+      }
+      const priorChapter = assignedCommits.get(key);
+      if (priorChapter) {
+        errors.push(
+          `Commit ${key} is assigned to both "${priorChapter}" and "${ch.id}".`,
+        );
+      } else {
+        assignedCommits.set(key, ch.id);
+      }
+      chapterCommits.push(found);
+    }
+
+    for (const hl of ch.highlights) {
+      const key = commitKey(hl.repo, hl.sha);
+      if (!commitMap.has(key)) {
+        errors.push(`Highlight "${hl.label}" in "${ch.id}" references missing commit ${key}.`);
+      }
+    }
+
+    chapterCommits.sort(compareCommitsChronological);
+    const first = chapterCommits[0];
+    const last = chapterCommits[chapterCommits.length - 1];
+    const windowStartMs = first ? first.timestampMs : 0;
+    const windowEndMs = last ? last.timestampMs : 0;
+    const durationMinutes =
+      first && last ? Math.max(1, Math.round((windowEndMs - windowStartMs) / 60_000)) : 0;
+
+    const repoSet = new Set<string>();
+    let insertions = 0;
+    let deletions = 0;
+    let filesChanged = 0;
+    for (const c of chapterCommits) {
+      repoSet.add(c.repo);
+      insertions += c.insertions;
+      deletions += c.deletions;
+      filesChanged += c.filesChanged;
+    }
+
+    compiledChapters.push({
+      id: ch.id,
+      index: ch.index,
+      title: ch.title,
+      strategy: ch.strategy,
+      narrative: ch.narrative,
+      highlights: ch.highlights,
+      tags: ch.tags,
+      editor: ch.editor,
+      editedAt: ch.editedAt,
+      windowStart: first?.timestamp ?? "",
+      windowEnd: last?.timestamp ?? "",
+      windowStartMs,
+      windowEndMs,
+      durationMinutes,
+      commitCount: chapterCommits.length,
+      reposTouched: Array.from(repoSet),
+      insertions,
+      deletions,
+      filesChanged,
+      commits: chapterCommits,
+    });
+  }
+
+  const repoSummaries: BuildlogRepoSummary[] = repos
+    .map((repo) => {
+      const repoCommits = sortedCommits.filter((c) => c.repo === repo.id);
+      let insertions = 0;
+      let deletions = 0;
+      let filesChanged = 0;
+      for (const c of repoCommits) {
+        insertions += c.insertions;
+        deletions += c.deletions;
+        filesChanged += c.filesChanged;
+      }
+      const firstCommitMs = repoCommits[0]?.timestampMs ?? Number.MAX_SAFE_INTEGER;
+      const lastCommitMs = repoCommits[repoCommits.length - 1]?.timestampMs ?? 0;
+      return {
+        repo,
+        commitCount: repoCommits.length,
+        firstCommitMs,
+        lastCommitMs,
+        insertions,
+        deletions,
+        filesChanged,
+      };
+    })
+    .sort((a, b) => {
+      if (a.firstCommitMs !== b.firstCommitMs) return a.firstCommitMs - b.firstCommitMs;
+      return a.repo.id.localeCompare(b.repo.id);
+    });
+
+  const unsummarized = findUnsummarizedCommits(sortedCommits, chaptersFile.chapters);
+  const firstAll = sortedCommits[0];
+  const lastAll = sortedCommits[sortedCommits.length - 1];
+  const spanStartMs = firstAll?.timestampMs ?? 0;
+  const spanEndMs = lastAll?.timestampMs ?? 0;
+  const spanMinutes =
+    firstAll && lastAll ? Math.max(1, Math.round((spanEndMs - spanStartMs) / 60_000)) : 0;
+  const commitsPerHour =
+    spanMinutes > 0
+      ? Math.round((sortedCommits.length / (spanMinutes / 60)) * 10) / 10
+      : sortedCommits.length;
+
+  let totalInsertions = 0;
+  let totalDeletions = 0;
+  let totalFilesChanged = 0;
+  for (const c of sortedCommits) {
+    totalInsertions += c.insertions;
+    totalDeletions += c.deletions;
+    totalFilesChanged += c.filesChanged;
+  }
+
+  const dataset: BuildlogDataset = {
+    schemaVersion: 1,
+    meta: chaptersFile.meta,
+    stats: {
+      totalCommits: sortedCommits.length,
+      totalRepos: repos.length,
+      totalChapters: compiledChapters.length,
+      coveredCommits: assignedCommits.size,
+      unsummarizedCommits: unsummarized.length,
+      spanStart: firstAll?.timestamp ?? "",
+      spanEnd: lastAll?.timestamp ?? "",
+      spanStartMs,
+      spanEndMs,
+      spanMinutes,
+      commitsPerHour,
+      totalInsertions,
+      totalDeletions,
+      totalFilesChanged,
+    },
+    repos: repoSummaries,
+    velocityBuckets: computeVelocityBuckets(sortedCommits, bucketMinutes),
+    chapters: compiledChapters,
+  };
+
+  return { dataset, errors, unsummarized };
+}
+
+export interface BuildlogFilter {
+  readonly repo: string | null;
+  readonly query: string;
+}
+
+export interface FilteredBuildlogChapter {
+  readonly chapter: BuildlogChapter;
+  readonly matchingCommits: readonly BuildlogCommit[];
+  readonly narrativeMatched: boolean;
+}
+
+export function filterBuildlogChapters(
+  chapters: readonly BuildlogChapter[],
+  filter: BuildlogFilter,
+): readonly FilteredBuildlogChapter[] {
+  const q = filter.query.trim().toLowerCase();
+  const results: FilteredBuildlogChapter[] = [];
+
+  for (const chapter of chapters) {
+    const repoCommits = filter.repo
+      ? chapter.commits.filter((c) => c.repo === filter.repo)
+      : chapter.commits;
+
+    if (filter.repo && repoCommits.length === 0) {
+      continue;
+    }
+
+    if (!q) {
+      results.push({
+        chapter,
+        matchingCommits: repoCommits,
+        narrativeMatched: true,
+      });
+      continue;
+    }
+
+    const haystack = [
+      chapter.title,
+      chapter.strategy,
+      ...chapter.narrative,
+      ...chapter.tags,
+      ...chapter.highlights.map((h) => `${h.label} ${h.detail}`),
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const narrativeMatched = haystack.includes(q);
+    const matchingCommits = repoCommits.filter(
+      (c) =>
+        c.subject.toLowerCase().includes(q) ||
+        c.repo.toLowerCase().includes(q) ||
+        c.shortSha.toLowerCase().includes(q) ||
+        (c.prNumber !== undefined && `#${c.prNumber}`.includes(q)),
+    );
+
+    if (narrativeMatched || matchingCommits.length > 0) {
+      results.push({
+        chapter,
+        matchingCommits: matchingCommits.length > 0 ? matchingCommits : repoCommits,
+        narrativeMatched,
+      });
+    }
+  }
+
+  return results;
+}
+
+export function renderBuildlogMarkdown(
+  dataset: BuildlogDataset,
+  siteOrigin = "https://vapor.town",
+): string {
+  const origin = siteOrigin.replace(/\/+$/, "");
+  const lines: string[] = [
+    `# ${dataset.meta.title}`,
+    "",
+    `> ${dataset.meta.subtitle}`,
+    "",
+    dataset.meta.thesis,
+    "",
+    `- **Canonical URL**: ${origin}/buildlog`,
+    `- **JSON Feed**: ${origin}/buildlog.json`,
+    `- **Commits**: ${dataset.stats.totalCommits} across ${dataset.stats.totalRepos} repositories (${dataset.stats.commitsPerHour} commits/hr)`,
+    `- **Chapters**: ${dataset.stats.totalChapters} strategic waves (${dataset.stats.coveredCommits}/${dataset.stats.totalCommits} commits covered)`,
+    `- **Diff Volume**: +${dataset.stats.totalInsertions.toLocaleString("en-US")} / -${dataset.stats.totalDeletions.toLocaleString("en-US")} across ${dataset.stats.totalFilesChanged.toLocaleString("en-US")} file changes`,
+    `- **Updated**: ${dataset.meta.updatedAt}`,
+    "",
+    "## Repositories",
+    "",
+  ];
+
+  for (const r of dataset.repos) {
+    lines.push(
+      `- [**${r.repo.github}**](https://github.com/${r.repo.github}) — ${r.repo.role} (${r.commitCount} commits, +${r.insertions}/-${r.deletions})`,
+    );
+  }
+
+  lines.push("");
+
+  for (const ch of dataset.chapters) {
+    lines.push(`## ${ch.index}. ${ch.title}`);
+    lines.push("");
+    lines.push(`**Strategy:** ${ch.strategy}`);
+    lines.push("");
+    lines.push(
+      `_Window: ${ch.windowStart} → ${ch.windowEnd} · ${ch.commitCount} commits across ${ch.reposTouched.join(", ")}_`,
+    );
+    lines.push("");
+    for (const para of ch.narrative) {
+      lines.push(para);
+      lines.push("");
+    }
+    if (ch.highlights.length > 0) {
+      lines.push("### Key Inflection Points");
+      lines.push("");
+      for (const hl of ch.highlights) {
+        const refCommit = ch.commits.find(
+          (c) => c.repo === hl.repo && c.sha === hl.sha,
+        );
+        const link = refCommit?.prUrl ?? refCommit?.commitUrl;
+        const badge = hl.prNumber ? `${hl.repo}#${hl.prNumber}` : `${hl.repo}@${hl.sha.slice(0, 7)}`;
+        lines.push(
+          link
+            ? `- **${hl.label}** ([${badge}](${link})): ${hl.detail}`
+            : `- **${hl.label}** (${badge}): ${hl.detail}`,
+        );
+      }
+      lines.push("");
+    }
+    lines.push("### Commits");
+    lines.push("");
+    for (const c of ch.commits) {
+      const prSuffix = c.prNumber && c.prUrl ? ` ([PR #${c.prNumber}](${c.prUrl}))` : "";
+      lines.push(
+        `- \`${c.timestamp}\` **${c.repo}** [\`${c.shortSha}\`](${c.commitUrl}) — ${c.subject}${prSuffix}`,
+      );
+    }
+    lines.push("");
+  }
+
+  return `${lines.join("\n").trimEnd()}\n`;
+}

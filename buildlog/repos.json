@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "repos": [
+    {
+      "id": "vapor",
+      "github": "hraness/vapor",
+      "branch": "main",
+      "role": "Self-organizing Rex task dispatcher, in-place PTY subscription router, and vapord pool daemon (Rust)",
+      "layer": "core",
+      "color": "#e85d2a"
+    },
+    {
+      "id": "vaportown",
+      "github": "hraness/vaportown",
+      "branch": "main",
+      "role": "vapor.town website, documentation, @vaportown/ui React Aria design system, and 2D/WebGL mockup studio",
+      "layer": "web",
+      "color": "#2d6a9f"
+    },
+    {
+      "id": "vapor-plugin-claude-reset",
+      "github": "hraness/vapor-plugin-claude-reset",
+      "branch": "main",
+      "role": "Isolated macOS WebKit lifecycle plugin for redeeming earned Claude quota resets (Swift)",
+      "layer": "native",
+      "color": "#b8861e"
+    },
+    {
+      "id": "vapor-browser",
+      "github": "hraness/vapor-browser",
+      "branch": "main",
+      "role": "Standalone macOS WKWebView browser daemon, CLI, and MCP server for coding agents (Swift)",
+      "layer": "native",
+      "color": "#9b4dca"
+    },
+    {
+      "id": "vapor-diagrams",
+      "github": "hraness/vapor-diagrams",
+      "branch": "main",
+      "role": "Zero-dependency TypeScript inline SVG diagram engine with OpenMono Nerd glyphs",
+      "layer": "tooling",
+      "color": "#1f8a8a"
+    },
+    {
+      "id": "vapor-mac",
+      "github": "hraness/vapor-mac",
+      "branch": "main",
+      "role": "Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift)",
+      "layer": "native",
+      "color": "#2fa36b"
+    }
+  ]
+}

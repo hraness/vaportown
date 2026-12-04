@@ -13,6 +13,9 @@ import { HomePage } from "./routes/HomePage";
 const AuthPage = lazy(() =>
   import("./routes/AuthPage").then((m) => ({ default: m.AuthPage })),
 );
+const BuildlogPage = lazy(() =>
+  import("./routes/BuildlogPage").then((m) => ({ default: m.BuildlogPage })),
+);
 const DocsPage = lazy(() =>
   import("./routes/DocsPage").then((m) => ({ default: m.DocsPage })),
 );
@@ -136,6 +139,12 @@ const downloadRoute = createRoute({
   component: DownloadPage,
 });
 
+const buildlogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/buildlog",
+  component: BuildlogPage,
+});
+
 const authRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth",
@@ -152,6 +161,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   docsIndexRoute,
   docsSlugRoute,
+  buildlogRoute,
   labRoute,
   updatesRoute,
   visionRoute,

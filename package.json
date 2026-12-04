@@ -24,6 +24,10 @@
     "verify:public": "node scripts/verify-public-repo.mjs",
     "budgets": "node --import tsx scripts/check-budgets.mjs",
     "brand:export": "node --import tsx scripts/export-brand-icons.mjs",
+    "buildlog:sync": "node --import tsx scripts/buildlog.mjs sync",
+    "buildlog:status": "node --import tsx scripts/buildlog.mjs status",
+    "buildlog:build": "node --import tsx scripts/buildlog.mjs build",
+    "buildlog:check": "node --import tsx scripts/buildlog.mjs check",
     "deploy:preflight": "node scripts/deploy.mjs --preflight",
     "deploy": "node scripts/deploy.mjs"
   },

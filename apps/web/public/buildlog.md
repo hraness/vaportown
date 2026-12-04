@@ -1,0 +1,252 @@
+# Vapor Buildlog
+
+> Six repositories, 111 commits, one continuous afternoon of parallel agentic engineering.
+
+High-velocity agentic work looks chaotic if you read raw commit logs, yet remarkably deliberate when you zoom out to strategic waves. This chronicle rolls up every commit across the Vapor suite—linking straight to the diffs—to expose the architecture, synchronized fleet sweeps, and machine-enforced ratchets that kept six repos moving in lockstep.
+
+- **Canonical URL**: https://vapor.town/buildlog
+- **JSON Feed**: https://vapor.town/buildlog.json
+- **Commits**: 111 across 6 repositories (16.2 commits/hr)
+- **Chapters**: 6 strategic waves (111/111 commits covered)
+- **Diff Volume**: +137,821 / -27,674 across 834 file changes
+- **Updated**: 2026-12-04T19:22:00-04:00
+
+## Repositories
+
+- [**hraness/vapor**](https://github.com/hraness/vapor) — Self-organizing Rex task dispatcher, in-place PTY subscription router, and vapord pool daemon (Rust) (27 commits, +39204/-1993)
+- [**hraness/vaportown**](https://github.com/hraness/vaportown) — vapor.town website, documentation, @vaportown/ui React Aria design system, and 2D/WebGL mockup studio (36 commits, +69898/-23149)
+- [**hraness/vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset) — Isolated macOS WebKit lifecycle plugin for redeeming earned Claude quota resets (Swift) (13 commits, +4406/-712)
+- [**hraness/vapor-browser**](https://github.com/hraness/vapor-browser) — Standalone macOS WKWebView browser daemon, CLI, and MCP server for coding agents (Swift) (16 commits, +11127/-1304)
+- [**hraness/vapor-diagrams**](https://github.com/hraness/vapor-diagrams) — Zero-dependency TypeScript inline SVG diagram engine with OpenMono Nerd glyphs (8 commits, +3462/-346)
+- [**hraness/vapor-mac**](https://github.com/hraness/vapor-mac) — Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift) (11 commits, +9724/-170)
+
+## 01. Laying the Rails: Core Router, Formal Bounds & Public Web
+
+**Strategy:** Freeze contracts and build a fast, tiered verification pyramid first—so parallel agents can ship at full speed without architectural drift.
+
+_Window: 2026-12-04T12:28:40-04:00 → 2026-12-04T14:07:59-04:00 · 12 commits across vapor, vaportown, vapor-plugin-claude-reset_
+
+The build opens not with UI polish, but with hard boundaries. In under an hour, hraness/vapor moves from an empty workspace through Waves 0–3: frozen contracts, pure state-machine core, a Kani-checked VT emulator, multi-provider adapters for Claude Code, Codex, and Antigravity, TLA+ and Lean 4 proofs, a deterministic simulation harness (vapor-sim), the vapord pool daemon, an in-place PTY router, and a hybrid Ratatui + Kitty Graphics TUI.
+
+Before the core even cools, two deliberate architectural splits happen. First, hraness/vaportown launches on Cloudflare Workers and D1 using the exact same zero-I/O domain boundary and 5% formal verification policy—proving the template transfers cleanly from Rust to TypeScript. Second, legacy local references are scrubbed and hraness/vapor-plugin-claude-reset breaks out as the first external lifecycle plugin, establishing the seam that keeps provider-specific automation out of the core daemon.
+
+### Key Inflection Points
+
+- **Frozen contracts & Kani/TLA+/Lean 4 core** ([vapor@65a4184](https://github.com/hraness/vapor/commit/65a41845e04e227029c91999a4b7b5d0b4922e31)): Establishes vapor-core, vapor-vt, multi-provider adapters, and bounded formal models in one foundational wave.
+- **Deterministic simulation & in-place PTY swap** ([vapor@55df16d](https://github.com/hraness/vapor/commit/55df16dbf27df521f2bb5e7ec7708a40b474f131)): Pairs vapor-sim (DST + TLA+ trace checking) with vapord and live account rotation inside running terminal sessions.
+- **Fullstack Cloudflare Worker web surface** ([vaportown@d8bc9f3](https://github.com/hraness/vaportown/commit/d8bc9f3c8dfc584490e357cc5c1ffcabd8233eae)): Brings up vapor.town with Swiss-grid docs, auth state machine, and Lean-vs-TS differential testing.
+- **Native usage probers & plugin seam** ([vapor#1](https://github.com/hraness/vapor/pull/1)): Adds native Claude/Codex probers, Codex auto-reset claiming, and the external lifecycle hook boundary.
+
+### Commits
+
+- `2026-12-04T12:28:40-04:00` **vapor** [`849ebed`](https://github.com/hraness/vapor/commit/849ebed10b8ba67ddbf7aad361658f989d840691) — Wave 0: scaffold vapor workspace, frozen contracts, and tiered CI
+- `2026-12-04T12:41:54-04:00` **vapor** [`65a4184`](https://github.com/hraness/vapor/commit/65a41845e04e227029c91999a4b7b5d0b4922e31) — Wave 1: vapor-core, vapor-vt (+Kani), vapor-providers (Claude/Codex/Agy), TLA+ specs, Lean 4 proofs
+- `2026-12-04T12:50:49-04:00` **vapor** [`55df16d`](https://github.com/hraness/vapor/commit/55df16dbf27df521f2bb5e7ec7708a40b474f131) — Wave 2: vapor-sim (DST + TLA+ trace check), vapord (HTTP/WS/UDS), vapor CLI (in-place PTY swap)
+- `2026-12-04T12:57:08-04:00` **vaportown** [`7db0f52`](https://github.com/hraness/vaportown/commit/7db0f52f809c49c282bc397604b220bc281d5c80) — chore: scaffold Wave 0 workspace, frozen contracts, and FSL-1.1-MIT license
+- `2026-12-04T13:08:41-04:00` **vaportown** [`d8bc9f3`](https://github.com/hraness/vaportown/commit/d8bc9f3c8dfc584490e357cc5c1ffcabd8233eae) — feat: implement Wave 1 fullstack Cloudflare Worker, Swiss-grid docs, auth, TLA+/Lean 4/DST/PBT verification, and CI
+- `2026-12-04T13:21:18-04:00` **vapor** [`296cadc`](https://github.com/hraness/vapor/commit/296cadc23d1f30592dcad78edf08570113536785) — Wave 3: SOTA hybrid Ratatui + tiny-skia Kitty Graphics TUI, full profile importer, usage prober, release CI
+- `2026-12-04T13:22:31-04:00` **vaportown** [`1be6430`](https://github.com/hraness/vaportown/commit/1be64304abfffba310951fcf8f9cf3f66f875581) — fix(ci): pin exact SHA-256 for tla2tools.jar v1.8.0 (#1) ([PR #1](https://github.com/hraness/vaportown/pull/1))
+- `2026-12-04T13:26:12-04:00` **vapor** [`657ef12`](https://github.com/hraness/vapor/commit/657ef1245e75571fc3467087f475000567b40e4c) — Remove legacy diocles references; make vapor pool import discover standard Claude/Codex/Antigravity sign-ins
+- `2026-12-04T13:40:08-04:00` **vapor** [`45ae6cc`](https://github.com/hraness/vapor/commit/45ae6cc8607d0825bb4bf8fbfcf3c0be127d4f17) — Add AGENTS.md verification policy, vapor-tui PBT suite, DST TUI chaos tests, and OSC 8 sanitization fix
+- `2026-12-04T13:57:55-04:00` **vapor-plugin-claude-reset** [`ace46f0`](https://github.com/hraness/vapor-plugin-claude-reset/commit/ace46f0e60bd9cd6f4978c52ad9157556dad7011) — Initial implementation of vapor-plugin-claude-reset
+- `2026-12-04T14:00:25-04:00` **vaportown** [`f8f9a56`](https://github.com/hraness/vaportown/commit/f8f9a563fc817aa19c2b9c0046e6840c833b8099) — chore: encode 5% verification policy in AGENTS.md and add boundary PBT + Worker HTTP integration tests (#2) ([PR #2](https://github.com/hraness/vaportown/pull/2))
+- `2026-12-04T14:07:59-04:00` **vapor** [`1495d76`](https://github.com/hraness/vapor/commit/1495d768469c04f8b70c10454158737bd79db1c5) — Add native Claude/Codex probers, Codex auto-reset claiming, and lifecycle plugin seam (#1) ([PR #1](https://github.com/hraness/vapor/pull/1))
+
+## 02. Carving the Perimeter: WebKit Browser, Shared Diagrams & Tufte Clarity
+
+**Strategy:** Extract cross-cutting infrastructure into single-purpose repos, then run a synchronized design-clarity sweep across the entire fleet.
+
+_Window: 2026-12-04T14:12:44-04:00 → 2026-12-04T15:56:44-04:00 · 22 commits across vapor-plugin-claude-reset, vapor-browser, vaportown, vapor, vapor-diagrams_
+
+Once the core router and plugin seam exist, the suite fans outward to solve the next bottleneck: giving coding agents a fast, isolated browser and giving humans legible architecture diagrams. hraness/vapor-browser lands as a standalone macOS WKWebView daemon and MCP server—immediately backed by its own TLA+ spec and 100-seed DST suite—while vapor-plugin-claude-reset gets matching formal verification and MIT hygiene.
+
+A classic agentic pattern shows up at 14:44 and repeats at 15:16 and 15:44: synchronized fleet sweeps. First, editorial READMEs and architecture SVGs land across three repos in the same minute. Thirty minutes later, those ad-hoc diagram generators are extracted into hraness/vapor-diagrams (a zero-dependency OpenMono Nerd inline SVG engine) and rolled back out to every repo, replacing Mermaid on vapor.town. Finally, after @vaportown/ui introduces the React Aria design system, a Tufte/Alexander clarity pass sweeps all five repos in fifteen minutes—stripping chartjunk, tightening optical glyph scale, and rewriting vapor.town in plain English.
+
+### Key Inflection Points
+
+- **Standalone WKWebView browser daemon** ([vapor-browser@65d2d1c](https://github.com/hraness/vapor-browser/commit/65d2d1c5d15086014e2b37d7154e72ea79b4173e)): Launches vapor-browser with an MCP server, 9-agent config, TLA+ protocol model, and deterministic simulation.
+- **Zero-dependency inline SVG engine** ([vapor-diagrams@3c76ca8](https://github.com/hraness/vapor-diagrams/commit/3c76ca8ee66dd570f6f9972a5364ed510542b763)): Extracts vapor-diagrams with OpenMono Nerd dual-mode icons and replaces Mermaid across the suite.
+- **Shared @vaportown/ui design system** ([vaportown#6](https://github.com/hraness/vaportown/pull/6)): Ships React Aria primitives, sticky navigation, Cmd+K command palette, keyboard chords, and /lab.
+- **Fleet-wide Tufte/Alexander clarity pass** ([vaportown#8](https://github.com/hraness/vaportown/pull/8)): Drops decorative grid/box chartjunk, standardizes sparse semantic icons, and simplifies homepage copy.
+
+### Commits
+
+- `2026-12-04T14:12:44-04:00` **vapor-plugin-claude-reset** [`ed1c325`](https://github.com/hraness/vapor-plugin-claude-reset/commit/ed1c325ddf300e45d33520a0e8705191775fed55) — Remove personal path/URL references ahead of public visibility
+- `2026-12-04T14:27:38-04:00` **vapor-browser** [`65d2d1c`](https://github.com/hraness/vapor-browser/commit/65d2d1c5d15086014e2b37d7154e72ea79b4173e) — Initial implementation of vapor-browser: macOS WKWebView daemon, MCP server, 9-agent config, TLA+ specs, and DST
+- `2026-12-04T14:29:25-04:00` **vapor-plugin-claude-reset** [`2125cd6`](https://github.com/hraness/vapor-plugin-claude-reset/commit/2125cd6e0035d991ec04fe74f2c2537c99b1ffb8) — Add TLA+ formal spec, trace validator, 100-seed DST suite, MIT license, and GitHub Actions CI (#1) ([PR #1](https://github.com/hraness/vapor-plugin-claude-reset/pull/1))
+- `2026-12-04T14:33:28-04:00` **vaportown** [`a201467`](https://github.com/hraness/vaportown/commit/a2014676ed1a5ef0f6edde466eabd7a3d22f0b0c) — feat(web): OpenMono Nerd monospace design, Shiki + Pele Mermaid renderer, and hraness/vapor docs (#3) ([PR #3](https://github.com/hraness/vaportown/pull/3))
+- `2026-12-04T14:42:14-04:00` **vaportown** [`0c31a15`](https://github.com/hraness/vaportown/commit/0c31a154ea6d676e72c4342efa4762ddc1cfdf4f) — feat(analytics): production-only, cookieless PostHog integration (#4) ([PR #4](https://github.com/hraness/vaportown/pull/4))
+- `2026-12-04T14:44:30-04:00` **vapor** [`03f8c16`](https://github.com/hraness/vapor/commit/03f8c1656e2c06c437fb349801ffcf66e4d4a1e7) — Editorial README overhaul and code-generated Vapor Town architecture SVGs (#2) ([PR #2](https://github.com/hraness/vapor/pull/2))
+- `2026-12-04T14:44:39-04:00` **vapor-browser** [`cc92a0d`](https://github.com/hraness/vapor-browser/commit/cc92a0de439715cc346485054eab5af1ea72227e) — Editorial README overhaul and code-generated Vapor Town architecture SVGs (#1) ([PR #1](https://github.com/hraness/vapor-browser/pull/1))
+- `2026-12-04T14:44:50-04:00` **vapor-plugin-claude-reset** [`1ffdfa9`](https://github.com/hraness/vapor-plugin-claude-reset/commit/1ffdfa91442ab3b48b97d957b107364f1427607e) — Editorial README overhaul and code-generated Vapor Town architecture SVGs (#2) ([PR #2](https://github.com/hraness/vapor-plugin-claude-reset/pull/2))
+- `2026-12-04T15:13:06-04:00` **vapor-diagrams** [`3c76ca8`](https://github.com/hraness/vapor-diagrams/commit/3c76ca8ee66dd570f6f9972a5364ed510542b763) — Initial implementation of vapor-diagrams: zero-dep TypeScript SVG engine, OpenMono Nerd dual-mode icons, catalog, CLI, and tests
+- `2026-12-04T15:15:14-04:00` **vaportown** [`24cfcd4`](https://github.com/hraness/vaportown/commit/24cfcd4f4b0ce335b29f6ee82d3a7e504f714534) — feat(ui): shared @vaportown/ui React Aria design system, sticky nav, Cmd+K palette, shortcuts, and /lab (#6) ([PR #6](https://github.com/hraness/vaportown/pull/6))
+- `2026-12-04T15:16:00-04:00` **vapor** [`fe4eb43`](https://github.com/hraness/vapor/commit/fe4eb43dd026f9f9e1af9365c8ddcb7bd2d08dd6) — Generate architecture SVGs from shared vapor-diagrams (#3) ([PR #3](https://github.com/hraness/vapor/pull/3))
+- `2026-12-04T15:16:04-04:00` **vapor-browser** [`84c1787`](https://github.com/hraness/vapor-browser/commit/84c1787224aa18323d5f7bdca031af1533101ad2) — Generate architecture SVGs from shared vapor-diagrams (#2) ([PR #2](https://github.com/hraness/vapor-browser/pull/2))
+- `2026-12-04T15:16:10-04:00` **vapor-plugin-claude-reset** [`84a0fe2`](https://github.com/hraness/vapor-plugin-claude-reset/commit/84a0fe2d32b137e31148809730e5f1d59e54e1f6) — Generate architecture SVGs from shared vapor-diagrams (#3) ([PR #3](https://github.com/hraness/vapor-plugin-claude-reset/pull/3))
+- `2026-12-04T15:20:12-04:00` **vaportown** [`8df095a`](https://github.com/hraness/vaportown/commit/8df095a2e956f7041a3c672c2d63666f9e6e3649) — fix(ui): export ./src/index.ts directly so production deploy vite build needs no prebuilt dist (#7) ([PR #7](https://github.com/hraness/vaportown/pull/7))
+- `2026-12-04T15:20:23-04:00` **vaportown** [`a442a53`](https://github.com/hraness/vaportown/commit/a442a537fa8b0c0013f6652039a5f1d3c2848420) — Replace pele/Mermaid with vapor-diagrams (OpenMono Nerd inline SVGs) (#5) ([PR #5](https://github.com/hraness/vaportown/pull/5))
+- `2026-12-04T15:43:47-04:00` **vapor-diagrams** [`091a797`](https://github.com/hraness/vapor-diagrams/commit/091a797640aa91ef6223617707e74576039a5474) — feat: Tufte/Alexander diagram clarity pass — drop grid/box chartjunk, 20px sparse card icons (#1) ([PR #1](https://github.com/hraness/vapor-diagrams/pull/1))
+- `2026-12-04T15:44:09-04:00` **vapor-browser** [`9a6d409`](https://github.com/hraness/vapor-browser/commit/9a6d409d104d0cc28832b25e98a52e9592529140) — v1.1: CLI-first skill, scoped snapshots, error diagnostics, hybrid vision, auto-start daemon, and paper-cut fixes (#3) ([PR #3](https://github.com/hraness/vapor-browser/pull/3))
+- `2026-12-04T15:44:14-04:00` **vapor** [`dc555ca`](https://github.com/hraness/vapor/commit/dc555cabec1c20bb20f6a0320d246d948c7e55bb) — docs(diagrams): regenerate architecture SVGs with Tufte/Alexander clarity pass (#4) ([PR #4](https://github.com/hraness/vapor/pull/4))
+- `2026-12-04T15:46:13-04:00` **vapor-plugin-claude-reset** [`fe3ad65`](https://github.com/hraness/vapor-plugin-claude-reset/commit/fe3ad65989ff34f8e7f0cdf38b527d32487f6ab2) — docs(diagrams): regenerate architecture SVGs with Tufte/Alexander clarity pass (#4) ([PR #4](https://github.com/hraness/vapor-plugin-claude-reset/pull/4))
+- `2026-12-04T15:46:53-04:00` **vapor-browser** [`17ad4da`](https://github.com/hraness/vapor-browser/commit/17ad4da276177618eea9023196f59b58f0cc14cd) — docs(diagrams): regenerate architecture SVGs with Tufte/Alexander clarity pass (#4) ([PR #4](https://github.com/hraness/vapor-browser/pull/4))
+- `2026-12-04T15:47:10-04:00` **vaportown** [`8bb4c34`](https://github.com/hraness/vaportown/commit/8bb4c34e009e28f77f01889192244ba44f0658b7) — feat(design): Alexander/Tufte clarity pass, optical NerdGlyph scale, sparse semantic icons, and cleaner vapor-diagrams (#8) ([PR #8](https://github.com/hraness/vaportown/pull/8))
+- `2026-12-04T15:56:44-04:00` **vaportown** [`22eb6db`](https://github.com/hraness/vaportown/commit/22eb6dbedce08bebafcc395a84ab7955b827b662) — feat(web): product-first primary diagram, plain-English language pass, and homepage cleanup (#9) ([PR #9](https://github.com/hraness/vaportown/pull/9))
+
+## 03. Native Distribution & Procedural Identity
+
+**Strategy:** Graduate from developer binaries to signed, notarized, auto-updating macOS apps—while forging a mathematical brand mark and 3D mockup studio in parallel.
+
+_Window: 2026-12-04T16:08:03-04:00 → 2026-12-04T17:14:33-04:00 · 29 commits across vapor-browser, vaportown, vapor-plugin-claude-reset, vapor, vapor-mac, vapor-diagrams_
+
+This 66-minute window is the highest-concurrency surge of the day: 29 commits across all six repositories running on three parallel tracks. On the native macOS track, vapor-browser v1.2 adds an idle tab reaper, memory pressure monitoring, and .app packaging; both vapor-browser and vapor-plugin-claude-reset gain Apple-notarized GitHub Releases, zero-Xcode curl installers, and Sparkle 2 auto-updates via a shared macos-swiftpm-release workflow. At 16:48, hraness/vapor-mac (Vapor.app) is born as the native macOS 14+ menu bar companion with Linux-first Swift CI.
+
+In parallel, vapor.town turns /lab into a generative workshop. A procedural calligraphy icon studio iterates through C-infinity wisps and Fresnel Clothoids before converging on the canonical Euler Spiral mark—which is then rolled out across all five repos in a single 60-second sweep at 17:02–17:03. Meanwhile, @vaportown/mockups lands a deterministic 2D and WebGL 3D studio rendering Liquid Glass Rex windows and exact character-cell TUIs, and a 4-repo CI caching sweep cuts PR turnaround times at 16:35.
+
+### Key Inflection Points
+
+- **Signed, notarized macOS releases & Sparkle 2** ([vapor-browser#10](https://github.com/hraness/vapor-browser/pull/10)): Migrates native Swift apps to zero-Xcode curl installers, Apple notarization, and shared Sparkle 2 auto-updates.
+- **Birth of Vapor.app (vapor-mac)** ([vapor-mac#1](https://github.com/hraness/vapor-mac/pull/1)): Ships the initial macOS 14+ menu bar companion, .app bundler, installer, and Linux-first Swift CI.
+- **Canonical Euler Spiral brand adoption** ([vaportown#18](https://github.com/hraness/vaportown/pull/18)): Locks in the Fresnel Clothoid Euler Spiral mark and propagates it to headers, favicons, and all repo READMEs.
+- **Deterministic 2D & WebGL mockup engine** ([vaportown#11](https://github.com/hraness/vaportown/pull/11)): Introduces @vaportown/mockups with CAD MacBook geometry, glass caustics, and exact TUI parity.
+
+### Commits
+
+- `2026-12-04T16:08:03-04:00` **vapor-browser** [`8f29d7d`](https://github.com/hraness/vapor-browser/commit/8f29d7d8cb5c01252b76f2c5dda1bbc1cb6a0328) — v1.2: idle tab reaper, LRU cap, memory pressure monitor, persisted profiles, --ephemeral, LaunchAgent service, and .app bundle packaging (#5) ([PR #5](https://github.com/hraness/vapor-browser/pull/5))
+- `2026-12-04T16:09:24-04:00` **vaportown** [`a01a260`](https://github.com/hraness/vaportown/commit/a01a26093d3016b7c63b9c7d01ee9950cd18403b) — feat(web): add procedural Chinese calligraphy cloud icon studio to /lab (#10) ([PR #10](https://github.com/hraness/vaportown/pull/10))
+- `2026-12-04T16:10:18-04:00` **vaportown** [`db51ab1`](https://github.com/hraness/vaportown/commit/db51ab1a9070c791dad1e7295046d24e01439f71) — feat(mockups): deterministic 2D + WebGL 3D Rex & Claude/Codex/Agy/Vapor TUI mockup engine (#11) ([PR #11](https://github.com/hraness/vaportown/pull/11))
+- `2026-12-04T16:15:51-04:00` **vapor-browser** [`a159cb3`](https://github.com/hraness/vapor-browser/commit/a159cb3ba8428cfd395ab6a45b6ece024a08c03a) — Add version-driven signed/notarized GitHub Releases and zero-Xcode curl installer (#6) ([PR #6](https://github.com/hraness/vapor-browser/pull/6))
+- `2026-12-04T16:15:56-04:00` **vapor-plugin-claude-reset** [`6535e2d`](https://github.com/hraness/vapor-plugin-claude-reset/commit/6535e2d0ba7f6daff2010c606f7420ae87cd8111) — Add VaporClaudeReset.app bundle, version-driven signed/notarized GitHub Releases, and zero-Xcode curl installer (#5) ([PR #5](https://github.com/hraness/vapor-plugin-claude-reset/pull/5))
+- `2026-12-04T16:23:25-04:00` **vapor-browser** [`22a2315`](https://github.com/hraness/vapor-browser/commit/22a23156d5cd5d0114ab69a88d3888614a19307e) — Fix release.yml: check signing/notary secrets in run env instead of step if (#7) ([PR #7](https://github.com/hraness/vapor-browser/pull/7))
+- `2026-12-04T16:27:32-04:00` **vapor-browser** [`411b985`](https://github.com/hraness/vapor-browser/commit/411b985f0d015b768a5631fa97826c215a3d1504) — Support Individual Apple notary API keys (optional issuer ID) (#8) ([PR #8](https://github.com/hraness/vapor-browser/pull/8))
+- `2026-12-04T16:27:48-04:00` **vapor-plugin-claude-reset** [`e3c625d`](https://github.com/hraness/vapor-plugin-claude-reset/commit/e3c625d1835d6fcf7f5f9911f4e8df970f2b7077) — Support Individual Apple notary API keys (optional issuer ID) (#6) ([PR #6](https://github.com/hraness/vapor-plugin-claude-reset/pull/6))
+- `2026-12-04T16:28:03-04:00` **vaportown** [`a08cd03`](https://github.com/hraness/vaportown/commit/a08cd033fc59c3aba2d5f90dc87f88cc4509a1cc) — feat(mockups): macOS Liquid Glass Rex window, exact vapor-tui parity, daytime MacBook Pro 14" 3D, and glasslight dispersive caustics (#12) ([PR #12](https://github.com/hraness/vaportown/pull/12))
+- `2026-12-04T16:29:15-04:00` **vaportown** [`d2ea38d`](https://github.com/hraness/vaportown/commit/d2ea38d369d2d01f3da448ba1b55b09b1da96cb9) — feat(web): monochrome 3-wisp rising incense icon studio, simplified /lab, and site-wide anchor scroll (#13) ([PR #13](https://github.com/hraness/vaportown/pull/13))
+- `2026-12-04T16:35:13-04:00` **vapor** [`061cca1`](https://github.com/hraness/vapor/commit/061cca165332cc000533cb79625dd27f2ffdb215) — chore(ci): cache Kani/Lean/TLA+, cancel stale PR runs, ignore docs/**, and speed up local dev links (#5) ([PR #5](https://github.com/hraness/vapor/pull/5))
+- `2026-12-04T16:35:30-04:00` **vapor-browser** [`7fb28e3`](https://github.com/hraness/vapor-browser/commit/7fb28e34e3e2bf83eccae948642b0998cbcf771c) — chore(ci): cache SwiftPM .build & tla2tools.jar, cancel stale PR runs, ignore docs/** (#9) ([PR #9](https://github.com/hraness/vapor-browser/pull/9))
+- `2026-12-04T16:35:38-04:00` **vaportown** [`57307a6`](https://github.com/hraness/vaportown/commit/57307a6008b69733fa16f5f6b2c42da7db02f8cf) — chore(ci): path-gate Lean/TLA+ on PRs and cache elan + tla2tools.jar (#14) ([PR #14](https://github.com/hraness/vaportown/pull/14))
+- `2026-12-04T16:35:48-04:00` **vapor-plugin-claude-reset** [`5a25475`](https://github.com/hraness/vapor-plugin-claude-reset/commit/5a2547591d6658a2278426c2b2c7147dcf947707) — chore(ci): cache SwiftPM .build & tla2tools.jar, cancel stale PR runs, ignore docs/** (#7) ([PR #7](https://github.com/hraness/vapor-plugin-claude-reset/pull/7))
+- `2026-12-04T16:39:02-04:00` **vaportown** [`9c95534`](https://github.com/hraness/vaportown/commit/9c9553441d93c31a0ba36897139471911190a047) — feat(web): refine calligraphy icon to unified C-infinity smooth 3-wisp cradle (#15) ([PR #15](https://github.com/hraness/vaportown/pull/15))
+- `2026-12-04T16:47:48-04:00` **vaportown** [`8b4da0f`](https://github.com/hraness/vaportown/commit/8b4da0fd7bfafbc3ffc7c3917d8e2603e2e4747d) — feat(web): mathematically balanced unison calligraphy marks (C2 Vesica, Fresnel Clothoid, Golden Plume, Helix) (#16) ([PR #16](https://github.com/hraness/vaportown/pull/16))
+- `2026-12-04T16:48:10-04:00` **vapor-mac** [`f1df721`](https://github.com/hraness/vapor-mac/commit/f1df721f2fb8cc4927b68bf3256de2d4556664a8) — Initial commit
+- `2026-12-04T16:48:23-04:00` **vaportown** [`dd9a16f`](https://github.com/hraness/vaportown/commit/dd9a16f07ac517da1e415f23ebe900dbf0aecdaf) — fix(mockups): 1:1 macOS Rex fidelity, OrbitControls drag, glare-free screen, visible water + afternoon side caustics (#17) ([PR #17](https://github.com/hraness/vaportown/pull/17))
+- `2026-12-04T16:52:34-04:00` **vapor-diagrams** [`b9d0558`](https://github.com/hraness/vapor-diagrams/commit/b9d05586ae6bfc72c1baf77b76e14a850c9631ed) — feat: add vapor-mac architecture diagram spec and SVGs (#2) ([PR #2](https://github.com/hraness/vapor-diagrams/pull/2))
+- `2026-12-04T16:57:51-04:00` **vapor-plugin-claude-reset** [`8526571`](https://github.com/hraness/vapor-plugin-claude-reset/commit/8526571d2ff6b181a7a0d535b9c504d3ea3f6a13) — chore(release): migrate to shared macos-swiftpm-release workflow (v0.1.1) (#8) ([PR #8](https://github.com/hraness/vapor-plugin-claude-reset/pull/8))
+- `2026-12-04T17:01:28-04:00` **vapor** [`dfb8901`](https://github.com/hraness/vapor/commit/dfb89018e74006e47f6b73e6c4d7edf184a59021) — feat: add race-free account APIs, vapor daemon LaunchAgent CLI, and v1 golden fixtures (#6) ([PR #6](https://github.com/hraness/vapor/pull/6))
+- `2026-12-04T17:02:41-04:00` **vaportown** [`1062fe0`](https://github.com/hraness/vaportown/commit/1062fe03e4fbcfdd417f36669102090ecfe44ba2) — feat(brand): adopt Euler Spiral icon in header, favicon, /brand SVGs, and README (#18) ([PR #18](https://github.com/hraness/vaportown/pull/18))
+- `2026-12-04T17:03:22-04:00` **vapor** [`f4fa0a2`](https://github.com/hraness/vapor/commit/f4fa0a2860de7c19f8ea3436b42f62e887ace387) — docs(readme): add canonical Vapor Euler Spiral icon header (#7) ([PR #7](https://github.com/hraness/vapor/pull/7))
+- `2026-12-04T17:03:33-04:00` **vapor-browser** [`6d0a064`](https://github.com/hraness/vapor-browser/commit/6d0a064c3f3081a4ff7183e873186cf2bc790f9d) — docs(readme): add canonical Vapor Euler Spiral icon header (#11) ([PR #11](https://github.com/hraness/vapor-browser/pull/11))
+- `2026-12-04T17:03:43-04:00` **vapor-plugin-claude-reset** [`0929e48`](https://github.com/hraness/vapor-plugin-claude-reset/commit/0929e48b4ba4d1ae3e4dc55f125e8aa2b5974d03) — docs(readme): add canonical Vapor Euler Spiral icon header (#9) ([PR #9](https://github.com/hraness/vapor-plugin-claude-reset/pull/9))
+- `2026-12-04T17:03:56-04:00` **vapor-diagrams** [`60ab54b`](https://github.com/hraness/vapor-diagrams/commit/60ab54bcdfb254348049438da4b3da31865c62d1) — docs(readme): add canonical Vapor Euler Spiral icon header (#3) ([PR #3](https://github.com/hraness/vapor-diagrams/pull/3))
+- `2026-12-04T17:10:50-04:00` **vaportown** [`3404a25`](https://github.com/hraness/vaportown/commit/3404a2598051c06520b36b780ed23a4c35b70075) — feat(mockups): ultrarealistic glasslight physics, CAD MacBook Pro 14", cozy desk & dappled tree-window light (#19) ([PR #19](https://github.com/hraness/vaportown/pull/19))
+- `2026-12-04T17:12:28-04:00` **vapor-mac** [`eb57a43`](https://github.com/hraness/vapor-mac/commit/eb57a437e4147086f5a395d3c7942d263c5f9b4a) — feat: initial Vapor for macOS v0.1.0 app, bundler, installer, and Linux-first CI (#1) ([PR #1](https://github.com/hraness/vapor-mac/pull/1))
+- `2026-12-04T17:14:33-04:00` **vapor-browser** [`c7f2500`](https://github.com/hraness/vapor-browser/commit/c7f250008f9bb4d3630583e9682eb26d126ec427) — feat: add Sparkle 2 auto-updates and migrate to shared macOS release workflow (#10) ([PR #10](https://github.com/hraness/vapor-browser/pull/10))
+
+## 04. The v0.2 Pivot: Self-Organizing Rex Dispatch & Surface Restraint
+
+**Strategy:** Elevate Vapor from a passive quota router into a self-organizing Rex task dispatcher—and strip internal engineering machinery off the public product surface.
+
+_Window: 2026-12-04T17:22:34-04:00 → 2026-12-04T18:04:45-04:00 · 13 commits across vapor-mac, vaportown, vapor, vapor-diagrams_
+
+Every ambitious build hits a moment where the product thesis sharpens. Here, Vapor stops describing itself merely as a subscription failover wrapper and claims its v0.2 identity: self-organizing Rex task dispatch paired with an in-place router that still works standalone in any terminal. Within twelve minutes (17:51–18:03), vapor, vapor-mac, vapor-diagrams, and vaportown all pivot together—shipping vapor dispatch, the Cmd+Shift+V quick-dispatch hotkey, TaskReducer, updated architecture diagrams, and aligned homepage copy.
+
+Equally telling is what gets deleted. At 18:01, vaportown strips internal verification docs and formal-method marketing copy off the public site—keeping TLA+ and Lean 4 as engineering discipline rather than sales pitch. Iconography is audited and codified in AGENTS.md, adjacent watermarks are pruned down to a quiet single-plume fleuron, and the WebGL mockup studio evolves from an enclosed cabin into an open California coastal sunset pavilion.
+
+### Key Inflection Points
+
+- **v0.2 self-organizing Rex task dispatch** ([vapor#8](https://github.com/hraness/vapor/pull/8)): Routes prompts into Rex sessions, windows, and calm 2-pane splits while emitting live working/waiting/done state.
+- **Vapor.app v0.2.0 quick dispatch & TaskReducer** ([vapor-mac#4](https://github.com/hraness/vapor-mac/pull/4)): Adds native Cmd+Shift+V task dispatch UI and a pure TaskReducer to the macOS menu bar app.
+- **Public surface restraint** ([vaportown#27](https://github.com/hraness/vaportown/pull/27)): Removes internal formal-method and verification prose from vapor.town so the site stays strictly product-first.
+- **Codified iconography & contrast contract** ([vaportown#23](https://github.com/hraness/vaportown/pull/23)): Audits optical glyph scale, fixes light-mode badge contrast, and locks semantic icon rules into AGENTS.md.
+
+### Commits
+
+- `2026-12-04T17:22:34-04:00` **vapor-mac** [`0d3327e`](https://github.com/hraness/vapor-mac/commit/0d3327e1c83776d4d3e4ada968763879fddec169) — feat(brand): add Euler Spiral AppIcon.icns, menu-bar template icon, and README mark (#3) ([PR #3](https://github.com/hraness/vapor-mac/pull/3))
+- `2026-12-04T17:30:39-04:00` **vaportown** [`c9e9505`](https://github.com/hraness/vaportown/commit/c9e950546673f389a40457334b760eef0d99a334) — feat(web): borderless 30px header mark and muted procedural Euler Spiral panel watermarks (#20) ([PR #20](https://github.com/hraness/vaportown/pull/20))
+- `2026-12-04T17:33:02-04:00` **vaportown** [`fd9f904`](https://github.com/hraness/vaportown/commit/fd9f904e4cd3cedb66839c4134e25372cd6dadc5) — feat(mockups): lab-only mockups, 1:1 character-cell TUIs, ultra-thin MacBook Air, and California MCM cabin room (#21) ([PR #21](https://github.com/hraness/vaportown/pull/21))
+- `2026-12-04T17:40:40-04:00` **vaportown** [`af96cf7`](https://github.com/hraness/vaportown/commit/af96cf76bcd42028cf1b160e276d2848cf143280) — feat(web): remove adjacent FAQ watermark and add restrained single-plume fleuron ornament (#22) ([PR #22](https://github.com/hraness/vaportown/pull/22))
+- `2026-12-04T17:46:35-04:00` **vaportown** [`a189abc`](https://github.com/hraness/vaportown/commit/a189abc33bbddd4ed413ed77c120f5047b746e29) — fix(ui): audit iconography, upgrade optical glyph scale, fix light-mode badge contrast, and codify icon rules (#23) ([PR #23](https://github.com/hraness/vaportown/pull/23))
+- `2026-12-04T17:50:03-04:00` **vaportown** [`0f26984`](https://github.com/hraness/vaportown/commit/0f2698493125dd9d179a48cde1f9fc93e769cf03) — feat(mockups): real 3D wind-tree shadow dapples, plaster/stone/Persian rug, ocean deck Easter egg & volumetric vapor (#24) ([PR #24](https://github.com/hraness/vaportown/pull/24))
+- `2026-12-04T17:51:59-04:00` **vaportown** [`c376afe`](https://github.com/hraness/vaportown/commit/c376afeb95032cf7d994f1cd66e58838fb5d0029) — feat(web): align vapor.town & docs with v0.2 Rex task dispatch, standalone router mode, and macOS download (#25) ([PR #25](https://github.com/hraness/vaportown/pull/25))
+- `2026-12-04T17:52:02-04:00` **vapor** [`489c637`](https://github.com/hraness/vapor/commit/489c63786e34d653b2086dc14625c863ab0b1c6f) — docs(readme): describe v0.2 Rex task dispatch, standalone router mode, and vapor-mac companion (#9) ([PR #9](https://github.com/hraness/vapor/pull/9))
+- `2026-12-04T17:52:46-04:00` **vapor-diagrams** [`fd7dd74`](https://github.com/hraness/vapor-diagrams/commit/fd7dd74422e62f7e0d7fd2cfe72666264af371d5) — feat(catalog): update vapor and vapor-mac diagrams for v0.2 dispatch & Rex pairing (#4) ([PR #4](https://github.com/hraness/vapor-diagrams/pull/4))
+- `2026-12-04T18:01:10-04:00` **vapor** [`6551726`](https://github.com/hraness/vapor/commit/65517266af9f85e6493d320ac76b2774dfea1cdd) — feat: v0.2 self-organizing Rex task dispatch (#8) ([PR #8](https://github.com/hraness/vapor/pull/8))
+- `2026-12-04T18:01:36-04:00` **vaportown** [`2950d35`](https://github.com/hraness/vaportown/commit/2950d3590debf5d08c4128048206b0d52e139359) — chore(web): remove internal verification docs and formal-method copy from website surfaces (#27) ([PR #27](https://github.com/hraness/vaportown/pull/27))
+- `2026-12-04T18:03:56-04:00` **vapor-mac** [`38b8ddb`](https://github.com/hraness/vapor-mac/commit/38b8ddbce717b94b57baca822ccd70bfe8154220) — feat: v0.2.0 self-organizing task dispatch UI, Cmd+Shift+V hotkey, and TaskReducer (#4) ([PR #4](https://github.com/hraness/vapor-mac/pull/4))
+- `2026-12-04T18:04:45-04:00` **vaportown** [`db9cba7`](https://github.com/hraness/vaportown/commit/db9cba749059a046d594c647a8e46e9b0c3943ec) — feat(mockups): open coastal sunset pavilion, clear solar disk, detailed islands, 7-tree grove, left sunset glass & prominent vapor (#28) ([PR #28](https://github.com/hraness/vaportown/pull/28))
+
+## 05. Fleet-Wide Ratchets: Budgets, Supply-Chain Gates & CI Speed
+
+**Strategy:** Make performance, bundle size, compiler strictness, and supply-chain hygiene permanent machine-enforced ratchets across every single repository.
+
+_Window: 2026-12-04T18:10:45-04:00 → 2026-12-04T18:44:56-04:00 · 21 commits across vaportown, vapor, vapor-mac, vapor-browser, vapor-plugin-claude-reset, vapor-diagrams_
+
+Between 18:10 and 18:17, the clearest signature of parallel agentic operations appears on the swimlane: a vertical column cutting cleanly through all six repositories in seven minutes. Every repo receives SHA-pinned GitHub Actions, Dependabot cooldowns, strict compiler or zero-I/O dependency-boundary checks, and a code-enforced budgets.json that fails CI on regression and prompts maintainers to tighten caps whenever headroom exceeds 20%.
+
+With the ratchet installed, the next 27 minutes become a relentless optimization loop. vaportown lazy-splits routes, Shiki grammars (-43% main client bundle gzip), doc-nav metadata, and modals; vapor, vapor-browser, and vapor-plugin-claude-reset path-gate heavy Kani/TLA+/Lean/macOS CI jobs so PRs stay under a minute; vapor-mac ships v0.3.0 (Vapor Browser companion UX and an editorial Activity log) and puts a CI latency budget on PoolReducer; and vapor adds route_dispatch property tests plus cargo-deny enforcement.
+
+### Key Inflection Points
+
+- **Six-repo budgets & supply-chain sweep** ([vapor#10](https://github.com/hraness/vapor/pull/10)): Installs budgets.json, SHA-pinned Actions, zero-I/O boundary gates, and Dependabot cooldowns fleet-wide.
+- **43% main web bundle reduction** ([vaportown#40](https://github.com/hraness/vaportown/pull/40)): Lazy-splits routes, Shiki grammars, doc-nav metadata, and modals on vapor.town and ratchets budgets.json.
+- **Scope-gated formal & macOS CI** ([vapor#22](https://github.com/hraness/vapor/pull/22)): Deduplicates cargo test, path-gates Kani/TLA+/Lean/macOS jobs, and adds hot-path runtime budgets.
+- **Vapor.app v0.3.0 & PoolReducer latency gate** ([vapor-mac#10](https://github.com/hraness/vapor-mac/pull/10)): Adds 1-click Vapor Browser companion UX, editorial Activity log, and CI-enforced reducer microsecond budgets.
+
+### Commits
+
+- `2026-12-04T18:10:45-04:00` **vaportown** [`caf5840`](https://github.com/hraness/vaportown/commit/caf58402057dc926a570003b72587fe6f2862697) — chore(ci): add ratcheting budgets.json, dependency-boundary checks, and Dependabot cooldown (#29) ([PR #29](https://github.com/hraness/vaportown/pull/29))
+- `2026-12-04T18:13:25-04:00` **vapor** [`1f734b1`](https://github.com/hraness/vapor/commit/1f734b17880010cb84b2e0562cd03eb54c219495) — chore(ci): SHA-pin actions, enforce zero-I/O crate boundaries, add budgets.json & Dependabot cooldown (#10) ([PR #10](https://github.com/hraness/vapor/pull/10))
+- `2026-12-04T18:15:51-04:00` **vapor-mac** [`7afc2c6`](https://github.com/hraness/vapor-mac/commit/7afc2c64825ead9b1724e65aa1946c2570bdd2e5) — chore(ci): SHA-pin actions, enforce strict compiler gates, add budgets & Dependabot cooldown (#6) ([PR #6](https://github.com/hraness/vapor-mac/pull/6))
+- `2026-12-04T18:16:03-04:00` **vapor-browser** [`b54f59c`](https://github.com/hraness/vapor-browser/commit/b54f59cb8cc344e5262d85262d6a457036bbde11) — chore(ci): SHA-pin actions, enforce strict compiler gates, add budgets & Dependabot cooldown (#12) ([PR #12](https://github.com/hraness/vapor-browser/pull/12))
+- `2026-12-04T18:16:14-04:00` **vapor-plugin-claude-reset** [`5dcef58`](https://github.com/hraness/vapor-plugin-claude-reset/commit/5dcef580053e3501f1affae31e4d62b931690fe5) — chore(ci): SHA-pin actions, enforce strict compiler gates, add budgets & Dependabot cooldown (#10) ([PR #10](https://github.com/hraness/vapor-plugin-claude-reset/pull/10))
+- `2026-12-04T18:17:10-04:00` **vapor-diagrams** [`944d22e`](https://github.com/hraness/vapor-diagrams/commit/944d22e5fad931e8e340cebbc4370169e25ff1c0) — chore(ci): SHA-pin actions, enforce strict compiler gates, add budgets & Dependabot cooldown (#5) ([PR #5](https://github.com/hraness/vapor-diagrams/pull/5))
+- `2026-12-04T18:18:57-04:00` **vapor-mac** [`45bce1f`](https://github.com/hraness/vapor-mac/commit/45bce1f5649b287ec480ccff820abf32d034380a) — fix: load MenuBarIcon safely without fatal Bundle.module in signed .app (v0.2.1) (#5) ([PR #5](https://github.com/hraness/vapor-mac/pull/5))
+- `2026-12-04T18:24:33-04:00` **vaportown** [`00e55d4`](https://github.com/hraness/vaportown/commit/00e55d47d533a33b004926c83135d79dd284d063) — feat(mockups): true-scale 360° California coastal island, platform/stairs/dock, 3 tree species, rocks/moss/pebbles & adaptive LOD (#39) ([PR #39](https://github.com/hraness/vaportown/pull/39))
+- `2026-12-04T18:24:50-04:00` **vapor** [`91a57d7`](https://github.com/hraness/vapor/commit/91a57d7cde810e44bfa65d5fbe90a204e66526e3) — fix(daemon): set EnvironmentVariables PATH in LaunchAgent plist (#21) ([PR #21](https://github.com/hraness/vapor/pull/21))
+- `2026-12-04T18:27:54-04:00` **vaportown** [`ec8b678`](https://github.com/hraness/vaportown/commit/ec8b678c1ea615d21384b45296ba789f13f24b8d) — perf(web): lazy-split routes and Shiki grammars (-43% main bundle gzip) & ratchet budgets (#40) ([PR #40](https://github.com/hraness/vaportown/pull/40))
+- `2026-12-04T18:31:32-04:00` **vapor** [`b0be31a`](https://github.com/hraness/vapor/commit/b0be31a5b94c6c5af4f860c9d2db4f1956910b96) — perf(ci): scope-gate Kani/TLA+/Lean/macOS jobs, deduplicate cargo test, and add hot-path budgets (#22) ([PR #22](https://github.com/hraness/vapor/pull/22))
+- `2026-12-04T18:32:16-04:00` **vapor-browser** [`9d6102d`](https://github.com/hraness/vapor-browser/commit/9d6102d10d76a86b92fabe536c50ca3152281c80) — perf(ci): path-gate macOS Swift and TLA+ jobs on PRs (#15) ([PR #15](https://github.com/hraness/vapor-browser/pull/15))
+- `2026-12-04T18:32:20-04:00` **vapor-plugin-claude-reset** [`4da2f7e`](https://github.com/hraness/vapor-plugin-claude-reset/commit/4da2f7ea7d9058b44d3ad18d18edf64b93df9452) — perf(ci): path-gate macOS Swift and TLA+ jobs on PRs (#13) ([PR #13](https://github.com/hraness/vapor-plugin-claude-reset/pull/13))
+- `2026-12-04T18:33:01-04:00` **vapor** [`f3ae198`](https://github.com/hraness/vapor/commit/f3ae198b1943dec1bd413c47642ec8689ef97636) — fix: unwrap agy usage command.data envelope and accept mcp plugin manifests (#23) ([PR #23](https://github.com/hraness/vapor/pull/23))
+- `2026-12-04T18:34:35-04:00` **vapor-mac** [`be88d34`](https://github.com/hraness/vapor-mac/commit/be88d342f9c318f50ed8a7d640b9d103b9e74363) — feat: v0.3.0 Vapor Browser companion UX, 1-click install, and editorial Activity log (#10) ([PR #10](https://github.com/hraness/vapor-mac/pull/10))
+- `2026-12-04T18:37:02-04:00` **vaportown** [`80db285`](https://github.com/hraness/vaportown/commit/80db28588dfb44e7a2389be4ec4eeeda56c8d059) — perf(web): split doc-nav metadata from full docs prose and lazy-mount modals (#41) ([PR #41](https://github.com/hraness/vaportown/pull/41))
+- `2026-12-04T18:39:19-04:00` **vapor** [`1187132`](https://github.com/hraness/vapor/commit/1187132ed7527dde16f624f5fdbe34f67a066119) — feat(core): add route_dispatch proptest, cargo-deny policy, and ratchet budgets (#24) ([PR #24](https://github.com/hraness/vapor/pull/24))
+- `2026-12-04T18:40:15-04:00` **vapor** [`51877de`](https://github.com/hraness/vapor/commit/51877dec592ca9f2704fada08abe7e8480f3be47) — fix(antigravity): parse nested buckets inside agy usage groups (#25) ([PR #25](https://github.com/hraness/vapor/pull/25))
+- `2026-12-04T18:41:19-04:00` **vapor-mac** [`05be6e0`](https://github.com/hraness/vapor-mac/commit/05be6e0da86aa8ae3c29ed17004a14377cd93d5b) — perf(core): enforce PoolReducer hot-path latency budget in CI (#11) ([PR #11](https://github.com/hraness/vapor-mac/pull/11))
+- `2026-12-04T18:44:24-04:00` **vaportown** [`a031c23`](https://github.com/hraness/vaportown/commit/a031c231ddc186eba51a68b4f3106bf747c58302) — feat(mockups): strip clutter, triplanar rocks, fine foliage, organic grass, half-res volumetric vapor & GPU frame budgeting (#42) ([PR #42](https://github.com/hraness/vaportown/pull/42))
+- `2026-12-04T18:44:56-04:00` **vapor** [`966e292`](https://github.com/hraness/vapor/commit/966e2924c9dfae3e4cd11b05315c5eca3661d2b2) — fix(ci): pre-compile before timing workspace_test_ms and deflake debug dst_100_seeds_fast (#26) ([PR #26](https://github.com/hraness/vapor/pull/26))
+
+## 06. Observability, Dogfooding & Hardening the Edge
+
+**Strategy:** Close the loop with full-stack self-diagnostics and tighten every remaining security, binary-size, and hygiene invariant until additions and deletions reach equilibrium.
+
+_Window: 2026-12-04T18:55:09-04:00 → 2026-12-04T19:18:56-04:00 · 14 commits across vapor-mac, vapor, vapor-browser, vaportown, vapor-diagrams_
+
+Notice the diff ratio in the closing wave: +4,445 / -3,945—nearly 1:1 after starting the afternoon at 49:1. The system turns inward to inspect and harden itself. vapor ships vapor doctor [--json] for full-stack diagnostics across daemon, pool, and plugins, prunes unused dependencies, enables thin LTO with symbol stripping, and denies yanked crates. vapor-mac ships v0.3.1 with live observability, a deterministic scenario driver, and an agent-desktop dogfood harness while ratcheting PoolReducer p99 latency down to 50 microseconds.
+
+Every remaining edge gets a guard rail before the day closes. vapor-diagrams locks in SVG XSS safety invariants; vaportown splits VaporMark and UI subpath lazy chunks and lands zero-jank incremental WebGL loading; and at 19:18, vapor, vapor-mac, and vapor-browser finish in unison with release hardening and verify-repo hygiene gates.
+
+### Key Inflection Points
+
+- **Full-stack vapor doctor [--json]** ([vapor#28](https://github.com/hraness/vapor/pull/28)): Gives both humans and coding agents a single machine-readable health check across daemon, pool, and plugins.
+- **Vapor.app v0.3.1 dogfood harness** ([vapor-mac#13](https://github.com/hraness/vapor-mac/pull/13)): Adds live observability, a scenario driver, and an agent-desktop dogfood harness alongside a 50us reducer budget.
+- **SVG XSS safety invariants** ([vapor-diagrams#8](https://github.com/hraness/vapor-diagrams/pull/8)): Proves vapor-diagrams escapes untrusted labels and enforces strict TypeScript hygiene in CI.
+- **Thin LTO & fleet verify-repo gates** ([vapor#31](https://github.com/hraness/vapor/pull/31)): Enables LTO + symbol stripping, denies yanked crates, and adds workflow-pinning/purity gates to native repos.
+
+### Commits
+
+- `2026-12-04T18:55:09-04:00` **vapor-mac** [`1b10790`](https://github.com/hraness/vapor-mac/commit/1b10790ceb0bdf63e191780f8d6431e2d6561bfe) — perf(ci): deduplicate Linux swift test and ratchet reducer_event_us_p99 to 50us (#12) ([PR #12](https://github.com/hraness/vapor-mac/pull/12))
+- `2026-12-04T18:58:04-04:00` **vapor** [`51b1bde`](https://github.com/hraness/vapor/commit/51b1bde89e9bc5fed318b52dddbe1d8a18b9f3e4) — perf(ci): prune unused deps, enforce cargo-deny, and ratchet budgets (#27) ([PR #27](https://github.com/hraness/vapor/pull/27))
+- `2026-12-04T18:58:56-04:00` **vapor-browser** [`490b3f4`](https://github.com/hraness/vapor-browser/commit/490b3f4c597f1a31dd7970c798385766294d60cf) — feat(ci): add code-enforced Swift test-time budget gate (#16) ([PR #16](https://github.com/hraness/vapor-browser/pull/16))
+- `2026-12-04T18:59:56-04:00` **vapor** [`c075f5c`](https://github.com/hraness/vapor/commit/c075f5c0b75ccca877a7d966cda2763d105842eb) — feat(cli): add vapor doctor [--json] full-stack observability command (#28) ([PR #28](https://github.com/hraness/vapor/pull/28))
+- `2026-12-04T19:01:13-04:00` **vapor-mac** [`c540614`](https://github.com/hraness/vapor-mac/commit/c540614f5ed7d567da78522bf82fb76533d0dd94) — feat: v0.3.1 live observability, scenario driver, and agent-desktop dogfood harness (#13) ([PR #13](https://github.com/hraness/vapor-mac/pull/13))
+- `2026-12-04T19:03:22-04:00` **vaportown** [`c1c8838`](https://github.com/hraness/vaportown/commit/c1c883885deb914bc315e786b4b10ea861dd8d0c) — perf(web): split VaporMark & UI subpath lazy chunks and ratchet budgets (#43) ([PR #43](https://github.com/hraness/vaportown/pull/43))
+- `2026-12-04T19:03:54-04:00` **vapor-diagrams** [`a55537c`](https://github.com/hraness/vapor-diagrams/commit/a55537ce21492fe2a5f834de18377f311bedb004) — feat(test): add SVG XSS safety invariants and ratchet budgets (#8) ([PR #8](https://github.com/hraness/vapor-diagrams/pull/8))
+- `2026-12-04T19:06:44-04:00` **vapor** [`b09d170`](https://github.com/hraness/vapor/commit/b09d170e35fd812bfcdf491b32b5c92285eea3f6) — fix(deny): allow local workspace path dependencies in cargo-deny bans (#29) ([PR #29](https://github.com/hraness/vapor/pull/29))
+- `2026-12-04T19:06:48-04:00` **vapor-diagrams** [`31705f3`](https://github.com/hraness/vapor-diagrams/commit/31705f3c40b5afdc0879e1111d16865f5ab628b7) — fix(ci): resolve @types/node for strict tsc and remove nonexistent edges field (#9) ([PR #9](https://github.com/hraness/vapor-diagrams/pull/9))
+- `2026-12-04T19:09:49-04:00` **vapor** [`024b88a`](https://github.com/hraness/vapor/commit/024b88ad5498369e38ecaa8c827b8247e93ed212) — fix(cargo): specify explicit version on workspace path dependencies for cargo-deny (#30) ([PR #30](https://github.com/hraness/vapor/pull/30))
+- `2026-12-04T19:15:29-04:00` **vaportown** [`35e21b4`](https://github.com/hraness/vaportown/commit/35e21b4b184ea55c02f010a370baf6263f86fca0) — fix(mockups): depth-safe fog, full-width curated vista, organic pine islands, zero-jank incremental load & locked zoom (#44) ([PR #44](https://github.com/hraness/vaportown/pull/44))
+- `2026-12-04T19:18:46-04:00` **vapor** [`e45226a`](https://github.com/hraness/vapor/commit/e45226ae20364ff973b7ae1b2c7166e8306273fc) — perf(release): enable thin LTO + symbol stripping and deny yanked crates (#31) ([PR #31](https://github.com/hraness/vapor/pull/31))
+- `2026-12-04T19:18:51-04:00` **vapor-mac** [`2fc8467`](https://github.com/hraness/vapor-mac/commit/2fc846769d7a69f321737716b8e20523f93ccafa) — feat(ci): add verify-repo hygiene/purity gate, pin release checkout, and ratchet budgets (#14) ([PR #14](https://github.com/hraness/vapor-mac/pull/14))
+- `2026-12-04T19:18:56-04:00` **vapor-browser** [`153a582`](https://github.com/hraness/vapor-browser/commit/153a5824bdd4b3bdf715361243f6ef78999f8c73) — feat(ci): add verify-repo workflow pinning/hygiene gate and pin release checkout (#17) ([PR #17](https://github.com/hraness/vapor-browser/pull/17))
