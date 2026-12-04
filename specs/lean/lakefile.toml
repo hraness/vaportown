@@ -1,0 +1,10 @@
+name = "vaportown"
+version = "0.1.0"
+defaultTargets = ["VaporTown", "vaportown-oracle"]
+
+[[lean_lib]]
+name = "VaporTown"
+
+[[lean_exe]]
+name = "vaportown-oracle"
+root = "Main"
