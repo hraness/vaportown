@@ -392,7 +392,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-github",
         label: "Open github.com/hraness/vapor",
-        description: "Source code, TLA+ specs, Lean 4 proofs, and releases",
+        description: "Source code, CLI releases, and plugins",
         group: "Endpoints",
         glyph: "external",
         keywords: ["git", "source", "rust"],

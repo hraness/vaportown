@@ -326,7 +326,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
 export const CLAUDE_RESET_DIAGRAM_SPEC: DiagramSpec = {
   id: "claude-reset",
   eyebrow: "VAPOR-PLUGIN-CLAUDE-RESET  ·  vapor.town",
-  headerBadge: "TLA+ VERIFIED RESET CLAIM",
+  headerBadge: "RESET CLAIM FLOW",
   ariaLabel:
     "vapor-plugin-claude-reset 3-step architecture showing vapord cap detection, WKWebView claim with flock journal, and native re-probe to Ready state",
   width: 960,

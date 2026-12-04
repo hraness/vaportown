@@ -245,10 +245,10 @@ export function HomePage() {
           <div className="cta-row" style={{ marginTop: 20 }}>
             <Link
               to="/docs/$slug"
-              params={{ slug: "verification" }}
+              params={{ slug: "rex-task-dispatch" }}
               className="btn"
             >
-              <span>How we verify these guarantees</span>
+              <span>How Rex task dispatch &amp; rotation work</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
           </div>
