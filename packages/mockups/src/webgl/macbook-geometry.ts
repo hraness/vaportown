@@ -9,47 +9,49 @@ export interface MacBookProAssembly {
   readonly dispose: () => void;
 }
 
+export type MacBookAirAssembly = MacBookProAssembly;
+
 // -----------------------------------------------------------------------------
-// Exact Apple MacBook Pro 14" (M4) CAD Dimensions
+// Exact Apple MacBook Air 13.6" (M3/M4) CAD Dimensions
 // Scale: 1 Three.js unit = 10 cm = 100 mm
+// Closed height: 11.3 mm (0.113 units)
 // -----------------------------------------------------------------------------
-const BASE_W = 3.126; // 312.6 mm
-const BASE_D = 2.212; // 221.2 mm
-const BASE_H = 0.112; // 11.2 mm slab unibody base
-const BASE_CORNER_R = 0.14; // 14.0 mm corner radius
-const BASE_BEVEL_SIZE = 0.008; // tight CNC micro-bevel
-const BASE_BEVEL_THICK = 0.009;
-const FOOT_H = 0.016; // 1.6 mm low-profile rubber feet
-const FOOT_RADIUS = 0.095; // 9.5 mm foot radius
+const BASE_W = 3.041; // 304.1 mm
+const BASE_D = 2.15; // 215.0 mm
+const BASE_H = 0.074; // 7.4 mm razor-thin unibody base
+const BASE_CORNER_R = 0.135; // 13.5 mm corner radius
+const BASE_BEVEL_SIZE = 0.006; // crisp CNC micro-bevel
+const BASE_BEVEL_THICK = 0.007;
+const FOOT_H = 0.009; // 0.9 mm low-profile rubber feet
+const FOOT_RADIUS = 0.088; // 8.8 mm foot radius
 
 const DECK_TOP_Y = FOOT_H + BASE_H;
 
-const LID_W = 3.122; // 312.2 mm
-const LID_H = 2.135; // 213.5 mm
-const LID_THICK = 0.043; // 4.3 mm ultra-thin lid
-const LID_CORNER_R = 0.138; // 13.8 mm corner radius
-const LID_BEVEL = 0.006;
+const LID_W = 3.038; // 303.8 mm
+const LID_H = 2.085; // 208.5 mm
+const LID_THICK = 0.036; // 3.6 mm wafer-thin aluminum lid
+const LID_CORNER_R = 0.134; // 13.4 mm corner radius
+const LID_BEVEL = 0.005;
 /** 106° open = 16° tilted back from vertical (-0.28 rad) */
 const LID_OPEN_ANGLE = -0.28;
 
-// Active 14.2" Liquid Retina XDR display area
-const SCREEN_W = 3.021; // 302.1 mm -> 5.05 mm total side bezels
-const SCREEN_H = 1.964; // 196.4 mm -> 5.0 mm top bezel, 12.1 mm bottom chin
-const TOP_BEZEL_TOTAL = 0.05;
-const OUTER_ALUMINUM_RIM = 0.012; // 1.2 mm CNC aluminum perimeter rim
+// Active 13.6" Liquid Retina display area (rounded screen corners)
+const SCREEN_W = 2.942; // 294.2 mm -> 4.8 mm razor-thin side bezels
+const SCREEN_H = 1.912; // 191.2 mm -> 4.8 mm top bezel, 12.5 mm bottom chin
+const TOP_BEZEL_TOTAL = 0.048;
+const SCREEN_TOP_CORNER_R = 0.072; // unmistakably rounded top screen corners
+const SCREEN_BOTTOM_CORNER_R = 0.036; // smooth rounded bottom screen corners
+const OUTER_ALUMINUM_RIM = 0.011; // 1.1 mm CNC aluminum perimeter rim
 
-// Keyboard well, speaker grilles, and Force Touch trackpad
-const KB_WELL_W = 2.745;
-const KB_WELL_D = 1.055;
-const KB_WELL_Z = -0.34; // Authentic 24 mm rear bridge, 5.5 mm gap to trackpad
+// Minimalist MacBook Air deck: Magic Keyboard well + Force Touch trackpad
+// (No flanking speaker grilles — four-speaker system is hidden inside the hinge)
+const KB_WELL_W = 2.68;
+const KB_WELL_D = 1.01;
+const KB_WELL_Z = -0.32;
 
-const SPEAKER_W = 0.118;
-const SPEAKER_D = 0.94;
-const SPEAKER_X = 1.445;
-
-const TRACKPAD_W = 1.3;
-const TRACKPAD_D = 0.815;
-const TRACKPAD_Z = 0.65; // Authentic 4.85 mm front palm-rest lip clearance
+const TRACKPAD_W = 1.22;
+const TRACKPAD_D = 0.77;
+const TRACKPAD_Z = 0.62;
 
 function createRoundedRectShape(
   width: number,
@@ -93,20 +95,27 @@ function createNotchShape(
   return shape;
 }
 
-function createHdmiTrapezoidShape(width: number, height: number): THREE.Shape {
+function createRoundedScreenShape(
+  width: number,
+  height: number,
+  topRadius: number,
+  bottomRadius: number,
+): THREE.Shape {
   const shape = new THREE.Shape();
   const hw = width / 2;
   const hh = height / 2;
-  const chamfer = height * 0.34;
-  const inset = chamfer * 0.85;
+  const tr = Math.min(topRadius, hw, hh);
+  const br = Math.min(bottomRadius, hw, hh);
 
-  shape.moveTo(-hw + inset, -hh);
-  shape.lineTo(hw - inset, -hh);
-  shape.lineTo(hw, -hh + chamfer);
-  shape.lineTo(hw, hh);
-  shape.lineTo(-hw, hh);
-  shape.lineTo(-hw, -hh + chamfer);
-  shape.closePath();
+  shape.moveTo(-hw + br, -hh);
+  shape.lineTo(hw - br, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + br);
+  shape.lineTo(hw, hh - tr);
+  shape.quadraticCurveTo(hw, hh, hw - tr, hh);
+  shape.lineTo(-hw + tr, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - tr);
+  shape.lineTo(-hw, -hh + br);
+  shape.quadraticCurveTo(-hw, -hh, -hw + br, -hh);
   return shape;
 }
 
@@ -301,7 +310,7 @@ function createKeyboardTextures(): KeyboardTextures {
     const innerW = W - padX * 2;
     const innerH = H - padY * 2;
 
-    // Modern MacBook Pro 14" has a full-height function row
+    // Modern MacBook Air 13.6" has a full-height function row
     const rowHeights = [0.95, 1.0, 1.0, 1.0, 1.0, 1.08];
     const totalRowWeight = rowHeights.reduce((acc, v) => acc + v, 0);
     const availH = innerH - gapY * (KEYBOARD_ROWS.length - 1);
@@ -596,60 +605,24 @@ function createKeyboardTextures(): KeyboardTextures {
   };
 }
 
-function createSpeakerGrilleTexture(): THREE.CanvasTexture {
-  const W = 128;
-  const H = 1024;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-
-  if (ctx) {
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(10, 12, 16, 0.78)";
-    const cols = 7;
-    const rows = 58;
-    const stepX = W / (cols + 1);
-    const stepY = H / (rows + 1);
-
-    for (let r = 1; r <= rows; r++) {
-      for (let c = 1; c <= cols; c++) {
-        // Subtle staggered micro-perforation pattern
-        const offsetX = r % 2 === 0 ? stepX * 0.25 : -stepX * 0.25;
-        const cx = c * stepX + offsetX;
-        const cy = r * stepY;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 3.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function aluminumPalette(mode: ThemeMode): {
   readonly chassis: number;
   readonly trackpad: number;
   readonly trackpadRim: number;
 } {
   if (mode === "dark") {
-    // Space Black anodized aluminum
+    // Space Gray / Midnight-inspired sleek anodized aluminum
     return {
-      chassis: 0x2b2e34,
-      trackpad: 0x24272d,
-      trackpadRim: 0x181a1f,
+      chassis: 0x2d3139,
+      trackpad: 0x252931,
+      trackpadRim: 0x191c22,
     };
   }
-  // Silver anodized aluminum
+  // Starlight-Silver anodized aluminum
   return {
-    chassis: 0xd0d4da,
-    trackpad: 0xc5cad1,
-    trackpadRim: 0xaab0ba,
+    chassis: 0xd6d9df,
+    trackpad: 0xcbd0d7,
+    trackpadRim: 0xb1b6c0,
   };
 }
 
@@ -658,7 +631,7 @@ export function buildMacBookPro(
   mode: ThemeMode,
 ): MacBookProAssembly {
   const group = new THREE.Group();
-  group.name = "MacBookPro14";
+  group.name = "MacBookAir13";
 
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -726,7 +699,7 @@ export function buildMacBookPro(
   );
 
   // ---------------------------------------------------------------------------
-  // 1. CNC Unibody Slab Base (312.6 × 221.2 × 11.2 mm)
+  // 1. Razor-Thin CNC Unibody Slab Base (304.1 × 215.0 × 7.4 mm)
   // ---------------------------------------------------------------------------
   const baseShape = createRoundedRectShape(
     BASE_W - BASE_BEVEL_SIZE * 2,
@@ -752,28 +725,28 @@ export function buildMacBookPro(
   baseMesh.receiveShadow = true;
   group.add(baseMesh);
 
-  // 4 low-profile rubber feet with thin machined aluminum outer rings
+  // 4 ultra-low-profile dark rubber feet with thin machined aluminum outer rings
   const footGeo = trackGeo(
     new THREE.CylinderGeometry(FOOT_RADIUS * 0.94, FOOT_RADIUS, FOOT_H, 28),
   );
   const footRingGeo = trackGeo(
     new THREE.CylinderGeometry(
-      FOOT_RADIUS + 0.011,
-      FOOT_RADIUS + 0.011,
-      0.005,
+      FOOT_RADIUS + 0.01,
+      FOOT_RADIUS + 0.01,
+      0.003,
       28,
     ),
   );
   const footGrooveGeo = trackGeo(
-    new THREE.RingGeometry(FOOT_RADIUS + 0.009, FOOT_RADIUS + 0.014, 28),
+    new THREE.RingGeometry(FOOT_RADIUS + 0.008, FOOT_RADIUS + 0.013, 28),
   );
   footGrooveGeo.rotateX(Math.PI / 2);
 
   const footOffsets: readonly (readonly [number, number])[] = [
-    [-1.24, -0.83],
-    [1.24, -0.83],
-    [-1.24, 0.83],
-    [1.24, 0.83],
+    [-1.2, -0.8],
+    [1.2, -0.8],
+    [-1.2, 0.8],
+    [1.2, 0.8],
   ];
   for (const [fx, fz] of footOffsets) {
     const foot = new THREE.Mesh(footGeo, rubberMat);
@@ -783,26 +756,26 @@ export function buildMacBookPro(
     group.add(foot);
 
     const ring = new THREE.Mesh(footRingGeo, aluminumMat);
-    ring.position.set(fx, FOOT_H - 0.001, fz);
+    ring.position.set(fx, FOOT_H - 0.0008, fz);
     ring.castShadow = true;
     ring.receiveShadow = true;
     group.add(ring);
 
     const groove = new THREE.Mesh(footGrooveGeo, darkRecessMat);
-    groove.position.set(fx, FOOT_H - 0.0005, fz);
+    groove.position.set(fx, FOOT_H - 0.0004, fz);
     group.add(groove);
   }
 
-  // Front center thumb-lift notch milled into front lip (width = 0.84)
-  const thumbNotchW = 0.84;
-  const thumbNotchH = 0.032;
+  // Subtle front center crescent thumb-lift notch milled into front lip (width = 0.78)
+  const thumbNotchW = 0.78;
+  const thumbNotchH = 0.022;
   const thumbNotchShape = createThumbNotchShape(thumbNotchW, thumbNotchH);
   const thumbNotchGeo = trackGeo(
     new THREE.ExtrudeGeometry(thumbNotchShape, {
-      depth: 0.016,
+      depth: 0.014,
       bevelEnabled: true,
-      bevelThickness: 0.003,
-      bevelSize: 0.003,
+      bevelThickness: 0.002,
+      bevelSize: 0.002,
       bevelSegments: 2,
       curveSegments: 14,
     }),
@@ -810,14 +783,14 @@ export function buildMacBookPro(
   const thumbNotchMesh = new THREE.Mesh(thumbNotchGeo, darkRecessMat);
   thumbNotchMesh.position.set(
     0,
-    DECK_TOP_Y - thumbNotchH * 0.52,
-    BASE_D / 2 - 0.0165,
+    DECK_TOP_Y - thumbNotchH * 0.5,
+    BASE_D / 2 - 0.0145,
   );
   thumbNotchMesh.castShadow = true;
   thumbNotchMesh.receiveShadow = true;
   group.add(thumbNotchMesh);
 
-  // Side I/O port recesses on both flanks
+  // Minimalist MacBook Air I/O port recesses on both flanks
   const portY = FOOT_H + BASE_H * 0.5;
   const addPillPort = (
     side: "left" | "right",
@@ -838,7 +811,11 @@ export function buildMacBookPro(
     group.add(mesh);
 
     if (withInnerTongue) {
-      const tShape = createRoundedRectShape(width * 0.68, height * 0.24, height * 0.12);
+      const tShape = createRoundedRectShape(
+        width * 0.68,
+        height * 0.24,
+        height * 0.12,
+      );
       const tGeo = trackGeo(new THREE.ShapeGeometry(tShape, 6));
       const tongue = new THREE.Mesh(tGeo, portTongueMat);
       tongue.position.set(xSign * (BASE_W / 2 + 0.0013), portY, z);
@@ -847,39 +824,23 @@ export function buildMacBookPro(
     }
   };
 
-  // Left flank (-BASE_W/2): MagSafe 3 + 2× Thunderbolt 4 USB-C + 3.5mm jack
-  addPillPort("left", -0.71, 0.135, 0.036, 0.017, true); // MagSafe 3
-  addPillPort("left", -0.47, 0.088, 0.028, 0.014, true); // Thunderbolt 4 #1
-  addPillPort("left", -0.3, 0.088, 0.028, 0.014, true); // Thunderbolt 4 #2
-  addPillPort("left", -0.11, 0.036, 0.036, 0.018, false); // 3.5mm headphone jack
+  // Left flank (-BASE_W/2): MagSafe 3 + 2× Thunderbolt / USB-C
+  addPillPort("left", -0.68, 0.13, 0.028, 0.013, true); // MagSafe 3
+  addPillPort("left", -0.46, 0.086, 0.024, 0.012, true); // Thunderbolt #1
+  addPillPort("left", -0.3, 0.086, 0.024, 0.012, true); // Thunderbolt #2
 
-  // Right flank (+BASE_W/2): HDMI trapezoid + Thunderbolt 4 USB-C + SDXC slot
-  const hdmiShape = createHdmiTrapezoidShape(0.145, 0.042);
-  const hdmiGeo = trackGeo(new THREE.ShapeGeometry(hdmiShape, 8));
-  const hdmiMesh = new THREE.Mesh(hdmiGeo, portMetalMat);
-  hdmiMesh.position.set(BASE_W / 2 + 0.0008, portY, -0.66);
-  hdmiMesh.rotation.y = Math.PI / 2;
-  group.add(hdmiMesh);
-
-  const hdmiTongueShape = createRoundedRectShape(0.095, 0.01, 0.004);
-  const hdmiTongueGeo = trackGeo(new THREE.ShapeGeometry(hdmiTongueShape, 4));
-  const hdmiTongue = new THREE.Mesh(hdmiTongueGeo, portTongueMat);
-  hdmiTongue.position.set(BASE_W / 2 + 0.0013, portY + 0.002, -0.66);
-  hdmiTongue.rotation.y = Math.PI / 2;
-  group.add(hdmiTongue);
-
-  addPillPort("right", -0.42, 0.088, 0.028, 0.014, true); // Thunderbolt 4 #3
-  addPillPort("right", -0.16, 0.24, 0.024, 0.008, false); // SDXC card slot
+  // Right flank (+BASE_W/2): 3.5mm headphone jack ONLY
+  addPillPort("right", -0.66, 0.032, 0.032, 0.016, false); // 3.5mm headphone jack
 
   // ---------------------------------------------------------------------------
-  // 2. Recessed Matte-Black Keyboard Well (2.745 × 1.055) + 2048×1024 Maps
+  // 2. Recessed Matte-Black Magic Keyboard Well (2.68 × 1.01) + 2048×1024 Maps
   // ---------------------------------------------------------------------------
   const kbTextures = createKeyboardTextures();
 
   const wellRimShape = createRoundedRectShape(
     KB_WELL_W + 0.014,
     KB_WELL_D + 0.014,
-    0.048,
+    0.046,
   );
   const wellRimGeo = trackGeo(new THREE.ShapeGeometry(wellRimShape, 14));
   wellRimGeo.rotateX(-Math.PI / 2);
@@ -894,45 +855,25 @@ export function buildMacBookPro(
     new THREE.MeshStandardMaterial({
       map: kbTextures.colorMap,
       bumpMap: kbTextures.bumpMap,
-      bumpScale: 0.016,
+      bumpScale: 0.015,
       roughnessMap: kbTextures.roughnessMap,
       roughness: 0.85,
       metalness: 0.1,
     }),
   );
   const kbMesh = new THREE.Mesh(kbGeo, kbMat);
-  kbMesh.position.set(0, DECK_TOP_Y + 0.0016, KB_WELL_Z);
+  kbMesh.position.set(0, DECK_TOP_Y + 0.0015, KB_WELL_Z);
   kbMesh.castShadow = true;
   kbMesh.receiveShadow = true;
   group.add(kbMesh);
 
-  // Tightly flanking laser-microperforated speaker grilles (0.118 × 0.94 at x = ±1.445)
-  const speakerTex = createSpeakerGrilleTexture();
-  const speakerMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: speakerTex,
-      transparent: true,
-      roughness: 0.65,
-      metalness: 0.2,
-      depthWrite: false,
-    }),
-  );
-  const speakerGeo = trackGeo(new THREE.PlaneGeometry(SPEAKER_W, SPEAKER_D));
-  speakerGeo.rotateX(-Math.PI / 2);
-  for (const sx of [-SPEAKER_X, SPEAKER_X]) {
-    const grille = new THREE.Mesh(speakerGeo, speakerMat);
-    grille.position.set(sx, DECK_TOP_Y + 0.0011, KB_WELL_Z);
-    grille.receiveShadow = true;
-    group.add(grille);
-  }
-
   // ---------------------------------------------------------------------------
-  // 3. Force Touch Glass Trackpad (1.30 × 0.815)
+  // 3. Sleek Force Touch Glass Trackpad (1.22 × 0.77)
   // ---------------------------------------------------------------------------
   const tpRimShape = createRoundedRectShape(
-    TRACKPAD_W + 0.016,
-    TRACKPAD_D + 0.016,
-    0.044,
+    TRACKPAD_W + 0.014,
+    TRACKPAD_D + 0.014,
+    0.042,
   );
   const tpRimGeo = trackGeo(new THREE.ShapeGeometry(tpRimShape, 14));
   tpRimGeo.rotateX(-Math.PI / 2);
@@ -948,7 +889,7 @@ export function buildMacBookPro(
   tpRimMesh.receiveShadow = true;
   group.add(tpRimMesh);
 
-  const tpShape = createRoundedRectShape(TRACKPAD_W, TRACKPAD_D, 0.038);
+  const tpShape = createRoundedRectShape(TRACKPAD_W, TRACKPAD_D, 0.036);
   const tpGeo = trackGeo(new THREE.ShapeGeometry(tpShape, 14));
   tpGeo.rotateX(-Math.PI / 2);
   const tpMat = trackMat(
@@ -962,17 +903,17 @@ export function buildMacBookPro(
     }),
   );
   const tpMesh = new THREE.Mesh(tpGeo, tpMat);
-  tpMesh.position.set(0, DECK_TOP_Y + 0.0015, TRACKPAD_Z);
+  tpMesh.position.set(0, DECK_TOP_Y + 0.0014, TRACKPAD_Z);
   tpMesh.receiveShadow = true;
   group.add(tpMesh);
 
   // ---------------------------------------------------------------------------
-  // 4. Recessed Matte-Black Clutch Hinge Barrel + Rear Thermal Vent Slot
+  // 4. Recessed Matte-Black Clutch Hinge Barrel (Hidden Four-Speaker Channel)
   // ---------------------------------------------------------------------------
-  const hingeY = DECK_TOP_Y - 0.005;
-  const hingeZ = -BASE_D / 2 + 0.062;
+  const hingeY = DECK_TOP_Y - 0.004;
+  const hingeZ = -BASE_D / 2 + 0.056;
 
-  const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 2.08, 24));
+  const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.024, 0.024, 2.02, 24));
   hingeGeo.rotateZ(Math.PI / 2);
   const hingeMesh = new THREE.Mesh(hingeGeo, hingeMat);
   hingeMesh.position.set(0, hingeY, hingeZ);
@@ -980,23 +921,23 @@ export function buildMacBookPro(
   hingeMesh.receiveShadow = true;
   group.add(hingeMesh);
 
-  const ventGeo = trackGeo(new THREE.BoxGeometry(2.18, 0.016, 0.036));
-  const ventMesh = new THREE.Mesh(ventGeo, darkRecessMat);
-  ventMesh.position.set(0, DECK_TOP_Y - 0.025, -BASE_D / 2 + 0.022);
-  ventMesh.castShadow = true;
-  ventMesh.receiveShadow = true;
-  group.add(ventMesh);
+  const hingeChannelGeo = trackGeo(new THREE.BoxGeometry(2.08, 0.01, 0.028));
+  const hingeChannelMesh = new THREE.Mesh(hingeChannelGeo, darkRecessMat);
+  hingeChannelMesh.position.set(0, DECK_TOP_Y - 0.016, -BASE_D / 2 + 0.02);
+  hingeChannelMesh.castShadow = true;
+  hingeChannelMesh.receiveShadow = true;
+  group.add(hingeChannelMesh);
 
   // ---------------------------------------------------------------------------
-  // 5. Ultra-Thin Display Lid (312.2 × 213.5 × 4.3 mm, Hinged at 106°)
+  // 5. Wafer-Thin Display Lid (303.8 × 208.5 × 3.6 mm, Hinged at 106°)
   // ---------------------------------------------------------------------------
   const lidPivot = new THREE.Group();
   lidPivot.name = "DisplayLidPivot";
-  lidPivot.position.set(0, hingeY + 0.009, hingeZ);
+  lidPivot.position.set(0, hingeY + 0.007, hingeZ);
   lidPivot.rotation.x = LID_OPEN_ANGLE;
   group.add(lidPivot);
 
-  const lidCenterY = LID_H / 2 + 0.016;
+  const lidCenterY = LID_H / 2 + 0.014;
 
   // CNC aluminum lid outer shell
   const lidShape = createRoundedRectShape(
@@ -1033,7 +974,7 @@ export function buildMacBookPro(
   gasketMesh.position.set(0, lidCenterY, 0.0009);
   lidPivot.add(gasketMesh);
 
-  // Low-glare matte-satin black glass bezel (1.2 mm aluminum rim exposed around edge)
+  // Low-glare matte-satin black glass bezel (1.1 mm aluminum rim exposed around edge)
   const bezelShape = createRoundedRectShape(
     LID_W - OUTER_ALUMINUM_RIM * 2,
     LID_H - OUTER_ALUMINUM_RIM * 2,
@@ -1056,10 +997,34 @@ export function buildMacBookPro(
   bezelMesh.receiveShadow = true;
   lidPivot.add(bezelMesh);
 
-  // Glare-free Liquid Retina XDR active screen (exact 0.050 top, 0.121 chin, 0.0505 sides)
+  // Glare-free Liquid Retina 13.6" active screen with ROUNDED corners
+  // (exact 0.048 top/side bezels, 0.125 bottom chin)
   const screenCenterY =
     lidCenterY + LID_H / 2 - TOP_BEZEL_TOTAL - SCREEN_H / 2;
-  const screenGeo = trackGeo(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H));
+  const screenShape = createRoundedScreenShape(
+    SCREEN_W,
+    SCREEN_H,
+    SCREEN_TOP_CORNER_R,
+    SCREEN_BOTTOM_CORNER_R,
+  );
+  const screenGeo = trackGeo(new THREE.ShapeGeometry(screenShape, 16));
+
+  // Normalize ShapeGeometry world-space UVs to [0..1] edge-to-edge
+  const screenPosAttr = screenGeo.attributes.position;
+  const screenUvAttr = screenGeo.attributes.uv;
+  if (screenPosAttr && screenUvAttr) {
+    for (let i = 0; i < screenPosAttr.count; i++) {
+      const x = screenPosAttr.getX(i);
+      const y = screenPosAttr.getY(i);
+      screenUvAttr.setXY(
+        i,
+        (x + SCREEN_W / 2) / SCREEN_W,
+        (y + SCREEN_H / 2) / SCREEN_H,
+      );
+    }
+    screenUvAttr.needsUpdate = true;
+  }
+
   const screenMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: screenTexture,
@@ -1072,10 +1037,10 @@ export function buildMacBookPro(
   screenMesh.receiveShadow = false;
   lidPivot.add(screenMesh);
 
-  // Top-center camera notch (0.335 × 0.068) with rounded bottom corners
-  const notchW = 0.335;
-  const notchH = 0.068;
-  const notchShape = createNotchShape(notchW, notchH, 0.02);
+  // Subtle top-center camera notch (0.32 × 0.064) with rounded bottom corners
+  const notchW = 0.32;
+  const notchH = 0.064;
+  const notchShape = createNotchShape(notchW, notchH, 0.018);
   const notchGeo = trackGeo(new THREE.ShapeGeometry(notchShape, 10));
   const notchMesh = new THREE.Mesh(notchGeo, bezelMat);
   notchMesh.position.set(
@@ -1089,7 +1054,7 @@ export function buildMacBookPro(
 
   // Dark sapphire FaceTime camera lens + subtle green LED off-dot
   const lensY = screenCenterY + SCREEN_H / 2 - notchH * 0.48;
-  const lensHousingGeo = trackGeo(new THREE.CircleGeometry(0.013, 20));
+  const lensHousingGeo = trackGeo(new THREE.CircleGeometry(0.012, 20));
   const lensHousingMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x0b101d),
@@ -1104,7 +1069,7 @@ export function buildMacBookPro(
   lensHousingMesh.position.set(0, lensY, 0.0049);
   lidPivot.add(lensHousingMesh);
 
-  const lensCoreGeo = trackGeo(new THREE.CircleGeometry(0.0075, 18));
+  const lensCoreGeo = trackGeo(new THREE.CircleGeometry(0.007, 18));
   const lensCoreMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x0d1b36),
@@ -1119,7 +1084,7 @@ export function buildMacBookPro(
   lensCoreMesh.position.set(0, lensY, 0.0053);
   lidPivot.add(lensCoreMesh);
 
-  const ledGeo = trackGeo(new THREE.CircleGeometry(0.0036, 12));
+  const ledGeo = trackGeo(new THREE.CircleGeometry(0.0034, 12));
   const ledMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x0b1f12),
@@ -1128,7 +1093,7 @@ export function buildMacBookPro(
     }),
   );
   const ledMesh = new THREE.Mesh(ledGeo, ledMat);
-  ledMesh.position.set(0.028, lensY, 0.0051);
+  ledMesh.position.set(0.026, lensY, 0.0051);
   lidPivot.add(ledMesh);
 
   const setThemeMode = (nextMode: ThemeMode): void => {
@@ -1140,7 +1105,6 @@ export function buildMacBookPro(
 
   const dispose = (): void => {
     kbTextures.dispose();
-    speakerTex.dispose();
     for (const g of geometries) {
       g.dispose();
     }
@@ -1157,3 +1121,5 @@ export function buildMacBookPro(
     dispose,
   };
 }
+
+export const buildMacBookAir = buildMacBookPro;

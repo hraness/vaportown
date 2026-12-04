@@ -1,4 +1,3 @@
-import { NerdGlyph } from "@vaportown/ui";
 import type { CodexDiffLine, CodexTuiState } from "../types.js";
 
 export interface CodexTuiProps {
@@ -7,12 +6,6 @@ export interface CodexTuiProps {
 
 function clampPct(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
-}
-
-function quotaTone(pct: number): "ok" | "warn" | "err" {
-  if (pct >= 90) return "err";
-  if (pct >= 70) return "warn";
-  return "ok";
 }
 
 function diffMarker(kind: CodexDiffLine["kind"]): string {
@@ -52,7 +45,7 @@ function numberDiffLines(
         if (!Number.isNaN(parsedOld)) oldLine = parsedOld;
         if (!Number.isNaN(parsedNew)) newLine = parsedNew;
       }
-      result.push({ kind: line.kind, text: line.text, lineNum: "··" });
+      result.push({ kind: line.kind, text: line.text, lineNum: "  " });
       continue;
     }
 
@@ -90,7 +83,7 @@ function numberDiffLines(
 
 export function CodexTui({ state }: CodexTuiProps) {
   const pct = clampPct(state.quota5hPct);
-  const qTone = quotaTone(pct);
+  const ctxLeft = Math.max(0, 100 - pct);
   const numberedDiff = numberDiffLines(state.diff);
 
   let additions = 0;
@@ -101,83 +94,149 @@ export function CodexTui({ state }: CodexTuiProps) {
   }
 
   return (
-    <div className="mk-tui mk-codex">
-      <div className="mk-tui-head mk-codex-head">
-        <div className="mk-tui-head-left">
-          <span className="mk-provider-tag" data-provider="codex">
-            codex
-          </span>
-          <span className="mk-tui-model">{state.model}</span>
-          <span className="mk-tui-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="mk-tui-account">{state.account}</span>
-          <span className="mk-codex-turn">{state.turnLabel}</span>
-        </div>
-        <div className="mk-tui-head-right">
-          {state.resetCreditAvailable ? (
-            <span className="mk-codex-credit">reset credit</span>
-          ) : null}
-          <span className="mk-tui-metric" data-tone={qTone}>
-            <span className="mk-tui-metric-label">5h</span>
-            <span className="mk-mini-bar" aria-hidden="true">
-              <span
-                className="mk-mini-bar-fill"
-                style={{ width: `${pct}%` }}
-              />
+    <div className="mk-tui mk-cx">
+      <div className="mk-cx-scroll">
+        {/* Authentic OpenAI Codex Rust (ratatui) Unicode rounded header box */}
+        <div className="mk-cx-box" aria-label="OpenAI Codex header">
+          <div className="mk-cx-box-edge" aria-hidden="true">
+            <span>╭</span>
+            <span className="mk-cx-box-fill">{"─".repeat(96)}</span>
+            <span>╮</span>
+          </div>
+          <div className="mk-cx-box-row">
+            <span className="mk-cx-box-side" aria-hidden="true">
+              │
             </span>
-            <span className="mk-num">{pct}%</span>
-          </span>
+            <span className="mk-cx-box-content">
+              <span className="mk-cx-logo">&gt;_</span>{" "}
+              <span className="mk-cx-title">OpenAI Codex</span>{" "}
+              <span className="mk-cx-dim">(v0.42.0)</span>
+            </span>
+            <span className="mk-cx-box-side" aria-hidden="true">
+              │
+            </span>
+          </div>
+          <div className="mk-cx-box-row">
+            <span className="mk-cx-box-side" aria-hidden="true">
+              │
+            </span>
+            <span className="mk-cx-box-content">
+              <span className="mk-cx-dim">model:     </span>
+              <span>{state.model}</span>
+              <span className="mk-cx-dim"> · reasoning: high</span>
+            </span>
+            <span className="mk-cx-box-side" aria-hidden="true">
+              │
+            </span>
+          </div>
+          <div className="mk-cx-box-row">
+            <span className="mk-cx-box-side" aria-hidden="true">
+              │
+            </span>
+            <span className="mk-cx-box-content">
+              <span className="mk-cx-dim">directory: </span>
+              <span>~/src/vapor</span>
+              <span className="mk-cx-dim"> · {state.account}</span>
+            </span>
+            <span className="mk-cx-box-side" aria-hidden="true">
+              │
+            </span>
+          </div>
+          <div className="mk-cx-box-edge" aria-hidden="true">
+            <span>╰</span>
+            <span className="mk-cx-box-fill">{"─".repeat(96)}</span>
+            <span>╯</span>
+          </div>
         </div>
-      </div>
 
-      {state.resetBanner ? (
-        <div
-          className="mk-tui-banner"
-          data-tone={state.resetBanner.tone}
-          role="status"
-        >
-          <span className="mk-tui-banner-dot" aria-hidden="true" />
-          <span className="mk-tui-banner-text">{state.resetBanner.text}</span>
+        {/* User prompt band (full-width dark-gray tint, no rounded border) */}
+        <div className="mk-cx-user-band">
+          <span className="mk-cx-chevron" aria-hidden="true">
+            ›
+          </span>
+          <span className="mk-cx-user-text">
+            {state.turnLabel} — {state.filePath}
+          </span>
         </div>
-      ) : null}
 
-      <div className="mk-codex-diff">
-        <div className="mk-codex-diff-head">
-          <span className="mk-codex-file">
-            <NerdGlyph name="fileCode" size="sm" className="mk-inline-glyph" />
-            <span>{state.filePath}</span>
+        {/* Italic dimmed reasoning / status line */}
+        {state.resetBanner ? (
+          <div
+            className="mk-cx-reasoning"
+            data-tone={state.resetBanner.tone}
+            role="status"
+          >
+            {state.resetBanner.text}
+          </div>
+        ) : null}
+
+        {/* Tool bullet + plain monospaced unified diff (zero cards) */}
+        <div className="mk-cx-bullet-row">
+          <span className="mk-cx-bullet" aria-hidden="true">
+            •
           </span>
-          <span className="mk-codex-diff-stats mk-num">
-            <span className="mk-diff-stat-add">+{additions}</span>
-            <span className="mk-diff-stat-del">-{deletions}</span>
+          <span className="mk-cx-bullet-text">
+            <span className="mk-cx-strong">Edited</span> {state.filePath}{" "}
+            <span className="mk-cx-add-count">+{additions}</span>{" "}
+            <span className="mk-cx-del-count">-{deletions}</span>
           </span>
         </div>
-        <div className="mk-codex-diff-body" role="region" aria-label="Diff">
+
+        <div className="mk-cx-diff" role="region" aria-label="Diff">
           {numberedDiff.map((line, idx) => (
             <div
               key={`${line.kind}-${idx}`}
-              className="mk-diff-line"
+              className="mk-cx-diff-line"
               data-kind={line.kind}
             >
-              <span className="mk-diff-lnum mk-num" aria-hidden="true">
+              <span className="mk-cx-diff-lnum mk-num" aria-hidden="true">
                 {line.lineNum}
               </span>
-              <span className="mk-diff-gutter" aria-hidden="true">
+              <span className="mk-cx-diff-gutter" aria-hidden="true">
                 {diffMarker(line.kind)}
               </span>
-              <span className="mk-diff-text">{line.text}</span>
+              <span className="mk-cx-diff-text">{line.text}</span>
             </div>
           ))}
         </div>
+
+        {/* Command execution summary with • and └ */}
+        <div className="mk-cx-cmd-block">
+          <div className="mk-cx-bullet-row">
+            <span className="mk-cx-bullet" aria-hidden="true">
+              •
+            </span>
+            <span className="mk-cx-bullet-text">
+              <span className="mk-cx-strong">Ran</span>{" "}
+              <span className="mk-cx-dim">cargo test -p vapord</span>
+            </span>
+          </div>
+          <div className="mk-cx-cmd-out">
+            <span className="mk-cx-tree" aria-hidden="true">
+              └
+            </span>
+            <span className="mk-cx-dim">
+              42 passed; 0 failed (0.8s)
+              {state.resetCreditAvailable ? " · reset credit ready" : ""}
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div className="mk-tui-prompt mk-codex-prompt">
-        <span className="mk-codex-prompt-chevron" aria-hidden="true">
-          ›
-        </span>
-        <span className="mk-tui-prompt-text">{state.prompt}</span>
-        <span className="mk-tui-prompt-hint">⏎ apply · esc</span>
+      {/* Bottom composer: › prompt + solid block cursor + dim status line */}
+      <div className="mk-cx-composer">
+        <div className="mk-cx-input-row">
+          <span className="mk-cx-chevron" aria-hidden="true">
+            ›
+          </span>
+          <span className="mk-cx-input-text">
+            {state.prompt}
+            <span className="mk-term-cursor" aria-hidden="true" />
+          </span>
+        </div>
+        <div className="mk-cx-status mk-num">
+          {state.model} high · {ctxLeft}% context left · ? for shortcuts
+        </div>
       </div>
     </div>
   );

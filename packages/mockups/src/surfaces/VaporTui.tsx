@@ -29,286 +29,197 @@ function readinessTone(
   }
 }
 
-function gaugeFillColor(pct: number): string {
-  if (pct >= 88) return "var(--mk-err)";
-  if (pct >= 68) return "var(--mk-warn)";
-  return "var(--mk-ok)";
+function blockGauge(pct: number, cells: number): {
+  readonly filled: string;
+  readonly empty: string;
+} {
+  const clamped = clampPct(pct);
+  const filledCount = Math.round((clamped / 100) * cells);
+  return {
+    filled: "█".repeat(filledCount),
+    empty: "░".repeat(Math.max(0, cells - filledCount)),
+  };
 }
 
-function formatDaemonLabel(daemonAddr: string): string {
-  const trimmed = daemonAddr.trim();
-  if (trimmed.startsWith("vapord")) return trimmed;
-  const colonIdx = trimmed.lastIndexOf(":");
-  if (colonIdx !== -1 && colonIdx < trimmed.length - 1) {
-    return `vapord ${trimmed.slice(colonIdx)}`;
-  }
-  return `vapord ${trimmed}`;
+function padRight(str: string, len: number): string {
+  if (str.length >= len) return str.slice(0, len);
+  return str + " ".repeat(len - str.length);
 }
 
-function isResetEligible(row: VaporPoolRow): boolean {
-  return (
-    row.readiness === "RESETTING" ||
-    (row.readiness === "LIMITED" && row.used5hPct >= 95)
-  );
-}
-
-function hasActiveLease(row: VaporPoolRow): boolean {
-  return row.lease.trim() !== "" && row.lease.trim() !== "—";
+function padLeft(str: string, len: number): string {
+  if (str.length >= len) return str.slice(0, len);
+  return " ".repeat(len - str.length) + str;
 }
 
 export function VaporTui({ state }: VaporTuiProps) {
   const pooledPct = clampPct(state.pooledUsedPct);
-  const fillWidth = Math.max(0, Math.min(140, (pooledPct / 100) * 140));
-  const fillColor = gaugeFillColor(pooledPct);
-  const daemonLabel = formatDaemonLabel(state.daemonAddr);
-  const readyTone = state.readyAccounts > 0 ? "ok" : "warn";
-  const activeLeases = state.rows.filter(hasActiveLease);
+  const pooledTone = usageTone(pooledPct);
+  const pooledGauge = blockGauge(pooledPct, 16);
 
   return (
-    <div className="mk-tui mk-vapor">
-      {/* 3-row rounded-border Ratatui header box (crates/vapor-tui/src/ui.rs) */}
-      <div className="mk-vapor-header-box">
-        <div className="mk-vapor-header-left">
-          <span className="mk-vapor-badge">VAPOR</span>
-          <span className="mk-vapor-summary">rex home · local</span>
-          <span className="mk-vapor-sep" aria-hidden="true">
-            ·
+    <div className="mk-tui mk-vp">
+      {/* Authentic ratatui Unicode box-drawing header */}
+      <div className="mk-vp-box">
+        <div className="mk-vp-edge" aria-hidden="true">
+          <span>┌─ </span>
+          <span className="mk-vp-title">vapor pool</span>
+          <span> </span>
+          <span className="mk-vp-fill">{"─".repeat(88)}</span>
+          <span>┐</span>
+        </div>
+        <div className="mk-vp-row">
+          <span className="mk-vp-side" aria-hidden="true">
+            │
           </span>
-          <span className="mk-vapor-daemon-pill">{daemonLabel}</span>
-          <span className="mk-vapor-gfx-pill">KITTY GFX</span>
-          <span className="mk-vapor-sep" aria-hidden="true">
-            ·
+          <span className="mk-vp-cell-line mk-num">
+            <span className="mk-vp-ok">●</span>{" "}
+            <span>{state.daemonAddr}</span>
+            <span className="mk-vp-dim"> · </span>
+            <span className="mk-vp-ok">
+              {state.readyAccounts}/{state.totalAccounts} ready
+            </span>
+            <span className="mk-vp-dim"> · </span>
+            <span>{state.activeSessions} sess</span>
+            <span className="mk-vp-dim"> · ep#{state.swapEpoch}</span>
           </span>
-          <span className="mk-vapor-ready mk-num" data-tone={readyTone}>
-            {state.readyAccounts}/{state.totalAccounts} ready
-          </span>
-          <span className="mk-vapor-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="mk-vapor-sess mk-num">
-            {state.activeSessions} sess
+          <span className="mk-vp-side" aria-hidden="true">
+            │
           </span>
         </div>
-
-        {/* Right-aligned smooth anti-aliased Kitty Graphics capacity gauge */}
-        <div
-          className="mk-vapor-header-gauge"
-          aria-label={`Pooled capacity ${pooledPct}%`}
-        >
-          <span className="mk-vapor-epoch mk-num">ep#{state.swapEpoch}</span>
-          <svg
-            className="mk-vapor-gauge-svg"
-            viewBox="0 0 140 12"
-            preserveAspectRatio="none"
-            shapeRendering="geometricPrecision"
-            aria-hidden="true"
-          >
-            <rect
-              x="0.5"
-              y="1"
-              width="139"
-              height="10"
-              rx="3"
-              fill="var(--mk-surface)"
-              stroke="var(--mk-border)"
-              strokeWidth="0.75"
-            />
-            {fillWidth > 0 ? (
-              <rect
-                x="1"
-                y="1.5"
-                width={Math.max(0, fillWidth - 2)}
-                height="9"
-                rx="2.2"
-                fill={fillColor}
-              />
-            ) : null}
-            <line
-              x1="35"
-              y1="1.5"
-              x2="35"
-              y2="10.5"
-              stroke="var(--mk-bg)"
-              strokeWidth="0.9"
-              opacity="0.45"
-            />
-            <line
-              x1="70"
-              y1="1.5"
-              x2="70"
-              y2="10.5"
-              stroke="var(--mk-bg)"
-              strokeWidth="0.9"
-              opacity="0.45"
-            />
-            <line
-              x1="105"
-              y1="1.5"
-              x2="105"
-              y2="10.5"
-              stroke="var(--mk-bg)"
-              strokeWidth="0.9"
-              opacity="0.45"
-            />
-          </svg>
-          <span className="mk-vapor-gauge-pct mk-num">{pooledPct}%</span>
+        <div className="mk-vp-row">
+          <span className="mk-vp-side" aria-hidden="true">
+            │
+          </span>
+          <span className="mk-vp-cell-line mk-num">
+            <span className="mk-vp-dim">capacity  </span>
+            <span className="mk-vp-gauge" data-tone={pooledTone}>
+              <span className="mk-vp-gauge-fill">{pooledGauge.filled}</span>
+              <span className="mk-vp-gauge-empty">{pooledGauge.empty}</span>
+            </span>{" "}
+            <span className="mk-vp-gauge-pct" data-tone={pooledTone}>
+              {padLeft(`${pooledPct}%`, 4)}
+            </span>
+          </span>
+          <span className="mk-vp-side" aria-hidden="true">
+            │
+          </span>
+        </div>
+        <div className="mk-vp-edge" aria-hidden="true">
+          <span>└</span>
+          <span className="mk-vp-fill">{"─".repeat(96)}</span>
+          <span>┘</span>
         </div>
       </div>
 
-      {/* Rounded-border Account Pool & Quota table */}
-      <section
-        className="mk-vapor-panel mk-vapor-panel-active"
-        aria-label="Account Pool & Quota"
-      >
-        <div className="mk-vapor-panel-legend">Account Pool &amp; Quota</div>
-        <div className="mk-vapor-table-wrap">
-          <table className="mk-vapor-table">
-            <thead>
-              <tr>
-                <th className="mk-col-rank">#</th>
-                <th>Provider</th>
-                <th>Account</th>
-                <th>Readiness</th>
-                <th className="mk-col-num">5h Usage</th>
-                <th className="mk-col-num">7d Usage</th>
-                <th className="mk-col-num">Sess</th>
-                <th className="mk-col-reset">Reset</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.rows.map((row, idx) => {
-                const p5 = clampPct(row.used5hPct);
-                const p7 = clampPct(row.used7dPct);
-                const t5 = usageTone(p5);
-                const t7 = usageTone(p7);
-                const leased = hasActiveLease(row);
-                const resetEligible = isResetEligible(row);
-
-                return (
-                  <tr
-                    key={row.accountId}
-                    className="mk-vapor-tr"
-                    data-selected={row.selected ? "true" : undefined}
-                  >
-                    <td className="mk-col-rank mk-num">
-                      {String(idx + 1).padStart(2, " ")}
-                    </td>
-                    <td>
-                      <span
-                        className="mk-provider-tag mk-provider-tag-sm"
-                        data-provider={row.provider}
-                      >
-                        {row.provider}
-                      </span>
-                    </td>
-                    <td className="mk-vapor-acct">{row.accountId}</td>
-                    <td>
-                      <span
-                        className="mk-readiness-pill"
-                        data-tone={readinessTone(row.readiness)}
-                      >
-                        {row.readiness}
-                      </span>
-                    </td>
-                    <td className="mk-col-num">
-                      <span className="mk-vapor-bar-cell" data-tone={t5}>
-                        <span className="mk-mini-bar" aria-hidden="true">
-                          <span
-                            className="mk-mini-bar-fill"
-                            style={{ width: `${p5}%` }}
-                          />
-                        </span>
-                        <span className="mk-num">{p5}%</span>
-                      </span>
-                    </td>
-                    <td className="mk-col-num">
-                      <span className="mk-vapor-bar-cell" data-tone={t7}>
-                        <span className="mk-mini-bar" aria-hidden="true">
-                          <span
-                            className="mk-mini-bar-fill"
-                            style={{ width: `${p7}%` }}
-                          />
-                        </span>
-                        <span className="mk-num">{p7}%</span>
-                      </span>
-                    </td>
-                    <td
-                      className="mk-col-num mk-num mk-vapor-sess-cell"
-                      data-active={leased ? "true" : undefined}
-                    >
-                      {leased ? "1(1F)" : "0"}
-                    </td>
-                    <td className="mk-col-reset">
-                      {resetEligible ? (
-                        <span className="mk-vapor-reset-badge">RESET</span>
-                      ) : (
-                        <span className="mk-vapor-reset-none">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* Authentic ratatui Unicode box-drawing account pool table */}
+      <div className="mk-vp-box mk-vp-box-grow">
+        <div className="mk-vp-edge" aria-hidden="true">
+          <span>┌─ </span>
+          <span className="mk-vp-title">accounts</span>
+          <span> </span>
+          <span className="mk-vp-fill">{"─".repeat(88)}</span>
+          <span>┐</span>
         </div>
-      </section>
 
-      {/* Rounded-border Active Sessions sub-panel */}
-      <section className="mk-vapor-panel mk-vapor-sessions-panel" aria-label="Active Sessions">
-        <div className="mk-vapor-panel-legend">Active Sessions</div>
-        {activeLeases.length === 0 ? (
-          <div className="mk-vapor-sessions-empty">No active sessions.</div>
-        ) : (
-          <div className="mk-vapor-sessions-list">
-            {activeLeases.map((row) => (
-              <div key={`${row.lease}-${row.accountId}`} className="mk-vapor-session-row">
-                <span className="mk-vapor-session-id mk-num">{row.lease}</span>
-                <span className="mk-vapor-session-host">rex-home</span>
-                <span
-                  className="mk-provider-tag mk-provider-tag-sm"
-                  data-provider={row.provider}
-                >
-                  {row.provider}
+        <div className="mk-vp-row mk-vp-thead">
+          <span className="mk-vp-side" aria-hidden="true">
+            │
+          </span>
+          <span className="mk-vp-table-line mk-vp-dim">
+            {"  "}
+            {padRight("PROV", 7)}
+            {padRight("ACCOUNT", 15)}
+            {padRight("STATE", 10)}
+            {padRight("5H QUOTA", 16)}
+            {padLeft("7D", 4)}
+            {"  "}
+            {padRight("LEASE", 6)}
+          </span>
+          <span className="mk-vp-side" aria-hidden="true">
+            │
+          </span>
+        </div>
+
+        <div className="mk-vp-tbody">
+          {state.rows.map((row, idx) => {
+            const p5 = clampPct(row.used5hPct);
+            const p7 = clampPct(row.used7dPct);
+            const g5 = blockGauge(p5, 10);
+            const t5 = usageTone(p5);
+            const rTone = readinessTone(row.readiness);
+
+            return (
+              <div
+                key={row.accountId}
+                className="mk-vp-row mk-vp-tr"
+                data-selected={row.selected ? "true" : undefined}
+              >
+                <span className="mk-vp-side" aria-hidden="true">
+                  │
                 </span>
-                <span className="mk-vapor-session-acct">{row.accountId}</span>
-                <span className="mk-vapor-session-tier">Frontier</span>
-                <span className="mk-vapor-session-ttl mk-num">4m12s</span>
+                <span className="mk-vp-table-line mk-num">
+                  <span className={row.selected ? "mk-vp-accent" : "mk-vp-dim"}>
+                    {row.selected ? "▸ " : `${idx + 1} `}
+                  </span>
+                  <span
+                    className="mk-vp-prov"
+                    data-provider={row.provider}
+                  >
+                    {padRight(row.provider, 7)}
+                  </span>
+                  <span className="mk-vp-acct">
+                    {padRight(row.accountId, 15)}
+                  </span>
+                  <span className="mk-vp-state" data-tone={rTone}>
+                    {padRight(row.readiness, 10)}
+                  </span>
+                  <span className="mk-vp-gauge" data-tone={t5}>
+                    <span className="mk-vp-gauge-fill">{g5.filled}</span>
+                    <span className="mk-vp-gauge-empty">{g5.empty}</span>
+                  </span>
+                  <span className="mk-vp-pct" data-tone={t5}>
+                    {padLeft(`${p5}%`, 5)}{" "}
+                  </span>
+                  <span className="mk-vp-dim">
+                    {padLeft(`${p7}%`, 4)}
+                    {"  "}
+                  </span>
+                  <span
+                    className={
+                      row.lease !== "—" ? "mk-vp-fg" : "mk-vp-dim"
+                    }
+                  >
+                    {padRight(row.lease, 6)}
+                  </span>
+                </span>
+                <span className="mk-vp-side" aria-hidden="true">
+                  │
+                </span>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Status line + keybinding hint bar */}
-      <div className="mk-vapor-footer">
-        <div className="mk-vapor-status-line">
-          <span className="mk-vapor-status-dot" aria-hidden="true">
-            ●
-          </span>
-          <span className="mk-vapor-event-text">{state.lastEvent}</span>
+            );
+          })}
         </div>
-        <div className="mk-vapor-keybar">
-          <span className="mk-vapor-key-item">
-            <kbd className="mk-vapor-key">q</kbd> quit
-          </span>
-          <span className="mk-vapor-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="mk-vapor-key-item">
-            <kbd className="mk-vapor-key">Tab</kbd> pane
-          </span>
-          <span className="mk-vapor-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="mk-vapor-key-item">
-            <kbd className="mk-vapor-key">r</kbd> probe
-          </span>
-          <span className="mk-vapor-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="mk-vapor-key-item">
-            <kbd className="mk-vapor-key">c</kbd> claim-reset
-          </span>
+
+        <div className="mk-vp-edge" aria-hidden="true">
+          <span>└</span>
+          <span className="mk-vp-fill">{"─".repeat(96)}</span>
+          <span>┘</span>
+        </div>
+      </div>
+
+      {/* Event line + pure terminal keybind footer */}
+      <div className="mk-vp-footer">
+        <div className="mk-vp-event">
+          <span className="mk-vp-ok" aria-hidden="true">
+            ●
+          </span>{" "}
+          <span>{state.lastEvent}</span>
+        </div>
+        <div className="mk-vp-keys">
+          <span className="mk-vp-key">[r]</span> rotate{"  "}
+          <span className="mk-vp-key">[p]</span> pause{"  "}
+          <span className="mk-vp-key">[c]</span> claim{"  "}
+          <span className="mk-vp-key">[q]</span> quit
         </div>
       </div>
     </div>

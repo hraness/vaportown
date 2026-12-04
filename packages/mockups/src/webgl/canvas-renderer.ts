@@ -312,127 +312,139 @@ function drawStatusDot(
   ctx.fill();
 }
 
-function drawPill(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  text: string,
-  fg: string,
-  bg: string,
-  border: string | null,
-  fontSize = 9,
-  padX = 6,
-  height = 15,
-  useUiFont = false,
-): number {
-  ctx.font = useUiFont ? uiFont(fontSize, 600) : monoFont(fontSize, 600);
-  const textW = ctx.measureText(text).width;
-  const w = Math.ceil(textW + padX * 2);
-  fillRoundRect(ctx, x, y, w, height, height / 2, bg);
-  if (border) {
-    strokeRoundRect(
-      ctx,
-      x + 0.5,
-      y + 0.5,
-      w - 1,
-      height - 1,
-      height / 2,
-      border,
-      1,
-    );
-  }
-  ctx.fillStyle = fg;
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, x + padX, y + height / 2 + 0.5);
-  return w;
-}
-
-function drawMiniProgressBar(
+function asymmetricRoundRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  pct: number,
-  fillColor: string,
-  theme: TerminalTheme,
+  topRadius: number,
+  bottomRadius: number,
 ): void {
-  const clamped = clamp(pct, 0, 100);
-  fillRoundRect(ctx, x, y, w, h, h / 2, hexToRgba(theme.border, 0.72));
-  const fillW = Math.max(clamped > 0 ? h : 0, (w * clamped) / 100);
-  if (fillW > 0) {
-    fillRoundRect(ctx, x, y, fillW, h, h / 2, fillColor);
-  }
+  const tr = Math.max(0, Math.min(topRadius, w / 2, h / 2));
+  const br = Math.max(0, Math.min(bottomRadius, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + tr, y);
+  ctx.lineTo(x + w - tr, y);
+  ctx.arcTo(x + w, y, x + w, y + tr, tr);
+  ctx.lineTo(x + w, y + h - br);
+  ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+  ctx.lineTo(x + br, y + h);
+  ctx.arcTo(x, y + h, x, y + h - br, br);
+  ctx.lineTo(x, y + tr);
+  ctx.arcTo(x, y, x + tr, y, tr);
+  ctx.closePath();
+}
+
+function blockGaugeString(pct: number, cells: number): {
+  readonly filled: string;
+  readonly empty: string;
+} {
+  const clamped = clamp(Math.round(pct), 0, 100);
+  const filledCount = Math.round((clamped / 100) * cells);
+  return {
+    filled: "█".repeat(filledCount),
+    empty: "░".repeat(Math.max(0, cells - filledCount)),
+  };
+}
+
+function padRight(str: string, len: number): string {
+  if (str.length >= len) return str.slice(0, len);
+  return str + " ".repeat(len - str.length);
+}
+
+function padLeft(str: string, len: number): string {
+  if (str.length >= len) return str.slice(0, len);
+  return " ".repeat(len - str.length) + str;
 }
 
 /**
- * Draws a ratatui-style rounded border box with an embedded title label on the top border.
+ * Draws a pure monospaced character-cell Unicode box frame (╭─╮│╰─╯ or ┌─┐│└─┘)
+ * with ZERO HTML/CSS rounded rects or shadows.
  */
-function drawTitledBox(
+function drawUnicodeBoxFrame(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
-  h: number,
-  title: string,
-  titleColor: string,
+  innerRows: number,
+  lineH: number,
+  fontSize: number,
   borderColor: string,
-  bgColor: string,
-  badge?: { readonly text: string; readonly fg: string; readonly bg: string },
-): void {
-  if (w <= 8 || h <= 8) return;
-  const r = 6;
-  fillRoundRect(ctx, x, y, w, h, r, bgColor);
-  strokeRoundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r, borderColor, 1);
+  style: "round" | "square",
+  title?: string,
+  titleColor?: string,
+): {
+  readonly innerX: number;
+  readonly innerW: number;
+  readonly firstRowY: number;
+  readonly nextY: number;
+} {
+  const tl = style === "round" ? "╭" : "┌";
+  const tr = style === "round" ? "╮" : "┐";
+  const bl = style === "round" ? "╰" : "└";
+  const br = style === "round" ? "╯" : "┘";
 
-  if (title.length > 0) {
-    ctx.font = monoFont(9, 700);
-    const titleW = ctx.measureText(title).width;
-    const badgeW = badge
-      ? (() => {
-          ctx.font = monoFont(7.5, 700);
-          return Math.ceil(ctx.measureText(badge.text).width + 10);
-        })()
-      : 0;
-    const totalLabelW = Math.min(
-      w - 22,
-      titleW + (badge ? badgeW + 8 : 0) + 12,
-    );
-    const labelX = x + 10;
+  ctx.font = monoFont(fontSize, 400);
+  const charW = Math.max(4.5, ctx.measureText("─").width);
+  const cols = Math.max(10, Math.floor(w / charW));
+  const rightX = x + (cols - 1) * charW;
 
-    // Mask top border behind title + optional badge
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(labelX - 3, y - 5, totalLabelW + 6, 10);
+  ctx.textBaseline = "middle";
 
-    ctx.font = monoFont(9, 700);
-    ctx.fillStyle = titleColor;
-    ctx.textBaseline = "middle";
-    const fittedTitle = truncateText(
-      ctx,
-      title,
-      Math.max(20, totalLabelW - (badge ? badgeW + 10 : 4)),
-    );
-    ctx.fillText(fittedTitle, labelX + 2, y + 0.5);
+  // Top edge
+  const topMidY = y + lineH / 2;
+  ctx.fillStyle = borderColor;
+  if (title && title.length > 0) {
+    const prefix = style === "round" ? `${tl}─── ` : `${tl}─ `;
+    ctx.fillText(prefix, x, topMidY);
+    const prefixW = ctx.measureText(prefix).width;
 
-    if (badge) {
-      const actualTitleW = ctx.measureText(fittedTitle).width;
-      const bx = labelX + actualTitleW + 8;
-      if (bx + badgeW < x + w - 10) {
-        drawPill(
-          ctx,
-          bx,
-          y - 6.5,
-          badge.text,
-          badge.fg,
-          badge.bg,
-          hexToRgba(badge.fg, 0.42),
-          7.5,
-          5,
-          13,
-        );
-      }
+    ctx.font = monoFont(fontSize, 700);
+    ctx.fillStyle = titleColor ?? borderColor;
+    const maxTitleW = Math.max(20, (cols - 4) * charW - prefixW);
+    const fittedTitle = truncateText(ctx, title, maxTitleW);
+    ctx.fillText(fittedTitle, x + prefixW, topMidY);
+    const titleW = ctx.measureText(fittedTitle).width;
+
+    ctx.font = monoFont(fontSize, 400);
+    ctx.fillStyle = borderColor;
+    const afterTitleX = x + prefixW + titleW + charW * 0.6;
+    const fillChars = Math.max(0, Math.floor((rightX - afterTitleX) / charW));
+    if (fillChars > 0) {
+      ctx.fillText("─".repeat(fillChars), afterTitleX, topMidY);
     }
+    ctx.fillText(tr, rightX, topMidY);
+  } else {
+    ctx.fillText(tl + "─".repeat(Math.max(0, cols - 2)) + tr, x, topMidY);
   }
+
+  // Side walls for each inner row
+  const firstRowY = y + lineH;
+  for (let r = 0; r < innerRows; r += 1) {
+    const ry = firstRowY + r * lineH + lineH / 2;
+    ctx.fillStyle = borderColor;
+    ctx.font = monoFont(fontSize, 400);
+    ctx.fillText("│", x, ry);
+    ctx.fillText("│", rightX, ry);
+  }
+
+  // Bottom edge
+  const botY = firstRowY + innerRows * lineH;
+  ctx.fillStyle = borderColor;
+  ctx.font = monoFont(fontSize, 400);
+  ctx.fillText(
+    bl + "─".repeat(Math.max(0, cols - 2)) + br,
+    x,
+    botY + lineH / 2,
+  );
+
+  return {
+    innerX: x + charW * 1.6,
+    innerW: Math.max(20, rightX - x - charW * 2.6),
+    firstRowY,
+    nextY: botY + lineH,
+  };
 }
 
 /* ============================================================================
@@ -1169,7 +1181,7 @@ function drawPaneHeader(
 }
 
 /* ============================================================================
- * 4. TUI Surfaces: Claude Code, Codex, Antigravity, vapor-tui
+ * 4. Authentic Character-Cell TUI Surfaces: Claude Code, Codex, Agy, Vapor
  * ========================================================================== */
 
 function renderClaudeTui(
@@ -1178,236 +1190,246 @@ function renderClaudeTui(
   body: Rect,
   theme: TerminalTheme,
 ): void {
-  const pad = 9;
-  const x = body.x + pad;
-  const w = body.w - pad * 2;
-  let y = body.y + 7;
+  const padX = 10;
+  const x = body.x + padX;
+  const w = Math.max(0, body.w - padX * 2);
+  const lineH = 13.5;
 
-  // Header strip
-  const headerH = 22;
-  fillRoundRect(ctx, x, y, w, headerH, 5, theme.surface);
-  strokeRoundRect(ctx, x + 0.5, y + 0.5, w - 1, headerH - 1, 5, theme.border, 1);
+  // Reserve bottom composer: 1px rule + input line + 1px rule + status footer
+  const footerH = 17;
+  const inputH = 22;
+  const footerY = body.y + body.h - footerH - 2;
+  const bottomRuleY = footerY - 1;
+  const inputY = bottomRuleY - inputH;
+  const topRuleY = inputY - 1;
+  const scrollMaxY = topRuleY - 4;
 
-  const hMid = y + headerH / 2;
-  const tagW = drawPill(
+  let y = body.y + 6;
+
+  // 1. Authentic Claude Code Unicode session box with pixel block mascot
+  const boxBorderCol = hexToRgba(theme.claude, 0.72);
+  const box = drawUnicodeBoxFrame(
     ctx,
-    x + 5,
-    y + 3.5,
-    "claude",
+    x,
+    y,
+    w,
+    3,
+    12.5,
+    9.5,
+    boxBorderCol,
+    "round",
+    "Claude Code v2.1",
     theme.claude,
-    hexToRgba(theme.claude, 0.16),
-    hexToRgba(theme.claude, 0.4),
-    8.5,
-    6,
-    15,
   );
 
-  // Right context % + cost
-  const ctxLabel = `${Math.round(tui.contextPct)}%`;
-  ctx.font = monoFont(9, 500);
-  const rightStr = w > 310 ? `${tui.costUsd} · ctx ${ctxLabel}` : `ctx ${ctxLabel}`;
-  const rightW = ctx.measureText(rightStr).width;
-  const barW = w > 360 ? 38 : 0;
-  const rightStartX = x + w - rightW - barW - (barW > 0 ? 14 : 8);
-
-  if (barW > 0) {
-    drawMiniProgressBar(
-      ctx,
-      x + w - rightW - barW - 14,
-      hMid - 2.2,
-      barW,
-      4.5,
-      tui.contextPct,
-      tui.contextPct >= 85 ? theme.err : tui.contextPct >= 65 ? theme.warn : theme.ok,
-      theme,
-    );
-  }
-  ctx.fillStyle = theme.muted;
+  const mascotLines = [" ▐▛███▜▌", "▝▜█████▛▘", "  ▘▘ ▝▝"];
+  ctx.font = monoFont(9.5, 400);
+  ctx.fillStyle = theme.claude;
   ctx.textBaseline = "middle";
-  ctx.fillText(rightStr, x + w - rightW - 7, hMid + 0.5);
-
-  const metaX = x + 10 + tagW;
-  const midAvail = rightStartX - metaX - 6;
-  if (midAvail > 36) {
-    ctx.font = monoFont(9, 400);
-    ctx.fillStyle = theme.fg;
-    const meta =
-      w > 430
-        ? `${tui.model} · ${tui.account} · ⎇ ${tui.branch}`
-        : `${tui.model} · ${tui.account}`;
-    ctx.fillText(truncateText(ctx, meta, midAvail), metaX, hMid + 0.5);
+  const mascotW = ctx.measureText("▝▜█████▛▘").width;
+  for (let i = 0; i < mascotLines.length; i += 1) {
+    ctx.fillText(mascotLines[i] ?? "", box.innerX, box.firstRowY + i * 12.5 + 6.25);
   }
 
-  y += headerH + 7;
+  const metaX = box.innerX + mascotW + 10;
+  const metaW = Math.max(20, box.innerX + box.innerW - metaX);
+  const ctxPct = clamp(Math.round(tui.contextPct), 0, 100);
 
-  // Optional status banner
-  if (tui.statusBanner) {
-    const bCol = toneColor(tui.statusBanner.tone, theme);
-    const bannerH = 21;
-    fillRoundRect(ctx, x, y, w, bannerH, 5, hexToRgba(bCol, 0.13));
-    fillRoundRect(ctx, x, y, 3, bannerH, 1.5, bCol);
-    drawStatusDot(ctx, x + 11, y + bannerH / 2, 2.6, bCol, false);
-    ctx.font = monoFont(9, 600);
-    ctx.fillStyle = bCol;
-    ctx.textBaseline = "middle";
+  // Meta row 1: model · account
+  ctx.font = monoFont(9.5, 700);
+  ctx.fillStyle = theme.fg;
+  const modelFit = truncateText(ctx, tui.model, metaW);
+  ctx.fillText(modelFit, metaX, box.firstRowY + 6.25);
+  const modelW = ctx.measureText(modelFit).width;
+  if (metaW - modelW > 24) {
+    ctx.font = monoFont(9.5, 400);
+    ctx.fillStyle = theme.muted;
     ctx.fillText(
-      truncateText(ctx, tui.statusBanner.text, w - 24),
-      x + 19,
-      y + bannerH / 2 + 0.5,
+      truncateText(ctx, ` · ${tui.account}`, metaW - modelW),
+      metaX + modelW,
+      box.firstRowY + 6.25,
     );
-    y += bannerH + 7;
   }
 
-  // Reserve bottom rounded ❯ prompt box
-  const inputH = 27;
-  const inputY = body.y + body.h - inputH - 7;
-  const messagesMaxY = inputY - 7;
+  // Meta row 2: cwd · branch
+  ctx.font = monoFont(9, 400);
+  ctx.fillStyle = theme.muted;
+  ctx.fillText(
+    truncateText(ctx, `~/src/vapor · ⎇ ${tui.branch}`, metaW),
+    metaX,
+    box.firstRowY + 12.5 + 6.25,
+  );
 
-  // Messages
-  const lineH = 14;
+  // Meta row 3: cost · ctx %
+  ctx.fillText(
+    truncateText(ctx, `${tui.costUsd} · ctx ${ctxPct}%`, metaW),
+    metaX,
+    box.firstRowY + 25 + 6.25,
+  );
+
+  y = box.nextY + 5;
+
+  // 2. Thinking / status line (no web banner card)
+  if (y + lineH <= scrollMaxY) {
+    const statusText = tui.statusBanner
+      ? tui.statusBanner.text
+      : "Cogitated for 4.2s · ↑ 1.2k tokens";
+    const statusCol = tui.statusBanner
+      ? toneColor(tui.statusBanner.tone, theme)
+      : theme.claude;
+    ctx.font = monoFont(9.5, 400);
+    ctx.fillStyle = statusCol;
+    ctx.textBaseline = "middle";
+    ctx.fillText("✻", x, y + lineH / 2);
+    ctx.fillText(truncateText(ctx, statusText, w - 14), x + 13, y + lineH / 2);
+    y += lineH + 5;
+  }
+
+  // 3. Transcript messages (pure monospaced terminal lines, zero cards/pills)
   for (const msg of tui.messages) {
-    if (y + lineH > messagesMaxY) break;
+    if (y + lineH > scrollMaxY) break;
 
     if (msg.role === "user") {
-      ctx.font = monoFont(9.5, 500);
-      const lines = wrapText(ctx, msg.text, w - 26, 3);
-      const boxH = lines.length * lineH + 8;
-      if (y + boxH > messagesMaxY) break;
-      fillRoundRect(ctx, x, y, w, boxH, 6, hexToRgba(theme.selection, 0.65));
-      fillRoundRect(ctx, x, y, 2.5, boxH, 1.5, theme.accent);
-      ctx.fillStyle = theme.accent;
+      ctx.font = monoFont(9.5, 400);
+      const lines = wrapText(ctx, msg.text, w - 16, 3);
+      const bandH = lines.length * lineH + 6;
+      if (y + bandH > scrollMaxY) break;
+
+      // Full-width subtle tinted terminal band (NO rounded corners)
+      ctx.fillStyle = hexToRgba(theme.fg, 0.07);
+      ctx.fillRect(body.x, y, body.w, bandH);
+
+      ctx.fillStyle = theme.muted;
       ctx.textBaseline = "top";
-      ctx.fillText("❯", x + 8, y + 4);
+      ctx.fillText("❯", x, y + 3);
       ctx.fillStyle = theme.fg;
       for (let i = 0; i < lines.length; i += 1) {
-        ctx.fillText(lines[i] ?? "", x + 20, y + 4 + i * lineH);
+        ctx.fillText(lines[i] ?? "", x + 13, y + 3 + i * lineH);
       }
-      y += boxH + 6;
+      y += bandH + 5;
     } else if (msg.role === "tool") {
-      // Authentic Claude Code ● Read / ● Edit / ● Bash + ⎿ output row
       const col = msg.tone ? toneColor(msg.tone, theme) : theme.ok;
       const rawLabel = msg.label ?? "Read";
       const firstSpace = rawLabel.indexOf(" ");
       const toolVerb = firstSpace > 0 ? rawLabel.slice(0, firstSpace) : rawLabel;
       const toolArg = firstSpace > 0 ? rawLabel.slice(firstSpace + 1) : "";
 
-      const rowH = 29;
-      if (y + rowH > messagesMaxY) break;
+      if (y + lineH * 2 > scrollMaxY) break;
 
-      // Top line: ● Edit crates/vapor-pty/src/handoff.rs
-      drawStatusDot(ctx, x + 5, y + 6.5, 3, col, false);
+      // Line 1: ● Edit(crates/vapor-pty/src/handoff.rs)
+      ctx.font = monoFont(9, 700);
+      ctx.fillStyle = col;
+      ctx.textBaseline = "middle";
+      ctx.fillText("●", x, y + lineH / 2);
+
       ctx.font = monoFont(9.5, 700);
       ctx.fillStyle = theme.fg;
-      ctx.textBaseline = "middle";
-      ctx.fillText(toolVerb, x + 13, y + 6.5);
+      ctx.fillText(toolVerb, x + 12, y + lineH / 2);
       const verbW = ctx.measureText(toolVerb).width;
 
       if (toolArg.length > 0) {
-        ctx.font = monoFont(9, 400);
+        ctx.font = monoFont(9.5, 400);
         ctx.fillStyle = theme.muted;
         ctx.fillText(
-          truncateText(ctx, `(${toolArg})`, w - verbW - 22),
-          x + 17 + verbW,
-          y + 6.5,
+          truncateText(ctx, `(${toolArg})`, Math.max(12, w - 14 - verbW)),
+          x + 12 + verbW,
+          y + lineH / 2,
         );
       }
 
-      // Second line: ⎿ detail text
+      // Line 2:   ⎿  muted output
+      const outY = y + lineH;
       ctx.font = monoFont(9, 400);
-      ctx.fillStyle = hexToRgba(theme.muted, 0.78);
-      ctx.fillText("⎿", x + 11, y + 20);
-      ctx.fillStyle = msg.tone ? col : theme.muted;
-      ctx.fillText(truncateText(ctx, msg.text, w - 28), x + 23, y + 20);
+      ctx.fillStyle = hexToRgba(theme.muted, 0.72);
+      ctx.fillText("⎿", x + 12, outY + lineH / 2);
+      ctx.fillStyle = msg.tone === "ok" ? theme.ok : theme.muted;
+      ctx.fillText(
+        truncateText(ctx, msg.text, Math.max(12, w - 26)),
+        x + 24,
+        outY + lineH / 2,
+      );
 
-      y += rowH + 4;
+      y += lineH * 2 + 4;
     } else if (msg.role === "system") {
       const col = msg.tone ? toneColor(msg.tone, theme) : theme.muted;
-      const rowH = 18;
-      if (y + rowH > messagesMaxY) break;
-      let textX = x + 4;
-      if (msg.label) {
-        const pw = drawPill(
-          ctx,
-          x,
-          y + 1.5,
-          msg.label,
-          col,
-          hexToRgba(col, 0.14),
-          hexToRgba(col, 0.35),
-          8,
-          5,
-          14,
-        );
-        textX = x + pw + 7;
-      }
-      ctx.font = monoFont(9, 500);
+      ctx.font = monoFont(9, 400);
       ctx.fillStyle = col;
       ctx.textBaseline = "middle";
-      ctx.fillText(
-        truncateText(ctx, msg.text, x + w - textX - 4),
-        textX,
-        y + rowH / 2,
-      );
-      y += rowH + 4;
+      ctx.fillText("✽", x, y + lineH / 2);
+      const sysText = msg.label ? `[${msg.label}] ${msg.text}` : msg.text;
+      ctx.fillText(truncateText(ctx, sysText, w - 14), x + 13, y + lineH / 2);
+      y += lineH + 4;
     } else {
       // assistant
       const col = msg.tone ? toneColor(msg.tone, theme) : theme.fg;
       ctx.font = monoFont(9.5, 400);
-      const prefix = msg.label ? `${msg.label}: ` : "";
-      const lines = wrapText(ctx, `${prefix}${msg.text}`, w - 18, 4);
-      const blockH = lines.length * lineH;
-      if (y + lineH > messagesMaxY) break;
-      drawStatusDot(ctx, x + 5, y + 6, 3, theme.claude, false);
-      ctx.fillStyle = col;
+      const lines = wrapText(ctx, msg.text, w - 14, 4);
+      if (y + lineH > scrollMaxY) break;
+
+      ctx.fillStyle = hexToRgba(theme.fg, 0.82);
       ctx.textBaseline = "top";
+      ctx.fillText("●", x, y + 1);
+      ctx.fillStyle = col;
       for (let i = 0; i < lines.length; i += 1) {
-        if (y + (i + 1) * lineH > messagesMaxY) break;
-        ctx.fillText(lines[i] ?? "", x + 14, y + i * lineH);
+        if (y + (i + 1) * lineH > scrollMaxY) break;
+        ctx.fillText(lines[i] ?? "", x + 13, y + i * lineH);
       }
-      y += blockH + 5;
+      y += lines.length * lineH + 5;
     }
   }
 
-  // Rounded ❯ prompt box
-  if (inputY > body.y + 38) {
-    fillRoundRect(ctx, x, inputY, w, inputH, 7, theme.surface);
-    strokeRoundRect(
-      ctx,
-      x + 0.5,
-      inputY + 0.5,
-      w - 1,
-      inputH - 1,
-      7,
-      hexToRgba(theme.claude, 0.45),
-      1,
-    );
+  // 4. Bottom composer: full-width 1px rules, ❯ prompt + solid block cursor, status footer
+  if (topRuleY > body.y + 30) {
+    const ruleCol = dividerColor(theme);
+    ctx.fillStyle = ruleCol;
+    ctx.fillRect(body.x, topRuleY, body.w, 1);
+    ctx.fillRect(body.x, bottomRuleY, body.w, 1);
+
     const inMid = inputY + inputH / 2;
-    ctx.font = monoFont(10.5, 700);
-    ctx.fillStyle = theme.claude;
+    ctx.font = monoFont(10, 700);
+    ctx.fillStyle = theme.muted;
     ctx.textBaseline = "middle";
-    ctx.fillText("❯", x + 9, inMid + 0.5);
+    ctx.fillText("❯", x, inMid);
 
-    const hint = w > 280 ? "esc · /compact" : "";
-    ctx.font = monoFont(8.5, 400);
-    const hintW = hint.length > 0 ? ctx.measureText(hint).width + 12 : 0;
-    if (hint.length > 0) {
-      ctx.fillStyle = hexToRgba(theme.muted, 0.78);
-      ctx.fillText(hint, x + w - hintW + 4, inMid + 0.5);
+    ctx.font = monoFont(9.5, 400);
+    const draft = truncateText(ctx, tui.inputDraft, Math.max(20, w - 24));
+    ctx.fillStyle = theme.fg;
+    if (draft.length > 0) {
+      ctx.fillText(draft, x + 14, inMid);
     }
-
-    ctx.font = monoFont(10, 400);
-    const draft = truncateText(ctx, tui.inputDraft, w - 34 - hintW);
-    ctx.fillStyle = draft.length > 0 ? theme.fg : theme.muted;
-    ctx.fillText(
-      draft.length > 0 ? draft : "Type a message…",
-      x + 22,
-      inMid + 0.5,
-    );
 
     if (tui.cursorVisible) {
       const textW = draft.length > 0 ? ctx.measureText(draft).width : 0;
-      const curX = Math.min(x + w - hintW - 10, x + 23 + textW);
-      fillRoundRect(ctx, curX, inMid - 6, 6, 12.5, 1.5, theme.cursor);
+      ctx.fillStyle = theme.cursor;
+      ctx.fillRect(x + 14 + textW + 1, inMid - 5.5, 6, 11);
+    }
+
+    // Status footer
+    const fMid = footerY + footerH / 2;
+    ctx.font = monoFont(8.5, 400);
+    ctx.textBaseline = "middle";
+
+    const rightText = `${tui.model} · ${ctxPct}%`;
+    const rightW = ctx.measureText(rightText).width;
+    ctx.fillStyle =
+      ctxPct >= 85 ? theme.err : ctxPct >= 65 ? theme.warn : theme.muted;
+    ctx.fillText(rightText, x + w - rightW, fMid);
+
+    const leftAvail = w - rightW - 14;
+    if (leftAvail > 40) {
+      ctx.fillStyle = theme.claude;
+      ctx.fillText("⏵⏵", x + 4, fMid);
+      const permW = ctx.measureText("⏵⏵ ").width;
+      ctx.fillStyle = theme.muted;
+      ctx.fillText(
+        truncateText(
+          ctx,
+          "bypass permissions on · shift+tab to cycle",
+          leftAvail - permW - 4,
+        ),
+        x + 4 + permW,
+        fMid,
+      );
     }
   }
 }
@@ -1418,106 +1440,114 @@ function renderCodexTui(
   body: Rect,
   theme: TerminalTheme,
 ): void {
-  const pad = 9;
-  const x = body.x + pad;
-  const w = body.w - pad * 2;
-  let y = body.y + 7;
+  const padX = 10;
+  const x = body.x + padX;
+  const w = Math.max(0, body.w - padX * 2);
+  const lineH = 13.5;
 
-  // Header strip
-  const headerH = 22;
-  fillRoundRect(ctx, x, y, w, headerH, 5, theme.surface);
-  strokeRoundRect(ctx, x + 0.5, y + 0.5, w - 1, headerH - 1, 5, theme.border, 1);
+  // Reserve bottom composer: 1px rule + › prompt + dim status line
+  const composerH = 34;
+  const composerY = body.y + body.h - composerH - 2;
+  const scrollMaxY = composerY - 4;
 
-  const hMid = y + headerH / 2;
-  const tagW = drawPill(
+  let y = body.y + 6;
+
+  // 1. Authentic OpenAI Codex Rust (ratatui) Unicode rounded header box
+  const boxBorderCol = hexToRgba(theme.muted, 0.72);
+  const box = drawUnicodeBoxFrame(
     ctx,
-    x + 5,
-    y + 3.5,
-    "codex",
-    theme.codex,
-    hexToRgba(theme.codex, 0.16),
-    hexToRgba(theme.codex, 0.4),
-    8.5,
-    6,
-    15,
+    x,
+    y,
+    w,
+    3,
+    12.5,
+    9.5,
+    boxBorderCol,
+    "round",
   );
 
-  let rightEdge = x + w - 7;
-  const quotaStr = `5h ${Math.round(tui.quota5hPct)}%`;
-  ctx.font = monoFont(9, 500);
-  const quotaW = ctx.measureText(quotaStr).width;
-  ctx.fillStyle = tui.quota5hPct >= 85 ? theme.warn : theme.muted;
   ctx.textBaseline = "middle";
-  ctx.fillText(quotaStr, rightEdge - quotaW, hMid + 0.5);
-  rightEdge -= quotaW + 6;
+  // Row 1: >_ OpenAI Codex (v0.42.0)
+  const r0Y = box.firstRowY + 6.25;
+  ctx.font = monoFont(9.5, 700);
+  ctx.fillStyle = theme.codex;
+  ctx.fillText(">_", box.innerX, r0Y);
+  const logoW = ctx.measureText(">_ ").width;
+  ctx.fillStyle = theme.fg;
+  ctx.fillText("OpenAI Codex", box.innerX + logoW, r0Y);
+  const titleW = ctx.measureText("OpenAI Codex ").width;
+  ctx.font = monoFont(9.5, 400);
+  ctx.fillStyle = theme.muted;
+  ctx.fillText(
+    truncateText(ctx, "(v0.42.0)", Math.max(0, box.innerW - logoW - titleW)),
+    box.innerX + logoW + titleW,
+    r0Y,
+  );
 
-  if (w > 320) {
-    const barW = 38;
-    drawMiniProgressBar(
+  // Row 2: model:     gpt-5.3-codex · reasoning: high
+  const r1Y = box.firstRowY + 12.5 + 6.25;
+  ctx.font = monoFont(9, 400);
+  ctx.fillStyle = theme.muted;
+  ctx.fillText("model:     ", box.innerX, r1Y);
+  const lblW = ctx.measureText("model:     ").width;
+  ctx.fillStyle = theme.fg;
+  const modelText = truncateText(
+    ctx,
+    `${tui.model} · reasoning: high`,
+    Math.max(10, box.innerW - lblW),
+  );
+  ctx.fillText(modelText, box.innerX + lblW, r1Y);
+
+  // Row 3: directory: ~/src/vapor · account
+  const r2Y = box.firstRowY + 25 + 6.25;
+  ctx.fillStyle = theme.muted;
+  ctx.fillText("directory: ", box.innerX, r2Y);
+  ctx.fillStyle = theme.fg;
+  ctx.fillText(
+    truncateText(
       ctx,
-      rightEdge - barW,
-      hMid - 2.2,
-      barW,
-      4.5,
-      tui.quota5hPct,
-      tui.quota5hPct >= 90 ? theme.err : tui.quota5hPct >= 70 ? theme.warn : theme.codex,
-      theme,
-    );
-    rightEdge -= barW + 7;
-  }
+      `~/src/vapor · ${tui.account}`,
+      Math.max(10, box.innerW - lblW),
+    ),
+    box.innerX + lblW,
+    r2Y,
+  );
 
-  if (tui.resetCreditAvailable && w > 350) {
-    const badge = "✦ reset credit";
-    ctx.font = monoFont(8, 600);
-    const bw = Math.ceil(ctx.measureText(badge).width + 10);
-    drawPill(
-      ctx,
-      rightEdge - bw,
-      y + 4,
-      badge,
-      theme.ok,
-      hexToRgba(theme.ok, 0.16),
-      hexToRgba(theme.ok, 0.42),
-      8,
-      5,
-      14,
-    );
-    rightEdge -= bw + 7;
-  }
+  y = box.nextY + 5;
 
-  const metaX = x + 10 + tagW;
-  const midAvail = rightEdge - metaX - 6;
-  if (midAvail > 36) {
-    ctx.font = monoFont(9, 400);
+  // 2. Full-width subtle dark-gray highlight band with › prompt (NO rounded border)
+  if (y + lineH + 4 <= scrollMaxY) {
+    const bandH = lineH + 5;
+    ctx.fillStyle = hexToRgba(theme.fg, 0.07);
+    ctx.fillRect(body.x, y, body.w, bandH);
+    ctx.font = monoFont(9.5, 700);
+    ctx.fillStyle = theme.muted;
+    ctx.textBaseline = "middle";
+    ctx.fillText("›", x, y + bandH / 2);
+    ctx.font = monoFont(9.5, 400);
     ctx.fillStyle = theme.fg;
-    const meta =
-      w > 440
-        ? `${tui.model} · ${tui.account} · ${tui.turnLabel}`
-        : `${tui.model} · ${tui.turnLabel}`;
-    ctx.fillText(truncateText(ctx, meta, midAvail), metaX, hMid + 0.5);
+    ctx.fillText(
+      truncateText(ctx, `${tui.turnLabel} — ${tui.filePath}`, w - 14),
+      x + 12,
+      y + bandH / 2,
+    );
+    y += bandH + 4;
   }
 
-  y += headerH + 6;
-
-  // Optional reset banner
-  if (tui.resetBanner) {
-    const bCol = toneColor(tui.resetBanner.tone, theme);
-    const bannerH = 21;
-    fillRoundRect(ctx, x, y, w, bannerH, 5, hexToRgba(bCol, 0.14));
-    fillRoundRect(ctx, x, y, 3, bannerH, 1.5, bCol);
-    drawStatusDot(ctx, x + 11, y + bannerH / 2, 2.6, bCol, false);
-    ctx.font = monoFont(9, 600);
-    ctx.fillStyle = bCol;
+  // 3. Italic dimmed reasoning / status line (no banner card)
+  if (tui.resetBanner && y + lineH <= scrollMaxY) {
+    ctx.font = `italic 400 9px ${MONO_FONT}`;
+    ctx.fillStyle = toneColor(tui.resetBanner.tone, theme);
     ctx.textBaseline = "middle";
     ctx.fillText(
-      truncateText(ctx, tui.resetBanner.text, w - 24),
-      x + 19,
-      y + bannerH / 2 + 0.5,
+      truncateText(ctx, tui.resetBanner.text, w),
+      x,
+      y + lineH / 2,
     );
-    y += bannerH + 6;
+    y += lineH + 3;
   }
 
-  // Count additions / deletions for diff header
+  // 4. Bullet + plain monospaced unified diff lines (ZERO cards)
   let additions = 0;
   let deletions = 0;
   for (const line of tui.diff) {
@@ -1525,125 +1555,149 @@ function renderCodexTui(
     else if (line.kind === "del") deletions += 1;
   }
 
-  // Reserve prompt footer
-  const promptH = 26;
-  const promptY = body.y + body.h - promptH - 7;
-  const diffMaxY = promptY - 6;
-
-  // Rounded Diff Card
-  const diffBoxH = Math.max(0, diffMaxY - y);
-  if (diffBoxH > 32) {
-    fillRoundRect(ctx, x, y, w, diffBoxH, 6, hexToRgba(theme.surface, 0.52));
-    strokeRoundRect(
-      ctx,
-      x + 0.5,
-      y + 0.5,
-      w - 1,
-      diffBoxH - 1,
-      6,
-      theme.border,
-      1,
-    );
-
-    const fileBarH = 20;
-    ctx.save();
-    roundRectPath(ctx, x, y, w, diffBoxH, 6);
-    ctx.clip();
-
-    ctx.fillStyle = hexToRgba(theme.surface, 0.92);
-    ctx.fillRect(x, y, w, fileBarH);
-    ctx.fillStyle = theme.border;
-    ctx.fillRect(x, y + fileBarH - 1, w, 1);
-
-    const fMid = y + fileBarH / 2;
-    const delStr = `-${deletions}`;
-    const addStr = `+${additions}`;
-    ctx.font = monoFont(8.5, 600);
-    const delW = ctx.measureText(delStr).width;
-    const addW = ctx.measureText(addStr).width;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = theme.err;
-    ctx.fillText(delStr, x + w - delW - 8, fMid + 0.5);
-    ctx.fillStyle = theme.ok;
-    ctx.fillText(addStr, x + w - delW - addW - 14, fMid + 0.5);
-
-    ctx.font = monoFont(9, 600);
-    ctx.fillStyle = theme.info;
-    ctx.fillText(
-      truncateText(ctx, `Δ ${tui.filePath}`, w - delW - addW - 30),
-      x + 8,
-      fMid + 0.5,
-    );
-
-    const rowH = 14.5;
-    let dy = y + fileBarH + 3;
-    ctx.font = monoFont(9, 400);
-
-    for (const line of tui.diff) {
-      if (dy + rowH > y + diffBoxH - 2) break;
-
-      let gutter = " ";
-      if (line.kind === "add") {
-        ctx.fillStyle = hexToRgba(theme.ok, 0.14);
-        ctx.fillRect(x + 1, dy, w - 2, rowH);
-        ctx.fillStyle = theme.ok;
-        gutter = "+";
-      } else if (line.kind === "del") {
-        ctx.fillStyle = hexToRgba(theme.err, 0.14);
-        ctx.fillRect(x + 1, dy, w - 2, rowH);
-        ctx.fillStyle = theme.err;
-        gutter = "-";
-      } else if (line.kind === "hunk") {
-        ctx.fillStyle = hexToRgba(theme.info, 0.12);
-        ctx.fillRect(x + 1, dy, w - 2, rowH);
-        ctx.fillStyle = theme.info;
-        gutter = "@";
-      } else {
-        ctx.fillStyle = theme.muted;
-      }
-
-      const midRow = dy + rowH / 2 + 0.5;
-      ctx.fillText(gutter, x + 7, midRow);
-      ctx.fillText(truncateText(ctx, line.text, w - 24), x + 17, midRow);
-      dy += rowH;
-    }
-    ctx.restore();
-  }
-
-  // Bottom prompt bar
-  if (promptY > body.y + 38) {
-    fillRoundRect(ctx, x, promptY, w, promptH, 7, theme.surface);
-    strokeRoundRect(
-      ctx,
-      x + 0.5,
-      promptY + 0.5,
-      w - 1,
-      promptH - 1,
-      7,
-      hexToRgba(theme.codex, 0.42),
-      1,
-    );
-    const pMid = promptY + promptH / 2;
-    ctx.font = monoFont(10.5, 700);
+  if (y + lineH <= scrollMaxY) {
+    ctx.font = monoFont(9.5, 700);
     ctx.fillStyle = theme.codex;
     ctx.textBaseline = "middle";
-    ctx.fillText("›", x + 9, pMid + 0.5);
+    ctx.fillText("•", x, y + lineH / 2);
+    ctx.fillStyle = theme.fg;
+    ctx.fillText("Edited", x + 11, y + lineH / 2);
+    const editW = ctx.measureText("Edited ").width;
+    ctx.font = monoFont(9, 400);
+    ctx.fillStyle = theme.muted;
+    const statsStr = ` +${additions} -${deletions}`;
+    const statsW = ctx.measureText(statsStr).width;
+    const fpFit = truncateText(
+      ctx,
+      tui.filePath,
+      Math.max(20, w - 12 - editW - statsW),
+    );
+    ctx.fillText(fpFit, x + 11 + editW, y + lineH / 2);
+    const fpW = ctx.measureText(fpFit).width;
+    ctx.font = monoFont(9, 700);
+    ctx.fillStyle = theme.ok;
+    ctx.fillText(` +${additions}`, x + 11 + editW + fpW, y + lineH / 2);
+    const addW = ctx.measureText(` +${additions}`).width;
+    ctx.fillStyle = theme.err;
+    ctx.fillText(` -${deletions}`, x + 11 + editW + fpW + addW, y + lineH / 2);
+    y += lineH + 2;
+  }
 
-    const hint = w > 260 ? "⏎ apply · esc" : "";
-    ctx.font = monoFont(8.5, 400);
-    const hintW = hint.length > 0 ? ctx.measureText(hint).width + 12 : 0;
-    if (hint.length > 0) {
-      ctx.fillStyle = hexToRgba(theme.muted, 0.78);
-      ctx.fillText(hint, x + w - hintW + 4, pMid + 0.5);
+  // Reserve room for `• Ran cargo test` + `└ 42 passed` below diff
+  const cmdBlockH = lineH * 2 + 4;
+  const diffMaxY = Math.max(y, scrollMaxY - cmdBlockH);
+  const diffRowH = 12.5;
+  ctx.font = monoFont(8.8, 400);
+
+  let oldLine = 84;
+  let newLine = 84;
+  for (const line of tui.diff) {
+    if (y + diffRowH > diffMaxY) break;
+    let lnum = "";
+    let gutter = " ";
+    if (line.kind === "hunk") {
+      const m = /@@\s*-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s*@@/.exec(line.text);
+      if (m) {
+        oldLine = Number.parseInt(m[1] ?? "84", 10) || 84;
+        newLine = Number.parseInt(m[2] ?? "84", 10) || 84;
+      }
+      lnum = "  ";
+      gutter = "@";
+    } else if (line.kind === "del") {
+      lnum = String(oldLine);
+      oldLine += 1;
+      gutter = "-";
+      ctx.fillStyle = hexToRgba(theme.err, 0.14);
+      ctx.fillRect(body.x, y, body.w, diffRowH);
+    } else if (line.kind === "add") {
+      lnum = String(newLine);
+      newLine += 1;
+      gutter = "+";
+      ctx.fillStyle = hexToRgba(theme.ok, 0.14);
+      ctx.fillRect(body.x, y, body.w, diffRowH);
+    } else {
+      lnum = String(newLine);
+      oldLine += 1;
+      newLine += 1;
     }
 
-    ctx.font = monoFont(9.5, 400);
+    const midY = y + diffRowH / 2;
+    ctx.fillStyle = hexToRgba(theme.muted, 0.6);
+    ctx.fillText(padLeft(lnum, 3), x + 8, midY);
+
+    ctx.fillStyle =
+      line.kind === "add"
+        ? theme.ok
+        : line.kind === "del"
+          ? theme.err
+          : line.kind === "hunk"
+            ? theme.info
+            : theme.muted;
+    ctx.fillText(gutter, x + 28, midY);
+
+    ctx.fillStyle =
+      line.kind === "hunk"
+        ? theme.info
+        : line.kind === "ctx"
+          ? theme.muted
+          : theme.fg;
+    ctx.fillText(truncateText(ctx, line.text, w - 38), x + 38, midY);
+    y += diffRowH;
+  }
+
+  // 5. Command execution summary (`• Ran ...` + `  └ ...`)
+  y += 3;
+  if (y + lineH * 2 <= scrollMaxY) {
+    ctx.font = monoFont(9.5, 700);
+    ctx.fillStyle = theme.codex;
+    ctx.textBaseline = "middle";
+    ctx.fillText("•", x, y + lineH / 2);
     ctx.fillStyle = theme.fg;
+    ctx.fillText("Ran", x + 11, y + lineH / 2);
+    ctx.font = monoFont(9, 400);
+    ctx.fillStyle = theme.muted;
     ctx.fillText(
-      truncateText(ctx, tui.prompt, w - 28 - hintW),
-      x + 20,
-      pMid + 0.5,
+      truncateText(ctx, "cargo test -p vapord", w - 34),
+      x + 34,
+      y + lineH / 2,
     );
+    y += lineH;
+
+    ctx.fillStyle = hexToRgba(theme.muted, 0.72);
+    ctx.fillText("└", x + 10, y + lineH / 2);
+    ctx.fillStyle = theme.muted;
+    const outStr = tui.resetCreditAvailable
+      ? "42 passed; 0 failed (0.8s) · reset credit ready"
+      : "42 passed; 0 failed (0.8s)";
+    ctx.fillText(truncateText(ctx, outStr, w - 22), x + 21, y + lineH / 2);
+  }
+
+  // 6. Bottom composer: › prompt + solid block cursor + dim status line
+  if (composerY > body.y + 30) {
+    ctx.fillStyle = dividerColor(theme);
+    ctx.fillRect(body.x, composerY, body.w, 1);
+
+    const inMid = composerY + 11;
+    ctx.font = monoFont(10, 700);
+    ctx.fillStyle = theme.muted;
+    ctx.textBaseline = "middle";
+    ctx.fillText("›", x, inMid);
+
+    ctx.font = monoFont(9.5, 400);
+    const promptFit = truncateText(ctx, tui.prompt, Math.max(20, w - 24));
+    ctx.fillStyle = theme.fg;
+    ctx.fillText(promptFit, x + 12, inMid);
+
+    const promptW = ctx.measureText(promptFit).width;
+    ctx.fillStyle = theme.cursor;
+    ctx.fillRect(x + 12 + promptW + 1, inMid - 5, 5.5, 10.5);
+
+    // Dim status line underneath
+    const ctxLeft = Math.max(0, 100 - Math.round(tui.quota5hPct));
+    const statusStr = `${tui.model} high · ${ctxLeft}% context left · ? for shortcuts`;
+    ctx.font = monoFont(8.5, 400);
+    ctx.fillStyle = hexToRgba(theme.muted, 0.85);
+    ctx.fillText(truncateText(ctx, statusStr, w - 12), x + 12, composerY + 25);
   }
 }
 
@@ -1653,9 +1707,11 @@ type ParsedAgyLine =
   | {
       readonly kind: "tool";
       readonly tone: "ok" | "accent" | "warn";
-      readonly text: string;
+      readonly verb: string;
+      readonly rest: string;
       readonly hint?: string | undefined;
-    };
+    }
+  | { readonly kind: "bullet"; readonly text: string };
 
 function classifyAgyLogLine(raw: string): ParsedAgyLine {
   const trimmed = raw.trim();
@@ -1666,28 +1722,30 @@ function classifyAgyLogLine(raw: string): ParsedAgyLine {
     const clean = trimmed.startsWith("○ ") ? trimmed.slice(2).trim() : trimmed;
     return { kind: "thought", text: clean };
   }
+  if (trimmed.startsWith("• ")) {
+    return { kind: "bullet", text: trimmed.slice(2).trim() };
+  }
   if (trimmed.startsWith("● ")) {
     const clean = trimmed.slice(2).trim();
-    const isRunning = /^running\b/i.test(clean);
+    const isRunning = /^running/i.test(clean);
+    const isEdited = /^edited/i.test(clean);
     const expandIdx = clean.indexOf("(ctrl+o");
-    if (expandIdx > 0) {
-      return {
-        kind: "tool",
-        tone: isRunning ? "accent" : "ok",
-        text: clean.slice(0, expandIdx).trim(),
-        hint: clean.slice(expandIdx).trim(),
-      };
-    }
+    const main = expandIdx > 0 ? clean.slice(0, expandIdx).trim() : clean;
+    const hint = expandIdx > 0 ? clean.slice(expandIdx).trim() : undefined;
+    const sp = main.indexOf(" ");
+    const verb = sp > 0 ? main.slice(0, sp) : main;
+    const rest = sp > 0 ? main.slice(sp + 1) : "";
     return {
       kind: "tool",
-      tone: isRunning ? "accent" : "ok",
-      text: clean,
+      tone: isRunning || isEdited ? "warn" : "ok",
+      verb,
+      rest,
+      hint,
     };
   }
   const withoutTs = trimmed.replace(/^\[\d{2}:\d{2}\]\s*/, "");
   return {
-    kind: "tool",
-    tone: /pass|valid|green|done|ok|edited|ran/i.test(withoutTs) ? "ok" : "accent",
+    kind: "bullet",
     text: withoutTs,
   };
 }
@@ -1699,205 +1757,230 @@ function renderAgyTui(
   theme: TerminalTheme,
 ): void {
   const isDark = theme.mode === "dark";
-  const padX = 12;
+  const padX = 11;
   const x = body.x + padX;
   const w = Math.max(0, body.w - padX * 2);
 
-  // Reserve bottom hairline + input (> █) + clean footer
+  // Reserve bottom composer: 1px rule + > █ + 1px rule + footer
   const footerH = 18;
   const inputH = 22;
-  const footerY = body.y + body.h - footerH - 4;
-  const inputY = footerY - inputH;
-  const transcriptMaxY = inputY - 6;
+  const footerY = body.y + body.h - footerH - 2;
+  const bottomRuleY = footerY - 1;
+  const inputY = bottomRuleY - inputH;
+  const topRuleY = inputY - 1;
+  const transcriptMaxY = topRuleY - 4;
 
-  let y = body.y + 10;
-  const lineH = 16;
+  let y = body.y + 7;
+  const lineH = 13.5;
 
   const parsedLogs = tui.logLines.map(classifyAgyLogLine);
   const hasExplicitPrompt = parsedLogs.some((l) => l.kind === "prompt");
   const hasExplicitThought = parsedLogs.some((l) => l.kind === "thought");
 
   const promptColor = isDark ? "#6b9eff" : "#2563eb";
-  const drawPromptText = (text: string): void => {
-    ctx.font = monoFont(10.5, 500);
-    const lines = wrapText(ctx, text, w, 2);
+  const promptBandBg = isDark
+    ? "rgba(107, 158, 255, 0.08)"
+    : "rgba(37, 99, 235, 0.07)";
+
+  const drawPromptBand = (text: string): void => {
+    ctx.font = monoFont(9.5, 400);
+    const lines = wrapText(ctx, text, w - 14, 2);
+    const bandH = lines.length * lineH + 6;
+    if (y + bandH > transcriptMaxY) return;
+    ctx.fillStyle = promptBandBg;
+    ctx.fillRect(body.x, y, body.w, bandH);
     ctx.fillStyle = promptColor;
     ctx.textBaseline = "top";
-    for (const line of lines) {
-      if (y + lineH > transcriptMaxY) return;
-      ctx.fillText(line, x, y);
-      y += lineH;
+    ctx.fillText(">", x, y + 3);
+    for (let i = 0; i < lines.length; i += 1) {
+      ctx.fillText(lines[i] ?? "", x + 12, y + 3 + i * lineH);
     }
-    y += 4;
+    y += bandH + 4;
   };
 
   const drawThoughtLine = (text: string): void => {
     if (y + lineH > transcriptMaxY) return;
-    ctx.font = monoFont(10, 400);
-    ctx.fillStyle = hexToRgba(theme.muted, 0.86);
+    ctx.font = monoFont(9, 400);
+    ctx.fillStyle = hexToRgba(theme.muted, 0.82);
     ctx.textBaseline = "middle";
     ctx.fillText("○", x, y + lineH / 2);
-    ctx.fillText(truncateText(ctx, text, w - 16), x + 14, y + lineH / 2);
-    y += lineH + 3;
+    ctx.fillText(truncateText(ctx, text, w - 14), x + 12, y + lineH / 2);
+    y += lineH + 2;
   };
 
   const drawToolLine = (
     tone: "ok" | "accent" | "warn",
-    text: string,
+    verb: string,
+    rest: string,
     hint?: string,
   ): void => {
     if (y + lineH > transcriptMaxY) return;
-    const dotCol =
+    const verbCol =
       tone === "ok"
         ? theme.ok
         : tone === "warn"
           ? theme.warn
           : theme.accent;
-    drawStatusDot(ctx, x + 3.5, y + lineH / 2, 2.8, dotCol, false);
 
-    ctx.font = monoFont(10, 400);
+    ctx.font = monoFont(8.5, 700);
+    ctx.fillStyle = verbCol;
     ctx.textBaseline = "middle";
-    const hintW = hint ? ctx.measureText(` ${hint}`).width : 0;
-    const availTextW = Math.max(24, w - 16 - hintW);
-    const fitted = truncateText(ctx, text, availTextW);
-    ctx.fillStyle = theme.fg;
-    ctx.fillText(fitted, x + 14, y + lineH / 2);
+    ctx.fillText("●", x, y + lineH / 2);
 
-    if (hint) {
-      const textW = ctx.measureText(fitted).width;
-      if (x + 14 + textW + hintW <= x + w) {
-        ctx.fillStyle = hexToRgba(theme.muted, 0.8);
-        ctx.fillText(` ${hint}`, x + 14 + textW, y + lineH / 2);
+    ctx.font = monoFont(9.2, 600);
+    ctx.fillText(verb, x + 11, y + lineH / 2);
+    const verbW = ctx.measureText(verb).width;
+
+    ctx.font = monoFont(9, 400);
+    const hintW = hint ? ctx.measureText(` ${hint}`).width : 0;
+    const availRestW = Math.max(0, w - 15 - verbW - hintW);
+    if (rest.length > 0 && availRestW > 12) {
+      ctx.fillStyle = theme.muted;
+      const fittedRest = truncateText(ctx, rest, availRestW);
+      ctx.fillText(fittedRest, x + 15 + verbW, y + lineH / 2);
+      const restW = ctx.measureText(fittedRest).width;
+      if (hint && x + 15 + verbW + restW + hintW <= x + w) {
+        ctx.fillStyle = hexToRgba(theme.muted, 0.7);
+        ctx.fillText(` ${hint}`, x + 15 + verbW + restW, y + lineH / 2);
       }
     }
-    y += lineH + 3;
+    y += lineH + 2;
   };
 
-  // 1. Blue-tinted user prompt text
+  // 1. User prompt band
   if (!hasExplicitPrompt) {
     const fallbackPrompt = tui.steps[0]?.title
       ? `${tui.steps[0].title} and verify deterministic OSC 7501 transitions`
       : "Verify workspace changes and run checks";
-    drawPromptText(fallbackPrompt);
+    drawPromptBand(fallbackPrompt);
   }
 
-  // 2. Muted thought line
+  // 2. Dimmed thinking & collapsible tool rows
   if (!hasExplicitThought) {
-    drawThoughtLine("Thought for 14.9s (...)");
+    drawThoughtLine("Thought for 18.4s (...)");
+  }
+  drawToolLine("ok", "Explored", "3 searches (...)");
+  drawToolLine("ok", "Spawned", "1 subagent");
+
+  const doneCount = tui.steps.filter((s) => s.status === "done").length;
+  if (doneCount > 0) {
+    drawToolLine(
+      "ok",
+      "Ran",
+      `${Math.max(2, doneCount)} commands (...)`,
+      "(ctrl+o to expand)",
+    );
   }
 
-  // 3. Parsed transcript lines
+  // 3. Plain monospaced prose bullets from logLines
   for (const entry of parsedLogs) {
     if (y + lineH > transcriptMaxY) break;
     if (entry.kind === "prompt") {
-      drawPromptText(entry.text);
+      drawPromptBand(entry.text);
     } else if (entry.kind === "thought") {
       drawThoughtLine(entry.text);
+    } else if (entry.kind === "bullet") {
+      ctx.font = monoFont(9, 400);
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = theme.muted;
+      ctx.fillText("•", x + 5, y + lineH / 2);
+      ctx.fillStyle = theme.fg;
+      ctx.fillText(truncateText(ctx, entry.text, w - 18), x + 15, y + lineH / 2);
+      y += lineH + 2;
     } else {
-      drawToolLine(entry.tone, entry.text, entry.hint);
+      drawToolLine(entry.tone, entry.verb, entry.rest, entry.hint);
     }
   }
 
-  const doneCount = tui.steps.filter((s) => s.status === "done").length;
-  if (
-    doneCount > 0 &&
-    !parsedLogs.some((l) => l.kind === "tool" && /^Ran |^Edited /.test(l.text))
-  ) {
-    drawToolLine("ok", `Ran ${Math.max(2, doneCount)} commands`);
-  }
-
-  // 4. Clean flat step checklist (✓ green, ◐ accent, ○ muted)
-  y += 2;
-  const stepRowH = 16;
-  for (const step of tui.steps) {
-    if (y + stepRowH > transcriptMaxY) break;
-    const glyph =
-      step.status === "done" ? "✓" : step.status === "active" ? "◐" : "○";
-    const glyphCol =
-      step.status === "done"
-        ? theme.ok
-        : step.status === "active"
-          ? theme.accent
-          : hexToRgba(theme.muted, 0.72);
-
-    ctx.font = monoFont(10.5, 700);
-    ctx.fillStyle = glyphCol;
-    ctx.textBaseline = "middle";
-    ctx.fillText(glyph, x, y + stepRowH / 2);
-
-    ctx.font = monoFont(10, step.status === "active" ? 600 : 400);
-    ctx.fillStyle =
-      step.status === "active"
-        ? theme.fg
-        : hexToRgba(theme.muted, step.status === "pending" ? 0.72 : 0.92);
-    ctx.fillText(
-      truncateText(ctx, step.title, w - 16),
-      x + 14,
-      y + stepRowH / 2,
-    );
-    y += stepRowH + 2;
-  }
-
-  // 5. Active running / completed tool line
+  // 4. Active running tool row
   const activeTrimmed = tui.activeTool.trim();
-  if (activeTrimmed.length > 0 && y + lineH <= transcriptMaxY) {
-    y += 3;
-    const isIdle = /^idle\b/i.test(activeTrimmed);
-    if (isIdle) {
-      drawToolLine("ok", `Edited 3 files · ${activeTrimmed}`);
-    } else {
-      drawToolLine("accent", `Running (${activeTrimmed})`, "(ctrl+o to expand)");
+  const isIdle = /^idle/i.test(activeTrimmed);
+  if (activeTrimmed.length > 0 && !isIdle && y + lineH <= transcriptMaxY) {
+    drawToolLine("warn", "Running", `(${activeTrimmed})`, "(ctrl+o to expand)");
+  }
+
+  // 5. Step progress tree: ⣾ 3/4 steps · ... / └ ✓ ... / ● ...
+  const totalCount = tui.steps.length;
+  if (totalCount > 0 && y + lineH <= transcriptMaxY) {
+    y += 2;
+    const activeStep = tui.steps.find((s) => s.status === "active");
+    ctx.font = monoFont(8.8, 400);
+    ctx.fillStyle = theme.muted;
+    ctx.textBaseline = "middle";
+    const headStr = `${doneCount === totalCount ? "✓" : "⣾"} ${doneCount}/${totalCount} steps · ${activeStep ? "Running command… 7s" : isIdle ? "Verified" : "Generating…"}`;
+    ctx.fillText(truncateText(ctx, headStr, w), x, y + lineH / 2);
+    y += lineH + 1;
+
+    for (let i = 0; i < tui.steps.length; i += 1) {
+      const step = tui.steps[i];
+      if (!step || y + lineH > transcriptMaxY) break;
+
+      const midY = y + lineH / 2;
+      if (i === 0) {
+        ctx.fillStyle = hexToRgba(theme.muted, 0.65);
+        ctx.fillText("└", x + 6, midY);
+      }
+
+      const glyph =
+        step.status === "done" ? "✓" : step.status === "active" ? "●" : "○";
+      const glyphCol =
+        step.status === "done"
+          ? theme.ok
+          : step.status === "active"
+            ? theme.warn
+            : hexToRgba(theme.muted, 0.6);
+
+      ctx.font = monoFont(9, 700);
+      ctx.fillStyle = glyphCol;
+      ctx.fillText(glyph, x + 16, midY);
+
+      ctx.font = monoFont(9, 400);
+      ctx.fillStyle =
+        step.status === "active"
+          ? theme.warn
+          : hexToRgba(theme.muted, step.status === "pending" ? 0.65 : 0.9);
+      ctx.fillText(truncateText(ctx, step.title, w - 28), x + 27, midY);
+      y += lineH;
     }
   }
 
-  // 6. Thin hairline separator above bottom input (> █)
-  if (inputY > body.y + 24) {
-    ctx.fillStyle = dividerColor(theme);
-    ctx.fillRect(body.x, inputY, body.w, 1);
+  // 6. Bottom composer: full-width 1px rule, > █, full-width 1px rule, status bar
+  if (topRuleY > body.y + 24) {
+    const ruleCol = dividerColor(theme);
+    ctx.fillStyle = ruleCol;
+    ctx.fillRect(body.x, topRuleY, body.w, 1);
+    ctx.fillRect(body.x, bottomRuleY, body.w, 1);
 
-    const inMid = inputY + inputH / 2 + 1;
-    ctx.font = monoFont(11, 600);
+    const inMid = inputY + inputH / 2;
+    ctx.font = monoFont(10.5, 600);
     ctx.fillStyle = theme.muted;
     ctx.textBaseline = "middle";
     ctx.fillText(">", x, inMid);
 
-    // Block cursor █
-    fillRoundRect(
-      ctx,
-      x + 13,
-      inMid - 6,
-      6.5,
-      12,
-      1,
-      hexToRgba(theme.fg, 0.86),
-    );
-  }
+    // Sharp solid block cursor
+    ctx.fillStyle = promptColor;
+    ctx.fillRect(x + 12, inMid - 5.5, 6, 11);
 
-  // 7. Clean bottom footer: esc to cancel (left) | auto · Gemini 4 Neon · medium (right, warm amber/muted)
-  if (footerY > body.y + 42) {
     const fMid = footerY + footerH / 2;
-    ctx.font = monoFont(9.5, 400);
+    ctx.font = monoFont(8.8, 400);
     ctx.textBaseline = "middle";
-
-    ctx.fillStyle = hexToRgba(theme.muted, 0.82);
+    ctx.fillStyle = hexToRgba(theme.muted, 0.85);
     ctx.fillText("esc to cancel", x, fMid);
 
-    const modelText = `auto · ${formatAgyModel(tui.model)} · medium`;
-    const modelW = ctx.measureText(modelText).width;
+    const autoStr = "auto";
+    const restModelStr = ` · ${formatAgyModel(tui.model)} · medium`;
+    const totalW = ctx.measureText(autoStr + restModelStr).width;
+    const startX = Math.max(x + 86, x + w - totalW);
     ctx.fillStyle = isDark ? "#c99a5b" : "#9a6b24";
-    const fittedModel = truncateText(ctx, modelText, Math.max(40, w - 92));
-    const actualW = Math.min(modelW, ctx.measureText(fittedModel).width);
-    ctx.fillText(fittedModel, x + w - actualW, fMid);
+    ctx.fillText(autoStr, startX, fMid);
+    const autoW = ctx.measureText(autoStr).width;
+    ctx.fillStyle = theme.muted;
+    ctx.fillText(
+      truncateText(ctx, restModelStr, Math.max(20, x + w - (startX + autoW))),
+      startX + autoW,
+      fMid,
+    );
   }
-}
-
-function deriveResetCountdown(row: VaporPoolRow): string {
-  if (row.readiness === "RESETTING") return "now";
-  if (row.readiness === "LIMITED") return "1h12m";
-  const mins = Math.max(18, Math.round((100 - clamp(row.used5hPct, 0, 100)) * 2.8));
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h}h${String(m).padStart(2, "0")}m` : `${m}m`;
 }
 
 function renderVaporTui(
@@ -1906,350 +1989,197 @@ function renderVaporTui(
   body: Rect,
   theme: TerminalTheme,
 ): void {
-  const pad = 9;
-  const x = body.x + pad;
-  const w = body.w - pad * 2;
-  let y = body.y + 10;
+  const padX = 10;
+  const x = body.x + padX;
+  const w = Math.max(0, body.w - padX * 2);
+  const lineH = 13.5;
+  const borderCol = hexToRgba(theme.muted, 0.72);
 
-  // 1. Rounded-border VAPOR header box with KITTY GFX pill + smooth gradient capacity gauge
-  const headerBoxH = 54;
-  drawTitledBox(
+  // Reserve bottom event + keybind lines
+  const footerH = 29;
+  const footerY = body.y + body.h - footerH - 3;
+
+  let y = body.y + 6;
+
+  // 1. Pure ratatui Unicode square box: ┌─ vapor pool ──────────┐
+  const headBox = drawUnicodeBoxFrame(
     ctx,
     x,
     y,
     w,
-    headerBoxH,
-    "VAPOR",
+    2,
+    lineH,
+    9.2,
+    borderCol,
+    "square",
+    "vapor pool",
     theme.accent,
-    theme.border,
-    hexToRgba(theme.surface, 0.72),
-    {
-      text: "KITTY GFX",
-      fg: theme.info,
-      bg: hexToRgba(theme.info, 0.16),
-    },
   );
 
-  // Inside header row 1: daemonAddr + epoch / ready telemetry
-  const r1Y = y + 15;
-  const statsStr = `${tui.readyAccounts}/${tui.totalAccounts} ready · ${tui.activeSessions} sess · ep#${tui.swapEpoch}`;
-  ctx.font = monoFont(8.5, 500);
-  const fittedStats = truncateText(ctx, statsStr, w * 0.62);
-  const statsW = ctx.measureText(fittedStats).width;
+  ctx.textBaseline = "middle";
+  ctx.font = monoFont(9, 400);
+
+  // Row 1: ● daemonAddr · ready/total · active sess · ep#N
+  const r0Y = headBox.firstRowY + lineH / 2;
+  ctx.fillStyle = theme.ok;
+  ctx.fillText("●", headBox.innerX, r0Y);
+  const dotW = ctx.measureText("● ").width;
+  ctx.fillStyle = theme.fg;
+  const statsLine = `${tui.daemonAddr} · ${tui.readyAccounts}/${tui.totalAccounts} ready · ${tui.activeSessions} sess · ep#${tui.swapEpoch}`;
+  ctx.fillText(
+    truncateText(ctx, statsLine, headBox.innerW - dotW),
+    headBox.innerX + dotW,
+    r0Y,
+  );
+
+  // Row 2: capacity  ████████████████░░░░  80%
+  const r1Y = headBox.firstRowY + lineH + lineH / 2;
+  const pooledPct = clamp(Math.round(tui.pooledUsedPct), 0, 100);
+  const pooledGauge = blockGaugeString(pooledPct, 14);
+  const gaugeCol =
+    pooledPct >= 88 ? theme.err : pooledPct >= 68 ? theme.warn : theme.ok;
+
   ctx.fillStyle = theme.muted;
-  ctx.textBaseline = "middle";
-  ctx.fillText(fittedStats, x + w - statsW - 10, r1Y);
-
-  const addrAvail = w - statsW - 28;
-  if (addrAvail > 48) {
-    drawStatusDot(ctx, x + 12, r1Y, 2.8, theme.ok, true);
-    ctx.font = monoFont(8.5, 500);
-    ctx.fillStyle = theme.fg;
-    ctx.fillText(truncateText(ctx, tui.daemonAddr, addrAvail - 10), x + 20, r1Y);
-  }
-
-  // Inside header row 2: Smooth gradient Kitty Graphics capacity gauge
-  const gaugeY = y + 29;
-  const gaugeH = 15;
-  const pctStr = `${Math.round(tui.pooledUsedPct)}%`;
+  ctx.fillText("capacity  ", headBox.innerX, r1Y);
+  const capW = ctx.measureText("capacity  ").width;
+  ctx.fillStyle = gaugeCol;
+  ctx.fillText(pooledGauge.filled, headBox.innerX + capW, r1Y);
+  const fillW = ctx.measureText(pooledGauge.filled).width;
+  ctx.fillStyle = hexToRgba(theme.muted, 0.35);
+  ctx.fillText(pooledGauge.empty, headBox.innerX + capW + fillW, r1Y);
+  const emptyW = ctx.measureText(pooledGauge.empty).width;
+  ctx.fillStyle = gaugeCol;
   ctx.font = monoFont(9, 700);
-  const pctW = ctx.measureText(pctStr).width;
-  const gaugeX = x + 10;
-  const gaugeW = Math.max(60, w - pctW - 28);
-
-  fillRoundRect(ctx, gaugeX, gaugeY, gaugeW, gaugeH, 7.5, theme.bg);
-  strokeRoundRect(
-    ctx,
-    gaugeX + 0.5,
-    gaugeY + 0.5,
-    gaugeW - 1,
-    gaugeH - 1,
-    7.5,
-    theme.border,
-    1,
+  ctx.fillText(
+    padLeft(`${pooledPct}%`, 5),
+    headBox.innerX + capW + fillW + emptyW,
+    r1Y,
   );
 
-  const innerX = gaugeX + 2;
-  const innerY = gaugeY + 2;
-  const innerW = gaugeW - 4;
-  const innerH = gaugeH - 4;
-  const usedRatio = clamp(tui.pooledUsedPct / 100, 0, 1);
-  const fillW = Math.max(usedRatio > 0 ? innerH : 0, innerW * usedRatio);
+  y = headBox.nextY + 5;
 
-  if (fillW > 0) {
-    const grad = ctx.createLinearGradient(innerX, innerY, innerX + innerW, innerY);
-    grad.addColorStop(0.0, theme.ok);
-    grad.addColorStop(0.45, theme.accent);
-    grad.addColorStop(0.78, theme.warn);
-    grad.addColorStop(1.0, theme.err);
-
-    ctx.save();
-    roundRectPath(ctx, innerX, innerY, fillW, innerH, innerH / 2);
-    ctx.clip();
-    ctx.fillStyle = grad;
-    ctx.fillRect(innerX, innerY, fillW, innerH);
-
-    const sheen = ctx.createLinearGradient(0, innerY, 0, innerY + innerH);
-    sheen.addColorStop(0, "rgba(255, 255, 255, 0.30)");
-    sheen.addColorStop(0.45, "rgba(255, 255, 255, 0.04)");
-    sheen.addColorStop(1, "rgba(0, 0, 0, 0.16)");
-    ctx.fillStyle = sheen;
-    ctx.fillRect(innerX, innerY, fillW, innerH);
-    ctx.restore();
-  }
-
-  // Quartile ticks
-  ctx.fillStyle = hexToRgba(theme.bg, 0.45);
-  for (const frac of [0.25, 0.5, 0.75]) {
-    ctx.fillRect(innerX + innerW * frac, innerY + 1, 1, innerH - 2);
-  }
-
-  ctx.font = monoFont(9, 700);
-  ctx.fillStyle = tui.pooledUsedPct >= 85 ? theme.warn : theme.fg;
-  ctx.textBaseline = "middle";
-  ctx.fillText(pctStr, gaugeX + gaugeW + 8, gaugeY + gaugeH / 2 + 0.5);
-
-  y += headerBoxH + 11;
-
-  // 3. Reserve bottom Active Sessions / keybind footer box
-  const footerH = 28;
-  const footerY = body.y + body.h - footerH - 7;
-  const poolBoxH = Math.max(44, footerY - y - 9);
-
-  // 2. Rounded "Account Pool & Quota" box
-  drawTitledBox(
+  // 2. Pure ratatui Unicode square box: ┌─ accounts ────────────┐
+  const availH = Math.max(lineH * 4, footerY - y - 4);
+  const innerRows = Math.max(2, Math.floor((availH - lineH * 2) / lineH));
+  const tblBox = drawUnicodeBoxFrame(
     ctx,
     x,
     y,
     w,
-    poolBoxH,
-    "Account Pool & Quota",
-    theme.fg,
-    theme.border,
-    hexToRgba(theme.surface, 0.42),
+    innerRows,
+    lineH,
+    9.2,
+    borderCol,
+    "square",
+    "accounts",
+    theme.accent,
   );
 
-  // Strictly clip pool table inside rounded box
-  ctx.save();
-  roundRectPath(ctx, x + 1, y + 1, w - 2, poolBoxH - 2, 5);
-  ctx.clip();
+  ctx.font = monoFont(8.8, 400);
+  const cw = ctx.measureText("M").width;
+  const showLease = tblBox.innerW >= cw * 52;
+  const show7d = tblBox.innerW >= cw * 45;
 
-  const innerLeft = x + 8;
-  const innerRight = x + w - 8;
-  const tw = innerRight - innerLeft;
-
-  const fullCols = tw >= 460;
-  const midCols = tw >= 340;
-
-  // Responsive column X positions
-  const colRank = innerLeft;
-  const colProv = innerLeft + 18;
-  const colAcc = innerLeft + (fullCols ? 74 : 68);
-  const colReadiness = innerLeft + Math.floor(tw * (fullCols ? 0.34 : midCols ? 0.42 : 0.46));
-  const col5h = innerLeft + Math.floor(tw * (fullCols ? 0.51 : midCols ? 0.67 : 0.74));
-  const col7d = innerLeft + Math.floor(tw * 0.67);
-  const colSess = innerLeft + Math.floor(tw * (fullCols ? 0.82 : 0.87));
-  const colReset = innerLeft + Math.floor(tw * 0.905);
-
-  let ty = y + 16;
-  ctx.font = monoFont(8, 700);
+  // Header row
+  const hdrY = tblBox.firstRowY + lineH / 2;
   ctx.fillStyle = theme.muted;
-  ctx.textBaseline = "middle";
-  ctx.fillText("#", colRank, ty);
-  ctx.fillText("Provider", colProv, ty);
-  ctx.fillText("Account", colAcc, ty);
-  ctx.fillText("Readiness", colReadiness, ty);
-  ctx.fillText("5h Usage", col5h, ty);
-  if (fullCols) {
-    ctx.fillText("7d Usage", col7d, ty);
-    ctx.fillText("Sess", colSess, ty);
-    ctx.fillText("Reset", colReset, ty);
-  } else if (midCols) {
-    ctx.fillText("Sess", colSess, ty);
-  }
+  let hdrText = "  " + padRight("PROV", 7) + padRight("ACCOUNT", 14) + padRight("STATE", 9) + padRight("5H", 13);
+  if (show7d) hdrText += padLeft("7D", 4) + " ";
+  if (showLease) hdrText += padRight("LEASE", 6);
+  ctx.fillText(truncateText(ctx, hdrText, tblBox.innerW), tblBox.innerX, hdrY);
 
-  ty += 9;
-  ctx.fillStyle = hexToRgba(theme.border, 0.85);
-  ctx.fillRect(innerLeft, ty, tw, 1);
-  ty += 4;
-
-  const rowH = 21;
-  const tableBottom = y + poolBoxH - 4;
-
-  for (let i = 0; i < tui.rows.length; i += 1) {
+  // Data rows
+  const maxDataRows = Math.min(tui.rows.length, innerRows - 1);
+  for (let i = 0; i < maxDataRows; i += 1) {
     const row = tui.rows[i];
     if (!row) continue;
-    if (ty + rowH > tableBottom) break;
-
-    const rMid = ty + rowH / 2;
+    const rowTop = tblBox.firstRowY + (i + 1) * lineH;
+    const midY = rowTop + lineH / 2;
 
     if (row.selected) {
-      fillRoundRect(
-        ctx,
-        innerLeft - 3,
-        ty,
-        tw + 6,
-        rowH,
-        5,
-        hexToRgba(theme.selection, 0.82),
-      );
-      fillRoundRect(ctx, innerLeft - 3, ty, 2.5, rowH, 1.25, theme.accent);
+      ctx.fillStyle = hexToRgba(theme.selection, 0.82);
+      ctx.fillRect(tblBox.innerX - 3, rowTop, tblBox.innerW + 6, lineH);
     }
 
-    // # Rank
-    ctx.font = monoFont(8.5, row.selected ? 700 : 500);
+    let cx = tblBox.innerX;
+    ctx.font = monoFont(8.8, row.selected ? 700 : 400);
     ctx.fillStyle = row.selected ? theme.accent : theme.muted;
-    ctx.textBaseline = "middle";
-    ctx.fillText(row.selected ? "▸" : String(i + 1), colRank, rMid + 0.5);
+    const marker = row.selected ? "▸ " : `${i + 1} `;
+    ctx.fillText(marker, cx, midY);
+    cx += cw * 2;
 
-    // Provider colored pill
-    const pCol = providerColor(row.provider, theme);
-    drawPill(
-      ctx,
-      colProv,
-      ty + 3.5,
-      row.provider,
-      pCol,
-      hexToRgba(pCol, 0.16),
-      hexToRgba(pCol, 0.38),
-      7.5,
-      5,
-      14,
-    );
+    // Provider (plain ANSI color, no pill)
+    ctx.font = monoFont(8.8, 400);
+    ctx.fillStyle = providerColor(row.provider, theme);
+    ctx.fillText(padRight(row.provider, 7), cx, midY);
+    cx += cw * 7;
 
-    // Account ID
-    ctx.font = monoFont(9, row.selected ? 600 : 400);
+    // Account
     ctx.fillStyle = theme.fg;
-    ctx.fillText(
-      truncateText(ctx, row.accountId, colReadiness - colAcc - 6),
-      colAcc,
-      rMid + 0.5,
-    );
+    ctx.fillText(padRight(row.accountId, 14), cx, midY);
+    cx += cw * 14;
 
-    // Readiness pill
-    const rCol = readinessColor(row.readiness, theme);
-    drawPill(
-      ctx,
-      colReadiness,
-      ty + 3.5,
-      row.readiness,
-      rCol,
-      hexToRgba(rCol, 0.16),
-      hexToRgba(rCol, 0.4),
-      7.5,
-      5,
-      14,
-    );
+    // Readiness (plain ANSI color, no pill)
+    ctx.fillStyle = readinessColor(row.readiness, theme);
+    ctx.fillText(padRight(row.readiness, 9), cx, midY);
+    cx += cw * 9;
 
-    // 5h Usage bar + %
-    const barW5 = fullCols ? 34 : 24;
-    const p5 = Math.round(row.used5hPct);
-    drawMiniProgressBar(
-      ctx,
-      col5h,
-      rMid - 2,
-      barW5,
-      4,
-      p5,
-      p5 >= 88 ? theme.err : p5 >= 68 ? theme.warn : theme.ok,
-      theme,
-    );
-    ctx.font = monoFont(8.5, 500);
-    ctx.fillStyle = p5 >= 88 ? theme.err : p5 >= 68 ? theme.warn : theme.muted;
-    ctx.fillText(`${p5}%`, col5h + barW5 + 4, rMid + 0.5);
+    // 5h Unicode block gauge + %
+    const p5 = clamp(Math.round(row.used5hPct), 0, 100);
+    const g5 = blockGaugeString(p5, 8);
+    const c5 = p5 >= 88 ? theme.err : p5 >= 68 ? theme.warn : theme.ok;
+    ctx.fillStyle = c5;
+    ctx.fillText(g5.filled, cx, midY);
+    const g5FillW = ctx.measureText(g5.filled).width;
+    ctx.fillStyle = hexToRgba(theme.muted, 0.35);
+    ctx.fillText(g5.empty, cx + g5FillW, midY);
+    ctx.fillStyle = c5;
+    ctx.fillText(padLeft(`${p5}%`, 5), cx + cw * 8, midY);
+    cx += cw * 13;
 
-    if (fullCols) {
-      // 7d Usage bar + %
-      const barW7 = 32;
-      const p7 = Math.round(row.used7dPct);
-      drawMiniProgressBar(
-        ctx,
-        col7d,
-        rMid - 2,
-        barW7,
-        4,
-        p7,
-        p7 >= 88 ? theme.err : p7 >= 68 ? theme.warn : theme.info,
-        theme,
-      );
+    if (show7d) {
       ctx.fillStyle = theme.muted;
-      ctx.fillText(`${p7}%`, col7d + barW7 + 4, rMid + 0.5);
-
-      // Sess
-      ctx.fillStyle = row.lease !== "—" ? theme.fg : theme.muted;
-      ctx.fillText(
-        truncateText(ctx, row.lease, colReset - colSess - 4),
-        colSess,
-        rMid + 0.5,
-      );
-
-      // Reset countdown
-      ctx.fillStyle = row.readiness === "RESETTING" ? theme.info : theme.muted;
-      ctx.fillText(
-        truncateText(ctx, deriveResetCountdown(row), innerRight - colReset),
-        colReset,
-        rMid + 0.5,
-      );
-    } else if (midCols) {
-      ctx.fillStyle = row.lease !== "—" ? theme.fg : theme.muted;
-      ctx.fillText(
-        truncateText(ctx, row.lease, innerRight - colSess),
-        colSess,
-        rMid + 0.5,
-      );
+      ctx.fillText(padLeft(`${Math.round(row.used7dPct)}%`, 4) + " ", cx, midY);
+      cx += cw * 5;
     }
 
-    ty += rowH + 2;
+    if (showLease) {
+      ctx.fillStyle = row.lease !== "—" ? theme.fg : theme.muted;
+      ctx.fillText(
+        truncateText(ctx, row.lease, Math.max(0, tblBox.innerX + tblBox.innerW - cx)),
+        cx,
+        midY,
+      );
+    }
   }
 
-  ctx.restore();
-
-  // Active Sessions & keybind footer
-  if (footerY > body.y + 70) {
-    fillRoundRect(ctx, x, footerY, w, footerH, 6, theme.surface);
-    strokeRoundRect(
-      ctx,
-      x + 0.5,
-      footerY + 0.5,
-      w - 1,
-      footerH - 1,
-      6,
-      theme.border,
-      1,
-    );
-
-    const fMid = footerY + footerH / 2;
-    const sessBadge = `Active Sessions ${tui.activeSessions}`;
-    const sessW = drawPill(
-      ctx,
-      x + 6,
-      footerY + 6.5,
-      sessBadge,
-      theme.accent,
-      hexToRgba(theme.accent, 0.15),
-      hexToRgba(theme.accent, 0.36),
-      8,
-      6,
-      15,
-    );
-
-    const keysText = w > 420 ? "j/k · s swap · r sync · q" : "j/k · s · q";
-    ctx.font = monoFont(8.5, 500);
-    const keysW = ctx.measureText(keysText).width;
-    ctx.fillStyle = hexToRgba(theme.muted, 0.84);
+  // 3. Event line + pure terminal keybind bar
+  if (footerY > body.y + 60) {
+    ctx.font = monoFont(8.5, 400);
     ctx.textBaseline = "middle";
-    ctx.fillText(keysText, x + w - keysW - 8, fMid + 0.5);
+    const evY = footerY + 6;
+    ctx.fillStyle = theme.ok;
+    ctx.fillText("●", x, evY);
+    ctx.fillStyle = theme.muted;
+    ctx.fillText(truncateText(ctx, tui.lastEvent, w - 12), x + 11, evY);
 
-    const evtX = x + sessW + 14;
-    const evtMaxW = x + w - keysW - 18 - evtX;
-    if (evtMaxW > 32) {
+    const keyY = footerY + 20;
+    const keybinds: readonly { readonly k: string; readonly label: string }[] = [
+      { k: "[r]", label: " rotate  " },
+      { k: "[p]", label: " pause  " },
+      { k: "[c]", label: " claim  " },
+      { k: "[q]", label: " quit" },
+    ];
+    let kx = x;
+    for (const kb of keybinds) {
+      ctx.font = monoFont(8.5, 700);
+      ctx.fillStyle = theme.accent;
+      ctx.fillText(kb.k, kx, keyY);
+      kx += ctx.measureText(kb.k).width;
       ctx.font = monoFont(8.5, 400);
       ctx.fillStyle = theme.muted;
-      ctx.fillText(
-        truncateText(ctx, `▸ ${tui.lastEvent}`, evtMaxW),
-        evtX,
-        fMid + 0.5,
-      );
+      ctx.fillText(kb.label, kx, keyY);
+      kx += ctx.measureText(kb.label).width;
     }
   }
 }
@@ -2332,6 +2262,15 @@ export function renderSceneToCanvas(
   ctx.save();
   ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
   ctx.imageSmoothingEnabled = true;
+
+  // Fill outside the rounded Retina display mask with hardware bezel black
+  ctx.fillStyle = "#050608";
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  // Clip entire macOS desktop/Rex render inside rounded MacBook Air screen corners
+  // (14px top / 9px bottom in 960x580 logical space = 28px / 18px on 1920x1160 canvas)
+  asymmetricRoundRectPath(ctx, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 14, 9);
+  ctx.clip();
 
   // 1. Real macOS Desktop Backdrop + Translucent Menu Bar (26px) + Camera Notch
   drawMacWallpaper(ctx, theme);
