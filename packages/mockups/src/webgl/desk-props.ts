@@ -98,12 +98,12 @@ interface PBRTextureTriplet {
   readonly bumpMap: THREE.CanvasTexture;
 }
 
-// Rich oiled dark walnut wood grain (1024 x 1024) for the true-scale MCM desk
+// Rich oiled dark walnut wood grain (512 x 512) for the true-scale MCM desk
 // Features bookmatched boards, arched cathedral figure, open walnut wood pores,
 // micro-bump pore detail, and satin-oiled grain vs matte-pore roughness contrast
 function createDarkWalnutDeskTextures(): PBRTextureTriplet {
-  const w = 1024;
-  const h = 1024;
+  const w = 512;
+  const h = 512;
 
   const aCanvas = document.createElement("canvas");
   aCanvas.width = w;
@@ -175,15 +175,15 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
       for (let c = 0; c < cathCount; c++) {
         const cx = (0.22 + c * 0.54 + (rand() - 0.5) * 0.14) * w;
         const cy = y0 + bh * (0.35 + rand() * 0.3);
-        const maxRx = 180 + rand() * 140;
+        const maxRx = 90 + rand() * 70;
         const maxRy = bh * (0.42 + rand() * 0.25);
-        for (let ring = 1; ring <= 14; ring++) {
-          const t = ring / 14;
+        for (let ring = 1; ring <= 12; ring++) {
+          const t = ring / 12;
           const isDarkRing = ring % 2 === 0;
           aCtx.strokeStyle = isDarkRing
             ? `rgba(34, 18, 10, ${(0.14 + (1 - t) * 0.16).toFixed(3)})`
             : `rgba(148, 98, 60, ${(0.08 + (1 - t) * 0.10).toFixed(3)})`;
-          aCtx.lineWidth = 1.1 + rand() * 1.9;
+          aCtx.lineWidth = 0.8 + rand() * 1.1;
           aCtx.beginPath();
           aCtx.ellipse(cx, cy, maxRx * t, maxRy * t, 0, 0, Math.PI * 2);
           aCtx.stroke();
@@ -191,7 +191,7 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
           bCtx.strokeStyle = isDarkRing
             ? "rgba(104, 104, 104, 0.28)"
             : "rgba(154, 154, 154, 0.20)";
-          bCtx.lineWidth = 1.1;
+          bCtx.lineWidth = 0.8;
           bCtx.beginPath();
           bCtx.ellipse(cx, cy, maxRx * t, maxRy * t, 0, 0, Math.PI * 2);
           bCtx.stroke();
@@ -200,7 +200,7 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
           rCtx.strokeStyle = isDarkRing
             ? "rgba(86, 86, 86, 0.32)"
             : "rgba(134, 134, 134, 0.24)";
-          rCtx.lineWidth = 1.6;
+          rCtx.lineWidth = 1.1;
           rCtx.beginPath();
           rCtx.ellipse(cx, cy, maxRx * t, maxRy * t, 0, 0, Math.PI * 2);
           rCtx.stroke();
@@ -209,11 +209,11 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
 
       // Flowing walnut grain ribbons
       const phase = rand() * Math.PI * 2;
-      const freq = 0.0068 + rand() * 0.008;
-      for (let i = 0; i < 72; i++) {
-        const gy = y0 + 2 + rand() * (bh - 4);
+      const freq = 0.0136 + rand() * 0.016;
+      for (let i = 0; i < 44; i++) {
+        const gy = y0 + 1 + rand() * (bh - 2);
         const isDark = rand() > 0.34;
-        const lw = 0.8 + rand() * 2.4;
+        const lw = 0.6 + rand() * 1.4;
         aCtx.strokeStyle = isDark
           ? `rgba(36, 19, 10, ${(0.12 + rand() * 0.22).toFixed(3)})`
           : `rgba(152, 102, 64, ${(0.09 + rand() * 0.14).toFixed(3)})`;
@@ -222,20 +222,20 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
         bCtx.strokeStyle = isDark
           ? "rgba(100, 100, 100, 0.32)"
           : "rgba(156, 156, 156, 0.22)";
-        bCtx.lineWidth = Math.max(0.8, lw * 0.75);
+        bCtx.lineWidth = Math.max(0.6, lw * 0.75);
 
         rCtx.strokeStyle = isDark
           ? "rgba(84, 84, 84, 0.30)"
           : "rgba(128, 128, 128, 0.22)";
-        rCtx.lineWidth = Math.max(1.0, lw);
+        rCtx.lineWidth = Math.max(0.8, lw);
 
         aCtx.beginPath();
         bCtx.beginPath();
         rCtx.beginPath();
-        for (let x = 0; x <= w; x += 24) {
+        for (let x = 0; x <= w; x += 16) {
           const wave =
-            Math.sin(x * freq + phase + i * 0.28) * 6.0 +
-            Math.sin(x * freq * 2.3 + i) * 2.0;
+            Math.sin(x * freq + phase + i * 0.28) * 3.0 +
+            Math.sin(x * freq * 2.3 + i) * 1.0;
           const clampedY = Math.max(y0 + 1, Math.min(y0 + bh - 1, gy + wave));
           if (x === 0) {
             aCtx.moveTo(x, clampedY);
@@ -253,11 +253,11 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
       }
 
       // Fine open American walnut wood pores (recessed micro-bump + distinctly matte roughness)
-      for (let p = 0; p < 520; p++) {
+      for (let p = 0; p < 220; p++) {
         const px = rand() * w;
-        const py = y0 + 2 + rand() * (bh - 4);
-        const plen = 5 + rand() * 26;
-        const ph = 0.8 + rand() * 0.7;
+        const py = y0 + 1 + rand() * (bh - 2);
+        const plen = 3 + rand() * 13;
+        const ph = 0.6 + rand() * 0.5;
         aCtx.fillStyle = `rgba(26, 13, 6, ${(0.20 + rand() * 0.20).toFixed(2)})`;
         aCtx.fillRect(px, py, plen, ph);
 
@@ -267,7 +267,7 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
 
         // Matte open pore contrast against satin-oiled wood surface
         rCtx.fillStyle = "rgba(218, 218, 218, 0.68)";
-        rCtx.fillRect(px, py, plen, ph + 0.4);
+        rCtx.fillRect(px, py, plen, ph + 0.3);
       }
 
       aCtx.restore();
@@ -277,11 +277,11 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
       // Subtle hairline glue-joint seam between solid walnut boards
       if (b > 0) {
         aCtx.fillStyle = "rgba(28, 14, 7, 0.50)";
-        aCtx.fillRect(0, y0, w, 1.6);
+        aCtx.fillRect(0, y0, w, 1.0);
         bCtx.fillStyle = "rgba(68, 68, 68, 0.70)";
-        bCtx.fillRect(0, y0, w, 1.6);
+        bCtx.fillRect(0, y0, w, 1.0);
         rCtx.fillStyle = "rgba(186, 186, 186, 0.65)";
-        rCtx.fillRect(0, y0, w, 1.6);
+        rCtx.fillRect(0, y0, w, 1.0);
       }
     }
   }
@@ -309,8 +309,8 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
 }
 
 function createWoolFeltTextures(): TexturePair {
-  const w = 1024;
-  const h = 560;
+  const w = 512;
+  const h = 512;
   const albedoCanvas = document.createElement("canvas");
   albedoCanvas.width = w;
   albedoCanvas.height = h;
@@ -331,10 +331,10 @@ function createWoolFeltTextures(): TexturePair {
     bCtx.fillRect(0, 0, w, h);
 
     // Soft carded wool tonal mottling
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 80; i++) {
       const cx = rand() * w;
       const cy = rand() * h;
-      const r = 20 + rand() * 68;
+      const r = 14 + rand() * 44;
       const light = rand() > 0.5;
       const g = aCtx.createRadialGradient(cx, cy, 2, cx, cy, r);
       g.addColorStop(
@@ -350,45 +350,45 @@ function createWoolFeltTextures(): TexturePair {
     for (let y = 0; y < h; y += 3) {
       const bv = y % 6 === 0 ? 138 : 118;
       bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.22)`;
-      bCtx.fillRect(0, y, w, 1.2);
+      bCtx.fillRect(0, y, w, 1.0);
     }
     for (let x = 0; x < w; x += 3) {
       const bv = x % 6 === 0 ? 136 : 120;
       bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.18)`;
-      bCtx.fillRect(x, 0, 1.2, h);
+      bCtx.fillRect(x, 0, 1.0, h);
     }
 
-    // High-density multi-scale heather wool fibers
-    for (let i = 0; i < 20000; i++) {
+    // Multi-scale heather wool fibers (calibrated for fast 512x512 generation)
+    for (let i = 0; i < 5500; i++) {
       const x = rand() * w;
       const y = rand() * h;
-      const len = 2.2 + rand() * 9.5;
+      const len = 1.6 + rand() * 6.0;
       const ang = rand() * Math.PI * 2;
       const dx = Math.cos(ang) * len;
       const dy = Math.sin(ang) * len;
 
       const pick = rand();
       if (pick < 0.34) {
-        aCtx.strokeStyle = "rgba(96, 91, 86, 0.19)";
+        aCtx.strokeStyle = "rgba(96, 91, 86, 0.21)";
         bCtx.strokeStyle = "rgba(190, 190, 190, 0.28)";
       } else if (pick < 0.68) {
-        aCtx.strokeStyle = "rgba(28, 26, 25, 0.26)";
+        aCtx.strokeStyle = "rgba(28, 26, 25, 0.28)";
         bCtx.strokeStyle = "rgba(82, 82, 82, 0.28)";
       } else if (pick < 0.90) {
-        aCtx.strokeStyle = "rgba(138, 130, 122, 0.13)";
+        aCtx.strokeStyle = "rgba(138, 130, 122, 0.15)";
         bCtx.strokeStyle = "rgba(212, 212, 212, 0.24)";
       } else {
         // Occasional warm oat-heather merino fleck
-        aCtx.strokeStyle = "rgba(176, 165, 148, 0.14)";
+        aCtx.strokeStyle = "rgba(176, 165, 148, 0.16)";
         bCtx.strokeStyle = "rgba(226, 226, 226, 0.26)";
       }
-      aCtx.lineWidth = 0.55 + rand() * 0.65;
+      aCtx.lineWidth = 0.5 + rand() * 0.55;
       aCtx.beginPath();
       aCtx.moveTo(x, y);
       aCtx.lineTo(x + dx, y + dy);
       aCtx.stroke();
 
-      bCtx.lineWidth = 0.75;
+      bCtx.lineWidth = 0.65;
       bCtx.beginPath();
       bCtx.moveTo(x, y);
       bCtx.lineTo(x + dx, y + dy);
@@ -396,8 +396,8 @@ function createWoolFeltTextures(): TexturePair {
     }
 
     // Crisp top-stitched perimeter border with recessed stitch channel
-    const inset = 18;
-    const cornerR = Math.round((0.24 / 6.6) * w) - 4;
+    const inset = 12;
+    const cornerR = Math.round((0.24 / 4.6) * w) - 2;
     const drawRoundedStroke = (ctx: CanvasRenderingContext2D): void => {
       const x0 = inset;
       const y0 = inset;
@@ -419,28 +419,28 @@ function createWoolFeltTextures(): TexturePair {
 
     // Subtle recessed stitch groove
     aCtx.save();
-    aCtx.lineWidth = 3.2;
+    aCtx.lineWidth = 2.2;
     aCtx.strokeStyle = "rgba(18, 16, 15, 0.36)";
     drawRoundedStroke(aCtx);
     aCtx.restore();
 
     bCtx.save();
-    bCtx.lineWidth = 3.6;
+    bCtx.lineWidth = 2.6;
     bCtx.strokeStyle = "rgba(68, 68, 68, 0.58)";
     drawRoundedStroke(bCtx);
     bCtx.restore();
 
     // Raised crisp lock-stitch thread dashes
     aCtx.save();
-    aCtx.setLineDash([7.5, 4.5]);
-    aCtx.lineWidth = 1.5;
+    aCtx.setLineDash([5.0, 3.0]);
+    aCtx.lineWidth = 1.1;
     aCtx.strokeStyle = "rgba(154, 145, 134, 0.48)";
     drawRoundedStroke(aCtx);
     aCtx.restore();
 
     bCtx.save();
-    bCtx.setLineDash([7.5, 4.5]);
-    bCtx.lineWidth = 1.9;
+    bCtx.setLineDash([5.0, 3.0]);
+    bCtx.lineWidth = 1.4;
     bCtx.strokeStyle = "rgba(232, 232, 232, 0.72)";
     drawRoundedStroke(bCtx);
     bCtx.restore();
@@ -947,13 +947,13 @@ export function buildCozyDeskProps(): CozyDeskProps {
 
   // =========================================================================
   // 2. TRUE-SCALE WOOL FELT DESK MAT
-  //    6.6 x 3.6 x 0.04 (66 x 36 cm), centered at (+0.75, 0, 0.20)
-  //    x in [-2.55, +4.05] -> leaves bare dark walnut exposed on LEFT (x < -2.55)
-  //    for the glasslight water tumbler (-3.25, 0, 0.65) and golden caustics!
+  //    4.6 x 3.4 x 0.04 (46 x 34 cm), centered at (+1.25, 0, 0.15)
+  //    x in [-1.05, +3.55] -> leaves bare dark walnut exposed on LEFT (x < -1.05)
+  //    for the glasslight water tumbler (-1.65, 0, 0.35) right in the hero view!
   // =========================================================================
   {
-    const matW = 6.6;
-    const matD = 3.6;
+    const matW = 4.6;
+    const matD = 3.4;
     const bevelT = 0.008;
     const matCoreT = 0.024; // 0.024 + 2 * 0.008 = 0.04 exact total height!
 
@@ -986,21 +986,21 @@ export function buildCozyDeskProps(): CozyDeskProps {
     );
 
     const feltMesh = new THREE.Mesh(feltGeo, feltMat);
-    feltMesh.position.set(0.75, bevelT, 0.2);
+    feltMesh.position.set(1.25, bevelT, 0.15);
     feltMesh.castShadow = true;
     feltMesh.receiveShadow = true;
     group.add(feltMesh);
   }
 
   // =========================================================================
-  // 3. ARTISANAL SPECKLED STONEWARE COFFEE MUG + CORK COASTER (+4.85, 0, 1.35)
+  // 3. ARTISANAL SPECKLED STONEWARE COFFEE MUG + CORK COASTER (+4.55, 0, 0.95)
   //    True-scale: 0.95 tall (9.5 cm), 0.41 radius (8.2 cm dia),
-  //    resting on a 0.52-radius cork coaster
+  //    resting on a 0.52-radius cork coaster to the right of the felt mat
   // =========================================================================
   {
     const mugGroup = new THREE.Group();
     mugGroup.name = "StonewareCoffeeMug";
-    mugGroup.position.set(4.85, 0, 1.35);
+    mugGroup.position.set(4.55, 0, 0.95);
     mugGroup.rotation.y = 0.62;
     group.add(mugGroup);
 
@@ -1094,14 +1094,14 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 4. A5 LINEN HARDCOVER NOTEBOOK + MACHINED BRASS/BLACK PEN (-4.85, 0, -1.65)
+  // 4. A5 LINEN HARDCOVER NOTEBOOK + MACHINED BRASS/BLACK PEN (-3.85, 0, -0.55)
   //    True-scale A5: 2.10 x 1.48 x 0.18 (21 x 14.8 x 1.8 cm),
-  //    positioned back-left behind the water glass so it never blocks sunset light
+  //    positioned further left so it never crowds the water glass or blocks sunset light
   // =========================================================================
   {
     const nbGroup = new THREE.Group();
     nbGroup.name = "A5LinenNotebook";
-    nbGroup.position.set(-4.85, 0, -1.65);
+    nbGroup.position.set(-3.85, 0, -0.55);
     nbGroup.rotation.y = 0.24;
     group.add(nbGroup);
 

@@ -1042,7 +1042,13 @@ export function buildMacBookPro(
   const notchH = 0.064;
   const notchShape = createNotchShape(notchW, notchH, 0.018);
   const notchGeo = trackGeo(new THREE.ShapeGeometry(notchShape, 10));
-  const notchMesh = new THREE.Mesh(notchGeo, bezelMat);
+  const notchMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0x050608),
+      toneMapped: false,
+    }),
+  );
+  const notchMesh = new THREE.Mesh(notchGeo, notchMat);
   notchMesh.position.set(
     0,
     screenCenterY + SCREEN_H / 2 - notchH / 2 + 0.002,

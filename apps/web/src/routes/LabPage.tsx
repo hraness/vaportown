@@ -44,12 +44,20 @@ export function LabPage() {
             </p>
           </div>
 
-          <MockupStage
-            initialScenarioId="multi-agent-fleet"
-            initialThemeId="tokyo-night"
-            initialMode="3d"
-            autoPlay
-          />
+          <div
+            style={{
+              width: "100vw",
+              marginLeft: "calc(50% - 50vw)",
+              marginRight: "calc(50% - 50vw)",
+            }}
+          >
+            <MockupStage
+              initialScenarioId="multi-agent-fleet"
+              initialThemeId="tokyo-night"
+              initialMode="3d"
+              autoPlay
+            />
+          </div>
         </div>
       </section>
     </>

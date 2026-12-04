@@ -38,13 +38,13 @@ type QualityTier = "low" | "high";
 
 const STUDIO_BG_HEX = "#e6b88e";
 
-const CAMERA_TARGET = new THREE.Vector3(0.0, 0.85, -0.15);
+const CAMERA_TARGET = new THREE.Vector3(0.32, 0.92, -0.05);
 
 const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
-  hero: { azimuth: 0.14, elevation: 0.19, distance: 8.6 },
-  isometric: { azimuth: 0.55, elevation: 0.34, distance: 15.5 },
-  front: { azimuth: 0.02, elevation: 0.11, distance: 6.2 },
-  side: { azimuth: -0.62, elevation: 0.24, distance: 26.0 },
+  hero: { azimuth: -0.14, elevation: 0.13, distance: 5.05 },
+  isometric: { azimuth: 0.28, elevation: 0.26, distance: 5.85 },
+  front: { azimuth: 0.02, elevation: 0.10, distance: 4.85 },
+  side: { azimuth: -0.32, elevation: 0.15, distance: 5.45 },
 };
 
 function detectQualityTier(): QualityTier {
@@ -124,11 +124,41 @@ export function StageWebGL({
   latestPresetRef.current = cameraPreset;
   onPresetChangeRef.current = onCameraPresetChange;
 
+  const [shouldInit, setShouldInit] = useState(false);
+  const [canvasReady, setCanvasReady] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Mount Three.js Daytime Architectural Studio Scene once
+  // Viewport-proximity deferred mount: avoid blocking main thread until user scrolls near stage
   useEffect(() => {
+    if (shouldInit) return;
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldInit(true);
+      return;
+    }
+
+    const proximityObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry?.isIntersecting) {
+          setShouldInit(true);
+          proximityObserver.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" },
+    );
+    proximityObserver.observe(container);
+
+    return () => {
+      proximityObserver.disconnect();
+    };
+  }, [shouldInit]);
+
+  // Mount Three.js Sunset Coastal Vista Scene incrementally across RAF stages once near viewport
+  useEffect(() => {
+    if (!shouldInit) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
@@ -186,8 +216,8 @@ export function StageWebGL({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // True-scale (1 unit = 10 cm) low golden-hour sunset from the west/left over the Pacific
-    const sunPos = new THREE.Vector3(-180, 42, -32);
+    // True-scale (1 unit = 10 cm) low ~9° blazing California sunset over the front-left Pacific bay
+    const sunPos = new THREE.Vector3(-135, 24, -145);
     const sunDir = sunPos.clone().normalize();
 
     const sunLight = new THREE.DirectionalLight(0xffbe76, 3.2);
@@ -214,7 +244,7 @@ export function StageWebGL({
     fillLight.position.set(60, 28, 35);
     threeScene.add(fillLight);
 
-    // Camera + Official Three.js OrbitControls (full 360° island exploration)
+    // Camera + Curated Locked-Zoom OrbitControls
     const initialRect = container.getBoundingClientRect();
     const initW = Math.max(1, initialRect.width);
     const initH = Math.max(1, initialRect.height);
@@ -225,12 +255,12 @@ export function StageWebGL({
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.enablePan = true;
-    controls.enableZoom = true;
-    controls.minDistance = 3.2;
-    controls.maxDistance = 115.0;
-    controls.minPolarAngle = 0.08;
-    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.enableZoom = false;
+    controls.enablePan = false;
+    controls.minAzimuthAngle = -0.34;
+    controls.maxAzimuthAngle = 0.38;
+    controls.minPolarAngle = Math.PI * 0.35;
+    controls.maxPolarAngle = Math.PI * 0.48;
     controls.target.copy(CAMERA_TARGET);
     controls.update();
 
@@ -246,43 +276,30 @@ export function StageWebGL({
     canvasTexture.generateMipmaps = true;
     canvasTexture.anisotropy = maxAnisotropy;
 
-    // 1. Weathered Timber Island Platform + Persian Rug + Coastal Architecture
-    const studioEnv = buildDappledStudioEnvironment(sunDir);
-    threeScene.add(studioEnv.group);
-
-    // 2. 360° Golden-Hour Sky Dome + Sunset Pacific Ocean + Coastal Island & Archipelago
-    const oceanDeck = buildOceanDeck(sunDir, qualityTier);
-    threeScene.add(oceanDeck.group);
-
-    // 3. Real 3D Wind-Swaying Coastal Trees casting live shadows across the island
-    const windTree = buildWindTree(sunDir, qualityTier);
-    threeScene.add(windTree.group);
-
-    // 4. True-Scale Dark Walnut Desk + Wool Felt Mat + Tactile Desk Props
+    // Stage 0 (Mount): Desk + MacBook Air 13.6" on the right side of the hero frame
     const deskProps = buildCozyDeskProps();
     threeScene.add(deskProps.group);
 
-    // 5. MacBook Air 13.6" resting flush on the 0.04-thick wool felt desk mat
     const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
-    macbook.group.position.set(0.75, 0.04, 0.15);
+    macbook.group.position.set(1.25, 0.04, 0.15);
     threeScene.add(macbook.group);
 
-    // 6. Glasslight-Physics Water Tumbler + GPU Photon-Splatted Dispersive Caustics on LEFT bare walnut
-    const glass = buildGlassWithCaustics(sunDir, qualityTier);
-    glass.group.position.set(-3.25, 0, 0.65);
-    threeScene.add(glass.group);
-
-    // 7. Ray-Marched Physically Modeled Volumetric Vapor (golden sunset mist & coastal shafts)
-    const volumetricVapor = buildVolumetricVapor(sunDir, qualityTier);
-    threeScene.add(volumetricVapor.group);
+    // Incrementally constructed scene modules (Stages 1-3)
+    let glass: ReturnType<typeof buildGlassWithCaustics> | null = null;
+    let oceanDeck: ReturnType<typeof buildOceanDeck> | null = null;
+    let volumetricVapor: ReturnType<typeof buildVolumetricVapor> | null = null;
+    let studioEnv: ReturnType<typeof buildDappledStudioEnvironment> | null =
+      null;
+    let windTree: ReturnType<typeof buildWindTree> | null = null;
 
     // Pre-allocated world-space water glass position for live canopy transmission sampling
-    const glassWorldPos = new THREE.Vector3(-3.25, 0.42, 0.65);
+    const glassWorldPos = new THREE.Vector3(-1.65, 0.42, 0.35);
 
     // Preset camera tween, GPU budget & dynamic frame-time governor state
     let presetTweenTarget: THREE.Vector3 | null = null;
     let isVisible = true;
     let rafId: number | null = null;
+    let stageRafId: number | null = null;
     let lastTimeMs = 0;
     let elapsedSec = 0;
     let shadowElapsed = 0;
@@ -338,18 +355,18 @@ export function StageWebGL({
 
       controls.update();
 
-      // Animate studio, ocean waves, 3D wind-swaying tree, volumetric vapor, and canopy-modulated caustics
-      studioEnv.update(elapsedSec);
-      oceanDeck.update(elapsedSec);
-      windTree.update(elapsedSec);
-      volumetricVapor.update(elapsedSec);
+      // Animate initialized studio, ocean, trees, volumetric vapor, desk, and caustics
+      studioEnv?.update(elapsedSec);
+      oceanDeck?.update(elapsedSec);
+      windTree?.update(elapsedSec);
+      volumetricVapor?.update(elapsedSec);
       deskProps.update(elapsedSec);
-      const sunTrans = windTree.sampleSunTransmission(
-        glassWorldPos,
-        sunDir,
-        elapsedSec,
-      );
-      glass.update(renderer, elapsedSec, sunTrans);
+      if (glass) {
+        const sunTrans = windTree
+          ? windTree.sampleSunTransmission(glassWorldPos, sunDir, elapsedSec)
+          : 1;
+        glass.update(renderer, elapsedSec, sunTrans);
+      }
 
       // 20Hz ("high") / 12Hz ("low") shadow map budget
       shadowElapsed += dt;
@@ -359,7 +376,7 @@ export function StageWebGL({
         renderer.shadowMap.needsUpdate = true;
       }
 
-      volumetricVapor.renderPass(renderer, camera);
+      volumetricVapor?.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
 
       rafId = requestAnimationFrame(tick);
@@ -392,13 +409,66 @@ export function StageWebGL({
       presetTweenTarget = computePresetPosition(preset);
     };
 
-    // Initial texture upload & start animation loop
+    // Stage 0 first-frame render & fade-in
     updateTextureIfNeeded(
       latestSceneRef.current,
       latestThemeRef.current,
       true,
     );
-    startLoop();
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(threeScene, camera);
+    setCanvasReady(true);
+
+    // Stage 3: Timber platform & dock + rocky island shoreline
+    const runStage3 = (): void => {
+      stageRafId = null;
+      if (disposed) return;
+
+      studioEnv = buildDappledStudioEnvironment(sunDir);
+      threeScene.add(studioEnv.group);
+
+      windTree = buildWindTree(sunDir, qualityTier);
+      threeScene.add(windTree.group);
+
+      renderer.shadowMap.needsUpdate = true;
+      startLoop();
+    };
+
+    // Stage 2: Sunset sky, Pacific Ocean, pine-forested vista islands + volumetric vapor
+    const runStage2 = (): void => {
+      stageRafId = null;
+      if (disposed) return;
+
+      oceanDeck = buildOceanDeck(sunDir, qualityTier);
+      threeScene.add(oceanDeck.group);
+
+      volumetricVapor = buildVolumetricVapor(sunDir, qualityTier);
+      threeScene.add(volumetricVapor.group);
+
+      renderer.shadowMap.needsUpdate = true;
+      volumetricVapor.renderPass(renderer, camera);
+      renderer.render(threeScene, camera);
+
+      stageRafId = requestAnimationFrame(runStage3);
+    };
+
+    // Stage 1: Glasslight water tumbler + GPU dispersive caustics on LEFT bare walnut
+    const runStage1 = (): void => {
+      stageRafId = null;
+      if (disposed) return;
+
+      glass = buildGlassWithCaustics(sunDir, qualityTier);
+      glass.group.position.set(-1.65, 0, 0.35);
+      threeScene.add(glass.group);
+
+      glass.update(renderer, elapsedSec, 1);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(threeScene, camera);
+
+      stageRafId = requestAnimationFrame(runStage2);
+    };
+
+    stageRafId = requestAnimationFrame(runStage1);
 
     // Re-draw once custom web fonts finish loading
     let fontCancelled = false;
@@ -477,6 +547,10 @@ export function StageWebGL({
     const dispose = (): void => {
       disposed = true;
       fontCancelled = true;
+      if (stageRafId !== null) {
+        cancelAnimationFrame(stageRafId);
+        stageRafId = null;
+      }
       stopLoop();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
@@ -488,13 +562,13 @@ export function StageWebGL({
       canvas.removeEventListener("dblclick", onDoubleClick);
       canvas.removeEventListener("webglcontextlost", onContextLost);
 
-      studioEnv.dispose();
-      oceanDeck.dispose();
-      windTree.dispose();
-      volumetricVapor.dispose();
+      studioEnv?.dispose();
+      oceanDeck?.dispose();
+      windTree?.dispose();
+      volumetricVapor?.dispose();
       deskProps.dispose();
       macbook.dispose();
-      glass.dispose();
+      glass?.dispose();
       canvasTexture.dispose();
       envRenderTarget.dispose();
       renderer.dispose();
@@ -511,7 +585,7 @@ export function StageWebGL({
       controllerRef.current = null;
       dispose();
     };
-  }, []);
+  }, [shouldInit]);
 
   // Dirty-flag texture upload on scene.revisionKey or theme.id change
   useEffect(() => {
@@ -590,8 +664,10 @@ export function StageWebGL({
             display: "block",
             width: "100%",
             height: "100%",
+            opacity: canvasReady ? 1 : 0,
+            transition: "opacity 280ms ease",
             cursor: isDragging ? "grabbing" : "grab",
-            touchAction: "none",
+            touchAction: "pan-y",
           }}
         />
       )}
