@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  CommandMenu,
   NerdGlyph,
-  ShortcutCheatsheet,
   SiteFooter,
   SiteHeader,
   ToastProvider,
@@ -16,7 +14,14 @@ import {
   type HeaderNavDropdown,
   type ShortcutHandlerBinding,
 } from "@vaportown/ui";
-import { DOC_PAGES, SITE_META } from "../data/docs";
+import { DOC_NAV_ITEMS, SITE_META } from "../data/doc-nav";
+
+const CommandMenu = lazy(() =>
+  import("@vaportown/ui").then((m) => ({ default: m.CommandMenu })),
+);
+const ShortcutCheatsheet = lazy(() =>
+  import("@vaportown/ui").then((m) => ({ default: m.ShortcutCheatsheet })),
+);
 import { trackPageView } from "../lib/analytics";
 import {
   CANONICAL_VAPOR_ICON_PARAMS,
@@ -241,7 +246,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           {
             id: "vapor-docs",
             title: "Documentation",
-            items: DOC_PAGES.map((doc) => ({
+            items: DOC_NAV_ITEMS.map((doc) => ({
               id: `doc-${doc.slug}`,
               label: doc.navLabel,
               description: doc.group,
@@ -349,7 +354,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         keywords: ["login", "passkey", "magic link"],
         onSelect: () => go("/auth"),
       },
-      ...DOC_PAGES.map((doc) => ({
+      ...DOC_NAV_ITEMS.map((doc) => ({
         id: `cmd-doc-${doc.slug}`,
         label: doc.title,
         description: `${doc.group} · ${doc.path}`,
@@ -407,7 +412,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
     () => [
       {
         title: "Documentation",
-        links: DOC_PAGES.map((doc) => ({
+        links: DOC_NAV_ITEMS.map((doc) => ({
           label: doc.navLabel,
           href: doc.path,
         })),
@@ -483,17 +488,25 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         backdrop={<VaporWatermark variant="footer" />}
       />
 
-      <CommandMenu
-        isOpen={cmdOpen}
-        onOpenChange={setCmdOpen}
-        items={commandItems}
-      />
+      {cmdOpen && (
+        <Suspense fallback={null}>
+          <CommandMenu
+            isOpen={cmdOpen}
+            onOpenChange={setCmdOpen}
+            items={commandItems}
+          />
+        </Suspense>
+      )}
 
-      <ShortcutCheatsheet
-        isOpen={shortcutsOpen}
-        onOpenChange={setShortcutsOpen}
-        bindings={shortcutBindings}
-      />
+      {shortcutsOpen && (
+        <Suspense fallback={null}>
+          <ShortcutCheatsheet
+            isOpen={shortcutsOpen}
+            onOpenChange={setShortcutsOpen}
+            bindings={shortcutBindings}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

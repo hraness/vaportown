@@ -1,21 +1,5 @@
-import type { DocPage, SiteMeta } from "@vaportown/contracts";
-
-export const SITE_META: SiteMeta = {
-  name: "VAPOR.TOWN",
-  domain: "vapor.town",
-  url: "https://vapor.town",
-  repoUrl: "https://github.com/hraness/vapor",
-  tagline: "Dispatch coding agents. Never stall on a quota wall.",
-  description:
-    "Open-source Rex task dispatcher, macOS menu bar companion, and in-place subscription router for Claude Code, Codex, and Antigravity.",
-  licenseLabel: "MIT",
-};
-
-export const DOC_GROUPS: readonly DocPage["group"][] = [
-  "Overview",
-  "Architecture",
-  "Operations",
-];
+import type { DocPage } from "@vaportown/contracts";
+export { DOC_GROUPS, SITE_META } from "./doc-nav";
 
 export const DOC_PAGES: readonly DocPage[] = [
   {
