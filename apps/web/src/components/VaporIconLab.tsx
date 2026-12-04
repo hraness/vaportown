@@ -3,22 +3,22 @@ import { useId, useMemo, useState } from "react";
 import {
   CURATED_VAPOR_PRESETS,
   renderVaporIcon,
-  type IncenseStyle,
+  type CradleStyle,
   type VaporIconParams,
 } from "../lib/vapor-icon";
 import { AnchorHeading } from "./AnchorHeading";
 
 const STYLE_OPTIONS: readonly {
-  readonly id: IncenseStyle;
+  readonly id: CradleStyle;
   readonly label: string;
   readonly chinese: string;
 }[] = [
-  { id: "braid-plume", label: "Braided", chinese: "绞烟" },
-  { id: "trident-flame", label: "Trident", chinese: "三柱" },
-  { id: "censer-bloom", label: "Censer", chinese: "炉烟" },
-  { id: "ribbon-weave", label: "Crown Weave", chinese: "云冠" },
-  { id: "cradle-wisp", label: "Twin Cradle", chinese: "抱烟" },
-  { id: "seal-incense", label: "Seal Plume", chinese: "篆柱" },
+  { id: "cradle-mirror", label: "Classic Cradle", chinese: "双抱" },
+  { id: "cradle-unison", label: "Unison Flow", chinese: "三韵" },
+  { id: "cradle-chalice", label: "Chalice Cradle", chinese: "玉壶" },
+  { id: "cradle-nested", label: "Nested Trio", chinese: "叠烟" },
+  { id: "cradle-soar", label: "Ascending Trio", chinese: "扶摇" },
+  { id: "cradle-emblem", label: "Seal Cradle", chinese: "印烟" },
 ];
 
 export function VaporIconMark({
@@ -45,7 +45,7 @@ export function VaporIconMark({
       height={size}
       fill="none"
       role="img"
-      aria-label={`Vapor rising incense mark ${params.style} seed ${params.seed}`}
+      aria-label={`Vapor calligraphy cradle mark ${params.style} seed ${params.seed}`}
       className={className}
     >
       {rendered.cutoutWidth > 0.05 && (
@@ -191,14 +191,14 @@ export function VaporIconLab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `vapor-incense-${params.style}-s${params.seed}.svg`;
+    a.download = `vapor-cradle-${params.style}-s${params.seed}.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
     toast.push({
       title: "Downloaded SVG",
-      description: `vapor-incense-${params.style}-s${params.seed}.svg`,
+      description: `vapor-cradle-${params.style}-s${params.seed}.svg`,
       tone: "ok",
     });
   }
@@ -207,23 +207,23 @@ export function VaporIconLab() {
     <section className="panel t-dark" id="incense">
       <div className="panel-inner">
         <div className="eyebrow-quiet">
-          Rising Incense · 篆烟 · Monochrome 3-Wisp Mark
+          Calligraphy Cradle · 篆烟 · Unified 3-Wisp Mark
         </div>
         <div className="section-head">
           <AnchorHeading id="incense-studies" as="h1" className="section-title">
-            Monochrome 3-wisp incense studies.
+            Unified 3-wisp calligraphy cradle.
           </AnchorHeading>
           <p className="section-lead">
-            Strictly single-color pure SVG—zero opacity or duotone. Three
-            symmetrical yet organic smoke wisps stay unmistakably separate via
-            procedural negative-space knockout bridges at every crossing.
+            All three wisps share the exact same C∞-smooth calligraphic S-curve
+            and Beta-tapered brush silhouette—varied only in scale, position,
+            and subtle organic drift, with crisp 1-color knockout bridges.
           </p>
         </div>
 
         <div
           className="icon-lab-grid icon-lab-grid-3"
           role="list"
-          aria-label="Rising incense studies"
+          aria-label="Unified 3-wisp cradle studies"
         >
           {CURATED_VAPOR_PRESETS.map((preset) => {
             const isSelected = selectedPresetId === preset.id;
@@ -278,12 +278,17 @@ export function VaporIconLab() {
           <div className="icon-workbench-preview">
             <div className="icon-workbench-head">
               <div>
-                <AnchorHeading id="workbench-title" as="h2" className="icon-workbench-heading">
+                <AnchorHeading
+                  id="workbench-title"
+                  as="h2"
+                  className="icon-workbench-heading"
+                >
                   Live Workbench
                 </AnchorHeading>
                 <div className="icon-workbench-id">
-                  <code>{params.style}</code> · seed <code>#{params.seed}</code>{" "}
-                  · cutout <code>{params.cutout.toFixed(1)}</code> · organic{" "}
+                  <code>{params.style}</code> · flank{" "}
+                  <code>{Math.round(params.flankScale * 100)}%</code> · cutout{" "}
+                  <code>{params.cutout.toFixed(1)}</code> · organic{" "}
                   <code>{Math.round(params.organic * 100)}%</code>
                 </div>
               </div>
@@ -363,7 +368,7 @@ export function VaporIconLab() {
 
           <div className="icon-workbench-controls">
             <div className="icon-control-group">
-              <div className="icon-control-label">Weave Structure</div>
+              <div className="icon-control-label">Cradle Arrangement</div>
               <div className="icon-archetype-pills">
                 {STYLE_OPTIONS.map((opt) => (
                   <button
@@ -383,6 +388,23 @@ export function VaporIconLab() {
             <div className="icon-sliders">
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
+                  <span>Flank size (vs center)</span>
+                  <code>{Math.round(params.flankScale * 100)}%</code>
+                </span>
+                <input
+                  type="range"
+                  min={0.55}
+                  max={0.95}
+                  step={0.01}
+                  value={params.flankScale}
+                  onChange={(e) =>
+                    updateParam("flankScale", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
                   <span>Cutout gap (knockout bridge)</span>
                   <code>{params.cutout.toFixed(1)}</code>
                 </span>
@@ -400,45 +422,24 @@ export function VaporIconLab() {
 
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Symmetry ↔ Organic drift</span>
-                  <code>
-                    {params.organic <= 0.01
-                      ? "Pure mirror"
-                      : `${Math.round(params.organic * 100)}%`}
-                  </code>
+                  <span>S-curve sweep</span>
+                  <code>{params.sweep.toFixed(2)}</code>
                 </span>
                 <input
                   type="range"
-                  min={0}
-                  max={0.55}
-                  step={0.01}
-                  value={params.organic}
+                  min={0.55}
+                  max={1.5}
+                  step={0.02}
+                  value={params.sweep}
                   onChange={(e) =>
-                    updateParam("organic", Number.parseFloat(e.target.value))
+                    updateParam("sweep", Number.parseFloat(e.target.value))
                   }
                 />
               </label>
 
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Brush weight</span>
-                  <code>{params.thickness.toFixed(1)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={2.8}
-                  max={7.4}
-                  step={0.1}
-                  value={params.thickness}
-                  onChange={(e) =>
-                    updateParam("thickness", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Wisp spread</span>
+                  <span>Cradle spread</span>
                   <code>{params.spread.toFixed(2)}</code>
                 </span>
                 <input
@@ -455,17 +456,38 @@ export function VaporIconLab() {
 
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Curl flow</span>
-                  <code>{params.curl.toFixed(2)}</code>
+                  <span>Brush weight</span>
+                  <code>{params.thickness.toFixed(1)}</code>
                 </span>
                 <input
                   type="range"
-                  min={0.55}
-                  max={1.55}
-                  step={0.02}
-                  value={params.curl}
+                  min={3.0}
+                  max={7.5}
+                  step={0.1}
+                  value={params.thickness}
                   onChange={(e) =>
-                    updateParam("curl", Number.parseFloat(e.target.value))
+                    updateParam("thickness", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Symmetry ↔ Organic drift</span>
+                  <code>
+                    {params.organic <= 0.01
+                      ? "Pure mirror"
+                      : `${Math.round(params.organic * 100)}%`}
+                  </code>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={0.45}
+                  step={0.01}
+                  value={params.organic}
+                  onChange={(e) =>
+                    updateParam("organic", Number.parseFloat(e.target.value))
                   }
                 />
               </label>
@@ -477,8 +499,8 @@ export function VaporIconLab() {
                 </span>
                 <input
                   type="range"
-                  min={0.7}
-                  max={1.8}
+                  min={0.75}
+                  max={1.75}
                   step={0.05}
                   value={params.taper}
                   onChange={(e) =>
