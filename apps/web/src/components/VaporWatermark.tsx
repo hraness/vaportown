@@ -4,12 +4,7 @@ import {
 } from "../lib/vapor-icon";
 import { VaporIconMark } from "./VaporIconLab";
 
-export type WatermarkVariant =
-  | "footer"
-  | "hero"
-  | "architecture"
-  | "faq"
-  | "docs";
+export type WatermarkVariant = "footer" | "hero" | "architecture" | "docs";
 
 interface WatermarkSpec {
   readonly size: number;
@@ -52,17 +47,6 @@ const WATERMARK_SPECS: Record<WatermarkVariant, WatermarkSpec> = {
       flow: 1.16,
       spread: 0.96,
       thickness: 4.8,
-      cutout: 3.0,
-    },
-  },
-  faq: {
-    size: 300,
-    params: {
-      ...CANONICAL_VAPOR_ICON_PARAMS,
-      seed: 19,
-      flow: 0.96,
-      spread: 1.04,
-      thickness: 4.6,
       cutout: 3.0,
     },
   },

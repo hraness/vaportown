@@ -4,6 +4,7 @@ import { AnchorHeading } from "../components/AnchorHeading";
 import { CodeBlock } from "../components/CodeBlock";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
+import { VaporPlume } from "../components/VaporIconLab";
 import { VaporWatermark } from "../components/VaporWatermark";
 import { SITE_META } from "../data/docs";
 
@@ -167,7 +168,10 @@ export function HomePage() {
 
       <section className="panel t-light" id="how-it-works">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">How It Works</div>
+          <div className="eyebrow-quiet eyebrow-plume">
+            <VaporPlume size={13} className="vapor-plume-accent" />
+            <span>How It Works</span>
+          </div>
           <div className="section-head">
             <AnchorHeading id="how-it-works-title" as="h2" className="section-title">
               One command up front. Automatic handoffs behind the scenes.
@@ -228,7 +232,10 @@ export function HomePage() {
 
       <section className="panel t-light" id="capabilities">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Capabilities</div>
+          <div className="eyebrow-quiet eyebrow-plume">
+            <VaporPlume size={13} className="vapor-plume-accent" />
+            <span>Capabilities</span>
+          </div>
           <div className="section-head">
             <AnchorHeading id="capabilities-title" as="h2" className="section-title">
               Built for long, uninterrupted agent runs.
@@ -284,7 +291,10 @@ export function HomePage() {
       <section className="panel t-dark" id="architecture">
         <VaporWatermark variant="architecture" />
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Under the Hood</div>
+          <div className="eyebrow-quiet eyebrow-plume">
+            <VaporPlume size={13} className="vapor-plume-accent" />
+            <span>Under the Hood</span>
+          </div>
           <div className="section-head">
             <AnchorHeading id="architecture-title" as="h2" className="section-title">
               Architecture &amp; extension boundaries.
@@ -345,9 +355,11 @@ export function HomePage() {
       </section>
 
       <section className="panel t-paper" id="faq">
-        <VaporWatermark variant="faq" />
         <div className="panel-inner">
-          <div className="eyebrow-quiet">FAQ</div>
+          <div className="eyebrow-quiet eyebrow-plume">
+            <VaporPlume size={13} className="vapor-plume-accent" />
+            <span>FAQ</span>
+          </div>
           <div className="section-head">
             <AnchorHeading id="faq-title" as="h2" className="section-title">
               Common questions.

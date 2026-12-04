@@ -1,6 +1,7 @@
 import { useToast } from "@vaportown/ui";
 import { useId, useMemo, useState } from "react";
 import {
+  CANONICAL_VAPOR_ICON_PARAMS,
   CURATED_VAPOR_PRESETS,
   renderVaporIcon,
   type MathIncenseStyle,
@@ -20,6 +21,35 @@ const STYLE_OPTIONS: readonly {
   { id: "cardioid-seal", label: "Circular Seal", chinese: "云印" },
   { id: "torus-braid", label: "Harmonic Helix", chinese: "双螺旋" },
 ];
+
+const CANONICAL_CENTER_PLUME_D =
+  renderVaporIcon(CANONICAL_VAPOR_ICON_PARAMS, "vapor-plume").wisps[0]?.d ?? "";
+
+/**
+ * Single Fresnel Clothoid plume extracted from the canonical 3-wisp mark.
+ * Sized with a narrow typographic viewBox so it reads cleanly inline beside text/eyebrows.
+ */
+export function VaporPlume({
+  size = 14,
+  className,
+}: {
+  readonly size?: number;
+  readonly className?: string;
+}) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="24 4 52 92"
+      width={Math.round(size * 0.62)}
+      height={size}
+      fill="none"
+      aria-hidden="true"
+      className={className ? `vapor-plume ${className}` : "vapor-plume"}
+    >
+      <path d={CANONICAL_CENTER_PLUME_D} fill="currentColor" />
+    </svg>
+  );
+}
 
 export function VaporIconMark({
   params,
@@ -363,6 +393,10 @@ export function VaporIconLab() {
               <div className="icon-lockup-item icon-wordmark-lockup">
                 <VaporIconMark params={params} size={26} />
                 <strong>vapor</strong>
+              </div>
+              <div className="icon-lockup-item">
+                <VaporPlume size={14} className="vapor-plume-accent" />
+                <span>Plume fleuron</span>
               </div>
               <div className="icon-lockup-item">
                 <span className="icon-app-tile">
