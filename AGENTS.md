@@ -6,7 +6,20 @@
 - `packages/db/`: Drizzle ORM schemas (split by domain file), additive D1 SQL migrations, and D1 safety helpers (100 bound-parameter chunker + `batch()`).
 - `packages/adapters/`: Thin Cloudflare runtime adapters (D1, Email Service, WebAuthn/Passkeys) implementing `packages/contracts/` ports.
 - `specs/tla/` & `specs/lean/`: Formal protocol models (TLA+) and pure algebraic proofs + JSON oracle (Lean 4, zero Mathlib).
-- `apps/web/`: TanStack Start + `@cloudflare/vite-plugin` single-Worker app (landing, docs template with HTML + `/docs/*.md` + `/llms.txt` + `/sitemap.xml`, and auth UI).
+- `apps/web/`: React 19 + TanStack Router + Vite + `@cloudflare/vite-plugin` single-Worker app (landing, docs template with HTML + `/docs/*.md` + `/llms.txt` + `/sitemap.xml`, and auth UI).
+
+## Verification Policy (The 5% Rule & No Disconnected Specs)
+Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add formal-methods ceremony to CRUD, UI styling, copy, or glue code.
+
+1. **Always (100% of code):** Strict TypeScript (`tsc -b`), pure `packages/domain/` behind `packages/contracts/` ports (injectable `Clock`, `Rng`, `Crypto`, storage, email).
+2. **Default for pure logic & boundaries (`tests/pbt/`):** Every pure reducer, parser, serializer, validator, and DB boundary helper (e.g., `chunkRowsForD1`, `renderSitemapXml`, `stepAuthMachine`) gets `fast-check` property-based tests.
+3. **Default for async / stateful workflows (`tests/dst/`):** Every multi-step or concurrent flow (auth races, retries, webhooks, Workflows, Durable Objects, future billing) gets a seeded fault-injection scenario in `tests/dst/` with invariant checks on every tick and 1-seed deterministic replay (`DST_SEED=<n>`).
+4. **Required for runtime boundaries (`tests/integration/` + `ra`):** Every SQL migration, atomic D1 query, and Worker HTTP endpoint gets a real SQLite/Worker integration test; key user flows get `ra` journeys (happy path + recovery path).
+5. **Opt-in only for the critical ~5% (`specs/tla/`, `specs/lean/`):**
+   - **Protocol model checking (prefer Quint for new protocols; TLA+ for existing bounded specs):** Use only before implementing new multi-actor / distributed protocols (e.g., future Stripe checkout + webhook + portal + reconciliation Workflow, or sync protocols). Keep models finite and <15s in CI.
+   - **Lean 4 (pure, zero Mathlib):** Use only for tiny, stable algebraic/monetary/security kernels (auth kernel, future billing/entitlement kernel). **Ban disconnected specs:** every Lean 4 model *must* expose a CLI oracle tested differentially against the TypeScript implementation in `tests/pbt/`.
+   - **Rust refinement/model tools (Flux / Kani):** Only if a Rust/WASM engine crate is ever introduced.
+6. **CI wall-clock budget:** Parallel GitHub Actions Linux CI must stay under 60s. Never add Mathlib or unbounded model checks.
 
 ## Public Repo Hygiene
 - Never commit live Cloudflare D1/R2/Account IDs, API tokens, or session secrets.
