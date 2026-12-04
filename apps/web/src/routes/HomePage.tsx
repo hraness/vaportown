@@ -6,7 +6,7 @@ import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
 import { VaporPlume } from "../components/VaporIconLab";
 import { VaporWatermark } from "../components/VaporWatermark";
-import { SITE_META } from "../data/docs";
+import { SITE_META } from "../data/doc-nav";
 
 const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/notify/plugin.toml
 name = "notify"
