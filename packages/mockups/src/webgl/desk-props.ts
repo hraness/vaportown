@@ -308,13 +308,19 @@ function createDarkWalnutDeskTextures(): PBRTextureTriplet {
   return { map, roughnessMap, bumpMap };
 }
 
-function createWoolFeltTextures(): TexturePair {
+function createWoolFeltTextures(): PBRTextureTriplet {
   const w = 512;
   const h = 512;
+
   const albedoCanvas = document.createElement("canvas");
   albedoCanvas.width = w;
   albedoCanvas.height = h;
   const aCtx = albedoCanvas.getContext("2d");
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = w;
+  roughCanvas.height = h;
+  const rCtx = roughCanvas.getContext("2d");
 
   const bumpCanvas = document.createElement("canvas");
   bumpCanvas.width = w;
@@ -323,139 +329,349 @@ function createWoolFeltTextures(): TexturePair {
 
   const rand = mulberry32(10733);
 
-  if (aCtx && bCtx) {
-    aCtx.fillStyle = "#2b2928";
+  // Periodic wrap helper so every cloud, pore, and curved wool fiber tiles seamlessly
+  const drawWrapped = (
+    x: number,
+    y: number,
+    pad: number,
+    fn: (ox: number, oy: number) => void,
+  ): void => {
+    const oxList = [0];
+    if (x - pad < 0) oxList.push(w);
+    else if (x + pad > w) oxList.push(-w);
+
+    const oyList = [0];
+    if (y - pad < 0) oyList.push(h);
+    else if (y + pad > h) oyList.push(-h);
+
+    for (const ox of oxList) {
+      for (const oy of oyList) {
+        fn(ox, oy);
+      }
+    }
+  };
+
+  if (aCtx && rCtx && bCtx) {
+    // Rich deep heather charcoal merino wool base
+    aCtx.fillStyle = "#2d2b2a";
     aCtx.fillRect(0, 0, w, h);
 
-    bCtx.fillStyle = "#808080";
+    // Base wool nap roughness (~0.91 -> 232; fibers range 0.80..0.98)
+    rCtx.fillStyle = "rgb(232, 232, 232)";
+    rCtx.fillRect(0, 0, w, h);
+
+    // Mid-low neutral felt matrix height
+    bCtx.fillStyle = "#7a7a7a";
     bCtx.fillRect(0, 0, w, h);
 
-    // Soft carded wool tonal mottling
-    for (let i = 0; i < 80; i++) {
+    // Soft seamlessly-wrapped carded wool tonal mottling
+    for (let i = 0; i < 72; i++) {
       const cx = rand() * w;
       const cy = rand() * h;
-      const r = 14 + rand() * 44;
-      const light = rand() > 0.5;
-      const g = aCtx.createRadialGradient(cx, cy, 2, cx, cy, r);
-      g.addColorStop(
-        0,
-        light ? "rgba(68, 65, 62, 0.14)" : "rgba(24, 22, 21, 0.16)",
-      );
-      g.addColorStop(1, "rgba(43, 41, 40, 0)");
-      aCtx.fillStyle = g;
-      aCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      const r = 18 + rand() * 44;
+      const light = rand() > 0.48;
+      drawWrapped(cx, cy, r + 2, (ox, oy) => {
+        const px = cx + ox;
+        const py = cy + oy;
+        const ag = aCtx.createRadialGradient(px, py, 2, px, py, r);
+        ag.addColorStop(
+          0,
+          light ? "rgba(68, 64, 60, 0.16)" : "rgba(24, 22, 21, 0.18)",
+        );
+        ag.addColorStop(1, "rgba(45, 43, 42, 0)");
+        aCtx.fillStyle = ag;
+        aCtx.fillRect(px - r, py - r, r * 2, r * 2);
+
+        const bg = bCtx.createRadialGradient(px, py, 2, px, py, r);
+        bg.addColorStop(
+          0,
+          light ? "rgba(156, 156, 156, 0.16)" : "rgba(92, 92, 92, 0.16)",
+        );
+        bg.addColorStop(1, "rgba(122, 122, 122, 0)");
+        bCtx.fillStyle = bg;
+        bCtx.fillRect(px - r, py - r, r * 2, r * 2);
+      });
     }
 
-    // Subtle underlying felted cross-weave tooth in bump map
-    for (let y = 0; y < h; y += 3) {
-      const bv = y % 6 === 0 ? 138 : 118;
-      bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.22)`;
-      bCtx.fillRect(0, y, w, 1.0);
-    }
-    for (let x = 0; x < w; x += 3) {
-      const bv = x % 6 === 0 ? 136 : 120;
-      bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.18)`;
-      bCtx.fillRect(x, 0, 1.0, h);
-    }
-
-    // Multi-scale heather wool fibers (calibrated for fast 512x512 generation)
-    for (let i = 0; i < 5500; i++) {
+    // Dark recessed felted pore pits between interlocking wool bundles
+    for (let i = 0; i < 480; i++) {
       const x = rand() * w;
       const y = rand() * h;
-      const len = 1.6 + rand() * 6.0;
+      const rx = 0.9 + rand() * 1.9;
+      const ry = 0.7 + rand() * 1.5;
+      const rot = rand() * Math.PI;
+      const alpha = (0.34 + rand() * 0.24).toFixed(2);
+      drawWrapped(x, y, Math.max(rx, ry) + 2, (ox, oy) => {
+        aCtx.fillStyle = `rgba(18, 17, 16, ${alpha})`;
+        aCtx.beginPath();
+        aCtx.ellipse(x + ox, y + oy, rx, ry, rot, 0, Math.PI * 2);
+        aCtx.fill();
+
+        bCtx.fillStyle = "rgba(28, 28, 28, 0.68)";
+        bCtx.beginPath();
+        bCtx.ellipse(x + ox, y + oy, rx * 1.05, ry * 1.05, rot, 0, Math.PI * 2);
+        bCtx.fill();
+
+        // Deep felt pores are ultra-matte (~0.98 -> 250)
+        rCtx.fillStyle = "rgba(250, 250, 250, 0.85)";
+        rCtx.beginPath();
+        rCtx.ellipse(x + ox, y + oy, rx * 1.15, ry * 1.15, rot, 0, Math.PI * 2);
+        rCtx.fill();
+      });
+    }
+
+    aCtx.lineCap = "round";
+    bCtx.lineCap = "round";
+    rCtx.lineCap = "round";
+
+    // Thousands of interlocking curved felted merino wool fibers
+    for (let i = 0; i < 6400; i++) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const len = 3.2 + rand() * 8.6;
       const ang = rand() * Math.PI * 2;
       const dx = Math.cos(ang) * len;
       const dy = Math.sin(ang) * len;
+      // Organic perpendicular bow for genuine curved wool strands
+      const bend = (rand() - 0.5) * len * 0.68;
+      const cx = x + dx * 0.5 - Math.sin(ang) * bend;
+      const cy = y + dy * 0.5 + Math.cos(ang) * bend;
+      const x2 = x + dx;
+      const y2 = y + dy;
+      const pad = len + Math.abs(bend) + 2;
 
       const pick = rand();
-      if (pick < 0.34) {
-        aCtx.strokeStyle = "rgba(96, 91, 86, 0.21)";
-        bCtx.strokeStyle = "rgba(190, 190, 190, 0.28)";
-      } else if (pick < 0.68) {
-        aCtx.strokeStyle = "rgba(28, 26, 25, 0.28)";
-        bCtx.strokeStyle = "rgba(82, 82, 82, 0.28)";
-      } else if (pick < 0.90) {
-        aCtx.strokeStyle = "rgba(138, 130, 122, 0.15)";
-        bCtx.strokeStyle = "rgba(212, 212, 212, 0.24)";
+      let aStyle: string;
+      let bStyle: string;
+      let rStyle: string;
+      if (pick < 0.30) {
+        // Deep charcoal under-fiber (#2b2a29 / shadow)
+        aStyle =
+          rand() > 0.45
+            ? "rgba(43, 42, 41, 0.48)"
+            : "rgba(26, 25, 24, 0.46)";
+        bStyle = "rgba(74, 74, 74, 0.46)";
+        rStyle = "rgba(244, 244, 244, 0.56)"; // ~0.96
+      } else if (pick < 0.66) {
+        // Warm slate merino body fiber (#3c3a38)
+        aStyle =
+          rand() > 0.5
+            ? "rgba(60, 58, 56, 0.46)"
+            : "rgba(74, 71, 68, 0.42)";
+        bStyle = "rgba(188, 188, 188, 0.48)";
+        rStyle = "rgba(216, 216, 216, 0.52)"; // ~0.85
+      } else if (pick < 0.88) {
+        // Mid heather charcoal-taupe strand
+        aStyle = "rgba(92, 87, 82, 0.36)";
+        bStyle = "rgba(222, 222, 222, 0.52)";
+        rStyle = "rgba(210, 210, 210, 0.54)"; // ~0.82
       } else {
-        // Occasional warm oat-heather merino fleck
-        aCtx.strokeStyle = "rgba(176, 165, 148, 0.16)";
-        bCtx.strokeStyle = "rgba(226, 226, 226, 0.26)";
+        // Subtle heather oatmeal merino flecks (#66615b & warm oat highlights)
+        aStyle =
+          rand() > 0.38
+            ? "rgba(102, 97, 91, 0.42)"
+            : "rgba(142, 134, 123, 0.32)";
+        bStyle = "rgba(246, 246, 246, 0.58)";
+        rStyle = "rgba(204, 204, 204, 0.60)"; // ~0.80 on raised fibers
       }
-      aCtx.lineWidth = 0.5 + rand() * 0.55;
-      aCtx.beginPath();
-      aCtx.moveTo(x, y);
-      aCtx.lineTo(x + dx, y + dy);
-      aCtx.stroke();
 
-      bCtx.lineWidth = 0.65;
-      bCtx.beginPath();
-      bCtx.moveTo(x, y);
-      bCtx.lineTo(x + dx, y + dy);
-      bCtx.stroke();
+      const lwA = 0.55 + rand() * 0.68;
+      const lwB = 0.65 + rand() * 0.65;
+      const lwR = 0.8 + rand() * 0.6;
+
+      drawWrapped(x, y, pad, (ox, oy) => {
+        aCtx.strokeStyle = aStyle;
+        aCtx.lineWidth = lwA;
+        aCtx.beginPath();
+        aCtx.moveTo(x + ox, y + oy);
+        aCtx.quadraticCurveTo(cx + ox, cy + oy, x2 + ox, y2 + oy);
+        aCtx.stroke();
+
+        bCtx.strokeStyle = bStyle;
+        bCtx.lineWidth = lwB;
+        bCtx.beginPath();
+        bCtx.moveTo(x + ox, y + oy);
+        bCtx.quadraticCurveTo(cx + ox, cy + oy, x2 + ox, y2 + oy);
+        bCtx.stroke();
+
+        rCtx.strokeStyle = rStyle;
+        rCtx.lineWidth = lwR;
+        rCtx.beginPath();
+        rCtx.moveTo(x + ox, y + oy);
+        rCtx.quadraticCurveTo(cx + ox, cy + oy, x2 + ox, y2 + oy);
+        rCtx.stroke();
+      });
     }
 
-    // Crisp top-stitched perimeter border with recessed stitch channel
-    const inset = 12;
-    const cornerR = Math.round((0.24 / 4.6) * w) - 2;
-    const drawRoundedStroke = (ctx: CanvasRenderingContext2D): void => {
-      const x0 = inset;
-      const y0 = inset;
-      const rw = w - inset * 2;
-      const rh = h - inset * 2;
-      ctx.beginPath();
-      ctx.moveTo(x0 + cornerR, y0);
-      ctx.lineTo(x0 + rw - cornerR, y0);
-      ctx.quadraticCurveTo(x0 + rw, y0, x0 + rw, y0 + cornerR);
-      ctx.lineTo(x0 + rw, y0 + rh - cornerR);
-      ctx.quadraticCurveTo(x0 + rw, y0 + rh, x0 + rw - cornerR, y0 + rh);
-      ctx.lineTo(x0 + cornerR, y0 + rh);
-      ctx.quadraticCurveTo(x0, y0 + rh, x0, y0 + rh - cornerR);
-      ctx.lineTo(x0, y0 + cornerR);
-      ctx.quadraticCurveTo(x0, y0, x0 + cornerR, y0);
-      ctx.closePath();
-      ctx.stroke();
-    };
+    // Crisp top-nap micro-fuzz wisps for close-up tactile relief
+    for (let i = 0; i < 1600; i++) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const len = 1.6 + rand() * 3.8;
+      const ang = rand() * Math.PI * 2;
+      const dx = Math.cos(ang) * len;
+      const dy = Math.sin(ang) * len;
+      const bend = (rand() - 0.5) * len * 0.75;
+      const cx = x + dx * 0.5 - Math.sin(ang) * bend;
+      const cy = y + dy * 0.5 + Math.cos(ang) * bend;
+      const x2 = x + dx;
+      const y2 = y + dy;
+      const isHighlight = rand() > 0.45;
+      const aStyle = isHighlight
+        ? "rgba(118, 111, 103, 0.28)"
+        : "rgba(30, 28, 27, 0.34)";
+      const bStyle = isHighlight
+        ? "rgba(252, 252, 252, 0.52)"
+        : "rgba(54, 54, 54, 0.46)";
 
-    // Subtle recessed stitch groove
-    aCtx.save();
-    aCtx.lineWidth = 2.2;
-    aCtx.strokeStyle = "rgba(18, 16, 15, 0.36)";
-    drawRoundedStroke(aCtx);
-    aCtx.restore();
+      drawWrapped(x, y, len + 2, (ox, oy) => {
+        aCtx.strokeStyle = aStyle;
+        aCtx.lineWidth = 0.55;
+        aCtx.beginPath();
+        aCtx.moveTo(x + ox, y + oy);
+        aCtx.quadraticCurveTo(cx + ox, cy + oy, x2 + ox, y2 + oy);
+        aCtx.stroke();
 
-    bCtx.save();
-    bCtx.lineWidth = 2.6;
-    bCtx.strokeStyle = "rgba(68, 68, 68, 0.58)";
-    drawRoundedStroke(bCtx);
-    bCtx.restore();
-
-    // Raised crisp lock-stitch thread dashes
-    aCtx.save();
-    aCtx.setLineDash([5.0, 3.0]);
-    aCtx.lineWidth = 1.1;
-    aCtx.strokeStyle = "rgba(154, 145, 134, 0.48)";
-    drawRoundedStroke(aCtx);
-    aCtx.restore();
-
-    bCtx.save();
-    bCtx.setLineDash([5.0, 3.0]);
-    bCtx.lineWidth = 1.4;
-    bCtx.strokeStyle = "rgba(232, 232, 232, 0.72)";
-    drawRoundedStroke(bCtx);
-    bCtx.restore();
+        bCtx.strokeStyle = bStyle;
+        bCtx.lineWidth = 0.6;
+        bCtx.beginPath();
+        bCtx.moveTo(x + ox, y + oy);
+        bCtx.quadraticCurveTo(cx + ox, cy + oy, x2 + ox, y2 + oy);
+        bCtx.stroke();
+      });
+    }
   }
 
   const map = new THREE.CanvasTexture(albedoCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3.5, 2.5);
   map.anisotropy = 8;
   map.needsUpdate = true;
 
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(3.5, 2.5);
+  roughnessMap.anisotropy = 8;
+  roughnessMap.needsUpdate = true;
+
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3.5, 2.5);
   bumpMap.anisotropy = 8;
   bumpMap.needsUpdate = true;
 
-  return { map, bumpMap };
+  return { map, roughnessMap, bumpMap };
+}
+
+// Non-tiled razor-sharp recessed perimeter stitch groove ribbon along a 2D shape (mapped to XZ)
+function createStitchGrooveGeometry(
+  shape: THREE.Shape,
+  halfWidth: number,
+  segments: number,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const u = (i % segments) / segments;
+    const pt = shape.getPointAt(u);
+    const tan = shape.getTangentAt(u);
+    // 2D (x, y) -> 3D (x, 0, -y); outward normal in XZ is (tan.y, 0, tan.x)
+    const nx = tan.y;
+    const nz = tan.x;
+    const len = Math.hypot(nx, nz) || 1;
+    const ox = (nx / len) * halfWidth;
+    const oz = (nz / len) * halfWidth;
+
+    const px = pt.x;
+    const pz = -pt.y;
+
+    // Inner then outer vertex
+    positions.push(px - ox, 0, pz - oz);
+    normals.push(0, 1, 0);
+    positions.push(px + ox, 0, pz + oz);
+    normals.push(0, 1, 0);
+
+    if (i < segments) {
+      const base = i * 2;
+      indices.push(base, base + 1, base + 3);
+      indices.push(base, base + 3, base + 2);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  return geo;
+}
+
+// Non-tiled raised 3D saddle-stitch thread dashes merged into one BufferGeometry
+function createSaddleStitchDashesGeometry(
+  shape: THREE.Shape,
+  pitch: number,
+  dashLen: number,
+  halfWidth: number,
+  ridgeHeight: number,
+): THREE.BufferGeometry {
+  const totalLen = shape.getLength();
+  const count = Math.max(16, Math.round(totalLen / pitch));
+  const halfDu = (dashLen * 0.5) / totalLen;
+  const crownDu = halfDu * 0.58;
+
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  const samplePair = (
+    uRaw: number,
+    y: number,
+    hw: number,
+  ): [number, number, number, number, number, number] => {
+    const u = ((uRaw % 1) + 1) % 1;
+    const pt = shape.getPointAt(u);
+    const tan = shape.getTangentAt(u);
+    const nx = tan.y;
+    const nz = tan.x;
+    const len = Math.hypot(nx, nz) || 1;
+    const ox = (nx / len) * hw;
+    const oz = (nz / len) * hw;
+    const px = pt.x;
+    const pz = -pt.y;
+    return [px - ox, y, pz - oz, px + ox, y, pz + oz];
+  };
+
+  for (let i = 0; i < count; i++) {
+    const uMid = (i + 0.5) / count;
+    const base = i * 8;
+
+    const r0 = samplePair(uMid - halfDu, 0, halfWidth * 0.72);
+    const r1 = samplePair(uMid - crownDu, ridgeHeight, halfWidth);
+    const r2 = samplePair(uMid + crownDu, ridgeHeight, halfWidth);
+    const r3 = samplePair(uMid + halfDu, 0, halfWidth * 0.72);
+
+    positions.push(...r0, ...r1, ...r2, ...r3);
+
+    // 3 quads along the stitch arch (dip-in -> crown -> dip-out)
+    for (let s = 0; s < 3; s++) {
+      const a = base + s * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, d);
+      indices.push(a, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function createStonewareMugTextures(): TexturePair {
@@ -946,24 +1162,35 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 2. TRUE-SCALE WOOL FELT DESK MAT
-  //    4.6 x 3.4 x 0.04 (46 x 34 cm), centered at (+1.25, 0, 0.15)
-  //    x in [-1.05, +3.55] -> leaves bare dark walnut exposed on LEFT (x < -1.05)
-  //    for the glasslight water tumbler (-1.65, 0, 0.35) right in the hero view!
+  // 2. HYPER-TACTILE MERINO WOOL FELT DESK MAT
+  //    3.22 x 2.58 x 0.04 (32.2 x 25.8 cm), centered at (0, 0, 0.15)
+  //    x in [-1.61, +1.61] -> leaves bare dark walnut at x < -1.61 so the
+  //    glasslight water tumbler at (-1.94, 0, -0.15) sits cleanly on walnut!
   // =========================================================================
   {
-    const matW = 4.6;
-    const matD = 3.4;
-    const bevelT = 0.008;
-    const matCoreT = 0.024; // 0.024 + 2 * 0.008 = 0.04 exact total height!
+    const matGroup = new THREE.Group();
+    matGroup.name = "MerinoWoolFeltMat";
+    matGroup.position.set(0, 0, 0.15);
+    group.add(matGroup);
 
-    const feltShape = createRoundedRectShape(matW, matD, 0.24);
+    const matW = 3.22;
+    const matD = 2.58;
+    const bevelT = 0.008;
+    const bevelSize = 0.01;
+    const matCoreT = 0.024; // 0.024 + 2 * 0.008 = 0.04 exact total height
+    const cornerR = 0.2;
+
+    const feltShape = createRoundedRectShape(
+      matW - bevelSize * 2,
+      matD - bevelSize * 2,
+      cornerR,
+    );
     const feltGeo = trackGeo(
       new THREE.ExtrudeGeometry(feltShape, {
         depth: matCoreT,
         bevelEnabled: true,
         bevelThickness: bevelT,
-        bevelSize: 0.01,
+        bevelSize,
         bevelSegments: 3,
         curveSegments: 16,
       }),
@@ -973,34 +1200,84 @@ export function buildCozyDeskProps(): CozyDeskProps {
 
     const feltTex = createWoolFeltTextures();
     trackTex(feltTex.map);
+    trackTex(feltTex.roughnessMap);
     trackTex(feltTex.bumpMap);
 
     const feltMat = trackMat(
       new THREE.MeshStandardMaterial({
         map: feltTex.map,
+        roughnessMap: feltTex.roughnessMap,
         bumpMap: feltTex.bumpMap,
-        bumpScale: 0.016,
-        roughness: 0.95,
+        bumpScale: 0.034,
+        roughness: 1.0,
         metalness: 0.0,
       }),
     );
 
     const feltMesh = new THREE.Mesh(feltGeo, feltMat);
-    feltMesh.position.set(1.25, bevelT, 0.15);
+    feltMesh.position.y = bevelT;
     feltMesh.castShadow = true;
     feltMesh.receiveShadow = true;
-    group.add(feltMesh);
+    matGroup.add(feltMesh);
+
+    // Non-tiled razor-sharp saddle-stitched perimeter border (groove + raised thread dashes)
+    const stitchInset = 0.075;
+    const stitchShape = createRoundedRectShape(
+      matW - stitchInset * 2,
+      matD - stitchInset * 2,
+      Math.max(0.06, cornerR - stitchInset),
+    );
+    const matTopY = matCoreT + bevelT * 2; // 0.04
+
+    const grooveGeo = trackGeo(
+      createStitchGrooveGeometry(stitchShape, 0.0075, 160),
+    );
+    const grooveMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x161514,
+        roughness: 0.98,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+    );
+    const grooveMesh = new THREE.Mesh(grooveGeo, grooveMat);
+    grooveMesh.position.y = matTopY + 0.0006;
+    grooveMesh.receiveShadow = true;
+    matGroup.add(grooveMesh);
+
+    const stitchGeo = trackGeo(
+      createSaddleStitchDashesGeometry(
+        stitchShape,
+        0.064,
+        0.036,
+        0.0042,
+        0.0028,
+      ),
+    );
+    const stitchMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x91887d,
+        roughness: 0.86,
+        metalness: 0.0,
+      }),
+    );
+    const stitchMesh = new THREE.Mesh(stitchGeo, stitchMat);
+    stitchMesh.position.y = matTopY + 0.0008;
+    stitchMesh.receiveShadow = true;
+    matGroup.add(stitchMesh);
   }
 
   // =========================================================================
-  // 3. ARTISANAL SPECKLED STONEWARE COFFEE MUG + CORK COASTER (+4.55, 0, 0.95)
+  // 3. ARTISANAL SPECKLED STONEWARE COFFEE MUG + CORK COASTER (+2.26, 0, 0.18)
   //    True-scale: 0.95 tall (9.5 cm), 0.41 radius (8.2 cm dia),
-  //    resting on a 0.52-radius cork coaster to the right of the felt mat
+  //    resting on a 0.52-radius cork coaster peeking on the right flank
   // =========================================================================
   {
     const mugGroup = new THREE.Group();
     mugGroup.name = "StonewareCoffeeMug";
-    mugGroup.position.set(4.55, 0, 0.95);
+    mugGroup.position.set(2.26, 0, 0.18);
     mugGroup.rotation.y = 0.62;
     group.add(mugGroup);
 
@@ -1094,14 +1371,14 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 4. A5 LINEN HARDCOVER NOTEBOOK + MACHINED BRASS/BLACK PEN (-3.85, 0, -0.55)
+  // 4. A5 LINEN HARDCOVER NOTEBOOK + MACHINED BRASS/BLACK PEN (-3.65, 0, -0.75)
   //    True-scale A5: 2.10 x 1.48 x 0.18 (21 x 14.8 x 1.8 cm),
   //    positioned further left so it never crowds the water glass or blocks sunset light
   // =========================================================================
   {
     const nbGroup = new THREE.Group();
     nbGroup.name = "A5LinenNotebook";
-    nbGroup.position.set(-3.85, 0, -0.55);
+    nbGroup.position.set(-3.65, 0, -0.75);
     nbGroup.rotation.y = 0.24;
     group.add(nbGroup);
 

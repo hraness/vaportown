@@ -90,53 +90,53 @@ interface IslandSpec {
 }
 
 const ARCHIPELAGO_ISLANDS: ReadonlyArray<IslandSpec> = [
-  // 1. Primary Pine-Forested Vista Island directly in front-left across the sunset bay
+  // 1. Left Vista Pine Island framing the left flank behind the glasslight tumbler
   {
-    name: "PrimaryVistaIsland",
-    centerX: -38,
-    centerZ: -155,
-    spanX: 148,
-    spanZ: 148,
+    name: "LeftVistaPineIsland",
+    centerX: -48,
+    centerZ: -148,
+    spanX: 140,
+    spanZ: 140,
     peakHeight: 38,
     hazeStrength: 0.24,
     seedOffset: 1.45,
     rotationY: 0.18,
     lodTier: "primary",
-    surfRadius: 68,
-    pineCountHigh: 160,
-    pineCountLow: 70,
+    surfRadius: 64,
+    pineCountHigh: 150,
+    pineCountLow: 65,
   },
-  // 2. Secondary Sunset Bay Island (mid-left)
+  // 2. Right Vista Pine Island framing the right flank of the MacBook Air
   {
-    name: "SecondarySunsetBayIsland",
-    centerX: -140,
-    centerZ: -235,
-    spanX: 170,
-    spanZ: 170,
+    name: "RightVistaPineIsland",
+    centerX: 54,
+    centerZ: -152,
+    spanX: 132,
+    spanZ: 132,
+    peakHeight: 36,
+    hazeStrength: 0.25,
+    seedOffset: 6.25,
+    rotationY: 0.36,
+    lodTier: "primary",
+    surfRadius: 60,
+    pineCountHigh: 130,
+    pineCountLow: 55,
+  },
+  // 3. Mid-Left Distant Sunset Island
+  {
+    name: "MidLeftDistantSunsetIsland",
+    centerX: -145,
+    centerZ: -245,
+    spanX: 168,
+    spanZ: 168,
     peakHeight: 46,
     hazeStrength: 0.36,
     seedOffset: 3.9,
     rotationY: -0.24,
     lodTier: "secondary",
     surfRadius: 76,
-    pineCountHigh: 100,
-    pineCountLow: 44,
-  },
-  // 3. Right-Flank Sea-Stack & Headland Island
-  {
-    name: "RightFlankHeadlandIsland",
-    centerX: 68,
-    centerZ: -195,
-    spanX: 116,
-    spanZ: 116,
-    peakHeight: 32,
-    hazeStrength: 0.32,
-    seedOffset: 6.25,
-    rotationY: 0.36,
-    lodTier: "secondary",
-    surfRadius: 52,
-    pineCountHigh: 60,
-    pineCountLow: 26,
+    pineCountHigh: 80,
+    pineCountLow: 35,
   },
   // 4. Far West Horizon Silhouette Island (pure shader, zero trees)
   {
@@ -182,14 +182,14 @@ interface SeaStackSpec {
 }
 
 const SEA_STACK_SPIRES: ReadonlyArray<SeaStackSpec> = [
-  // Flanking the Primary Vista Island across the front-left bay
-  { cx: -88, cz: -138, baseRadius: 9.5, height: 26.0, hazeStrength: 0.24, seed: 1.4 },
-  { cx: 16, cz: -142, baseRadius: 8.4, height: 22.5, hazeStrength: 0.25, seed: 2.9 },
-  // Guarding the channel between Primary & Secondary islands
-  { cx: -108, cz: -196, baseRadius: 10.8, height: 30.5, hazeStrength: 0.32, seed: 4.7 },
-  { cx: -192, cz: -192, baseRadius: 11.5, height: 33.0, hazeStrength: 0.38, seed: 6.2 },
-  // Near the Right-Flank Headland Island
-  { cx: 32, cz: -214, baseRadius: 9.0, height: 25.0, hazeStrength: 0.31, seed: 8.1 },
+  // Flanking the Left & Right Vista Pine Islands across the sunset bay
+  { cx: -122, cz: -136, baseRadius: 9.5, height: 26.0, hazeStrength: 0.24, seed: 1.4 },
+  { cx: 124, cz: -140, baseRadius: 8.8, height: 24.0, hazeStrength: 0.25, seed: 2.9 },
+  // Guarding the channels toward the Mid-Left & outer flanks
+  { cx: -86, cz: -216, baseRadius: 10.6, height: 30.0, hazeStrength: 0.32, seed: 4.7 },
+  { cx: -214, cz: -192, baseRadius: 11.5, height: 33.0, hazeStrength: 0.38, seed: 6.2 },
+  // Off the back-right flank of the Right Vista Pine Island
+  { cx: 108, cz: -226, baseRadius: 9.2, height: 26.0, hazeStrength: 0.31, seed: 8.1 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -989,7 +989,7 @@ void main() {
 `;
 
 // ---------------------------------------------------------------------------
-// 4. Lightweight Instanced Coastal Pine Tree Shader (Single InstancedMesh)
+// 4. Detailed Procedural Coastal Pine Tree Shader (Single InstancedMesh)
 // ---------------------------------------------------------------------------
 
 const RIDGE_CONIFER_VERT = /* glsl */ `
@@ -1000,8 +1000,8 @@ varying float vIsFoliage;
 varying float vTierShade;
 
 void main() {
-  // Normalized vertical height along tree silhouette (0 = trunk base, 1 = crown tip)
-  vCrownT = clamp(position.y / 11.2, 0.0, 1.0);
+  // Normalized vertical height along sculpted 5-tier conifer (0 = trunk base, 1 = spire tip)
+  vCrownT = clamp(position.y / 12.2, 0.0, 1.0);
   vIsFoliage = uv.x;
   vTierShade = uv.y;
   vec4 localPos = vec4(position, 1.0);
@@ -1032,6 +1032,50 @@ float hash21(vec2 p) {
   return fract(p.x * p.y);
 }
 
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+float noise3D(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+  float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+  float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+  float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+  float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+  float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+  float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+  float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, u.x);
+  float nx10 = mix(n010, n110, u.x);
+  float nx01 = mix(n001, n101, u.x);
+  float nx11 = mix(n011, n111, u.x);
+  return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
+}
+
+// Multi-scale 3D pine-needle clump FBM for crisp evergreen bough & needle-tuft texture
+float fbmNeedle3D(vec3 p) {
+  float v = 0.0;
+  float a = 0.52;
+  for (int i = 0; i < 3; i++) {
+    v += a * noise3D(p);
+    p = p * 2.15 + vec3(5.7, 9.3, 4.1);
+    a *= 0.48;
+  }
+  return v;
+}
+
+float evalNeedleRelief(vec3 wp) {
+  float boughClump = fbmNeedle3D(wp * 0.58);
+  float needleTuft = noise3D(wp * 1.95 + vec3(2.3, -4.1, 6.7));
+  float needleGrain = noise3D(wp * 4.35 - vec3(1.9, 3.2, 5.4));
+  return boughClump * 0.50 + needleTuft * 0.34 + needleGrain * 0.16;
+}
+
 vec3 acesFilm(vec3 x) {
   const float a = 2.51;
   const float b = 0.03;
@@ -1042,38 +1086,68 @@ vec3 acesFilm(vec3 x) {
 }
 
 void main() {
-  vec3 N = normalize(vWorldNormal);
+  vec3 Ngeom = normalize(vWorldNormal);
   vec3 L = normalize(uSunDir);
   vec3 V = normalize(cameraPosition - vWorldPos);
+  float dist = length(cameraPosition - vWorldPos);
+  float foliageMask = smoothstep(0.25, 0.75, vIsFoliage);
 
-  // Subtle per-tree organic evergreen hue variation from world position
-  float treeVar = hash21(floor(vWorldPos.xz * 0.25));
-  vec3 trunkCol = vec3(0.095, 0.068, 0.050);
-  vec3 pineDeep = mix(vec3(0.032, 0.082, 0.052), vec3(0.044, 0.096, 0.058), treeVar);
-  vec3 pineMid = mix(vec3(0.064, 0.142, 0.078), vec3(0.085, 0.168, 0.086), treeVar);
-  vec3 pineSunTip = vec3(0.145, 0.225, 0.105);
+  // --- High-Frequency 3D Needle-Clump Relief & Analytical Micro-Normal Perturbation ---
+  float detailAtten = smoothstep(540.0, 85.0, dist);
+  float eps = mix(0.14, 0.55, smoothstep(95.0, 420.0, dist));
+  float nC = evalNeedleRelief(vWorldPos);
+  float nX = evalNeedleRelief(vWorldPos + vec3(eps, 0.0, 0.0));
+  float nY = evalNeedleRelief(vWorldPos + vec3(0.0, eps, 0.0));
+  float nZ = evalNeedleRelief(vWorldPos + vec3(0.0, 0.0, eps));
+  vec3 needleGrad = vec3(nX - nC, nY - nC, nZ - nC) / eps;
+  vec3 surfGrad = needleGrad - Ngeom * dot(needleGrad, Ngeom);
+  vec3 N = normalize(Ngeom - surfGrad * (0.68 * foliageMask * (0.35 + 0.65 * detailAtten)));
 
-  vec3 crownCol = mix(pineDeep, pineMid, clamp(vTierShade * 0.72 + vCrownT * 0.35, 0.0, 1.0));
-  crownCol = mix(crownCol, pineSunTip, smoothstep(0.55, 1.0, vCrownT) * 0.55);
-  vec3 baseCol = mix(trunkCol, crownCol, smoothstep(0.25, 0.75, vIsFoliage));
+  // Fine high-frequency granular needle speckle for crisp coastal conifer silhouette detail
+  float fineSpeckle = noise3D(vWorldPos * 3.6 + vec3(7.1, 1.4, -3.8));
+  float tuftDensity = clamp(nC * 0.72 + fineSpeckle * 0.28, 0.0, 1.0);
 
-  // Whorl underside self-shadowing + warm western sunset illumination
-  float whorlAO = mix(0.62, 1.10, vTierShade);
+  // --- Mottled Coastal Douglas-Fir / Monterey-Pine Albedo & Weathered Bark ---
+  float treeVar = hash21(floor(vWorldPos.xz * 0.22));
+  float barkGrain = noise3D(vec3(vWorldPos.x * 3.2, vWorldPos.y * 0.75, vWorldPos.z * 3.2));
+  vec3 trunkCol = mix(vec3(0.062, 0.042, 0.032), vec3(0.118, 0.082, 0.056), barkGrain);
+
+  // Deep forest pine (#101d15), coastal blue-spruce (#1b3024), warm sunlit olive tips (#3b4b2a)
+  vec3 deepForestPine = mix(vec3(0.028, 0.058, 0.040), vec3(0.036, 0.068, 0.046), treeVar);
+  vec3 coastalBlueSpruce = mix(vec3(0.056, 0.112, 0.082), vec3(0.068, 0.128, 0.092), treeVar);
+  vec3 warmOliveTips = mix(vec3(0.155, 0.205, 0.100), vec3(0.185, 0.228, 0.112), treeVar);
+
+  float outerExposure = clamp(vTierShade * 0.62 + tuftDensity * 0.45 + vCrownT * 0.18, 0.0, 1.0);
+  vec3 crownCol = mix(deepForestPine, coastalBlueSpruce, smoothstep(0.18, 0.68, outerExposure));
+  crownCol = mix(
+    crownCol,
+    warmOliveTips,
+    smoothstep(0.56, 0.90, tuftDensity * 0.68 + vCrownT * 0.36) * (0.35 + 0.65 * vTierShade)
+  );
+  vec3 baseCol = mix(trunkCol, crownCol, foliageMask);
+
+  // --- Interior Bough Crevice Occlusion (AO) & Sunset Needle-Tuft Illumination ---
+  float boughCreviceAO = mix(0.36, 1.08, smoothstep(0.06, 0.78, vTierShade));
+  float needlePocketAO = mix(0.52, 1.16, smoothstep(0.18, 0.84, tuftDensity));
+  float ao = mix(0.85, boughCreviceAO * needlePocketAO * (0.62 + 0.38 * vCrownT), foliageMask);
+
   float rawNdotL = dot(N, L);
-  float sunLit = smoothstep(-0.22, 0.72, rawNdotL);
+  float sunLit = smoothstep(-0.18, 0.72, rawNdotL);
   float westSide = clamp(dot(normalize(vec2(N.x, N.z) + vec2(1e-5)), normalize(L.xz + vec2(1e-5))), 0.0, 1.0);
+  float tipCatch = smoothstep(0.45, 0.86, tuftDensity) * (0.35 + 0.65 * sunLit);
 
-  vec3 sunLight = vec3(2.25, 1.06, 0.44) * (sunLit * 0.92 + westSide * 0.28) * whorlAO;
-  vec3 skyFill = vec3(0.16, 0.21, 0.35) * (0.62 + 0.38 * vCrownT) * whorlAO;
-  vec3 litColor = baseCol * (skyFill + sunLight);
+  vec3 sunLight = vec3(2.38, 1.12, 0.46) * (sunLit * 0.96 + westSide * 0.30 + tipCatch * 0.32);
+  vec3 skyFill = vec3(0.17, 0.22, 0.37) * (0.68 + 0.32 * clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+  vec3 litColor = baseCol * (skyFill + sunLight) * ao;
 
-  // Molten-gold sunset rim lighting on western-facing pine crowns
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6);
-  float backGlow = pow(max(dot(-V, L), 0.0), 2.2);
-  litColor += vec3(2.45, 1.12, 0.38) * rim * (0.22 + 0.65 * westSide + 0.62 * backGlow) * vIsFoliage * (0.35 + 0.65 * vCrownT) * 0.72;
+  // --- Rich Golden-Amber Sunset Rim-Glow on Western Needle Tips ---
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.35);
+  float backGlow = pow(max(dot(-V, L), 0.0), 2.1);
+  float needleTipMask = smoothstep(0.28, 0.82, tuftDensity) * smoothstep(0.16, 0.75, vTierShade);
+  vec3 amberRimCol = vec3(2.85, 1.28, 0.42);
+  litColor += amberRimCol * rim * (0.24 + 0.72 * westSide + 0.65 * backGlow) * foliageMask * (0.38 + 0.62 * vCrownT) * (0.45 + 0.75 * needleTipMask) * 0.78;
 
   // Coherent golden-hour aerial perspective
-  float dist = length(cameraPosition - vWorldPos);
   vec3 viewDir = normalize(vWorldPos - cameraPosition);
   vec2 horizView = normalize(viewDir.xz + vec2(1e-5, 0.0));
   vec2 sunHoriz = normalize(L.xz + vec2(1e-5, 0.0));
@@ -1186,68 +1260,171 @@ function evaluateIslandElevation(spec: IslandSpec, lx: number, lz: number): numb
   return OCEAN_Y - 5.2 + rawElev;
 }
 
-// Crisp multi-tier tapered coastal pine geometry: 3 stacked irregular foliage whorls + dark trunk (18 triangles)
+// Sculpted 5-tier coastal conifer branch-whorl geometry:
+// Alternating serrated drooping bough arms & recessed notches + tapered bark trunk (84 triangles)
 function createConiferSilhouetteGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  const addIrregularCone = (
+  const detRand = (seed: number): number => {
+    const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+
+  // Tapered dark bark trunk at the base (4 triangles)
+  const addTrunk = (
     sides: number,
     yBottom: number,
     height: number,
     radiusBottom: number,
-    leanBottomX: number,
     leanTopX: number,
-    phaseOffset: number,
-    wobbleAmp: number,
-    isFoliage: number,
   ): void => {
     const slope = radiusBottom / height;
     const ny = slope / Math.sqrt(1 + slope * slope);
     const nr = 1 / Math.sqrt(1 + slope * slope);
 
     for (let i = 0; i < sides; i++) {
-      const a0 = (i / sides) * Math.PI * 2 + phaseOffset;
-      const a1 = ((i + 1) / sides) * Math.PI * 2 + phaseOffset;
-      const r0 = radiusBottom * (1.0 + wobbleAmp * Math.sin(a0 * 2.0 + phaseOffset * 3.1));
-      const r1 = radiusBottom * (1.0 + wobbleAmp * Math.sin(a1 * 2.0 + phaseOffset * 3.1));
-
-      const x0 = Math.cos(a0) * r0 + leanBottomX;
-      const z0 = Math.sin(a0) * r0;
-      const x1 = Math.cos(a1) * r1 + leanBottomX;
-      const z1 = Math.sin(a1) * r1;
-      const ax = leanTopX;
-      const ay = yBottom + height;
-      const az = 0;
-
+      const a0 = (i / sides) * Math.PI * 2 + 0.3;
+      const a1 = ((i + 1) / sides) * Math.PI * 2 + 0.3;
+      const x0 = Math.cos(a0) * radiusBottom;
+      const z0 = Math.sin(a0) * radiusBottom;
+      const x1 = Math.cos(a1) * radiusBottom;
+      const z1 = Math.sin(a1) * radiusBottom;
       const midA = (a0 + a1) * 0.5;
-      const n0x = Math.cos(a0) * nr;
-      const n0z = Math.sin(a0) * nr;
-      const n1x = Math.cos(a1) * nr;
-      const n1z = Math.sin(a1) * nr;
-      const nAx = Math.cos(midA) * nr;
-      const nAz = Math.sin(midA) * nr;
 
       const base = positions.length / 3;
-      // Winding order: (b0, b1, apex) -> outward facing
-      positions.push(x0, yBottom, z0, x1, yBottom, z1, ax, ay, az);
-      normals.push(n0x, ny, n0z, n1x, ny, n1z, nAx, ny * 1.15, nAz);
-      // uv.x = foliage flag (0=trunk, 1=foliage), uv.y = vertical whorl shade (0=base, 1=tip)
-      uvs.push(isFoliage, 0.12, isFoliage, 0.12, isFoliage, 1.0);
+      positions.push(x0, yBottom, z0, x1, yBottom, z1, leanTopX, yBottom + height, 0);
+      normals.push(
+        Math.cos(a0) * nr,
+        ny,
+        Math.sin(a0) * nr,
+        Math.cos(a1) * nr,
+        ny,
+        Math.sin(a1) * nr,
+        Math.cos(midA) * nr,
+        ny,
+        Math.sin(midA) * nr,
+      );
+      uvs.push(0.0, 0.25, 0.0, 0.25, 0.0, 0.65);
       indices.push(base, base + 2, base + 1);
     }
   };
 
-  // Dark tapered trunk (3 triangles)
-  addIrregularCone(3, 0.0, 3.8, 0.44, 0.0, 0.14, 0.2, 0.0, 0.0);
-  // Lower organic pine whorl (5 triangles)
-  addIrregularCone(5, 1.9, 4.2, 2.75, 0.08, 0.26, 0.0, 0.16, 1.0);
-  // Mid organic pine whorl (5 triangles)
-  addIrregularCone(5, 4.5, 4.1, 2.15, 0.22, 0.44, 0.62, 0.18, 1.0);
-  // Upper crown spire whorl (5 triangles)
-  addIrregularCone(5, 7.1, 4.1, 1.42, 0.38, 0.64, 1.24, 0.15, 1.0);
+  // Star-scalloped branch whorl with alternating extended drooping bough arms & recessed crevices
+  const addBranchWhorl = (
+    arms: number,
+    yBottom: number,
+    height: number,
+    radiusBottom: number,
+    droopAmp: number,
+    notchRatio: number,
+    leanBottomX: number,
+    leanTopX: number,
+    phaseOffset: number,
+    tierSeed: number,
+  ): void => {
+    const sides = arms * 2;
+    const ringX: number[] = [];
+    const ringY: number[] = [];
+    const ringZ: number[] = [];
+    const ringAng: number[] = [];
+    const ringShade: number[] = [];
+
+    for (let k = 0; k < sides; k++) {
+      const isTip = k % 2 === 0;
+      const r1 = detRand(tierSeed * 31.7 + k * 5.3);
+      const r2 = detRand(tierSeed * 19.3 + k * 11.1);
+      const angJitter = (r1 - 0.5) * (Math.PI / sides) * 0.42;
+      const ang = (k / sides) * Math.PI * 2 + phaseOffset + angJitter;
+
+      let r: number;
+      let y: number;
+      let shade: number;
+      if (isTip) {
+        // Extended drooping conifer bough tip
+        r = radiusBottom * (0.94 + 0.26 * r1);
+        y = yBottom - droopAmp * (0.48 + 0.72 * r2);
+        shade = 0.56 + 0.28 * r1;
+      } else {
+        // Recessed shadowed notch between bough arms
+        r = radiusBottom * (notchRatio + 0.12 * r1);
+        y = yBottom + droopAmp * (0.26 + 0.22 * r2);
+        shade = 0.06 + 0.08 * r2;
+      }
+
+      ringX.push(Math.cos(ang) * r + leanBottomX);
+      ringY.push(y);
+      ringZ.push(Math.sin(ang) * r);
+      ringAng.push(ang);
+      ringShade.push(shade);
+    }
+
+    const ax = leanTopX;
+    const ay = yBottom + height;
+    const az = 0;
+
+    const slope = radiusBottom / height;
+    const softNy = slope / Math.sqrt(1 + slope * slope);
+    const softNr = 1 / Math.sqrt(1 + slope * slope);
+
+    for (let k = 0; k < sides; k++) {
+      const kNext = (k + 1) % sides;
+      const x0 = ringX[k]!;
+      const y0 = ringY[k]!;
+      const z0 = ringZ[k]!;
+      const x1 = ringX[kNext]!;
+      const y1 = ringY[kNext]!;
+      const z1 = ringZ[kNext]!;
+
+      // Outward geometric facet normal: (apex - p0) x (p1 - p0)
+      const e1x = ax - x0;
+      const e1y = ay - y0;
+      const e1z = az - z0;
+      const e2x = x1 - x0;
+      const e2y = y1 - y0;
+      const e2z = z1 - z0;
+      let fx = e1y * e2z - e1z * e2y;
+      let fy = e1z * e2x - e1x * e2z;
+      let fz = e1x * e2y - e1y * e2x;
+      const fLen = Math.hypot(fx, fy, fz) || 1.0;
+      fx /= fLen;
+      fy /= fLen;
+      fz /= fLen;
+
+      // Blend 70% sculpted bough facet normal + 30% radial-upward normal for organic volume
+      const blendNormal = (ang: number, upBoost: number): [number, number, number] => {
+        const nx = fx * 0.70 + Math.cos(ang) * softNr * 0.30;
+        const ny = fy * 0.70 + softNy * upBoost * 0.30;
+        const nz = fz * 0.70 + Math.sin(ang) * softNr * 0.30;
+        const len = Math.hypot(nx, ny, nz) || 1.0;
+        return [nx / len, ny / len, nz / len];
+      };
+
+      const a0 = ringAng[k]!;
+      const a1 = ringAng[kNext]!;
+      const midA = a0 + (((a1 - a0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.5;
+      const [n0x, n0y, n0z] = blendNormal(a0, 1.0);
+      const [n1x, n1y, n1z] = blendNormal(a1, 1.0);
+      const [nAx, nAy, nAz] = blendNormal(midA, 1.25);
+
+      const base = positions.length / 3;
+      positions.push(x0, y0, z0, x1, y1, z1, ax, ay, az);
+      normals.push(n0x, n0y, n0z, n1x, n1y, n1z, nAx, nAy, nAz);
+      uvs.push(1.0, ringShade[k]!, 1.0, ringShade[kNext]!, 1.0, 1.0);
+      indices.push(base, base + 2, base + 1);
+    }
+  };
+
+  // Tapered dark bark trunk (4 triangles)
+  addTrunk(4, 0.0, 4.2, 0.46, 0.14);
+  // 5-tier irregular sculpted conifer branch whorls (18 + 18 + 18 + 14 + 12 = 80 triangles; total 84)
+  addBranchWhorl(9, 2.0, 3.6, 3.12, 0.74, 0.54, 0.06, 0.22, 0.00, 1.0);
+  addBranchWhorl(9, 4.0, 3.4, 2.64, 0.64, 0.55, 0.16, 0.34, 0.41, 2.0);
+  addBranchWhorl(9, 5.8, 3.1, 2.12, 0.52, 0.57, 0.28, 0.46, 0.87, 3.0);
+  addBranchWhorl(7, 7.5, 2.8, 1.56, 0.38, 0.59, 0.38, 0.58, 1.33, 4.0);
+  addBranchWhorl(6, 9.0, 3.2, 1.04, 0.24, 0.61, 0.48, 0.68, 1.79, 5.0);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -1394,7 +1571,7 @@ function buildArchipelagoAndStacks(
     }
   }
 
-  // Single fast InstancedMesh for ALL coastal pine trees (~320 high / ~140 low)
+  // Single fast InstancedMesh for ALL coastal pine trees (~360 high / ~155 low)
   if (treeTransforms.length > 0) {
     const coniferGeo = reg.trackGeo(createConiferSilhouetteGeometry());
     const coniferMat = reg.trackMat(

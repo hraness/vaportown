@@ -38,13 +38,13 @@ type QualityTier = "low" | "high";
 
 const STUDIO_BG_HEX = "#e6b88e";
 
-const CAMERA_TARGET = new THREE.Vector3(0.32, 0.92, -0.05);
+const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
 
 const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
-  hero: { azimuth: -0.14, elevation: 0.13, distance: 5.05 },
-  isometric: { azimuth: 0.28, elevation: 0.26, distance: 5.85 },
-  front: { azimuth: 0.02, elevation: 0.10, distance: 4.85 },
-  side: { azimuth: -0.32, elevation: 0.15, distance: 5.45 },
+  hero: { azimuth: 0.0, elevation: 0.14, distance: 3.88 },
+  isometric: { azimuth: 0.24, elevation: 0.22, distance: 4.35 },
+  front: { azimuth: 0.0, elevation: 0.08, distance: 3.72 },
+  side: { azimuth: -0.26, elevation: 0.16, distance: 4.25 },
 };
 
 function detectQualityTier(): QualityTier {
@@ -257,8 +257,8 @@ export function StageWebGL({
     controls.dampingFactor = 0.07;
     controls.enableZoom = false;
     controls.enablePan = false;
-    controls.minAzimuthAngle = -0.34;
-    controls.maxAzimuthAngle = 0.38;
+    controls.minAzimuthAngle = -0.32;
+    controls.maxAzimuthAngle = 0.32;
     controls.minPolarAngle = Math.PI * 0.35;
     controls.maxPolarAngle = Math.PI * 0.48;
     controls.target.copy(CAMERA_TARGET);
@@ -276,12 +276,12 @@ export function StageWebGL({
     canvasTexture.generateMipmaps = true;
     canvasTexture.anisotropy = maxAnisotropy;
 
-    // Stage 0 (Mount): Desk + MacBook Air 13.6" on the right side of the hero frame
+    // Stage 0 (Mount): Desk + centered MacBook Air 13.6" on the merino felt desk mat
     const deskProps = buildCozyDeskProps();
     threeScene.add(deskProps.group);
 
     const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
-    macbook.group.position.set(1.25, 0.04, 0.15);
+    macbook.group.position.set(0, 0.04, 0.15);
     threeScene.add(macbook.group);
 
     // Incrementally constructed scene modules (Stages 1-3)
@@ -293,7 +293,7 @@ export function StageWebGL({
     let windTree: ReturnType<typeof buildWindTree> | null = null;
 
     // Pre-allocated world-space water glass position for live canopy transmission sampling
-    const glassWorldPos = new THREE.Vector3(-1.65, 0.42, 0.35);
+    const glassWorldPos = new THREE.Vector3(-1.94, 0.42, -0.15);
 
     // Preset camera tween, GPU budget & dynamic frame-time governor state
     let presetTweenTarget: THREE.Vector3 | null = null;
@@ -458,7 +458,7 @@ export function StageWebGL({
       if (disposed) return;
 
       glass = buildGlassWithCaustics(sunDir, qualityTier);
-      glass.group.position.set(-1.65, 0, 0.35);
+      glass.group.position.set(-1.94, 0, -0.15);
       threeScene.add(glass.group);
 
       glass.update(renderer, elapsedSec, 1);
