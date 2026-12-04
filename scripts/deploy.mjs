@@ -128,6 +128,7 @@ function readDeployEnv() {
   const appOrigin = process.env.APP_ORIGIN?.trim().replace(/\/+$/, '') ?? '';
   const emailFrom = process.env.EMAIL_FROM?.trim() ?? '';
   const customDomain = process.env.CF_CUSTOM_DOMAIN?.trim() ?? '';
+  const posthogToken = process.env.POSTHOG_TOKEN?.trim() ?? '';
 
   const errors = [];
   if (!token) errors.push('CLOUDFLARE_API_TOKEN is required');
@@ -165,6 +166,7 @@ function readDeployEnv() {
     appOrigin,
     emailFrom,
     customDomain: customDomain || null,
+    posthogToken: posthogToken || null,
   };
 }
 
@@ -221,10 +223,14 @@ function buildDeployWranglerConfig(baseConfig, env, sourceSha) {
     EMAIL_FROM: env.emailFrom,
     AUTH_MODE: 'production',
     COMMIT_SHA: sourceSha,
+    ...(env.posthogToken ? { POSTHOG_TOKEN: env.posthogToken } : {}),
   };
 
   if (env.customDomain) {
-    config.routes = [{ pattern: env.customDomain, custom_domain: true }];
+    config.routes = [
+      { pattern: env.customDomain, custom_domain: true },
+      { pattern: `www.${env.customDomain}`, custom_domain: true },
+    ];
   }
 
   return config;
