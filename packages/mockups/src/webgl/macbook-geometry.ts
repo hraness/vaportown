@@ -4,7 +4,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "./canvas-renderer.js";
 
 export interface MacBookProAssembly {
   readonly group: THREE.Group;
-  readonly screenMat: THREE.MeshPhysicalMaterial;
+  readonly screenMat: THREE.MeshBasicMaterial;
   readonly bezelMat: THREE.MeshPhysicalMaterial;
   readonly setThemeMode: (mode: ThemeMode) => void;
   readonly dispose: () => void;
@@ -13,21 +13,21 @@ export interface MacBookProAssembly {
 // Physical MacBook Pro 14" dimensions (1 unit ≈ 10 cm)
 const BASE_W = 3.12;
 const BASE_D = 2.21;
-const BASE_H = 0.11;
+const BASE_H = 0.092;
 const BASE_CORNER_R = 0.14;
-const BASE_BEVEL_SIZE = 0.016;
-const BASE_BEVEL_THICK = 0.018;
-const FOOT_H = 0.022;
+const BASE_BEVEL_SIZE = 0.015;
+const BASE_BEVEL_THICK = 0.015;
+const FOOT_H = 0.02;
 
 const DECK_TOP_Y = FOOT_H + BASE_H;
 
 const LID_W = 3.1;
 const LID_H = 2.08;
-const LID_THICK = 0.042;
+const LID_THICK = 0.036;
 const LID_CORNER_R = 0.13;
-const LID_BEVEL = 0.008;
-/** 108° open = 18° (-0.31 rad) tilted back from vertical */
-const LID_OPEN_ANGLE = -0.31;
+const LID_BEVEL = 0.007;
+/** 106° open = 16° tilted back from vertical */
+const LID_OPEN_ANGLE = -(16 * Math.PI) / 180;
 
 const SCREEN_ASPECT = CANVAS_WIDTH / CANVAS_HEIGHT;
 const SCREEN_W = 2.94;
@@ -441,16 +441,16 @@ function aluminumPalette(mode: ThemeMode): {
   if (mode === "dark") {
     // Space Black anodized aluminum
     return {
-      chassis: 0x35383f,
-      trackpad: 0x2c2f36,
-      trackpadRim: 0x23262c,
+      chassis: 0x2a2d33,
+      trackpad: 0x23262c,
+      trackpadRim: 0x1b1e23,
     };
   }
-  // Silver anodized aluminum
+  // Crisp Silver anodized aluminum
   return {
-    chassis: 0xd0d4dc,
-    trackpad: 0xc4c9d2,
-    trackpadRim: 0xadb3be,
+    chassis: 0xcfd3d8,
+    trackpad: 0xc3c8cf,
+    trackpadRim: 0xaeb4be,
   };
 }
 
@@ -571,19 +571,19 @@ export function buildMacBookPro(
   }
 
   // Front thumb-scoop notch machined into the front lip
-  const scoopShape = createRoundedRectShape(0.56, 0.044, 0.02);
+  const scoopShape = createRoundedRectShape(0.56, 0.036, 0.018);
   const scoopGeo = trackGeo(
     new THREE.ExtrudeGeometry(scoopShape, {
-      depth: 0.026,
+      depth: 0.024,
       bevelEnabled: true,
-      bevelThickness: 0.006,
-      bevelSize: 0.006,
+      bevelThickness: 0.005,
+      bevelSize: 0.005,
       bevelSegments: 3,
       curveSegments: 10,
     }),
   );
   const scoopMesh = new THREE.Mesh(scoopGeo, darkRecessMat);
-  scoopMesh.position.set(0, DECK_TOP_Y - 0.026, BASE_D / 2 - 0.021);
+  scoopMesh.position.set(0, DECK_TOP_Y - 0.022, BASE_D / 2 - 0.02);
   scoopMesh.castShadow = true;
   scoopMesh.receiveShadow = true;
   group.add(scoopMesh);
@@ -719,10 +719,10 @@ export function buildMacBookPro(
   // ---------------------------------------------------------------------------
   // 4. Machined Matte-Black Clutch Hinge Barrel
   // ---------------------------------------------------------------------------
-  const hingeY = DECK_TOP_Y - 0.008;
-  const hingeZ = -BASE_D / 2 + 0.072;
+  const hingeY = DECK_TOP_Y - 0.006;
+  const hingeZ = -BASE_D / 2 + 0.068;
 
-  const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.042, 0.042, 2.02, 24));
+  const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.036, 0.036, 2.02, 24));
   hingeGeo.rotateZ(Math.PI / 2);
   const hingeMesh = new THREE.Mesh(hingeGeo, hingeMat);
   hingeMesh.position.set(0, hingeY, hingeZ);
@@ -731,19 +731,19 @@ export function buildMacBookPro(
   group.add(hingeMesh);
 
   // Subtle rear thermal vent bar below the hinge
-  const ventGeo = trackGeo(new THREE.BoxGeometry(2.14, 0.022, 0.04));
+  const ventGeo = trackGeo(new THREE.BoxGeometry(2.14, 0.018, 0.038));
   const ventMesh = new THREE.Mesh(ventGeo, darkRecessMat);
-  ventMesh.position.set(0, DECK_TOP_Y - 0.032, -BASE_D / 2 + 0.022);
+  ventMesh.position.set(0, DECK_TOP_Y - 0.026, -BASE_D / 2 + 0.022);
   ventMesh.castShadow = true;
   ventMesh.receiveShadow = true;
   group.add(ventMesh);
 
   // ---------------------------------------------------------------------------
-  // 5. Ultra-Thin Aluminum Display Lid (Hinged at 108° / -0.31 rad)
+  // 5. Ultra-Thin Aluminum Display Lid (Hinged at 106°)
   // ---------------------------------------------------------------------------
   const lidPivot = new THREE.Group();
   lidPivot.name = "DisplayLidPivot";
-  lidPivot.position.set(0, hingeY + 0.012, hingeZ);
+  lidPivot.position.set(0, hingeY + 0.01, hingeZ);
   lidPivot.rotation.x = LID_OPEN_ANGLE;
   group.add(lidPivot);
 
@@ -763,53 +763,46 @@ export function buildMacBookPro(
       curveSegments: 18,
     }),
   );
-  // Pivot at bottom edge of lid; front glass sits at z ≈ +LID_THICK/2
-  lidGeo.translate(0, LID_H / 2 + 0.022, -LID_THICK + LID_BEVEL);
+  // Pivot at bottom edge of lid; front face sits at z = 0
+  lidGeo.translate(0, LID_H / 2 + 0.02, -LID_THICK + LID_BEVEL);
 
   const lidMesh = new THREE.Mesh(lidGeo, aluminumMat);
   lidMesh.castShadow = true;
   lidMesh.receiveShadow = true;
   lidPivot.add(lidMesh);
 
-  // Matte-black inner glass bezel
-  const bezelShape = createRoundedRectShape(LID_W - 0.052, LID_H - 0.052, 0.105);
+  // Matte-black outer bezel catching subtle edge light without glaring
+  const bezelShape = createRoundedRectShape(LID_W - 0.048, LID_H - 0.048, 0.106);
   const bezelGeo = trackGeo(new THREE.ShapeGeometry(bezelShape, 16));
   const bezelMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x07080b),
-      roughness: 0.12,
-      metalness: 0.06,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 0.9,
+      color: new THREE.Color(0x090a0d),
+      roughness: 0.32,
+      metalness: 0.04,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.38,
+      envMapIntensity: 0.22,
     }),
   );
   const bezelMesh = new THREE.Mesh(bezelGeo, bezelMat);
-  bezelMesh.position.set(0, LID_H / 2 + 0.022, 0.0018);
+  bezelMesh.position.set(0, LID_H / 2 + 0.02, 0.0016);
   bezelMesh.castShadow = true;
   bezelMesh.receiveShadow = true;
   lidPivot.add(bezelMesh);
 
-  // Recessed Retina Liquid Glass Display
-  const screenCenterY = LID_H / 2 + 0.048;
+  // 100% Glare-Free, Razor-Sharp Retina Display (unlit, toneMapped: false)
+  const screenCenterY = LID_H / 2 + 0.046;
   const screenGeo = trackGeo(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H));
   const screenMat = trackMat(
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshBasicMaterial({
       map: screenTexture,
-      emissiveMap: screenTexture,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.35,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      roughness: 0.12,
-      metalness: 0.02,
-      envMapIntensity: 0.55,
+      toneMapped: false,
     }),
   );
   const screenMesh = new THREE.Mesh(screenGeo, screenMat);
-  screenMesh.position.set(0, screenCenterY, 0.0036);
-  screenMesh.castShadow = true;
-  screenMesh.receiveShadow = true;
+  screenMesh.position.set(0, screenCenterY, 0.0032);
+  screenMesh.castShadow = false;
+  screenMesh.receiveShadow = false;
   lidPivot.add(screenMesh);
 
   // Subtle MacBook Pro top-center camera notch + tiny dark lens dot
@@ -821,30 +814,31 @@ export function buildMacBookPro(
   notchMesh.position.set(
     0,
     screenCenterY + SCREEN_H / 2 - notchH / 2 + 0.003,
-    0.0046,
+    0.0044,
   );
-  notchMesh.castShadow = true;
-  notchMesh.receiveShadow = true;
+  notchMesh.castShadow = false;
+  notchMesh.receiveShadow = false;
   lidPivot.add(notchMesh);
 
   const lensGeo = trackGeo(new THREE.CircleGeometry(0.013, 18));
   const lensMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x0c1324),
-      roughness: 0.04,
+      roughness: 0.08,
       metalness: 0.35,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 0.4,
     }),
   );
   const lensMesh = new THREE.Mesh(lensGeo, lensMat);
   lensMesh.position.set(
     0,
     screenCenterY + SCREEN_H / 2 - notchH * 0.48,
-    0.0054,
+    0.0052,
   );
-  lensMesh.castShadow = true;
-  lensMesh.receiveShadow = true;
+  lensMesh.castShadow = false;
+  lensMesh.receiveShadow = false;
   lidPivot.add(lensMesh);
 
   const setThemeMode = (mode: ThemeMode): void => {
@@ -852,7 +846,6 @@ export function buildMacBookPro(
     aluminumMat.color.setHex(next.chassis);
     tpMat.color.setHex(next.trackpad);
     tpRimMat.color.setHex(next.trackpadRim);
-    screenMat.emissiveIntensity = mode === "dark" ? 0.38 : 0.28;
   };
 
   const dispose = (): void => {

@@ -3,10 +3,11 @@ import type {
   ClaudeTuiState,
   CodexTuiState,
   EvaluatedScene,
-  Osc7501State,
   PaneTuiState,
   RexPane,
+  RexTab,
   TerminalTheme,
+  TuiKind,
   VaporPoolRow,
   VaporTuiState,
 } from "../types.js";
@@ -23,17 +24,16 @@ const MONO_FONT = "'OpenMono Nerd', ui-monospace, 'SF Mono', Menlo, monospace";
 const UI_FONT =
   "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif";
 
-const MENU_BAR_H = 28;
-const NOTCH_W = 130;
-const NOTCH_H = 28;
-const NOTCH_R = 10;
+const MENU_BAR_H = 26;
+const NOTCH_W = 126;
+const NOTCH_H = 26;
+const NOTCH_R = 9;
 
-const WIN_MARGIN_TOP = 14;
-const WIN_MARGIN_X = 18;
-const WIN_MARGIN_BOTTOM = 16;
-const WIN_RADIUS = 16;
-const SIDEBAR_W = 164;
-const TITLEBAR_H = 36;
+const WIN_MARGIN_TOP = 6;
+const WIN_MARGIN_X = 8;
+const WIN_MARGIN_BOTTOM = 8;
+const WIN_RADIUS = 14;
+const TITLEBAR_H = 38;
 
 interface Rect {
   readonly x: number;
@@ -200,19 +200,48 @@ function wrapText(
   return lines.slice(0, maxLines);
 }
 
-function oscColor(state: Osc7501State, theme: TerminalTheme): string {
-  switch (state) {
-    case "working":
-      return theme.accent;
-    case "done":
-      return theme.ok;
-    case "blocked":
-      return theme.warn;
-    case "error":
-      return theme.err;
-    case "idle":
-      return theme.muted;
+function dividerColor(theme: TerminalTheme): string {
+  return theme.mode === "dark" ? "#202430" : "#dadad6";
+}
+
+function agentMark(kind: TuiKind): string {
+  switch (kind) {
+    case "agy":
+      return "Λ";
+    case "claude":
+      return "✳";
+    case "codex":
+      return "›";
+    case "vapor":
+      return "◈";
   }
+}
+
+function formatPaneTitle(pane: RexPane): string {
+  if (!pane.title.includes("·")) {
+    return pane.title;
+  }
+  switch (pane.tui.kind) {
+    case "agy":
+      return "Antigravity ~";
+    case "claude":
+      return "Claude ~";
+    case "codex":
+      return "Codex ~";
+    case "vapor":
+      return "vapor tui";
+  }
+}
+
+function formatTabLabel(tab: RexTab): string {
+  return tab.label.replace(/^\d+:\s*/, "");
+}
+
+function formatAgyModel(model: string): string {
+  if (model.toLowerCase() === "gemini-3-pro") {
+    return "Gemini 4 Neon";
+  }
+  return model;
 }
 
 function toneColor(
@@ -580,29 +609,6 @@ function drawWifiIcon(
   ctx.restore();
 }
 
-function drawControlCenterIcon(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  color: string,
-): void {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1;
-  // Top switch
-  strokeRoundRect(ctx, x, y, 11, 4.6, 2.3, color, 0.9);
-  ctx.beginPath();
-  ctx.arc(x + 8.5, y + 2.3, 1.5, 0, Math.PI * 2);
-  ctx.fill();
-  // Bottom switch
-  strokeRoundRect(ctx, x, y + 6.4, 11, 4.6, 2.3, color, 0.9);
-  ctx.beginPath();
-  ctx.arc(x + 2.5, y + 8.7, 1.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawBatteryIcon(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -611,22 +617,22 @@ function drawBatteryIcon(
   strokeColor: string,
   fillColor: string,
 ): void {
-  const bw = 21;
-  const bh = 10.5;
-  strokeRoundRect(ctx, x, y, bw, bh, 2.8, hexToRgba(strokeColor, 0.72), 1);
+  const bw = 20;
+  const bh = 10;
+  strokeRoundRect(ctx, x, y, bw, bh, 2.5, hexToRgba(strokeColor, 0.74), 1);
   // Terminal nub
   fillRoundRect(
     ctx,
     x + bw + 0.8,
-    y + 3.2,
-    1.8,
-    4.1,
-    0.9,
-    hexToRgba(strokeColor, 0.72),
+    y + 3,
+    1.7,
+    4,
+    0.85,
+    hexToRgba(strokeColor, 0.74),
   );
   // Inner charge bar
   const innerW = (bw - 4) * clamp(pct / 100, 0, 1);
-  fillRoundRect(ctx, x + 2, y + 2, innerW, bh - 4, 1.4, fillColor);
+  fillRoundRect(ctx, x + 2, y + 2, innerW, bh - 4, 1.3, fillColor);
 }
 
 function drawMacMenuBarAndNotch(
@@ -635,20 +641,20 @@ function drawMacMenuBarAndNotch(
 ): void {
   const isDark = theme.mode === "dark";
 
-  // Frosted translucent menu bar backdrop
+  // Translucent macOS menu bar (26px logical height)
   const barGrad = ctx.createLinearGradient(0, 0, 0, MENU_BAR_H);
   if (isDark) {
-    barGrad.addColorStop(0, "rgba(18, 22, 34, 0.72)");
-    barGrad.addColorStop(1, "rgba(14, 18, 28, 0.58)");
+    barGrad.addColorStop(0, "rgba(18, 22, 32, 0.78)");
+    barGrad.addColorStop(1, "rgba(14, 17, 25, 0.68)");
   } else {
-    barGrad.addColorStop(0, "rgba(255, 255, 255, 0.66)");
-    barGrad.addColorStop(1, "rgba(246, 248, 252, 0.52)");
+    barGrad.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+    barGrad.addColorStop(1, "rgba(246, 248, 252, 0.58)");
   }
   ctx.fillStyle = barGrad;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, MENU_BAR_H);
 
   // Subtle bottom hairline
-  ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.09)" : "rgba(15, 23, 42, 0.09)";
+  ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 23, 42, 0.08)";
   ctx.fillRect(0, MENU_BAR_H - 0.5, LOGICAL_WIDTH, 0.5);
 
   const textColor = isDark
@@ -656,12 +662,12 @@ function drawMacMenuBarAndNotch(
     : "rgba(15, 23, 42, 0.88)";
   const midY = MENU_BAR_H / 2 + 0.5;
 
-  // Left: Apple logo + macOS menu items
+  // Left: Apple logo + Rex File Edit View Window Help
   drawAppleLogoIcon(ctx, 18, midY - 0.5, textColor);
 
   const menuItems: readonly { readonly label: string; readonly bold?: boolean }[] = [
     { label: "Rex", bold: true },
-    { label: "Shell" },
+    { label: "File" },
     { label: "Edit" },
     { label: "View" },
     { label: "Window" },
@@ -677,7 +683,7 @@ function drawMacMenuBarAndNotch(
     mx += ctx.measureText(item.label).width + 15;
   }
 
-  // Center: MacBook Pro Camera Notch cutout (130px x 28px, bottom corners rounded 10px)
+  // Center: hardware-black MacBook Pro camera notch (126x26px, bottom corners 9px)
   const notchX = (LOGICAL_WIDTH - NOTCH_W) / 2;
   ctx.save();
   ctx.beginPath();
@@ -694,28 +700,28 @@ function drawMacMenuBarAndNotch(
   ctx.lineTo(notchX + NOTCH_R, NOTCH_H);
   ctx.arcTo(notchX, NOTCH_H, notchX, NOTCH_H - NOTCH_R, NOTCH_R);
   ctx.closePath();
-  ctx.fillStyle = "#06070a";
+  ctx.fillStyle = "#050608";
   ctx.fill();
 
-  // Subtle FaceTime 1080p camera lens inside notch
+  // Subtle FaceTime camera lens inside notch
   const camX = LOGICAL_WIDTH / 2;
-  const camY = 13.5;
+  const camY = 12.5;
   ctx.beginPath();
-  ctx.arc(camX, camY, 3.2, 0, Math.PI * 2);
-  ctx.fillStyle = "#141822";
+  ctx.arc(camX, camY, 3.0, 0, Math.PI * 2);
+  ctx.fillStyle = "#121620";
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(camX, camY, 1.8, 0, Math.PI * 2);
+  ctx.arc(camX, camY, 1.7, 0, Math.PI * 2);
   ctx.fillStyle = "#0b1a30";
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(camX - 0.6, camY - 0.6, 0.55, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(130, 185, 255, 0.5)";
+  ctx.arc(camX - 0.55, camY - 0.55, 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(130, 185, 255, 0.48)";
   ctx.fill();
   ctx.restore();
 
-  // Right: Status icons (Control Center, Wi-Fi, Battery 94%, Date & Time)
-  const timeText = "Fri Dec 4  3:42 PM";
+  // Right: Wi-Fi + Battery 87% + Fri Dec 4  4:37 PM
+  const timeText = "Fri Dec 4  4:37 PM";
   ctx.font = uiFont(10.5, 500);
   ctx.fillStyle = textColor;
   ctx.textBaseline = "middle";
@@ -723,34 +729,30 @@ function drawMacMenuBarAndNotch(
   const timeX = LOGICAL_WIDTH - timeW - 14;
   ctx.fillText(timeText, timeX, midY);
 
-  // Battery icon + 94%
-  const batX = timeX - 34;
+  // Battery icon + 87%
+  const batX = timeX - 33;
   drawBatteryIcon(
     ctx,
     batX,
-    midY - 5.5,
-    94,
+    midY - 5,
+    87,
     textColor,
     isDark ? "#e2e8f0" : "#1e293b",
   );
-  const pctText = "94%";
+  const pctText = "87%";
   ctx.font = uiFont(10, 500);
   const pctW = ctx.measureText(pctText).width;
   const pctX = batX - pctW - 5;
-  ctx.fillStyle = isDark ? "rgba(244, 247, 252, 0.8)" : "rgba(15, 23, 42, 0.78)";
+  ctx.fillStyle = isDark ? "rgba(244, 247, 252, 0.82)" : "rgba(15, 23, 42, 0.78)";
   ctx.fillText(pctText, pctX, midY);
 
   // Wi-Fi icon
   const wifiX = pctX - 18;
   drawWifiIcon(ctx, wifiX, midY - 0.5, textColor);
-
-  // Control Center icon
-  const ccX = wifiX - 24;
-  drawControlCenterIcon(ctx, ccX, midY - 5.8, textColor);
 }
 
 /* ============================================================================
- * 2. macOS Liquid Glass Rex Window + Session Sidebar + Unified Tab Bar
+ * 2. Real macOS Rex Unified Titlebar (No Open Sidebar by Default)
  * ========================================================================== */
 
 function drawTrafficLights(
@@ -766,26 +768,21 @@ function drawTrafficLights(
   for (let i = 0; i < lights.length; i += 1) {
     const light = lights[i];
     if (!light) continue;
-    const cx = startX + i * 19;
-    const r = 5.5;
+    // 12px circles (r = 6) with 8px spacing => 20px center-to-center
+    const cx = startX + i * 20;
+    const r = 6;
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = light.fill;
     ctx.fill();
 
-    // 0.5px crisp inner rim
+    // Subtle 0.5px inner rim
     ctx.beginPath();
     ctx.arc(cx, cy, r - 0.25, 0, Math.PI * 2);
-    ctx.strokeStyle = hexToRgba(light.rim, 0.72);
+    ctx.strokeStyle = hexToRgba(light.rim, 0.68);
     ctx.lineWidth = 0.5;
     ctx.stroke();
-
-    // Tiny subtle specular highlight
-    ctx.beginPath();
-    ctx.arc(cx - 1.5, cy - 1.5, 1.1, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
-    ctx.fill();
   }
 }
 
@@ -795,324 +792,135 @@ function drawSidebarToggleIcon(
   y: number,
   color: string,
 ): void {
-  strokeRoundRect(ctx, x, y, 13, 10, 2.2, color, 1);
+  strokeRoundRect(ctx, x, y, 13.5, 10.5, 2.2, color, 1.05);
   ctx.fillStyle = color;
-  ctx.fillRect(x + 4, y + 0.5, 1, 9);
-  ctx.fillRect(x + 1.6, y + 2.6, 1.5, 1);
-  ctx.fillRect(x + 1.6, y + 4.8, 1.5, 1);
+  ctx.fillRect(x + 4.3, y + 0.6, 1.05, 9.3);
 }
 
-interface SidebarItem {
-  readonly label: string;
-  readonly sublabel: string;
-  readonly osc7501: Osc7501State;
-  readonly active: boolean;
+function drawStackedWindowIcon(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.05;
+  strokeRoundRect(ctx, x, y + 2.2, 6.4, 6.4, 1.2, color, 1.05);
+  ctx.beginPath();
+  ctx.moveTo(x + 2.2, y + 2.2);
+  ctx.lineTo(x + 2.2, y + 1.2);
+  ctx.arcTo(x + 2.2, y, x + 3.4, y, 1.1);
+  ctx.lineTo(x + 7.6, y);
+  ctx.arcTo(x + 8.8, y, x + 8.8, y + 1.2, 1.1);
+  ctx.lineTo(x + 8.8, y + 5.4);
+  ctx.arcTo(x + 8.8, y + 6.6, x + 7.6, y + 6.6, 1.1);
+  ctx.lineTo(x + 6.4, y + 6.6);
+  ctx.stroke();
+  ctx.restore();
 }
 
-function drawRexSidebar(
+function drawTitlebarRightIcons(
+  ctx: CanvasRenderingContext2D,
+  rightEdgeX: number,
+  midY: number,
+  color: string,
+): number {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineCap = "round";
+
+  // 3. '+' new tab icon (rightmost)
+  const plusCx = rightEdgeX - 10;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(plusCx, midY - 4);
+  ctx.lineTo(plusCx, midY + 4);
+  ctx.moveTo(plusCx - 4, midY);
+  ctx.lineTo(plusCx + 4, midY);
+  ctx.stroke();
+
+  // 2. '⌘' command palette icon
+  const cmdCx = plusCx - 24;
+  ctx.font = uiFont(11.5, 500);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("⌘", cmdCx, midY + 0.5);
+  ctx.textAlign = "left";
+
+  // 1. Search magnifying glass
+  const searchCx = cmdCx - 24;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.arc(searchCx - 1, midY - 1, 3.3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(searchCx + 1.5, midY + 1.5);
+  ctx.lineTo(searchCx + 4.1, midY + 4.1);
+  ctx.stroke();
+
+  ctx.restore();
+  return searchCx - 12;
+}
+
+function drawRexTitlebar(
   ctx: CanvasRenderingContext2D,
   win: Rect,
   scene: EvaluatedScene,
   theme: TerminalTheme,
 ): void {
   const isDark = theme.mode === "dark";
-  const sx = win.x;
-  const sy = win.y;
-  const sw = SIDEBAR_W;
-  const sh = win.h;
+  const divCol = dividerColor(theme);
 
-  // Frosted Liquid Glass vibrancy fill
-  const sideGrad = ctx.createLinearGradient(sx, sy, sx, sy + sh);
-  if (isDark) {
-    sideGrad.addColorStop(0, hexToRgba(theme.surface, 0.74));
-    sideGrad.addColorStop(1, hexToRgba(theme.chromeBg, 0.86));
-  } else {
-    sideGrad.addColorStop(0, "rgba(255, 255, 255, 0.62)");
-    sideGrad.addColorStop(1, hexToRgba(theme.chromeBg, 0.78));
-  }
-  ctx.fillStyle = sideGrad;
-  ctx.fillRect(sx, sy, sw, sh);
+  // Clean flat titlebar background matching real macOS Rex
+  ctx.fillStyle = theme.chromeBg;
+  ctx.fillRect(win.x, win.y, win.w, TITLEBAR_H);
 
-  // Subtle top-left Liquid Glass sheen
-  const glassSheen = ctx.createLinearGradient(sx, sy, sx + sw, sy + 140);
-  glassSheen.addColorStop(
-    0,
-    isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.45)",
-  );
-  glassSheen.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = glassSheen;
-  ctx.fillRect(sx, sy, sw, 140);
+  // Crisp 1px bottom hairline
+  ctx.fillStyle = divCol;
+  ctx.fillRect(win.x, win.y + TITLEBAR_H - 1, win.w, 1);
 
-  // Right vertical divider
-  ctx.fillStyle = isDark
-    ? "rgba(255, 255, 255, 0.08)"
-    : hexToRgba(theme.chromeBorder, 0.9);
-  ctx.fillRect(sx + sw - 1, sy, 1, sh);
+  const midY = win.y + TITLEBAR_H / 2;
 
-  // Traffic lights + sidebar toggle icon in top 36px
-  drawTrafficLights(ctx, sx + 18, sy + TITLEBAR_H / 2);
-  drawSidebarToggleIcon(
+  // Left: traffic lights + collapsed sidebar toggle icon
+  drawTrafficLights(ctx, win.x + 18, midY);
+
+  const iconColor = hexToRgba(theme.muted, 0.88);
+  const toggleX = win.x + 76;
+  drawSidebarToggleIcon(ctx, toggleX, midY - 5.25, iconColor);
+
+  // Far right: 3 minimal monochrome icons (search, ⌘, +)
+  const rightIconsLeftX = drawTitlebarRightIcons(
     ctx,
-    sx + sw - 24,
-    sy + TITLEBAR_H / 2 - 5,
-    hexToRgba(theme.muted, 0.85),
+    win.x + win.w - 10,
+    midY,
+    iconColor,
   );
 
-  // Subtle divider under traffic lights
-  ctx.fillStyle = isDark
-    ? "rgba(255, 255, 255, 0.06)"
-    : "rgba(15, 23, 42, 0.06)";
-  ctx.fillRect(sx + 10, sy + TITLEBAR_H, sw - 20, 1);
-
-  // Build "rex home" and "local" session lists from live scene
-  const homeItems: SidebarItem[] = scene.tabs.map((tab, idx) => {
-    const pane = scene.panes[idx];
-    const sub =
-      tab.active === true
-        ? `${scene.panes.length} pane${scene.panes.length === 1 ? "" : "s"} · ${scene.layout}`
-        : pane
-          ? pane.command
-          : scene.hostLabel;
-    return {
-      label: tab.label,
-      sublabel: sub,
-      osc7501: tab.osc7501,
-      active: tab.active === true,
-    };
-  });
-
-  const existingLabels = new Set(homeItems.map((i) => i.label.toLowerCase()));
-  const localCandidates: readonly SidebarItem[] = [
-    {
-      label: "vapor-tui",
-      sublabel: "daemon · :7410",
-      osc7501: "done",
-      active: false,
-    },
-    {
-      label: "zsh · ~/work",
-      sublabel: "local shell",
-      osc7501: "idle",
-      active: false,
-    },
-    {
-      label: "git-status",
-      sublabel: "main · clean",
-      osc7501: "idle",
-      active: false,
-    },
-  ];
-  const localItems = localCandidates.filter(
-    (c) => !existingLabels.has(c.label.toLowerCase()),
-  );
-
-  let y = sy + TITLEBAR_H + 12;
-  const footerH = 44;
-  const maxListY = sy + sh - footerH - 8;
-
-  const drawSection = (
-    heading: string,
-    badgeText: string | null,
-    items: readonly SidebarItem[],
-  ): void => {
-    if (y + 18 > maxListY) return;
-
-    // Section heading
-    ctx.font = uiFont(9, 700);
-    ctx.fillStyle = hexToRgba(theme.muted, 0.92);
-    ctx.textBaseline = "middle";
-    ctx.fillText(heading, sx + 12, y + 6);
-
-    if (badgeText) {
-      ctx.font = monoFont(8, 500);
-      const bw = ctx.measureText(badgeText).width;
-      const fittedBadge = truncateText(ctx, badgeText, 68);
-      const fittedW = ctx.measureText(fittedBadge).width;
-      ctx.fillStyle = hexToRgba(theme.muted, 0.72);
-      ctx.fillText(fittedBadge, sx + sw - Math.min(bw, fittedW) - 12, y + 6);
-    }
-
-    y += 16;
-
-    const itemH = 34;
-    for (const item of items) {
-      if (y + itemH > maxListY) break;
-
-      const pillX = sx + 8;
-      const pillW = sw - 16;
-
-      if (item.active) {
-        fillRoundRect(
-          ctx,
-          pillX,
-          y,
-          pillW,
-          itemH,
-          8,
-          isDark
-            ? hexToRgba(theme.selection, 0.78)
-            : "rgba(255, 255, 255, 0.82)",
-        );
-        strokeRoundRect(
-          ctx,
-          pillX + 0.5,
-          y + 0.5,
-          pillW - 1,
-          itemH - 1,
-          8,
-          isDark
-            ? "rgba(255, 255, 255, 0.14)"
-            : "rgba(15, 23, 42, 0.08)",
-          1,
-        );
-        // Active left accent indicator
-        fillRoundRect(ctx, pillX + 3, y + 7, 2.5, itemH - 14, 1.25, theme.accent);
-      }
-
-      const dotCol = oscColor(item.osc7501, theme);
-      drawStatusDot(
-        ctx,
-        pillX + 14,
-        y + 12,
-        3.2,
-        dotCol,
-        item.osc7501 === "working",
-      );
-
-      ctx.font = uiFont(10.5, item.active ? 600 : 500);
-      ctx.fillStyle = item.active ? theme.fg : hexToRgba(theme.fg, 0.78);
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        truncateText(ctx, item.label, pillW - 28),
-        pillX + 23,
-        y + 12,
-      );
-
-      ctx.font = monoFont(8.5, 400);
-      ctx.fillStyle = theme.muted;
-      ctx.fillText(
-        truncateText(ctx, item.sublabel, pillW - 28),
-        pillX + 23,
-        y + 24.5,
-      );
-
-      y += itemH + 4;
-    }
-
-    y += 8;
-  };
-
-  drawSection("REX HOME", scene.hostLabel, homeItems);
-  drawSection("LOCAL", "macOS", localItems);
-
-  // Bottom sidebar daemon & timeline progress footer
-  const fy = sy + sh - footerH;
-  ctx.fillStyle = isDark
-    ? "rgba(255, 255, 255, 0.07)"
-    : hexToRgba(theme.chromeBorder, 0.8);
-  ctx.fillRect(sx + 10, fy, sw - 20, 1);
-
-  drawStatusDot(ctx, sx + 16, fy + 14, 3, theme.ok, false);
-  ctx.font = monoFont(8.5, 600);
-  ctx.fillStyle = theme.fg;
-  ctx.textBaseline = "middle";
-  ctx.fillText("OSC 7501", sx + 24, fy + 14.5);
-
-  const sec = (scene.timeMs / 1000).toFixed(1);
-  const totalSec = (scene.durationMs / 1000).toFixed(1);
-  const timeLbl = `${sec}/${totalSec}s`;
-  ctx.font = monoFont(8, 500);
-  const tw = ctx.measureText(timeLbl).width;
-  ctx.fillStyle = theme.muted;
-  ctx.fillText(timeLbl, sx + sw - tw - 12, fy + 14.5);
-
-  drawMiniProgressBar(
-    ctx,
-    sx + 12,
-    fy + 27,
-    sw - 24,
-    4.5,
-    clamp(scene.progress * 100, 0, 100),
-    theme.accent,
-    theme,
-  );
-}
-
-function drawUnifiedTitleAndTabs(
-  ctx: CanvasRenderingContext2D,
-  mainX: number,
-  winY: number,
-  mainW: number,
-  scene: EvaluatedScene,
-  theme: TerminalTheme,
-): void {
-  const isDark = theme.mode === "dark";
-
-  // Translucent frosted titlebar
-  const tbGrad = ctx.createLinearGradient(0, winY, 0, winY + TITLEBAR_H);
-  if (isDark) {
-    tbGrad.addColorStop(0, hexToRgba(theme.surface, 0.72));
-    tbGrad.addColorStop(1, hexToRgba(theme.chromeBg, 0.88));
-  } else {
-    tbGrad.addColorStop(0, "rgba(255, 255, 255, 0.78)");
-    tbGrad.addColorStop(1, hexToRgba(theme.chromeBg, 0.86));
-  }
-  ctx.fillStyle = tbGrad;
-  ctx.fillRect(mainX, winY, mainW, TITLEBAR_H);
-
-  // Bottom border of unified titlebar
-  ctx.fillStyle = isDark
-    ? "rgba(255, 255, 255, 0.08)"
-    : hexToRgba(theme.chromeBorder, 0.9);
-  ctx.fillRect(mainX, winY + TITLEBAR_H - 1, mainW, 1);
-
-  // Right phaseLabel badge
-  ctx.font = monoFont(9, 600);
-  const phaseLabel = truncateText(ctx, scene.phaseLabel, 210);
-  const phaseW = Math.ceil(ctx.measureText(phaseLabel).width + 18);
-  const phaseX = mainX + mainW - phaseW - 10;
-  const phaseY = winY + 9;
-  fillRoundRect(
-    ctx,
-    phaseX,
-    phaseY,
-    phaseW,
-    18,
-    9,
-    hexToRgba(theme.accent, isDark ? 0.18 : 0.13),
-  );
-  strokeRoundRect(
-    ctx,
-    phaseX + 0.5,
-    phaseY + 0.5,
-    phaseW - 1,
-    17,
-    9,
-    hexToRgba(theme.accent, 0.45),
-    1,
-  );
-  ctx.fillStyle = theme.accent;
-  ctx.textBaseline = "middle";
-  ctx.fillText(phaseLabel, phaseX + 9, phaseY + 9.5);
-
-  // Unified Rex Tab Bar
+  // Tabs directly in titlebar: rounded pill active tab + calm inactive tabs
   const tabs = scene.tabs;
   if (tabs.length > 0) {
-    const tabStartX = mainX + 10;
-    const availTabW = Math.max(80, phaseX - tabStartX - 10);
+    let tx = toggleX + 24;
+    const maxTabsRight = rightIconsLeftX - 8;
+    const tabH = 26;
+    const tabY = win.y + (TITLEBAR_H - tabH) / 2;
     const gap = 5;
-    const tabW = Math.min(
-      172,
-      Math.floor((availTabW - gap * (tabs.length - 1)) / tabs.length),
-    );
-    const tabH = 24;
-    const tabY = winY + 6;
 
-    let tx = tabStartX;
     for (let i = 0; i < tabs.length; i += 1) {
       const tab = tabs[i];
       if (!tab) continue;
       const isActive = tab.active === true;
+      const label = formatTabLabel(tab);
+
+      ctx.font = uiFont(11, isActive ? 600 : 500);
+      const rawTextW = ctx.measureText(label).width;
+      const desiredW = isActive
+        ? Math.min(200, Math.max(96, rawTextW + 52))
+        : Math.min(160, Math.max(72, rawTextW + 24));
+
+      if (tx + 54 > maxTabsRight) break;
+      const tabW = Math.min(desiredW, maxTabsRight - tx);
 
       if (isActive) {
         fillRoundRect(
@@ -1121,8 +929,8 @@ function drawUnifiedTitleAndTabs(
           tabY,
           tabW,
           tabH,
-          7,
-          isDark ? theme.bg : "rgba(255, 255, 255, 0.92)",
+          10,
+          isDark ? "#232630" : "#ffffff",
         );
         strokeRoundRect(
           ctx,
@@ -1130,59 +938,64 @@ function drawUnifiedTitleAndTabs(
           tabY + 0.5,
           tabW - 1,
           tabH - 1,
-          7,
-          isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 23, 42, 0.11)",
+          10,
+          isDark ? "rgba(255, 255, 255, 0.10)" : "rgba(15, 23, 42, 0.10)",
           1,
         );
-        // Subtle top specular highlight on active pill tab
-        ctx.fillStyle = isDark
-          ? "rgba(255, 255, 255, 0.14)"
-          : "rgba(255, 255, 255, 0.9)";
-        ctx.fillRect(tx + 8, tabY + 1, Math.max(0, tabW - 16), 1);
-      } else {
-        fillRoundRect(
+
+        // Tiny stacked-window icon on left
+        drawStackedWindowIcon(
           ctx,
-          tx,
-          tabY + 1,
-          tabW,
-          tabH - 2,
-          6,
-          isDark ? "rgba(255, 255, 255, 0.04)" : "rgba(15, 23, 42, 0.045)",
+          tx + 10,
+          tabY + (tabH - 8.8) / 2,
+          hexToRgba(theme.fg, 0.88),
+        );
+
+        // Subtle '...' status indicator on right of active tab
+        const dotsText = "···";
+        ctx.font = uiFont(10.5, 600);
+        const dotsW = ctx.measureText(dotsText).width;
+        const dotsColor =
+          tab.osc7501 === "blocked"
+            ? theme.warn
+            : tab.osc7501 === "error"
+              ? theme.err
+              : hexToRgba(theme.muted, 0.78);
+        ctx.fillStyle = dotsColor;
+        ctx.textBaseline = "middle";
+        ctx.fillText(dotsText, tx + tabW - dotsW - 9, tabY + tabH / 2 + 0.5);
+
+        // Active tab label
+        ctx.font = uiFont(11, 600);
+        ctx.fillStyle = theme.fg;
+        ctx.fillText(
+          truncateText(ctx, label, tabW - 34 - dotsW),
+          tx + 24,
+          tabY + tabH / 2 + 0.5,
+        );
+      } else {
+        // Calm inactive tab
+        ctx.font = uiFont(11, 500);
+        ctx.fillStyle = hexToRgba(theme.muted, 0.86);
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          truncateText(ctx, label, tabW - 18),
+          tx + 10,
+          tabY + tabH / 2 + 0.5,
         );
       }
-
-      const dotCol = oscColor(tab.osc7501, theme);
-      drawStatusDot(
-        ctx,
-        tx + 11,
-        tabY + tabH / 2,
-        3.1,
-        dotCol,
-        tab.osc7501 === "working",
-      );
-
-      ctx.font = uiFont(10, isActive ? 600 : 500);
-      ctx.fillStyle = isActive ? theme.fg : theme.muted;
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        truncateText(ctx, tab.label, tabW - 26),
-        tx + 20,
-        tabY + tabH / 2 + 0.5,
-      );
 
       tx += tabW + gap;
     }
   }
 }
 
-function drawWindowLiquidGlassRim(
+function drawWindowRim(
   ctx: CanvasRenderingContext2D,
   win: Rect,
   theme: TerminalTheme,
 ): void {
   const isDark = theme.mode === "dark";
-
-  // Outer crisp hairline border
   strokeRoundRect(
     ctx,
     win.x + 0.5,
@@ -1190,47 +1003,17 @@ function drawWindowLiquidGlassRim(
     win.w - 1,
     win.h - 1,
     WIN_RADIUS,
-    isDark ? "rgba(0, 0, 0, 0.62)" : "rgba(15, 23, 42, 0.16)",
+    isDark ? "rgba(255, 255, 255, 0.13)" : "rgba(15, 23, 42, 0.14)",
     1,
   );
-
-  // Full-perimeter inner glass rim
-  strokeRoundRect(
-    ctx,
-    win.x + 1.5,
-    win.y + 1.5,
-    win.w - 3,
-    win.h - 3,
-    WIN_RADIUS - 1,
-    isDark ? "rgba(255, 255, 255, 0.10)" : "rgba(255, 255, 255, 0.52)",
-    1,
-  );
-
-  // Crisp 1px specular top-edge Liquid Glass rim
-  ctx.save();
-  const topRimGrad = ctx.createLinearGradient(win.x, win.y, win.x + win.w, win.y);
-  const peak = isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(255, 255, 255, 0.85)";
-  const edge = isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.32)";
-  topRimGrad.addColorStop(0, edge);
-  topRimGrad.addColorStop(0.18, peak);
-  topRimGrad.addColorStop(0.82, peak);
-  topRimGrad.addColorStop(1, edge);
-
-  ctx.beginPath();
-  ctx.moveTo(win.x + WIN_RADIUS, win.y + 1.25);
-  ctx.lineTo(win.x + win.w - WIN_RADIUS, win.y + 1.25);
-  ctx.strokeStyle = topRimGrad;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
 }
 
 /* ============================================================================
- * 3. Pane Layout & Headers
+ * 3. Real Rex Split Panes — 1px Hairline Dividers & 30px Ultra-Minimal Headers
  * ========================================================================== */
 
 function computePaneRects(scene: EvaluatedScene, content: Rect): Rect[] {
-  const gap = 8;
+  const divider = 1;
   const count = scene.panes.length;
   if (count === 0) return [];
 
@@ -1240,33 +1023,88 @@ function computePaneRects(scene: EvaluatedScene, content: Rect): Rect[] {
 
   if (scene.layout === "split-v" || count === 2) {
     const cols = Math.max(2, count);
-    const colW = (content.w - gap * (cols - 1)) / cols;
+    const colW = Math.floor((content.w - divider * (cols - 1)) / cols);
     const rects: Rect[] = [];
     for (let i = 0; i < count; i += 1) {
-      rects.push({
-        x: content.x + i * (colW + gap),
-        y: content.y,
-        w: colW,
-        h: content.h,
-      });
+      const isLast = i === count - 1;
+      const x = content.x + i * (colW + divider);
+      const w = isLast ? content.x + content.w - x : colW;
+      rects.push({ x, y: content.y, w, h: content.h });
     }
     return rects;
   }
 
   // split-3: primary left pane (~54%) + stacked top-right & bottom-right panes
-  const leftW = Math.floor((content.w - gap) * 0.54);
-  const rightW = content.w - gap - leftW;
-  const rightX = content.x + leftW + gap;
-  const topH = Math.floor((content.h - gap) * 0.5);
-  const botH = content.h - gap - topH;
+  const leftW = Math.floor((content.w - divider) * 0.54);
+  const rightW = content.w - divider - leftW;
+  const rightX = content.x + leftW + divider;
+  const topH = Math.floor((content.h - divider) * 0.5);
+  const botH = content.h - divider - topH;
 
   const rects: Rect[] = [
     { x: content.x, y: content.y, w: leftW, h: content.h },
     { x: rightX, y: content.y, w: rightW, h: topH },
-    { x: rightX, y: content.y + topH + gap, w: rightW, h: botH },
+    { x: rightX, y: content.y + topH + divider, w: rightW, h: botH },
   ];
 
   return rects.slice(0, count);
+}
+
+function drawFocusedPaneActions(
+  ctx: CanvasRenderingContext2D,
+  rightEdgeX: number,
+  midY: number,
+  color: string,
+): number {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.05;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  const step = 19;
+  // 4. close (×)
+  const closeCx = rightEdgeX - 8;
+  ctx.beginPath();
+  ctx.moveTo(closeCx - 2.8, midY - 2.8);
+  ctx.lineTo(closeCx + 2.8, midY + 2.8);
+  ctx.moveTo(closeCx + 2.8, midY - 2.8);
+  ctx.lineTo(closeCx - 2.8, midY + 2.8);
+  ctx.stroke();
+
+  // 3. expand (diagonal arrows)
+  const expCx = closeCx - step;
+  ctx.beginPath();
+  ctx.moveTo(expCx + 0.8, midY - 3.3);
+  ctx.lineTo(expCx + 3.3, midY - 3.3);
+  ctx.lineTo(expCx + 3.3, midY - 0.8);
+  ctx.moveTo(expCx - 0.8, midY + 3.3);
+  ctx.lineTo(expCx - 3.3, midY + 3.3);
+  ctx.lineTo(expCx - 3.3, midY + 0.8);
+  ctx.moveTo(expCx + 3.1, midY - 3.1);
+  ctx.lineTo(expCx + 0.6, midY - 0.6);
+  ctx.moveTo(expCx - 3.1, midY + 3.1);
+  ctx.lineTo(expCx - 0.6, midY + 0.6);
+  ctx.stroke();
+
+  // 2. split-v (horizontal divider)
+  const svCx = expCx - step;
+  strokeRoundRect(ctx, svCx - 4.4, midY - 3.8, 8.8, 7.6, 1.5, color, 1);
+  ctx.beginPath();
+  ctx.moveTo(svCx - 4.2, midY);
+  ctx.lineTo(svCx + 4.2, midY);
+  ctx.stroke();
+
+  // 1. split-h (vertical divider)
+  const shCx = svCx - step;
+  strokeRoundRect(ctx, shCx - 4.4, midY - 3.8, 8.8, 7.6, 1.5, color, 1);
+  ctx.beginPath();
+  ctx.moveTo(shCx, midY - 3.6);
+  ctx.lineTo(shCx, midY + 3.6);
+  ctx.stroke();
+
+  ctx.restore();
+  return shCx - 10;
 }
 
 function drawPaneHeader(
@@ -1275,65 +1113,57 @@ function drawPaneHeader(
   rect: Rect,
   theme: TerminalTheme,
 ): number {
-  const headerH = 25;
+  const headerH = 30;
+  const divCol = dividerColor(theme);
 
-  ctx.save();
-  roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 8);
-  ctx.clip();
-  ctx.fillStyle = pane.focused
-    ? hexToRgba(theme.accent, theme.mode === "dark" ? 0.1 : 0.08)
-    : theme.surface;
+  ctx.fillStyle = theme.bg;
   ctx.fillRect(rect.x, rect.y, rect.w, headerH);
-  ctx.fillStyle = theme.border;
+
+  // Subtle 1px bottom hairline
+  ctx.fillStyle = divCol;
   ctx.fillRect(rect.x, rect.y + headerH - 1, rect.w, 1);
-  ctx.restore();
 
   const midY = rect.y + headerH / 2;
 
-  // Right OSC 7501 pill
-  const dotCol = oscColor(pane.osc7501, theme);
-  const detailSuffix =
-    pane.oscDetail && rect.w > 300 ? ` · ${pane.oscDetail}` : "";
-  ctx.font = monoFont(8.5, 600);
-  const maxPillTextW = Math.max(48, Math.min(170, rect.w * 0.44));
-  const pillText = truncateText(
-    ctx,
-    `${pane.osc7501.toUpperCase()}${detailSuffix}`,
-    maxPillTextW,
-  );
-  const pillW = Math.ceil(ctx.measureText(pillText).width + 20);
-  const pillX = rect.x + rect.w - pillW - 7;
-  const pillY = rect.y + 4.5;
+  // Right: 4 tiny monochrome pane icons ONLY on the focused pane
+  let rightLimit = rect.x + rect.w - 10;
+  if (pane.focused && rect.w > 160) {
+    rightLimit = drawFocusedPaneActions(
+      ctx,
+      rect.x + rect.w - 8,
+      midY,
+      hexToRgba(theme.muted, 0.82),
+    );
+  }
 
-  fillRoundRect(ctx, pillX, pillY, pillW, 15.5, 7.75, hexToRgba(dotCol, 0.15));
-  strokeRoundRect(
-    ctx,
-    pillX + 0.5,
-    pillY + 0.5,
-    pillW - 1,
-    14.5,
-    7.75,
-    hexToRgba(dotCol, 0.42),
-    1,
-  );
-  drawStatusDot(
-    ctx,
-    pillX + 8.5,
-    pillY + 7.75,
-    2.8,
-    dotCol,
-    pane.osc7501 === "working",
-  );
-  ctx.fillStyle = dotCol;
+  // Left: tiny agent mark + clean title
+  const mark = agentMark(pane.tui.kind);
+  const title = formatPaneTitle(pane);
+  const fgCol = pane.focused ? theme.fg : theme.muted;
+
+  ctx.font = monoFont(10.5, 600);
+  ctx.fillStyle = fgCol;
   ctx.textBaseline = "middle";
-  ctx.fillText(pillText, pillX + 15, pillY + 8.2);
+  ctx.fillText(mark, rect.x + 11, midY + 0.5);
 
-  // Left command / title
-  const availLeft = Math.max(36, pillX - rect.x - 14);
-  ctx.font = monoFont(9.5, 600);
-  const cmdLabel = pane.command.length > 0 ? `$ ${pane.command}` : pane.title;
-  ctx.fillStyle = pane.focused ? theme.fg : theme.muted;
-  ctx.fillText(truncateText(ctx, cmdLabel, availLeft), rect.x + 9, midY + 0.5);
+  const markW = ctx.measureText(mark).width;
+  const titleX = rect.x + 11 + markW + 6;
+  const showAlertDot = pane.osc7501 === "blocked" || pane.osc7501 === "error";
+  const availTitleW = Math.max(
+    24,
+    rightLimit - titleX - (showAlertDot ? 14 : 4),
+  );
+
+  ctx.font = uiFont(11, pane.focused ? 600 : 500);
+  ctx.fillStyle = fgCol;
+  const fittedTitle = truncateText(ctx, title, availTitleW);
+  ctx.fillText(fittedTitle, titleX, midY + 0.5);
+
+  if (showAlertDot) {
+    const titleW = ctx.measureText(fittedTitle).width;
+    const dotCol = pane.osc7501 === "error" ? theme.err : theme.warn;
+    drawStatusDot(ctx, titleX + titleW + 8, midY, 2.5, dotCol, false);
+  }
 
   return headerH;
 }
@@ -1817,152 +1647,247 @@ function renderCodexTui(
   }
 }
 
+type ParsedAgyLine =
+  | { readonly kind: "prompt"; readonly text: string }
+  | { readonly kind: "thought"; readonly text: string }
+  | {
+      readonly kind: "tool";
+      readonly tone: "ok" | "accent" | "warn";
+      readonly text: string;
+      readonly hint?: string | undefined;
+    };
+
+function classifyAgyLogLine(raw: string): ParsedAgyLine {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("> ") || trimmed.startsWith("❯ ")) {
+    return { kind: "prompt", text: trimmed.slice(2).trim() };
+  }
+  if (trimmed.startsWith("○ ") || trimmed.startsWith("Thought ")) {
+    const clean = trimmed.startsWith("○ ") ? trimmed.slice(2).trim() : trimmed;
+    return { kind: "thought", text: clean };
+  }
+  if (trimmed.startsWith("● ")) {
+    const clean = trimmed.slice(2).trim();
+    const isRunning = /^running\b/i.test(clean);
+    const expandIdx = clean.indexOf("(ctrl+o");
+    if (expandIdx > 0) {
+      return {
+        kind: "tool",
+        tone: isRunning ? "accent" : "ok",
+        text: clean.slice(0, expandIdx).trim(),
+        hint: clean.slice(expandIdx).trim(),
+      };
+    }
+    return {
+      kind: "tool",
+      tone: isRunning ? "accent" : "ok",
+      text: clean,
+    };
+  }
+  const withoutTs = trimmed.replace(/^\[\d{2}:\d{2}\]\s*/, "");
+  return {
+    kind: "tool",
+    tone: /pass|valid|green|done|ok|edited|ran/i.test(withoutTs) ? "ok" : "accent",
+    text: withoutTs,
+  };
+}
+
 function renderAgyTui(
   ctx: CanvasRenderingContext2D,
   tui: AgyTuiState,
   body: Rect,
   theme: TerminalTheme,
 ): void {
-  const pad = 9;
-  const x = body.x + pad;
-  const w = body.w - pad * 2;
-  let y = body.y + 7;
+  const isDark = theme.mode === "dark";
+  const padX = 12;
+  const x = body.x + padX;
+  const w = Math.max(0, body.w - padX * 2);
 
-  // Header strip
-  const headerH = 22;
-  fillRoundRect(ctx, x, y, w, headerH, 5, theme.surface);
-  strokeRoundRect(ctx, x + 0.5, y + 0.5, w - 1, headerH - 1, 5, theme.border, 1);
+  // Reserve bottom hairline + input (> █) + clean footer
+  const footerH = 18;
+  const inputH = 22;
+  const footerY = body.y + body.h - footerH - 4;
+  const inputY = footerY - inputH;
+  const transcriptMaxY = inputY - 6;
 
-  const hMid = y + headerH / 2;
-  const tagW = drawPill(
-    ctx,
-    x + 5,
-    y + 3.5,
-    "agy",
-    theme.agy,
-    hexToRgba(theme.agy, 0.16),
-    hexToRgba(theme.agy, 0.4),
-    8.5,
-    6,
-    15,
-  );
+  let y = body.y + 10;
+  const lineH = 16;
 
-  const qStr = `${Math.round(tui.quotaPct)}%`;
-  ctx.font = monoFont(9, 500);
-  const qW = ctx.measureText(qStr).width;
-  ctx.fillStyle = theme.muted;
-  ctx.textBaseline = "middle";
-  ctx.fillText(qStr, x + w - qW - 7, hMid + 0.5);
+  const parsedLogs = tui.logLines.map(classifyAgyLogLine);
+  const hasExplicitPrompt = parsedLogs.some((l) => l.kind === "prompt");
+  const hasExplicitThought = parsedLogs.some((l) => l.kind === "thought");
 
-  const barW = w > 300 ? 40 : 0;
-  if (barW > 0) {
-    drawMiniProgressBar(
-      ctx,
-      x + w - qW - barW - 13,
-      hMid - 2.2,
-      barW,
-      4.5,
-      tui.quotaPct,
-      theme.agy,
-      theme,
-    );
-  }
-
-  const metaX = x + 10 + tagW;
-  const midAvail = x + w - qW - barW - (barW > 0 ? 20 : 14) - metaX;
-  if (midAvail > 36) {
-    ctx.font = monoFont(9, 400);
-    ctx.fillStyle = theme.fg;
-    ctx.fillText(
-      truncateText(ctx, `${tui.model} · ${tui.account}`, midAvail),
-      metaX,
-      hMid + 0.5,
-    );
-  }
-
-  y += headerH + 7;
-
-  // Checklist (✓ / ◐ / ○)
-  const stepRowH = 18;
-  const maxStepY = body.y + body.h * 0.56;
-  for (const step of tui.steps) {
-    if (y + stepRowH > maxStepY) break;
-    const isActive = step.status === "active";
-    if (isActive) {
-      fillRoundRect(ctx, x, y, w, stepRowH, 5, hexToRgba(theme.selection, 0.72));
-      fillRoundRect(ctx, x, y, 2.5, stepRowH, 1.25, theme.agy);
+  const promptColor = isDark ? "#6b9eff" : "#2563eb";
+  const drawPromptText = (text: string): void => {
+    ctx.font = monoFont(10.5, 500);
+    const lines = wrapText(ctx, text, w, 2);
+    ctx.fillStyle = promptColor;
+    ctx.textBaseline = "top";
+    for (const line of lines) {
+      if (y + lineH > transcriptMaxY) return;
+      ctx.fillText(line, x, y);
+      y += lineH;
     }
+    y += 4;
+  };
 
+  const drawThoughtLine = (text: string): void => {
+    if (y + lineH > transcriptMaxY) return;
+    ctx.font = monoFont(10, 400);
+    ctx.fillStyle = hexToRgba(theme.muted, 0.86);
+    ctx.textBaseline = "middle";
+    ctx.fillText("○", x, y + lineH / 2);
+    ctx.fillText(truncateText(ctx, text, w - 16), x + 14, y + lineH / 2);
+    y += lineH + 3;
+  };
+
+  const drawToolLine = (
+    tone: "ok" | "accent" | "warn",
+    text: string,
+    hint?: string,
+  ): void => {
+    if (y + lineH > transcriptMaxY) return;
+    const dotCol =
+      tone === "ok"
+        ? theme.ok
+        : tone === "warn"
+          ? theme.warn
+          : theme.accent;
+    drawStatusDot(ctx, x + 3.5, y + lineH / 2, 2.8, dotCol, false);
+
+    ctx.font = monoFont(10, 400);
+    ctx.textBaseline = "middle";
+    const hintW = hint ? ctx.measureText(` ${hint}`).width : 0;
+    const availTextW = Math.max(24, w - 16 - hintW);
+    const fitted = truncateText(ctx, text, availTextW);
+    ctx.fillStyle = theme.fg;
+    ctx.fillText(fitted, x + 14, y + lineH / 2);
+
+    if (hint) {
+      const textW = ctx.measureText(fitted).width;
+      if (x + 14 + textW + hintW <= x + w) {
+        ctx.fillStyle = hexToRgba(theme.muted, 0.8);
+        ctx.fillText(` ${hint}`, x + 14 + textW, y + lineH / 2);
+      }
+    }
+    y += lineH + 3;
+  };
+
+  // 1. Blue-tinted user prompt text
+  if (!hasExplicitPrompt) {
+    const fallbackPrompt = tui.steps[0]?.title
+      ? `${tui.steps[0].title} and verify deterministic OSC 7501 transitions`
+      : "Verify workspace changes and run checks";
+    drawPromptText(fallbackPrompt);
+  }
+
+  // 2. Muted thought line
+  if (!hasExplicitThought) {
+    drawThoughtLine("Thought for 14.9s (...)");
+  }
+
+  // 3. Parsed transcript lines
+  for (const entry of parsedLogs) {
+    if (y + lineH > transcriptMaxY) break;
+    if (entry.kind === "prompt") {
+      drawPromptText(entry.text);
+    } else if (entry.kind === "thought") {
+      drawThoughtLine(entry.text);
+    } else {
+      drawToolLine(entry.tone, entry.text, entry.hint);
+    }
+  }
+
+  const doneCount = tui.steps.filter((s) => s.status === "done").length;
+  if (
+    doneCount > 0 &&
+    !parsedLogs.some((l) => l.kind === "tool" && /^Ran |^Edited /.test(l.text))
+  ) {
+    drawToolLine("ok", `Ran ${Math.max(2, doneCount)} commands`);
+  }
+
+  // 4. Clean flat step checklist (✓ green, ◐ accent, ○ muted)
+  y += 2;
+  const stepRowH = 16;
+  for (const step of tui.steps) {
+    if (y + stepRowH > transcriptMaxY) break;
     const glyph =
       step.status === "done" ? "✓" : step.status === "active" ? "◐" : "○";
     const glyphCol =
       step.status === "done"
         ? theme.ok
         : step.status === "active"
-          ? theme.agy
-          : theme.muted;
+          ? theme.accent
+          : hexToRgba(theme.muted, 0.72);
 
-    ctx.font = monoFont(10, 700);
+    ctx.font = monoFont(10.5, 700);
     ctx.fillStyle = glyphCol;
     ctx.textBaseline = "middle";
-    ctx.fillText(glyph, x + 8, y + stepRowH / 2 + 0.5);
+    ctx.fillText(glyph, x, y + stepRowH / 2);
 
-    ctx.font = monoFont(9.5, isActive ? 600 : 400);
-    ctx.fillStyle = step.status === "pending" ? theme.muted : theme.fg;
+    ctx.font = monoFont(10, step.status === "active" ? 600 : 400);
+    ctx.fillStyle =
+      step.status === "active"
+        ? theme.fg
+        : hexToRgba(theme.muted, step.status === "pending" ? 0.72 : 0.92);
     ctx.fillText(
-      truncateText(ctx, step.title, w - 28),
-      x + 22,
-      y + stepRowH / 2 + 0.5,
+      truncateText(ctx, step.title, w - 16),
+      x + 14,
+      y + stepRowH / 2,
     );
-
-    y += stepRowH + 3;
+    y += stepRowH + 2;
   }
 
-  y += 4;
-
-  // Active tool bar
-  const toolH = 21;
-  if (y + toolH < body.y + body.h - 22) {
-    fillRoundRect(ctx, x, y, w, toolH, 5, hexToRgba(theme.agy, 0.13));
-    strokeRoundRect(
-      ctx,
-      x + 0.5,
-      y + 0.5,
-      w - 1,
-      toolH - 1,
-      5,
-      hexToRgba(theme.agy, 0.42),
-      1,
-    );
-    ctx.font = monoFont(9, 600);
-    ctx.fillStyle = theme.agy;
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      truncateText(ctx, `⚡ ${tui.activeTool}`, w - 16),
-      x + 8,
-      y + toolH / 2 + 0.5,
-    );
-    y += toolH + 6;
-  }
-
-  // Live log panel
-  const logH = body.y + body.h - y - 7;
-  if (logH > 18) {
-    fillRoundRect(ctx, x, y, w, logH, 6, theme.surface);
-    strokeRoundRect(ctx, x + 0.5, y + 0.5, w - 1, logH - 1, 6, theme.border, 1);
-
-    const logLineH = 13.5;
-    let ly = y + 5;
-    ctx.font = monoFont(8.5, 400);
-    ctx.textBaseline = "top";
-    for (const line of tui.logLines) {
-      if (ly + logLineH > y + logH - 3) break;
-      ctx.fillStyle = hexToRgba(theme.muted, 0.72);
-      ctx.fillText("│", x + 6, ly);
-      ctx.fillStyle = theme.fg;
-      ctx.fillText(truncateText(ctx, line, w - 22), x + 15, ly);
-      ly += logLineH;
+  // 5. Active running / completed tool line
+  const activeTrimmed = tui.activeTool.trim();
+  if (activeTrimmed.length > 0 && y + lineH <= transcriptMaxY) {
+    y += 3;
+    const isIdle = /^idle\b/i.test(activeTrimmed);
+    if (isIdle) {
+      drawToolLine("ok", `Edited 3 files · ${activeTrimmed}`);
+    } else {
+      drawToolLine("accent", `Running (${activeTrimmed})`, "(ctrl+o to expand)");
     }
+  }
+
+  // 6. Thin hairline separator above bottom input (> █)
+  if (inputY > body.y + 24) {
+    ctx.fillStyle = dividerColor(theme);
+    ctx.fillRect(body.x, inputY, body.w, 1);
+
+    const inMid = inputY + inputH / 2 + 1;
+    ctx.font = monoFont(11, 600);
+    ctx.fillStyle = theme.muted;
+    ctx.textBaseline = "middle";
+    ctx.fillText(">", x, inMid);
+
+    // Block cursor █
+    fillRoundRect(
+      ctx,
+      x + 13,
+      inMid - 6,
+      6.5,
+      12,
+      1,
+      hexToRgba(theme.fg, 0.86),
+    );
+  }
+
+  // 7. Clean bottom footer: esc to cancel (left) | auto · Gemini 4 Neon · medium (right, warm amber/muted)
+  if (footerY > body.y + 42) {
+    const fMid = footerY + footerH / 2;
+    ctx.font = monoFont(9.5, 400);
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = hexToRgba(theme.muted, 0.82);
+    ctx.fillText("esc to cancel", x, fMid);
+
+    const modelText = `auto · ${formatAgyModel(tui.model)} · medium`;
+    const modelW = ctx.measureText(modelText).width;
+    ctx.fillStyle = isDark ? "#c99a5b" : "#9a6b24";
+    const fittedModel = truncateText(ctx, modelText, Math.max(40, w - 92));
+    const actualW = Math.min(modelW, ctx.measureText(fittedModel).width);
+    ctx.fillText(fittedModel, x + w - actualW, fMid);
   }
 }
 
@@ -2357,18 +2282,19 @@ function drawPane(
   rect: Rect,
   theme: TerminalTheme,
 ): void {
-  // Pane container background
-  fillRoundRect(ctx, rect.x, rect.y, rect.w, rect.h, 8, theme.bg);
+  // Unified terminal canvas background — zero nested card borders or accent glows
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
-  // Header
+  // Ultra-minimal 30px pane header
   const headerH = drawPaneHeader(ctx, pane, rect, theme);
 
   // Strictly clipped body so nothing can overflow the pane
   const bodyRect: Rect = {
-    x: rect.x + 1,
+    x: rect.x,
     y: rect.y + headerH,
-    w: Math.max(0, rect.w - 2),
-    h: Math.max(0, rect.h - headerH - 1),
+    w: Math.max(0, rect.w),
+    h: Math.max(0, rect.h - headerH),
   };
 
   ctx.save();
@@ -2377,18 +2303,6 @@ function drawPane(
   ctx.clip();
   renderPaneTui(ctx, pane.tui, bodyRect, theme);
   ctx.restore();
-
-  // Pane border (highlighted when focused)
-  strokeRoundRect(
-    ctx,
-    rect.x + 0.5,
-    rect.y + 0.5,
-    rect.w - 1,
-    rect.h - 1,
-    8,
-    pane.focused ? theme.accent : theme.border,
-    pane.focused ? 1.5 : 1,
-  );
 }
 
 /* ============================================================================
@@ -2397,8 +2311,8 @@ function drawPane(
 
 /**
  * Renders an EvaluatedScene at HiDPI 2x (1920x1160 backing store) onto a 2D
- * canvas simulating a full macOS Sequoia/Tahoe desktop with Menu Bar,
- * MacBook Pro Camera Notch, and a floating Liquid Glass Rex window.
+ * canvas simulating a real macOS desktop with Menu Bar, MacBook Pro Camera
+ * Notch, and a full-width Rex terminal window.
  */
 export function renderSceneToCanvas(
   canvas: HTMLCanvasElement,
@@ -2419,11 +2333,11 @@ export function renderSceneToCanvas(
   ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
   ctx.imageSmoothingEnabled = true;
 
-  // 1. Real macOS Desktop Wallpaper + Translucent Menu Bar + Camera Notch
+  // 1. Real macOS Desktop Backdrop + Translucent Menu Bar (26px) + Camera Notch
   drawMacWallpaper(ctx, theme);
   drawMacMenuBarAndNotch(ctx, theme);
 
-  // 2. Floating Liquid Glass Rex Window (inset margin: 14px 18px 16px)
+  // 2. Full-width Rex Window cleanly filling below the menu bar (14px rounded corners)
   const winRect: Rect = {
     x: WIN_MARGIN_X,
     y: MENU_BAR_H + WIN_MARGIN_TOP,
@@ -2433,14 +2347,14 @@ export function renderSceneToCanvas(
 
   const isDark = theme.mode === "dark";
 
-  // Multi-layer soft window drop shadow
+  // Clean subtle window drop shadow
   ctx.save();
   ctx.shadowColor = isDark
-    ? "rgba(0, 0, 0, 0.62)"
-    : "rgba(15, 23, 42, 0.26)";
-  ctx.shadowBlur = 36;
+    ? "rgba(0, 0, 0, 0.58)"
+    : "rgba(15, 23, 42, 0.22)";
+  ctx.shadowBlur = 24;
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 16;
+  ctx.shadowOffsetY = 10;
   fillRoundRect(
     ctx,
     winRect.x,
@@ -2448,56 +2362,28 @@ export function renderSceneToCanvas(
     winRect.w,
     winRect.h,
     WIN_RADIUS,
-    hexToRgba(theme.chromeBg, isDark ? 0.94 : 0.92),
+    theme.bg,
   );
   ctx.restore();
 
-  // Tight contact shadow
-  ctx.save();
-  ctx.shadowColor = isDark
-    ? "rgba(0, 0, 0, 0.42)"
-    : "rgba(15, 23, 42, 0.14)";
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 4;
-  fillRoundRect(
-    ctx,
-    winRect.x,
-    winRect.y,
-    winRect.w,
-    winRect.h,
-    WIN_RADIUS,
-    hexToRgba(theme.chromeBg, isDark ? 0.94 : 0.92),
-  );
-  ctx.restore();
-
-  // Clip entire Rex window interior to true 16px rounded corners
+  // Clip entire Rex window interior to crisp 14px rounded corners
   ctx.save();
   roundRectPath(ctx, winRect.x, winRect.y, winRect.w, winRect.h, WIN_RADIUS);
   ctx.clip();
 
-  // Left frosted Liquid Glass Session Sidebar
-  drawRexSidebar(ctx, winRect, scene, theme);
+  // Real Rex Titlebar (no open sidebar by default)
+  drawRexTitlebar(ctx, winRect, scene, theme);
 
-  // Right main workspace column
-  const mainX = winRect.x + SIDEBAR_W;
-  const mainW = winRect.w - SIDEBAR_W;
-
-  // Main background
-  ctx.fillStyle = hexToRgba(theme.chromeBg, isDark ? 0.96 : 0.94);
-  ctx.fillRect(mainX, winRect.y, mainW, winRect.h);
-
-  // Unified Titlebar + Tab Bar + Phase Badge
-  drawUnifiedTitleAndTabs(ctx, mainX, winRect.y, mainW, scene, theme);
-
-  // Pane workspace
-  const pad = 8;
+  // Unified terminal workspace with 1px hairline dividers between split panes
   const contentRect: Rect = {
-    x: mainX + pad,
-    y: winRect.y + TITLEBAR_H + pad,
-    w: mainW - pad * 2,
-    h: Math.max(0, winRect.h - TITLEBAR_H - pad * 2),
+    x: winRect.x,
+    y: winRect.y + TITLEBAR_H,
+    w: winRect.w,
+    h: Math.max(0, winRect.h - TITLEBAR_H),
   };
+
+  ctx.fillStyle = dividerColor(theme);
+  ctx.fillRect(contentRect.x, contentRect.y, contentRect.w, contentRect.h);
 
   const paneRects = computePaneRects(scene, contentRect);
   for (let i = 0; i < paneRects.length; i += 1) {
@@ -2509,8 +2395,8 @@ export function renderSceneToCanvas(
 
   ctx.restore();
 
-  // Crisp 1px Liquid Glass outer rim + specular top edge
-  drawWindowLiquidGlassRim(ctx, winRect, theme);
+  // Subtle crisp 1px outer window rim
+  drawWindowRim(ctx, winRect, theme);
 
   ctx.restore();
 }
