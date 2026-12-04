@@ -6,6 +6,7 @@ import type {
   RexPane,
   RexTab,
   TerminalTheme,
+  TuiKind,
 } from "../types.js";
 import { AntigravityTui } from "./AntigravityTui.js";
 import { ClaudeCodeTui } from "./ClaudeCodeTui.js";
@@ -21,6 +22,7 @@ export interface RexWindowProps {
 type ThemeCssVars = CSSProperties & Record<`--mk-${string}`, string>;
 
 function themeToCssVars(theme: TerminalTheme): ThemeCssVars {
+  const isDark = theme.mode === "dark";
   return {
     "--mk-chrome-bg": theme.chromeBg,
     "--mk-chrome-border": theme.chromeBorder,
@@ -41,22 +43,42 @@ function themeToCssVars(theme: TerminalTheme): ThemeCssVars {
     "--mk-agy": theme.agy,
     "--mk-stage-bg": theme.stageBg,
     "--mk-bezel": theme.bezel,
+    "--mk-rex-divider": isDark ? "#202430" : "#dadad6",
+    "--mk-rex-tab-active-bg": isDark ? "#232630" : "#ffffff",
   };
 }
 
-function oscLabel(state: Osc7501State): string {
-  switch (state) {
-    case "working":
-      return "working";
-    case "idle":
-      return "idle";
-    case "blocked":
-      return "blocked";
-    case "done":
-      return "done";
-    case "error":
-      return "error";
+function agentMark(kind: TuiKind): string {
+  switch (kind) {
+    case "agy":
+      return "Λ";
+    case "claude":
+      return "✳";
+    case "codex":
+      return "›";
+    case "vapor":
+      return "◈";
   }
+}
+
+function formatPaneTitle(pane: RexPane): string {
+  if (!pane.title.includes("·")) {
+    return pane.title;
+  }
+  switch (pane.tui.kind) {
+    case "agy":
+      return "Antigravity ~";
+    case "claude":
+      return "Claude ~";
+    case "codex":
+      return "Codex ~";
+    case "vapor":
+      return "vapor tui";
+  }
+}
+
+function formatTabLabel(tab: RexTab): string {
+  return tab.label.replace(/^\d+:\s*/, "");
 }
 
 interface SidebarEntry {
@@ -90,7 +112,7 @@ function buildSidebarGroups(scene: EvaluatedScene): readonly SidebarGroup[] {
   for (const tab of scene.tabs) {
     const entry: SidebarEntry = {
       id: tab.id,
-      label: tab.label,
+      label: formatTabLabel(tab),
       osc7501: tab.osc7501,
       active: tab.active === true,
     };
@@ -101,7 +123,6 @@ function buildSidebarGroups(scene: EvaluatedScene): readonly SidebarGroup[] {
     }
   }
 
-  // Ensure both "rex home" and "local" groups are authentically populated
   if (remoteEntries.length === 0 && localEntries.length > 0) {
     const first = localEntries.shift();
     if (first) {
@@ -113,14 +134,14 @@ function buildSidebarGroups(scene: EvaluatedScene): readonly SidebarGroup[] {
     const vaporPane = scene.panes.find((p) => p.tui.kind === "vapor");
     localEntries.push({
       id: "local-vapord",
-      label: vaporPane ? vaporPane.title : "vapord :7845",
+      label: vaporPane ? formatPaneTitle(vaporPane) : "vapor tui",
       osc7501: vaporPane ? vaporPane.osc7501 : "done",
       active: false,
       detail: "daemon",
     });
     localEntries.push({
       id: "local-shell",
-      label: "zsh · ~/src",
+      label: "zsh ~",
       osc7501: "idle",
       active: false,
     });
@@ -128,7 +149,7 @@ function buildSidebarGroups(scene: EvaluatedScene): readonly SidebarGroup[] {
 
   return [
     {
-      host: "rex home",
+      host: "sessions",
       badge: `${remoteEntries.length}`,
       entries: remoteEntries,
     },
@@ -153,32 +174,110 @@ function PaneSurface({ tui }: { readonly tui: PaneTuiState }) {
   }
 }
 
+function FocusedPaneActions() {
+  return (
+    <div className="mk-rex-pane-actions" aria-hidden="true">
+      {/* split-h */}
+      <span className="mk-rex-pane-action" title="Split horizontally">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <rect
+            x="1.25"
+            y="1.75"
+            width="9.5"
+            height="8.5"
+            rx="1.6"
+            stroke="currentColor"
+            strokeWidth="1.05"
+          />
+          <line
+            x1="6"
+            y1="2"
+            x2="6"
+            y2="10"
+            stroke="currentColor"
+            strokeWidth="1.05"
+          />
+        </svg>
+      </span>
+      {/* split-v */}
+      <span className="mk-rex-pane-action" title="Split vertically">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <rect
+            x="1.25"
+            y="1.75"
+            width="9.5"
+            height="8.5"
+            rx="1.6"
+            stroke="currentColor"
+            strokeWidth="1.05"
+          />
+          <line
+            x1="1.5"
+            y1="6"
+            x2="10.5"
+            y2="6"
+            stroke="currentColor"
+            strokeWidth="1.05"
+          />
+        </svg>
+      </span>
+      {/* expand */}
+      <span className="mk-rex-pane-action" title="Expand pane">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path
+            d="M7.2 2.2H9.8V4.8M4.8 9.8H2.2V7.2M9.6 2.4L6.7 5.3M2.4 9.6L5.3 6.7"
+            stroke="currentColor"
+            strokeWidth="1.05"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+      {/* close */}
+      <span className="mk-rex-pane-action" title="Close pane">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path
+            d="M3.1 3.1L8.9 8.9M8.9 3.1L3.1 8.9"
+            stroke="currentColor"
+            strokeWidth="1.15"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
 function RexPaneView({ pane }: { readonly pane: RexPane }) {
+  const showAlertDot = pane.osc7501 === "blocked" || pane.osc7501 === "error";
+  const cleanTitle = formatPaneTitle(pane);
+
   return (
     <section
       className="mk-rex-pane"
       data-focused={pane.focused ? "true" : undefined}
       data-osc={pane.osc7501}
-      aria-label={pane.title}
+      aria-label={cleanTitle}
     >
       <header className="mk-rex-pane-head">
         <div className="mk-rex-pane-head-left">
-          <span className="mk-rex-pane-title">{pane.title}</span>
-          <span className="mk-rex-pane-cmd">$ {pane.command}</span>
-        </div>
-        <div className="mk-rex-pane-head-right">
-          {pane.oscDetail ? (
-            <span className="mk-rex-osc-detail">{pane.oscDetail}</span>
-          ) : null}
-          <span className="mk-osc-pill" data-osc={pane.osc7501}>
+          <span
+            className="mk-rex-pane-mark"
+            data-kind={pane.tui.kind}
+            aria-hidden="true"
+          >
+            {agentMark(pane.tui.kind)}
+          </span>
+          <span className="mk-rex-pane-title">{cleanTitle}</span>
+          {showAlertDot ? (
             <span
-              className="mk-osc-dot"
+              className="mk-rex-pane-alert-dot"
               data-osc={pane.osc7501}
               aria-hidden="true"
             />
-            <span>{oscLabel(pane.osc7501)}</span>
-          </span>
+          ) : null}
         </div>
+        {pane.focused ? <FocusedPaneActions /> : null}
       </header>
       <div className="mk-rex-pane-body">
         <PaneSurface tui={pane.tui} />
@@ -224,9 +323,9 @@ function RexLayoutBody({ scene }: { readonly scene: EvaluatedScene }) {
 }
 
 export function RexWindow({ scene, theme, className }: RexWindowProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const rootClass = className ? `mk-rex-window ${className}` : "mk-rex-window";
-  const sidebarGroups = buildSidebarGroups(scene);
+  const sidebarGroups = sidebarOpen ? buildSidebarGroups(scene) : [];
 
   return (
     <div
@@ -237,7 +336,7 @@ export function RexWindow({ scene, theme, className }: RexWindowProps) {
       data-layout={scene.layout}
       data-sidebar={sidebarOpen ? "open" : "collapsed"}
     >
-      {/* macOS Liquid Glass Titlebar */}
+      {/* Real macOS Rex Unified Titlebar */}
       <div className="mk-rex-titlebar">
         <div className="mk-rex-titlebar-left">
           <div className="mk-rex-lights" aria-hidden="true">
@@ -261,25 +360,25 @@ export function RexWindow({ scene, theme, className }: RexWindowProps) {
             title="Toggle sidebar"
           >
             <svg
-              width="13"
+              width="14"
               height="11"
-              viewBox="0 0 13 11"
+              viewBox="0 0 14 11"
               fill="none"
               aria-hidden="true"
             >
               <rect
                 x="0.75"
                 y="0.75"
-                width="11.5"
+                width="12.5"
                 height="9.5"
                 rx="2"
                 stroke="currentColor"
                 strokeWidth="1.1"
               />
               <line
-                x1="4.4"
+                x1="4.75"
                 y1="1"
-                x2="4.4"
+                x2="4.75"
                 y2="10"
                 stroke="currentColor"
                 strokeWidth="1.1"
@@ -287,27 +386,99 @@ export function RexWindow({ scene, theme, className }: RexWindowProps) {
             </svg>
           </button>
 
-          <span className="mk-rex-host">{scene.hostLabel}</span>
+          {/* Unified rounded pill active tab + calm inactive tabs */}
+          <div className="mk-rex-tabs" role="tablist" aria-label="Rex tabs">
+            {scene.tabs.map((tab) => {
+              const isActive = tab.active === true;
+              return (
+                <div
+                  key={tab.id}
+                  className="mk-rex-tab"
+                  role="tab"
+                  aria-selected={isActive}
+                  data-active={isActive ? "true" : undefined}
+                  data-osc={tab.osc7501}
+                >
+                  {isActive ? (
+                    <svg
+                      className="mk-rex-tab-icon"
+                      width="11"
+                      height="11"
+                      viewBox="0 0 11 11"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="1.2"
+                        y="2.4"
+                        width="6.4"
+                        height="6.4"
+                        rx="1.2"
+                        stroke="currentColor"
+                        strokeWidth="1.05"
+                      />
+                      <path
+                        d="M3.4 2.4V1.8C3.4 1.35 3.75 1 4.2 1H8.8C9.25 1 9.6 1.35 9.6 1.8V6.4C9.6 6.85 9.25 7.2 8.8 7.2H7.6"
+                        stroke="currentColor"
+                        strokeWidth="1.05"
+                      />
+                    </svg>
+                  ) : null}
+                  <span className="mk-rex-tab-label">{formatTabLabel(tab)}</span>
+                  {isActive ? (
+                    <span
+                      className="mk-rex-tab-status"
+                      data-osc={tab.osc7501}
+                      aria-hidden="true"
+                    >
+                      ···
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="mk-rex-titlebar-right">
-          <span className="mk-rex-phase">{scene.phaseLabel}</span>
-          <span className="mk-rex-proto">OSC 7501</span>
+        {/* Far right minimal monochrome icons: search, ⌘, + */}
+        <div className="mk-rex-titlebar-right" aria-hidden="true">
+          <span className="mk-rex-tb-icon" title="Search">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <circle
+                cx="5.3"
+                cy="5.3"
+                r="3.4"
+                stroke="currentColor"
+                strokeWidth="1.15"
+              />
+              <path
+                d="M7.9 7.9L10.3 10.3"
+                stroke="currentColor"
+                strokeWidth="1.15"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <span className="mk-rex-tb-icon mk-rex-tb-cmd" title="Command palette">
+            ⌘
+          </span>
+          <span className="mk-rex-tb-icon" title="New tab">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path
+                d="M6 2.2V9.8M2.2 6H9.8"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
         </div>
       </div>
 
-      {/* Main macOS split: Liquid Glass Sidebar + Workspace */}
+      {/* Main workspace (optional collapsed-by-default sidebar + full-width split panes) */}
       <div className="mk-rex-shell">
         {sidebarOpen ? (
           <aside className="mk-rex-sidebar" aria-label="Rex sessions">
-            <div className="mk-rex-sidebar-brand">
-              <span className="mk-rex-sidebar-app">Rex</span>
-              <span className="mk-rex-sidebar-live">
-                <span className="mk-osc-dot" data-osc="done" aria-hidden="true" />
-                <span>live</span>
-              </span>
-            </div>
-
             <div className="mk-rex-sidebar-groups">
               {sidebarGroups.map((group) => (
                 <div key={group.host} className="mk-rex-sidebar-group">
@@ -345,38 +516,10 @@ export function RexWindow({ scene, theme, className }: RexWindowProps) {
                 </div>
               ))}
             </div>
-
-            <div className="mk-rex-sidebar-foot">
-              <span className="mk-rex-sidebar-foot-dot" aria-hidden="true" />
-              <span className="mk-rex-sidebar-foot-label">
-                mux · {scene.panes.length} {scene.panes.length === 1 ? "pane" : "panes"}
-              </span>
-            </div>
           </aside>
         ) : null}
 
         <div className="mk-rex-workspace">
-          {/* Tab strip with live OSC 7501 dots */}
-          <div className="mk-rex-tabs" role="tablist" aria-label="Rex tabs">
-            {scene.tabs.map((tab) => (
-              <div
-                key={tab.id}
-                className="mk-rex-tab"
-                role="tab"
-                aria-selected={tab.active ? true : false}
-                data-active={tab.active ? "true" : undefined}
-              >
-                <span
-                  className="mk-osc-dot"
-                  data-osc={tab.osc7501}
-                  aria-hidden="true"
-                />
-                <span className="mk-rex-tab-label">{tab.label}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Pane layout */}
           <div className="mk-rex-body">
             <RexLayoutBody scene={scene} />
 

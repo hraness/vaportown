@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type {
   CameraPreset,
@@ -25,22 +26,60 @@ export interface StageWebGLProps {
   readonly className?: string | undefined;
 }
 
-interface OrbitState {
-  azimuth: number;
-  elevation: number;
-  distance: number;
+interface PresetSpherical {
+  readonly azimuth: number;
+  readonly elevation: number;
+  readonly distance: number;
 }
 
-const STUDIO_BG_HEX = "#e9e4da";
+const STUDIO_BG_HEX = "#e4ddd1";
 
-const CAMERA_TARGET = new THREE.Vector3(0.14, 0.86, -0.22);
+const CAMERA_TARGET = new THREE.Vector3(-0.05, 0.78, 0.05);
 
-const CAMERA_PRESETS: Record<CameraPreset, OrbitState> = {
-  hero: { azimuth: -0.18, elevation: 0.24, distance: 5.65 },
-  isometric: { azimuth: -0.52, elevation: 0.44, distance: 6.35 },
-  front: { azimuth: 0.0, elevation: 0.11, distance: 5.05 },
-  side: { azimuth: 0.56, elevation: 0.22, distance: 5.85 },
+const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
+  hero: { azimuth: -0.14, elevation: 0.23, distance: 5.55 },
+  isometric: { azimuth: -0.48, elevation: 0.44, distance: 6.25 },
+  front: { azimuth: 0.0, elevation: 0.12, distance: 5.0 },
+  side: { azimuth: 0.54, elevation: 0.22, distance: 5.75 },
 };
+
+function computePresetPosition(preset: CameraPreset): THREE.Vector3 {
+  const { azimuth, elevation, distance } = CAMERA_PRESETS[preset];
+  const cosEl = Math.cos(elevation);
+  return new THREE.Vector3(
+    CAMERA_TARGET.x + Math.sin(azimuth) * cosEl * distance,
+    CAMERA_TARGET.y + Math.sin(elevation) * distance,
+    CAMERA_TARGET.z + Math.cos(azimuth) * cosEl * distance,
+  );
+}
+
+function createStudioPlasterBackground(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    // Calm warm late-afternoon plaster gradient: sunlit golden warmth on right, soft plaster shadow on left
+    const baseGrad = ctx.createLinearGradient(0, 0, 512, 512);
+    baseGrad.addColorStop(0, "#ddd5c7");
+    baseGrad.addColorStop(0.52, "#e4ddd1");
+    baseGrad.addColorStop(1, "#ede5d6");
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle soft afternoon window glow on the right side
+    const sunGlow = ctx.createRadialGradient(450, 175, 20, 450, 175, 360);
+    sunGlow.addColorStop(0, "rgba(255, 243, 222, 0.48)");
+    sunGlow.addColorStop(0.55, "rgba(245, 232, 211, 0.18)");
+    sunGlow.addColorStop(1, "rgba(228, 221, 209, 0)");
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(0, 0, 512, 512);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -122,7 +161,7 @@ export function StageWebGL({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -134,8 +173,9 @@ export function StageWebGL({
 
     const threeScene = new THREE.Scene();
     const bgColor = new THREE.Color(STUDIO_BG_HEX);
-    threeScene.background = bgColor;
-    threeScene.fog = new THREE.Fog(bgColor, 12.5, 25.0);
+    const bgTexture = createStudioPlasterBackground();
+    threeScene.background = bgTexture;
+    threeScene.fog = new THREE.Fog(bgColor, 13.0, 26.0);
 
     // Procedural Studio Environment Map for crisp aluminum & glass reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -146,40 +186,53 @@ export function StageWebGL({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Daytime Architectural Lighting Rig
-    const sunPos = new THREE.Vector3(-4.8, 5.4, 3.2);
+    // Calm Late-Afternoon Side Sunlight (low from the right — zero screen glare)
+    const sunPos = new THREE.Vector3(8.5, 3.4, 1.2);
     const sunDir = sunPos.clone().normalize();
 
-    const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.8);
+    const sunLight = new THREE.DirectionalLight(0xffe4bd, 2.6);
     sunLight.position.copy(sunPos);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 1.0;
-    sunLight.shadow.camera.far = 18.0;
-    sunLight.shadow.camera.left = -4.2;
-    sunLight.shadow.camera.right = 4.6;
-    sunLight.shadow.camera.top = 3.8;
-    sunLight.shadow.camera.bottom = -3.2;
+    sunLight.shadow.camera.far = 22.0;
+    sunLight.shadow.camera.left = -5.5;
+    sunLight.shadow.camera.right = 5.5;
+    sunLight.shadow.camera.top = 4.2;
+    sunLight.shadow.camera.bottom = -4.2;
     sunLight.shadow.bias = -0.0003;
     sunLight.shadow.normalBias = 0.018;
-    sunLight.shadow.radius = 2.4;
+    sunLight.shadow.radius = 4.5;
     threeScene.add(sunLight);
 
-    // Cool sky / warm oak desk hemisphere bounce
-    const hemiLight = new THREE.HemisphereLight(0xd9e8ff, 0xb89c7a, 0.9);
+    // Warm afternoon sky / honey-oak wood bounce hemisphere light
+    const hemiLight = new THREE.HemisphereLight(0xfff2de, 0xa88a68, 0.95);
     threeScene.add(hemiLight);
 
-    // Subtle warm fill light to sculpt shadow-side aluminum chamfers
-    const fillLight = new THREE.DirectionalLight(0xfff3de, 0.36);
-    fillLight.position.set(4.8, 3.2, -2.6);
+    // Gentle shadow-side fill to softly sculpt left-edge aluminum chamfers
+    const fillLight = new THREE.DirectionalLight(0xfff1dc, 0.28);
+    fillLight.position.set(-5.2, 3.6, 2.4);
     threeScene.add(fillLight);
 
-    // Camera
+    // Camera + Official Three.js OrbitControls
     const initialRect = container.getBoundingClientRect();
     const initW = Math.max(1, initialRect.width);
     const initH = Math.max(1, initialRect.height);
     const camera = new THREE.PerspectiveCamera(32, initW / initH, 0.1, 60);
+    camera.position.copy(computePresetPosition(latestPresetRef.current));
     renderer.setSize(initW, initH, false);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.minDistance = 2.8;
+    controls.maxDistance = 8.2;
+    controls.minPolarAngle = 0.14;
+    controls.maxPolarAngle = Math.PI * 0.475;
+    controls.target.copy(CAMERA_TARGET);
+    controls.update();
 
     // Sunlit Oak Wood Desk Plane
     const oakTextures = createOakDeskTexture();
@@ -196,9 +249,9 @@ export function StageWebGL({
       bumpScale: 0.009,
       roughness: 0.58,
       metalness: 0.03,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.36,
-      envMapIntensity: 0.72,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.38,
+      envMapIntensity: 0.65,
     });
     const deskMesh = new THREE.Mesh(deskGeo, deskMat);
     deskMesh.receiveShadow = true;
@@ -224,44 +277,17 @@ export function StageWebGL({
 
     // 2. Glass of Water with real-time dispersive caustics placed to the right
     const glass = buildGlassWithCaustics(sunDir);
-    glass.group.position.set(2.08, 0, 0.52);
+    glass.group.position.set(1.96, 0, 0.48);
     threeScene.add(glass.group);
 
-    // Orbit & live animation state
-    const initialOrbit = CAMERA_PRESETS[latestPresetRef.current];
-    const currentOrbit: OrbitState = { ...initialOrbit };
-    const targetOrbit: OrbitState = { ...initialOrbit };
-
-    let currentParallaxX = 0;
-    let currentParallaxY = 0;
-    let targetParallaxX = 0;
-    let targetParallaxY = 0;
-
-    let dragging = false;
-    let activePointerId: number | null = null;
-    let lastPointerX = 0;
-    let lastPointerY = 0;
-
+    // Preset camera tween & live animation state
+    let presetTweenTarget: THREE.Vector3 | null = null;
     let isVisible = true;
     let rafId: number | null = null;
     let lastTimeMs = 0;
     let elapsedSec = 0;
     let disposed = false;
     let lastUploadedKey = "";
-
-    const applyCameraTransform = (): void => {
-      const az = currentOrbit.azimuth + currentParallaxX;
-      const el = clamp(currentOrbit.elevation + currentParallaxY, 0.05, 0.95);
-      const dist = currentOrbit.distance;
-
-      const cosEl = Math.cos(el);
-      camera.position.set(
-        CAMERA_TARGET.x + Math.sin(az) * cosEl * dist,
-        CAMERA_TARGET.y + Math.sin(el) * dist,
-        CAMERA_TARGET.z + Math.cos(az) * cosEl * dist,
-      );
-      camera.lookAt(CAMERA_TARGET);
-    };
 
     const stopLoop = (): void => {
       if (rafId !== null) {
@@ -282,20 +308,21 @@ export function StageWebGL({
       lastTimeMs = nowMs;
       elapsedSec += dt;
 
-      // Exponential spring damping for orbit & hover parallax
-      const damping = 1 - Math.exp(-8.5 * dt);
-      currentOrbit.azimuth += (targetOrbit.azimuth - currentOrbit.azimuth) * damping;
-      currentOrbit.elevation +=
-        (targetOrbit.elevation - currentOrbit.elevation) * damping;
-      currentOrbit.distance +=
-        (targetOrbit.distance - currentOrbit.distance) * damping;
-      currentParallaxX += (targetParallaxX - currentParallaxX) * damping;
-      currentParallaxY += (targetParallaxY - currentParallaxY) * damping;
+      // Smoothly lerp toward camera preset until reached or cancelled by user drag
+      if (presetTweenTarget !== null) {
+        const alpha = 1 - Math.exp(-7.5 * dt);
+        camera.position.lerp(presetTweenTarget, alpha);
+        if (camera.position.distanceToSquared(presetTweenTarget) < 0.0001) {
+          camera.position.copy(presetTweenTarget);
+          presetTweenTarget = null;
+        }
+      }
+
+      controls.update();
 
       // Animate water meniscus ripples & GPU-traced dispersive caustics
       glass.update(elapsedSec);
 
-      applyCameraTransform();
       renderer.render(threeScene, camera);
 
       rafId = requestAnimationFrame(tick);
@@ -325,10 +352,7 @@ export function StageWebGL({
     };
 
     const setPreset = (preset: CameraPreset): void => {
-      const target = CAMERA_PRESETS[preset];
-      targetOrbit.azimuth = target.azimuth;
-      targetOrbit.elevation = target.elevation;
-      targetOrbit.distance = target.distance;
+      presetTweenTarget = computePresetPosition(preset);
     };
 
     // Initial texture upload & start animation loop
@@ -337,7 +361,6 @@ export function StageWebGL({
       latestThemeRef.current,
       true,
     );
-    applyCameraTransform();
     startLoop();
 
     // Re-draw once custom web fonts finish loading
@@ -354,71 +377,19 @@ export function StageWebGL({
       });
     }
 
-    // Pointer interaction: orbit drag + subtle hover parallax + dblclick reset
-    const onPointerDown = (e: PointerEvent): void => {
-      if (e.button !== 0) return;
-      dragging = true;
-      activePointerId = e.pointerId;
-      lastPointerX = e.clientX;
-      lastPointerY = e.clientY;
-      targetParallaxX = 0;
-      targetParallaxY = 0;
-      canvas.setPointerCapture(e.pointerId);
+    // OrbitControls user interaction: drag always cancels preset tween immediately
+    const onControlsStart = (): void => {
+      presetTweenTarget = null;
       setIsDragging(true);
     };
 
-    const onPointerMove = (e: PointerEvent): void => {
-      if (dragging && e.pointerId === activePointerId) {
-        const dx = e.clientX - lastPointerX;
-        const dy = e.clientY - lastPointerY;
-        lastPointerX = e.clientX;
-        lastPointerY = e.clientY;
-
-        targetOrbit.azimuth = clamp(
-          targetOrbit.azimuth - dx * 0.0055,
-          -1.2,
-          1.2,
-        );
-        targetOrbit.elevation = clamp(
-          targetOrbit.elevation + dy * 0.0045,
-          0.07,
-          0.88,
-        );
-        return;
-      }
-
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        targetParallaxX = clamp(nx * 0.048, -0.048, 0.048);
-        targetParallaxY = clamp(-ny * 0.028, -0.028, 0.028);
-      }
-    };
-
-    const endDrag = (e: PointerEvent): void => {
-      if (dragging && e.pointerId === activePointerId) {
-        dragging = false;
-        activePointerId = null;
-        if (canvas.hasPointerCapture(e.pointerId)) {
-          canvas.releasePointerCapture(e.pointerId);
-        }
-        setIsDragging(false);
-      }
-    };
-
-    const onPointerLeave = (): void => {
-      if (!dragging) {
-        targetParallaxX = 0;
-        targetParallaxY = 0;
-      }
+    const onControlsEnd = (): void => {
+      setIsDragging(false);
     };
 
     const onDoubleClick = (): void => {
       const preset = latestPresetRef.current;
       setPreset(preset);
-      targetParallaxX = 0;
-      targetParallaxY = 0;
       onPresetChangeRef.current?.(preset);
     };
 
@@ -428,11 +399,8 @@ export function StageWebGL({
       setWebglError("WebGL context was lost.");
     };
 
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointermove", onPointerMove);
-    canvas.addEventListener("pointerup", endDrag);
-    canvas.addEventListener("pointercancel", endDrag);
-    canvas.addEventListener("pointerleave", onPointerLeave);
+    controls.addEventListener("start", onControlsStart);
+    controls.addEventListener("end", onControlsEnd);
     canvas.addEventListener("dblclick", onDoubleClick);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
@@ -474,11 +442,10 @@ export function StageWebGL({
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
 
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", endDrag);
-      canvas.removeEventListener("pointercancel", endDrag);
-      canvas.removeEventListener("pointerleave", onPointerLeave);
+      controls.removeEventListener("start", onControlsStart);
+      controls.removeEventListener("end", onControlsEnd);
+      controls.dispose();
+
       canvas.removeEventListener("dblclick", onDoubleClick);
       canvas.removeEventListener("webglcontextlost", onContextLost);
 
@@ -488,6 +455,7 @@ export function StageWebGL({
       deskGeo.dispose();
       deskMat.dispose();
       canvasTexture.dispose();
+      bgTexture.dispose();
       envRenderTarget.dispose();
       renderer.dispose();
     };

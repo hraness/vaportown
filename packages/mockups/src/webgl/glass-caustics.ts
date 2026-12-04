@@ -343,18 +343,18 @@ const CAUSTICS_FRAGMENT_SHADER = /* glsl */ `
     float projLen = (horizLen / sunY) * uWaterHeight * 1.45;
 
     // Separate R, G, B refractive indices for authentic chromatic dispersion
-    float cR = evalChannelCaustic(u, v, projLen, 1.325, uTime);
+    float cR = evalChannelCaustic(u, v, projLen, 1.322, uTime);
     float cG = evalChannelCaustic(u, v, projLen, 1.333, uTime);
-    float cB = evalChannelCaustic(u, v, projLen, 1.343, uTime);
+    float cB = evalChannelCaustic(u, v, projLen, 1.346, uTime);
 
     vec3 dispersed = vec3(cR, cG, cB);
 
-    // Warm sunlit afternoon spectrum with subtle warm-red / cool-cyan prismatic edges
-    vec3 sunTint = vec3(1.06, 0.92, 0.72);
-    vec3 color = dispersed * sunTint * 0.82;
+    // Warm late-afternoon sunlight spectrum with golden core & cyan-fringed dispersion
+    vec3 sunTint = vec3(1.12, 0.91, 0.68);
+    vec3 color = dispersed * sunTint * 0.86;
 
-    // Soft circular outer fade so quad edges are never visible
-    float edgeFade = smoothstep(1.65, 0.95, length(p - sunFwd * (projLen * 0.52)));
+    // Soft circular outer fade so quad edges are never visible even for low afternoon sun
+    float edgeFade = smoothstep(2.45, 1.25, length(p - sunFwd * (projLen * 0.48)));
     color *= edgeFade;
 
     float lum = max(color.r, max(color.g, color.b));
@@ -372,21 +372,102 @@ export function buildGlassWithCaustics(
 
   const normSun = sunDir.clone().normalize();
 
-  // 1. Tapered Thick-Base Tumbler Glass
+  // 1. Thick Solid Glass Base Disc (refractive heavy glass puck at bottom)
+  const baseDiscBotR = R0 - 0.014;
+  const baseDiscTopR = radiusAtHeight(BASE_T) - WALL_T + 0.004;
+  const baseDiscGeo = new THREE.CylinderGeometry(
+    baseDiscTopR,
+    baseDiscBotR,
+    BASE_T * 0.86,
+    48,
+  );
+  const baseDiscMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#d9ecee"),
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.05,
+    metalness: 0.1,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 1.45,
+    depthWrite: false,
+  });
+  const baseDiscMesh = new THREE.Mesh(baseDiscGeo, baseDiscMat);
+  baseDiscMesh.position.y = BASE_T * 0.45;
+  baseDiscMesh.renderOrder = 1;
+  group.add(baseDiscMesh);
+
+  // 2. Clearly Visible Refractive Water Volume + Animated Rippling Surface + Meniscus Ring
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#b8d6dc"),
+    roughness: 0.06,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.58,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 1.25,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  const waterSideGeo = createWaterSideGeometry();
+  const waterSideMesh = new THREE.Mesh(waterSideGeo, waterMat);
+  waterSideMesh.renderOrder = 1;
+  group.add(waterSideMesh);
+
+  const waterSurfaceMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#cbe3e8"),
+    roughness: 0.04,
+    metalness: 0.06,
+    transparent: true,
+    opacity: 0.62,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 1.4,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  const waterSurface = createAnimatedWaterSurface(waterSurfaceMat);
+  waterSurface.mesh.renderOrder = 1;
+  group.add(waterSurface.mesh);
+
+  // Bright, unmistakable curved capillary meniscus ring right at the waterline
+  const meniscusR = radiusAtHeight(H_WATER) - WALL_T - 0.0055;
+  const meniscusGeo = new THREE.TorusGeometry(meniscusR, 0.0085, 16, 64);
+  meniscusGeo.rotateX(Math.PI / 2);
+  const meniscusMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#eef7f8"),
+    emissive: new THREE.Color("#dff1f4"),
+    emissiveIntensity: 0.24,
+    roughness: 0.05,
+    metalness: 0.1,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    transparent: true,
+    opacity: 0.85,
+    envMapIntensity: 1.5,
+    depthWrite: false,
+  });
+  const meniscusMesh = new THREE.Mesh(meniscusGeo, meniscusMat);
+  meniscusMesh.position.y = H_WATER + 0.008;
+  meniscusMesh.renderOrder = 2;
+  group.add(meniscusMesh);
+
+  // 3. Outer Tapered Tumbler Glass Shell (transparent physical glass — never hides water)
   const glassGeo = createTumblerGeometry();
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#ffffff"),
-    transmission: 0.96,
-    ior: 1.52,
-    thickness: 0.55,
-    roughness: 0.03,
-    metalness: 0.0,
+    color: new THREE.Color("#f4fafb"),
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.04,
+    metalness: 0.08,
     clearcoat: 1.0,
     clearcoatRoughness: 0.02,
-    attenuationColor: new THREE.Color("#f0f8f5"),
-    attenuationDistance: 2.4,
-    envMapIntensity: 1.35,
-    specularIntensity: 1.0,
+    envMapIntensity: 1.4,
+    depthWrite: false,
+    side: THREE.FrontSide,
   });
 
   const glassMesh = new THREE.Mesh(glassGeo, glassMat);
@@ -395,32 +476,30 @@ export function buildGlassWithCaustics(
   glassMesh.renderOrder = 2;
   group.add(glassMesh);
 
-  // 2. Living Water Volume + Animated Meniscus Surface
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#f4fbfa"),
-    transmission: 0.92,
-    ior: 1.333,
-    thickness: 0.42,
-    roughness: 0.04,
-    metalness: 0.0,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.03,
-    attenuationColor: new THREE.Color("#dff3ef"),
-    attenuationDistance: 3.0,
-    envMapIntensity: 1.15,
+  // Crisp sunlit glass rim highlight at the top drinking lip
+  const rimR = R1 - WALL_T * 0.5;
+  const rimGeo = new THREE.TorusGeometry(rimR, WALL_T * 0.45, 16, 64);
+  rimGeo.rotateX(Math.PI / 2);
+  const rimMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#ffffff"),
+    emissive: new THREE.Color("#f0f7f8"),
+    emissiveIntensity: 0.16,
+    transparent: true,
+    opacity: 0.52,
+    roughness: 0.03,
+    metalness: 0.14,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    envMapIntensity: 1.6,
+    depthWrite: false,
   });
+  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+  rimMesh.position.y = H_GLASS - WALL_T * 0.5;
+  rimMesh.renderOrder = 3;
+  group.add(rimMesh);
 
-  const waterSideGeo = createWaterSideGeometry();
-  const waterSideMesh = new THREE.Mesh(waterSideGeo, waterMat);
-  waterSideMesh.renderOrder = 1;
-  group.add(waterSideMesh);
-
-  const waterSurface = createAnimatedWaterSurface(waterMat);
-  waterSurface.mesh.renderOrder = 1;
-  group.add(waterSurface.mesh);
-
-  // 3. Soft Elliptical Glass Shadow Plane (flush on desk)
-  const causticPlaneGeo = new THREE.PlaneGeometry(3.8, 3.8);
+  // 4. Soft Elliptical Glass Shadow Plane (flush on desk, sized for low afternoon sun)
+  const causticPlaneGeo = new THREE.PlaneGeometry(6.2, 6.2);
   causticPlaneGeo.rotateX(-Math.PI / 2);
 
   const shadowMat = new THREE.ShaderMaterial({
@@ -442,7 +521,7 @@ export function buildGlassWithCaustics(
   shadowMesh.renderOrder = 0;
   group.add(shadowMesh);
 
-  // 4. Real-Time Dispersive Caustics Plane (additive sunlight projection)
+  // 5. Real-Time Dispersive Caustics Plane (additive sunlight projection)
   const causticsMat = new THREE.ShaderMaterial({
     vertexShader: CAUSTIC_VERTEX_SHADER,
     fragmentShader: CAUSTICS_FRAGMENT_SHADER,
@@ -473,11 +552,18 @@ export function buildGlassWithCaustics(
   };
 
   const dispose = (): void => {
+    baseDiscGeo.dispose();
+    baseDiscMat.dispose();
     glassGeo.dispose();
     glassMat.dispose();
+    rimGeo.dispose();
+    rimMat.dispose();
+    meniscusGeo.dispose();
+    meniscusMat.dispose();
     waterSideGeo.dispose();
     waterSurface.geometry.dispose();
     waterMat.dispose();
+    waterSurfaceMat.dispose();
     causticPlaneGeo.dispose();
     shadowMat.dispose();
     causticsMat.dispose();
