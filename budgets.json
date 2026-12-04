@@ -3,10 +3,10 @@
   "ratchetHeadroomRatio": 0.2,
   "budgets": {
     "client_index_gzip_kb": {
-      "max": 190,
+      "max": 180,
       "unit": "kB",
       "goal": 140,
-      "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 kB after lazy routes, on-demand Shiki, and split doc-nav."
+      "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 -> 180 kB after subpath lazy UI splits and VaporMark extraction."
     },
     "webgl_chunk_gzip_kb": {
       "max": 230,
@@ -15,16 +15,16 @@
       "note": "Lazy StageWebGL Three.js chunk (gzip)."
     },
     "worker_bundle_kb": {
-      "max": 280,
+      "max": 260,
       "unit": "kB",
       "goal": 220,
-      "note": "Cloudflare Worker SSR bundle (uncompressed)."
+      "note": "Cloudflare Worker SSR bundle (uncompressed; ratcheted 280 -> 260 kB)."
     },
     "css_gzip_kb": {
-      "max": 15,
+      "max": 14,
       "unit": "kB",
       "goal": 12,
-      "note": "Global stylesheet (gzip)."
+      "note": "Global stylesheet (gzip; ratcheted 15 -> 14 kB)."
     },
     "vapor_icon_p99_us": {
       "max": 600,

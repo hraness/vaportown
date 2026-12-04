@@ -4,7 +4,7 @@ import { AnchorHeading } from "../components/AnchorHeading";
 import { CodeBlock } from "../components/CodeBlock";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
-import { VaporPlume } from "../components/VaporIconLab";
+import { VaporPlume } from "../components/VaporMark";
 import { VaporWatermark } from "../components/VaporWatermark";
 import { SITE_META } from "../data/doc-nav";
 

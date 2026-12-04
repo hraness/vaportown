@@ -3,10 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./CommandMenu": {
+      "types": "./src/CommandMenu.tsx",
+      "default": "./src/CommandMenu.tsx"
+    },
+    "./ShortcutCheatsheet": {
+      "types": "./src/ShortcutCheatsheet.tsx",
+      "default": "./src/ShortcutCheatsheet.tsx"
     },
     "./styles.css": "./src/styles/ui.css"
   },
