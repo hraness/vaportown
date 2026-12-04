@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Button as AriaButton,
-  Dialog,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from "react-aria-components";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
+import { ModalSheet } from "./primitives.js";
 
 export interface CommandItem {
   readonly id: string;
@@ -111,40 +105,36 @@ export function CommandMenu({
   let runningIndex = 0;
 
   return (
-    <ModalOverlay
+    <ModalSheet
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      isDismissable
-      className="ui-modal-overlay"
+      overlayClassName="ui-modal-overlay"
+      modalClassName="ui-modal ui-command-modal"
+      dialogClassName="ui-command-dialog"
+      ariaLabel="Command Palette"
     >
-      <Modal className="ui-modal ui-command-modal">
-        <Dialog
-          aria-label="Command Palette"
-          className="ui-command-dialog"
-        >
-          <div onKeyDown={handleKeyDown}>
-            <Heading slot="title" className="ui-sr-only">
-              Command Palette
-            </Heading>
-          <div className="ui-command-input-row">
-            <NerdGlyph name="search" className="glyph-accent" />
-            <input
-              ref={inputRef}
-              type="text"
-              className="ui-command-input"
-              placeholder={placeholder}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search commands"
-            />
-            <AriaButton
-              className="ui-icon-btn"
-              aria-label="Close command palette"
-              onPress={() => onOpenChange(false)}
-            >
-              <Kbd>Esc</Kbd>
-            </AriaButton>
-          </div>
+      <div onKeyDown={handleKeyDown}>
+        <h2 className="ui-sr-only">Command Palette</h2>
+        <div className="ui-command-input-row">
+          <NerdGlyph name="search" className="glyph-accent" />
+          <input
+            ref={inputRef}
+            type="text"
+            className="ui-command-input"
+            placeholder={placeholder}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search commands"
+          />
+          <button
+            type="button"
+            className="ui-icon-btn"
+            aria-label="Close command palette"
+            onClick={() => onOpenChange(false)}
+          >
+            <Kbd>Esc</Kbd>
+          </button>
+        </div>
 
           <div className="ui-command-list" role="listbox" aria-label="Results">
             {filtered.length === 0 ? (
@@ -206,8 +196,6 @@ export function CommandMenu({
             </span>
           </div>
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    </ModalSheet>
   );
 }

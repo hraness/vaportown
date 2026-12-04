@@ -1,18 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Button as AriaButton,
-  Dialog,
-  Heading,
-  Menu,
-  MenuItem,
-  Modal,
-  ModalOverlay,
-  Popover,
-  type Key,
-} from "react-aria-components";
 import { DropdownMenu, type DropdownGroup } from "./DropdownMenu.js";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
+import { AnchoredPopover, ModalSheet } from "./primitives.js";
 import { Tooltip } from "./Tooltip.js";
 
 export interface HeaderNavLink {
@@ -99,12 +89,6 @@ export function SiteHeader({
     }
   }
 
-  function handleBrandMenuAction(key: Key) {
-    const found = brandContextActions.find((a) => a.id === String(key));
-    setBrandMenuOpen(false);
-    found?.onAction();
-  }
-
   return (
     <header
       className="panel t-black nav-panel ui-sticky-header"
@@ -137,22 +121,25 @@ export function SiteHeader({
           </Tooltip>
 
           {brandContextActions.length > 0 && (
-            <Popover
+            <AnchoredPopover
               triggerRef={brandTriggerRef}
               isOpen={brandMenuOpen}
               onOpenChange={setBrandMenuOpen}
-              placement="bottom start"
               offset={10}
               className="ui-popover"
             >
               <div className="ui-menu-header">Brand &amp; Quick Copy</div>
-              <Menu className="ui-menu" onAction={handleBrandMenuAction}>
+              <div role="menu" className="ui-menu">
                 {brandContextActions.map((action) => (
-                  <MenuItem
+                  <button
                     key={action.id}
-                    id={action.id}
-                    textValue={action.label}
+                    type="button"
+                    role="menuitem"
                     className="ui-menu-item"
+                    onClick={() => {
+                      setBrandMenuOpen(false);
+                      action.onAction();
+                    }}
                   >
                     <div className="ui-menu-item-main">
                       {action.glyph && (
@@ -160,10 +147,10 @@ export function SiteHeader({
                       )}
                       <span className="ui-menu-item-label">{action.label}</span>
                     </div>
-                  </MenuItem>
+                  </button>
                 ))}
-              </Menu>
-            </Popover>
+              </div>
+            </AnchoredPopover>
           )}
         </div>
 
@@ -195,112 +182,114 @@ export function SiteHeader({
 
         <div className="nav-aux">
           <Tooltip label="Open command palette" shortcut="mod+k">
-            <AriaButton
+            <button
+              type="button"
               className="pill ui-cmd-trigger"
-              onPress={onOpenCommandPalette}
+              onClick={onOpenCommandPalette}
             >
               <NerdGlyph name="search" />
               <span className="ui-cmd-label">Search</span>
               <Kbd keys="mod+k" />
-            </AriaButton>
+            </button>
           </Tooltip>
 
           {onOpenShortcuts && (
             <Tooltip label="Keyboard shortcuts" shortcut="?">
-              <AriaButton
+              <button
+                type="button"
                 className="pill ui-desktop-only"
                 aria-label="Keyboard shortcuts"
-                onPress={onOpenShortcuts}
+                onClick={onOpenShortcuts}
               >
                 <NerdGlyph name="keyboard" />
-              </AriaButton>
+              </button>
             </Tooltip>
           )}
 
           <div className="ui-desktop-only ui-aux-slot">{auxContent}</div>
 
-          <AriaButton
+          <button
+            type="button"
             className="pill ui-mobile-only"
             aria-label="Open navigation menu"
-            onPress={() => setMobileOpen(true)}
+            onClick={() => setMobileOpen(true)}
           >
             <NerdGlyph name="menu" />
             <span>Menu</span>
-          </AriaButton>
+          </button>
         </div>
       </div>
 
-      <ModalOverlay
+      <ModalSheet
         isOpen={mobileOpen}
         onOpenChange={setMobileOpen}
-        isDismissable
-        className="ui-modal-overlay ui-drawer-overlay"
+        overlayClassName="ui-modal-overlay ui-drawer-overlay"
+        modalClassName="ui-drawer"
+        dialogClassName="ui-drawer-dialog"
+        ariaLabel="Mobile navigation"
       >
-        <Modal className="ui-drawer">
-          <Dialog aria-label="Mobile navigation" className="ui-drawer-dialog">
-            <div className="ui-shortcuts-head">
-              <Heading slot="title" className="ui-shortcuts-title">
-                <NerdGlyph name={brandGlyph} className="glyph-accent" />
-                <span>{brandName}</span>
-              </Heading>
-              <AriaButton
-                className="ui-icon-btn"
-                aria-label="Close navigation menu"
-                onPress={() => setMobileOpen(false)}
-              >
-                <NerdGlyph name="close" />
-              </AriaButton>
-            </div>
+        <div className="ui-shortcuts-head">
+          <h2 className="ui-shortcuts-title">
+            <NerdGlyph name={brandGlyph} className="glyph-accent" />
+            <span>{brandName}</span>
+          </h2>
+          <button
+            type="button"
+            className="ui-icon-btn"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileOpen(false)}
+          >
+            <NerdGlyph name="close" />
+          </button>
+        </div>
 
-            <div className="ui-drawer-body">
-              <div className="ui-command-group-label">Navigation</div>
-              {links.map((link) => (
+        <div className="ui-drawer-body">
+          <div className="ui-command-group-label">Navigation</div>
+          {links.map((link) => (
+            <button
+              key={link.id}
+              type="button"
+              className="ui-drawer-link"
+              data-active={link.active ?? false}
+              onClick={() => {
+                setMobileOpen(false);
+                onNavigate(link.href);
+              }}
+            >
+              {link.glyph && <NerdGlyph name={link.glyph} />}
+              <span>{link.label}</span>
+            </button>
+          ))}
+
+          {dropdowns.map((dd) => (
+            <div key={dd.id} className="ui-drawer-group">
+              <div className="ui-command-group-label">{dd.label}</div>
+              {dd.groups.flatMap((g) => g.items).map((item) => (
                 <button
-                  key={link.id}
+                  key={item.id}
                   type="button"
                   className="ui-drawer-link"
-                  data-active={link.active ?? false}
                   onClick={() => {
                     setMobileOpen(false);
-                    onNavigate(link.href);
+                    if (item.onAction) {
+                      item.onAction();
+                    } else if (item.href) {
+                      if (item.external) {
+                        window.open(item.href, "_blank", "noopener,noreferrer");
+                      } else {
+                        onNavigate(item.href);
+                      }
+                    }
                   }}
                 >
-                  {link.glyph && <NerdGlyph name={link.glyph} />}
-                  <span>{link.label}</span>
+                  {item.glyph && <NerdGlyph name={item.glyph} />}
+                  <span>{item.label}</span>
                 </button>
               ))}
-
-              {dropdowns.map((dd) => (
-                <div key={dd.id} className="ui-drawer-group">
-                  <div className="ui-command-group-label">{dd.label}</div>
-                  {dd.groups.flatMap((g) => g.items).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="ui-drawer-link"
-                      onClick={() => {
-                        setMobileOpen(false);
-                        if (item.onAction) {
-                          item.onAction();
-                        } else if (item.href) {
-                          if (item.external) {
-                            window.open(item.href, "_blank", "noopener,noreferrer");
-                          } else {
-                            onNavigate(item.href);
-                          }
-                        }
-                      }}
-                    >
-                      {item.glyph && <NerdGlyph name={item.glyph} />}
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
             </div>
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+          ))}
+        </div>
+      </ModalSheet>
     </header>
   );
 }

@@ -82,6 +82,7 @@
 }
 
 .ui-banner-cta:hover,
+.ui-banner-cta:hover,
 .ui-banner-cta[data-hovered="true"] {
   background: rgba(255, 255, 255, 0.1);
   border-color: var(--ink-light);
@@ -101,6 +102,7 @@
   cursor: pointer;
 }
 
+.ui-banner-close:hover,
 .ui-banner-close:hover,
 .ui-banner-close[data-hovered="true"] {
   color: var(--ink-light);
@@ -312,6 +314,8 @@
   transition: background 100ms ease;
 }
 
+.ui-menu-item:focus-visible,
+.ui-menu-item:hover,
 .ui-menu-item[data-focused="true"],
 .ui-menu-item[data-hovered="true"] {
   background: rgba(255, 255, 255, 0.1);
@@ -455,6 +459,7 @@
   cursor: pointer;
 }
 
+.ui-icon-btn:hover,
 .ui-icon-btn:hover,
 .ui-icon-btn[data-hovered="true"] {
   color: #f2f2f0;
@@ -660,6 +665,7 @@
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
+.ui-tab:hover,
 .ui-tab[data-hovered="true"] {
   background: var(--surface-hover);
   color: inherit;
@@ -721,6 +727,7 @@
   outline: none;
 }
 
+.ui-accordion-trigger:hover,
 .ui-accordion-trigger[data-hovered="true"] {
   color: var(--accent);
 }

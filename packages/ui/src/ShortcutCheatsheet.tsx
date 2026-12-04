@@ -1,13 +1,7 @@
 import { useMemo } from "react";
-import {
-  Button as AriaButton,
-  Dialog,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from "react-aria-components";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph } from "./NerdGlyph.js";
+import { ModalSheet } from "./primitives.js";
 import type { ShortcutBinding } from "./shortcuts-machine.js";
 
 export interface ShortcutCheatsheetProps {
@@ -32,27 +26,28 @@ export function ShortcutCheatsheet({
   }, [bindings]);
 
   return (
-    <ModalOverlay
+    <ModalSheet
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      isDismissable
-      className="ui-modal-overlay"
+      overlayClassName="ui-modal-overlay"
+      modalClassName="ui-modal ui-shortcuts-modal"
+      dialogClassName="ui-shortcuts-dialog"
+      ariaLabel="Keyboard Shortcuts"
     >
-      <Modal className="ui-modal ui-shortcuts-modal">
-        <Dialog className="ui-shortcuts-dialog">
-          <div className="ui-shortcuts-head">
-            <Heading slot="title" className="ui-shortcuts-title">
-              <NerdGlyph name="keyboard" className="glyph-accent" />
-              <span>Keyboard Shortcuts</span>
-            </Heading>
-            <AriaButton
-              className="ui-icon-btn"
-              aria-label="Close shortcuts"
-              onPress={() => onOpenChange(false)}
-            >
-              <NerdGlyph name="close" />
-            </AriaButton>
-          </div>
+      <div className="ui-shortcuts-head">
+        <h2 className="ui-shortcuts-title">
+          <NerdGlyph name="keyboard" className="glyph-accent" />
+          <span>Keyboard Shortcuts</span>
+        </h2>
+        <button
+          type="button"
+          className="ui-icon-btn"
+          aria-label="Close shortcuts"
+          onClick={() => onOpenChange(false)}
+        >
+          <NerdGlyph name="close" />
+        </button>
+      </div>
 
           <div className="ui-shortcuts-body">
             {grouped.map(([group, items]) => (
@@ -69,8 +64,6 @@ export function ShortcutCheatsheet({
               </div>
             ))}
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    </ModalSheet>
   );
 }

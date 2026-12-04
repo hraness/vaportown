@@ -1,11 +1,4 @@
-import type { ReactNode } from "react";
-import {
-  Button as AriaButton,
-  Disclosure,
-  DisclosureGroup,
-  DisclosurePanel,
-  Heading,
-} from "react-aria-components";
+import { useId, useState, type ReactNode } from "react";
 import { NerdGlyph } from "./NerdGlyph.js";
 
 export interface AccordionItem {
@@ -26,33 +19,68 @@ export function Accordion({
   allowsMultipleExpanded = true,
   defaultExpandedKeys,
 }: AccordionProps) {
+  const baseId = useId();
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(
+    () => new Set(defaultExpandedKeys ?? []),
+  );
+
+  function toggle(id: string) {
+    setExpanded((prev) => {
+      const next = new Set(allowsMultipleExpanded ? prev : []);
+      if (prev.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
   return (
-    <DisclosureGroup
-      className="ui-accordion"
-      allowsMultipleExpanded={allowsMultipleExpanded}
-      {...(defaultExpandedKeys ? { defaultExpandedKeys } : {})}
-    >
-      {items.map((item, idx) => (
-        <Disclosure key={item.id} id={item.id} className="ui-accordion-item">
-          <Heading className="ui-accordion-heading">
-            <AriaButton slot="trigger" className="ui-accordion-trigger">
-              <span className="ui-accordion-left">
-                <span className="ui-accordion-num">
-                  {String(idx + 1).padStart(2, "0")}
+    <div className="ui-accordion">
+      {items.map((item, idx) => {
+        const isOpen = expanded.has(item.id);
+        const panelId = `${baseId}-panel-${item.id}`;
+        const triggerId = `${baseId}-trigger-${item.id}`;
+        return (
+          <div
+            key={item.id}
+            className="ui-accordion-item"
+            data-expanded={isOpen ? "true" : undefined}
+          >
+            <h3 className="ui-accordion-heading">
+              <button
+                id={triggerId}
+                type="button"
+                className="ui-accordion-trigger"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => toggle(item.id)}
+              >
+                <span className="ui-accordion-left">
+                  <span className="ui-accordion-num">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="ui-accordion-title">{item.title}</span>
                 </span>
-                <span className="ui-accordion-title">{item.title}</span>
-              </span>
-              <span className="ui-accordion-right">
-                {item.tag && <span className="ui-accordion-tag">{item.tag}</span>}
-                <NerdGlyph name="chevronRight" className="ui-accordion-chevron" />
-              </span>
-            </AriaButton>
-          </Heading>
-          <DisclosurePanel className="ui-accordion-panel">
-            <div className="ui-accordion-body">{item.content}</div>
-          </DisclosurePanel>
-        </Disclosure>
-      ))}
-    </DisclosureGroup>
+                <span className="ui-accordion-right">
+                  {item.tag && <span className="ui-accordion-tag">{item.tag}</span>}
+                  <NerdGlyph name="chevronRight" className="ui-accordion-chevron" />
+                </span>
+              </button>
+            </h3>
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={triggerId}
+              className="ui-accordion-panel"
+              hidden={!isOpen}
+            >
+              {isOpen && <div className="ui-accordion-body">{item.content}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
