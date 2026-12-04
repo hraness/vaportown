@@ -35,32 +35,28 @@ export function SiteFooter({
   domain,
   licenseLabel,
   description,
-  metaRight = "OPENMONO NERD · REACT ARIA · SHIKI · VAPOR-DIAGRAMS",
-  badgeText = "LINUX-FIRST",
-  badgeSub = "CLAUDE CODE · CODEX · ANTIGRAVITY · REX",
+  metaRight = "OpenMono Nerd · React Aria · Shiki",
+  badgeText,
+  badgeSub,
   columns,
   onNavigate,
   onOpenShortcuts,
   guides,
 }: SiteFooterProps) {
   return (
-    <footer className="panel t-black">
+    <footer className="panel t-black site-footer">
       {guides}
       <div className="panel-inner">
-        <div className="meta bottom-rule">
-          <span>
-            <NerdGlyph name="terminal" /> <strong>{brandName}</strong> //{" "}
-            {domain}
-          </span>
-          <span>
-            <NerdGlyph name="rust" /> LICENSE: {licenseLabel}
-          </span>
-          <span>{metaRight}</span>
-        </div>
-
         <div className="footer-grid">
           <div className="footer-col-6">
-            <p className="hero-sub" style={{ marginBottom: 14 }}>
+            <div className="footer-brand-line">
+              <strong>{brandName}</strong>
+              <span className="footer-sep">·</span>
+              <span>{domain}</span>
+              <span className="footer-sep">·</span>
+              <span>{licenseLabel}</span>
+            </div>
+            <p className="hero-sub" style={{ marginTop: 12, marginBottom: 18 }}>
               {description}
             </p>
             <div
@@ -68,54 +64,45 @@ export function SiteFooter({
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
-                gap: 10,
+                gap: 12,
               }}
             >
-              <div className="idx">
-                <span className="idx-num">
-                  <NerdGlyph name="linux" /> {badgeText}
-                </span>
-                <span>{badgeSub}</span>
-              </div>
               {onOpenShortcuts && (
-                <AriaButton
-                  className="pill"
-                  onPress={onOpenShortcuts}
-                >
-                  <NerdGlyph name="keyboard" />
+                <AriaButton className="pill" onPress={onOpenShortcuts}>
+                  <NerdGlyph name="keyboard" size="sm" />
                   <span>Shortcuts</span>
                   <Kbd>?</Kbd>
                 </AriaButton>
+              )}
+              {badgeText && (
+                <span className="footer-meta-note">
+                  {badgeText}
+                  {badgeSub ? ` — ${badgeSub}` : ""}
+                </span>
               )}
             </div>
           </div>
 
           {columns.map((col) => (
             <div className="footer-col-3" key={col.title}>
-              <div className="idx">
-                {col.glyph && <NerdGlyph name={col.glyph} />}
-                <span>{col.title}</span>
-              </div>
+              <div className="eyebrow-quiet">{col.title}</div>
               <ul className="footer-links">
                 {col.links.map((link) => (
                   <li key={`${col.title}-${link.href}`}>
                     {link.external ? (
                       <a href={link.href} target="_blank" rel="noreferrer">
+                        <span>{link.label}</span>
                         <NerdGlyph
-                          name={link.glyph ?? "external"}
+                          name="external"
+                          size="sm"
                           className="footer-arrow"
                         />
-                        <span>{link.label}</span>
                       </a>
                     ) : link.href.endsWith(".txt") ||
                       link.href.endsWith(".xml") ||
                       link.href.endsWith(".md") ||
                       link.href.startsWith("/api/") ? (
                       <a href={link.href}>
-                        <NerdGlyph
-                          name={link.glyph ?? "arrowRight"}
-                          className="footer-arrow"
-                        />
                         <span>{link.label}</span>
                       </a>
                     ) : (
@@ -124,10 +111,6 @@ export function SiteFooter({
                         className="ui-footer-link-btn"
                         onClick={() => onNavigate(link.href)}
                       >
-                        <NerdGlyph
-                          name={link.glyph ?? "arrowRight"}
-                          className="footer-arrow"
-                        />
                         <span>{link.label}</span>
                       </button>
                     )}
@@ -136,6 +119,11 @@ export function SiteFooter({
               </ul>
             </div>
           ))}
+        </div>
+
+        <div className="meta top-rule" style={{ marginTop: 32 }}>
+          <span>{metaRight}</span>
+          <span>vapor.town</span>
         </div>
       </div>
     </footer>

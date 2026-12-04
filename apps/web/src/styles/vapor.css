@@ -44,14 +44,14 @@
   --light: #e2e2df;
 
   --ink-light: #f2f2f0;
-  --ink-light-muted: rgba(242, 242, 240, 0.64);
+  --ink-light-muted: rgba(242, 242, 240, 0.72);
   --ink-dark: #141414;
-  --ink-dark-muted: rgba(20, 20, 20, 0.64);
+  --ink-dark-muted: rgba(20, 20, 20, 0.68);
 
   --rule-on-dark: rgba(242, 242, 240, 0.14);
-  --rule-on-light: rgba(20, 20, 20, 0.15);
-  --guide-on-dark: rgba(242, 242, 240, 0.055);
-  --guide-on-light: rgba(20, 20, 20, 0.06);
+  --rule-on-light: rgba(20, 20, 20, 0.14);
+  --guide-on-dark: rgba(242, 242, 240, 0.04);
+  --guide-on-light: rgba(20, 20, 20, 0.045);
 
   --accent: #e85d2a;
   --accent-ink: #121212;
@@ -59,10 +59,10 @@
   --warn: #d49b27;
   --err: #d94b3d;
 
-  --radius: 14px;
-  --gutter: 12px;
-  --pad-x: clamp(18px, 3vw, 40px);
-  --pad-y: clamp(20px, 3vw, 38px);
+  --radius: 12px;
+  --gutter: 10px;
+  --pad-x: clamp(22px, 4.2vw, 56px);
+  --pad-y: clamp(34px, 4.6vw, 62px);
 
   --font-mono: "OpenMono Nerd", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   --font-display: var(--font-mono);
@@ -111,13 +111,61 @@ samp {
 }
 
 .nf-glyph {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15em;
+  height: 1em;
   font-family: var(--font-mono);
   font-style: normal;
   font-weight: 400;
+  font-size: 18px;
   line-height: 1;
-  vertical-align: -0.04em;
+  flex-shrink: 0;
   user-select: none;
+}
+
+.nf-glyph[data-size="sm"] {
+  font-size: 15px;
+}
+
+.nf-glyph[data-size="md"] {
+  font-size: 18px;
+}
+
+.nf-glyph[data-size="lg"] {
+  font-size: 22px;
+}
+
+.eyebrow-quiet {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.footer-brand-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footer-brand-line strong {
+  color: var(--ink-light);
+}
+
+.footer-sep {
+  opacity: 0.4;
+}
+
+.footer-meta-note {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .glyph-ok {
@@ -143,6 +191,8 @@ samp {
 .panel-inner {
   position: relative;
   z-index: 2;
+  max-width: 1120px;
+  margin: 0 auto;
 }
 
 .t-dark {
@@ -202,12 +252,7 @@ samp {
    ========================================================================== */
 
 .guides {
-  position: absolute;
-  inset: 0 var(--pad-x);
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  pointer-events: none;
-  z-index: 1;
+  display: none;
 }
 
 .guides > span {
@@ -399,19 +444,18 @@ samp {
 }
 
 .hero-claim {
-  margin: 14px 0 18px;
+  margin: 14px 0 20px;
   font-weight: 700;
-  font-size: clamp(28px, 4vw, 54px);
-  line-height: 1.04;
+  font-size: clamp(28px, 3.8vw, 48px);
+  line-height: 1.08;
   letter-spacing: -0.03em;
-  text-transform: uppercase;
 }
 
 .hero-sub {
-  margin: 0 0 22px;
-  max-width: 62ch;
-  font-size: 14px;
-  line-height: 1.7;
+  margin: 0 0 26px;
+  max-width: 60ch;
+  font-size: 14.5px;
+  line-height: 1.75;
   color: var(--muted);
 }
 
@@ -549,9 +593,9 @@ samp {
 .section-head {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 20px;
-  margin-bottom: 26px;
+  gap: 24px;
+  margin-top: 8px;
+  margin-bottom: 34px;
   align-items: end;
 }
 
@@ -559,17 +603,16 @@ samp {
   grid-column: span 7;
   margin: 0;
   font-weight: 700;
-  font-size: clamp(22px, 3vw, 40px);
-  line-height: 1.06;
+  font-size: clamp(22px, 2.7vw, 34px);
+  line-height: 1.15;
   letter-spacing: -0.025em;
-  text-transform: uppercase;
 }
 
 .section-lead {
   grid-column: span 5;
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.72;
   color: var(--muted);
 }
 
@@ -599,18 +642,14 @@ samp {
 .col-card h3 {
   margin: 4px 0 0;
   font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  font-size: 15.5px;
+  letter-spacing: -0.015em;
 }
 
 .col-card p {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.72;
   color: var(--muted);
 }
 
@@ -670,10 +709,10 @@ samp {
 
 .pyramid-row {
   display: grid;
-  grid-template-columns: 74px 170px 1fr;
-  gap: 14px;
+  grid-template-columns: 165px 1fr;
+  gap: 20px;
   align-items: baseline;
-  padding: 13px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -683,17 +722,13 @@ samp {
 
 .pyramid-name {
   font-weight: 700;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
 }
 
 .pyramid-desc {
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.68;
   color: var(--muted);
 }
 
@@ -1165,20 +1200,19 @@ samp {
 }
 
 .docs-title {
-  margin: 10px 0 12px;
+  margin: 8px 0 12px;
   font-weight: 700;
-  font-size: clamp(24px, 3.2vw, 40px);
-  line-height: 1.05;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.12;
   letter-spacing: -0.025em;
-  text-transform: uppercase;
 }
 
 .docs-desc {
-  margin: 0 0 18px;
-  font-size: 13.5px;
-  line-height: 1.68;
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  line-height: 1.72;
   color: var(--muted);
-  max-width: 72ch;
+  max-width: 66ch;
 }
 
 .docs-actions {
@@ -1203,14 +1237,13 @@ samp {
   font-weight: 700;
   font-size: 19px;
   letter-spacing: -0.015em;
-  text-transform: uppercase;
 }
 
 .doc-section > p {
-  margin: 0 0 12px;
-  font-size: 13.5px;
-  line-height: 1.72;
-  max-width: 78ch;
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  max-width: 68ch;
 }
 
 .doc-bullets {

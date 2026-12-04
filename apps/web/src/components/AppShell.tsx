@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  AnnouncementBanner,
   CommandMenu,
   NerdGlyph,
   ShortcutCheatsheet,
@@ -19,7 +18,6 @@ import {
 } from "@vaportown/ui";
 import { DOC_PAGES, SITE_META } from "../data/docs";
 import { trackPageView } from "../lib/analytics";
-import { Guides } from "./Guides";
 
 const INSTALL_CMD =
   "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh";
@@ -126,8 +124,8 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
     () => [
       {
         id: "copy-install",
-        label: "Copy install command (curl | sh)",
-        glyph: "octTerminal",
+        label: "Copy install command",
+        glyph: "copy",
         onAction: () =>
           void copyText(
             INSTALL_CMD,
@@ -136,28 +134,21 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           ),
       },
       {
-        id: "copy-wordmark",
-        label: "Copy VAPOR wordmark text",
-        glyph: "copy",
-        onAction: () =>
-          void copyText("VAPOR // https://vapor.town", "Brand lockup copied"),
-      },
-      {
         id: "open-lab",
-        label: "Open Design System Lab (/lab)",
+        label: "Design System Lab (/lab)",
         glyph: "sliders",
         onAction: () => go("/lab"),
       },
       {
         id: "open-llms",
-        label: "Open /llms.txt index",
-        glyph: "markdown",
+        label: "Machine-readable /llms.txt",
+        glyph: "fileCode",
         onAction: () => go("/llms.txt"),
       },
       {
         id: "open-github",
-        label: "Open github.com/hraness/vapor",
-        glyph: "repo",
+        label: "github.com/hraness/vapor",
+        glyph: "external",
         onAction: () =>
           window.open(SITE_META.repoUrl, "_blank", "noopener,noreferrer"),
       },
@@ -169,18 +160,16 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
     () => [
       {
         id: "docs-dd",
-        label: "01 / Docs",
-        glyph: "book",
+        label: "Docs",
         active: pathname === "/docs" || pathname.startsWith("/docs/"),
         groups: [
           {
             id: "vapor-docs",
-            title: "Vapor Documentation",
+            title: "Documentation",
             items: DOC_PAGES.map((doc) => ({
               id: `doc-${doc.slug}`,
               label: doc.navLabel,
-              description: doc.eyebrow,
-              glyph: "fileCode",
+              description: doc.group,
               href: doc.path,
             })),
           },
@@ -191,8 +180,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
               {
                 id: "llms-txt",
                 label: "/llms.txt",
-                description: "Agent-readable index of all Markdown docs",
-                glyph: "markdown",
+                description: "Index of all raw Markdown pages",
                 href: "/llms.txt",
               },
             ],
@@ -201,19 +189,17 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       },
       {
         id: "ecosystem-dd",
-        label: "02 / Ecosystem",
-        glyph: "layers",
+        label: "Ecosystem",
         active: pathname === "/lab" || pathname === "/auth",
         groups: [
           {
             id: "surfaces",
-            title: "vapor.town Surfaces",
+            title: "vapor.town",
             items: [
               {
                 id: "nav-lab",
                 label: "Component Lab",
-                description: "Shared React Aria + OpenMono Nerd UI gallery",
-                glyph: "sliders",
+                description: "Shared React Aria + OpenMono Nerd UI",
                 shortcut: "g l",
                 href: "/lab",
               },
@@ -221,7 +207,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
                 id: "nav-auth",
                 label: "Auth Sandbox",
                 description: "Placeholder Magic Link & Passkey console",
-                glyph: "lock",
                 shortcut: "g a",
                 href: "/auth",
               },
@@ -229,30 +214,27 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           },
           {
             id: "repos",
-            title: "Open Source & Runtime",
+            title: "Repositories",
             items: [
               {
                 id: "repo-vapor",
                 label: "hraness/vapor",
-                description: "Rust subscription router & PTY wrapper",
-                glyph: "rust",
+                description: "Subscription router & PTY wrapper",
                 href: "https://github.com/hraness/vapor",
+                external: true,
+              },
+              {
+                id: "repo-diagrams",
+                label: "hraness/vapor-diagrams",
+                description: "Zero-dependency SVG diagram engine",
+                href: "https://github.com/hraness/vapor-diagrams",
                 external: true,
               },
               {
                 id: "repo-vaportown",
                 label: "hraness/vaportown",
-                description: "This Cloudflare Workers site & design system",
-                glyph: "repo",
+                description: "Website & shared @vaportown/ui",
                 href: "https://github.com/hraness/vaportown",
-                external: true,
-              },
-              {
-                id: "rex-site",
-                label: "Rex (superlogical.com)",
-                description: "Native terminal environment for Vapor",
-                glyph: "terminal",
-                href: "https://superlogical.com",
                 external: true,
               },
             ],
@@ -267,20 +249,18 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
     () => [
       {
         id: "cmd-home",
-        label: "Index / Home",
+        label: "Home",
         description: "Vapor overview, architecture diagrams, and Markdown Lab",
         group: "Pages",
-        glyph: "layers",
         shortcut: "g h",
         keywords: ["home", "landing", "vapor"],
         onSelect: () => go("/"),
       },
       {
         id: "cmd-lab",
-        label: "Design System Lab (/lab)",
-        description: "Interactive gallery of @vaportown/ui React Aria components",
+        label: "Component Lab (/lab)",
+        description: "Shared @vaportown/ui React Aria component gallery",
         group: "Pages",
-        glyph: "sliders",
         shortcut: "g l",
         keywords: ["ui", "components", "aria", "tokens", "tooltip", "menu"],
         onSelect: () => go("/lab"),
@@ -288,9 +268,8 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-auth",
         label: "Auth Sandbox (/auth)",
-        description: "Placeholder Magic Link & Passkey state machine console",
+        description: "Placeholder Magic Link & Passkey console",
         group: "Pages",
-        glyph: "lock",
         shortcut: "g a",
         keywords: ["login", "passkey", "magic link"],
         onSelect: () => go("/auth"),
@@ -300,16 +279,15 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         label: doc.title,
         description: `${doc.group} · ${doc.path}`,
         group: "Documentation",
-        glyph: "book" as const,
         keywords: [doc.slug, doc.navLabel, doc.group, doc.description],
         onSelect: () => go(doc.path),
       })),
       {
         id: "cmd-copy-install",
-        label: "Copy Vapor one-line install script",
+        label: "Copy Vapor install command",
         description: INSTALL_CMD,
         group: "Actions",
-        glyph: "octTerminal",
+        glyph: "copy",
         keywords: ["curl", "install", "cli", "setup"],
         onSelect: () =>
           void copyText(
@@ -321,7 +299,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-shortcuts",
         label: "Show keyboard shortcuts",
-        description: "Inspect all global keybindings and Vim chords",
+        description: "Global keybindings and Vim chords",
         group: "Actions",
         glyph: "keyboard",
         shortcut: "?",
@@ -333,7 +311,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         label: "Open /llms.txt",
         description: "Machine-readable Markdown documentation index",
         group: "Endpoints",
-        glyph: "markdown",
         keywords: ["agent", "ai", "markdown"],
         onSelect: () => go("/llms.txt"),
       },
@@ -342,7 +319,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         label: "Open github.com/hraness/vapor",
         description: "Source code, TLA+ specs, Lean 4 proofs, and releases",
         group: "Endpoints",
-        glyph: "repo",
+        glyph: "external",
         keywords: ["git", "source", "rust"],
         onSelect: () =>
           window.open(SITE_META.repoUrl, "_blank", "noopener,noreferrer"),
@@ -355,25 +332,21 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
     () => [
       {
         title: "Documentation",
-        glyph: "book",
         links: DOC_PAGES.map((doc) => ({
           label: doc.navLabel,
           href: doc.path,
-          glyph: "arrowRight",
         })),
       },
       {
-        title: "Endpoints & Source",
-        glyph: "globe",
+        title: "Ecosystem & Endpoints",
         links: [
-          { label: "Component Lab (/lab)", href: "/lab", glyph: "sliders" },
-          { label: "/llms.txt", href: "/llms.txt", glyph: "markdown" },
-          { label: "/sitemap.xml", href: "/sitemap.xml", glyph: "fileCode" },
-          { label: "/api/health", href: "/api/health", glyph: "pulse" },
+          { label: "Component Lab", href: "/lab" },
+          { label: "/llms.txt", href: "/llms.txt" },
+          { label: "/sitemap.xml", href: "/sitemap.xml" },
+          { label: "/api/health", href: "/api/health" },
           {
-            label: "github.com/hraness/vapor",
+            label: "hraness/vapor",
             href: SITE_META.repoUrl,
-            glyph: "repo",
             external: true,
           },
         ],
@@ -384,26 +357,17 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
 
   return (
     <>
-      <AnnouncementBanner
-        id="vapor-v01-design-system"
-        badge="VAPOR"
-        message="OpenMono Nerd + React Aria shared design system & vapor-diagrams docs."
-        ctaLabel="Explore /lab"
-        onCtaClick={() => go("/lab")}
-      />
-
       <SiteHeader
-        brandName={SITE_META.name}
-        brandSub="hraness/vapor"
+        brandName="VAPOR"
+        brandSub="vapor.town"
         brandGlyph="terminal"
         onBrandClick={() => go("/")}
         brandContextActions={brandContextActions}
         links={[
           {
             id: "nav-index",
-            label: "00 / Index",
+            label: "Overview",
             href: "/",
-            glyph: "layers",
             active: pathname === "/",
           },
         ]}
@@ -411,41 +375,34 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onNavigate={go}
         onOpenCommandPalette={() => setCmdOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
-        guides={<Guides />}
         auxContent={
-          <>
-            <Tooltip label="Open github.com/hraness/vapor">
-              <a
-                href={SITE_META.repoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="pill"
-              >
-                <NerdGlyph name="repo" />
-                <span>GitHub</span>
-              </a>
-            </Tooltip>
-            <Tooltip label="Check Cloudflare Worker edge health">
-              <a href="/api/health" className="pill">
-                <NerdGlyph name="pulse" className="glyph-ok" />
-                <span>Edge</span>
-              </a>
-            </Tooltip>
-          </>
+          <Tooltip label="Open github.com/hraness/vapor">
+            <a
+              href={SITE_META.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="pill"
+            >
+              <span>GitHub</span>
+              <NerdGlyph name="external" size="sm" />
+            </a>
+          </Tooltip>
         }
       />
 
       <main>{children}</main>
 
       <SiteFooter
-        brandName={SITE_META.name}
+        brandName="VAPOR"
         domain={SITE_META.domain}
         licenseLabel={SITE_META.licenseLabel}
         description={SITE_META.description}
+        metaRight="OpenMono Nerd · React Aria · Shiki · vapor-diagrams"
+        badgeText="Linux & macOS ARM64"
+        badgeSub="Claude Code · Codex · Antigravity"
         columns={footerColumns}
         onNavigate={go}
         onOpenShortcuts={() => setShortcutsOpen(true)}
-        guides={<Guides />}
       />
 
       <CommandMenu

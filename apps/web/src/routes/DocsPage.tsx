@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { renderDocMarkdown } from "@vaportown/domain";
 import { CodeBlock } from "../components/CodeBlock";
-import { Guides } from "../components/Guides";
 import { MarkdownView } from "../components/MarkdownView";
-import { VaporDiagram } from "../components/VaporDiagram";
 import { NerdGlyph } from "../components/NerdGlyph";
 import { TerminalFrame } from "../components/TerminalFrame";
+import { VaporDiagram } from "../components/VaporDiagram";
 import {
   DOC_GROUPS,
   DOC_PAGES,
@@ -32,28 +31,15 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
 
   return (
     <section className="panel t-paper">
-      <Guides />
       <div className="panel-inner">
-        <div className="meta bottom-rule">
-          <span>
-            <NerdGlyph name="book" />{" "}
-            <strong>DOCS // {doc.group.toUpperCase()}</strong>
-          </span>
-          <span>PATH: {doc.path}</span>
-          <span>RAW: {doc.mdPath}</span>
-        </div>
-
-        <div className="docs-shell">
+        <div className="docs-shell" style={{ marginTop: 0 }}>
           <aside className="docs-sidebar" aria-label="Documentation navigation">
             {DOC_GROUPS.map((group) => {
               const items = DOC_PAGES.filter((page) => page.group === group);
               if (items.length === 0) return null;
               return (
                 <div className="docs-group" key={group}>
-                  <h2 className="docs-group-label">
-                    <NerdGlyph name="layers" />
-                    <span>{group}</span>
-                  </h2>
+                  <h2 className="docs-group-label">{group}</h2>
                   <ul className="docs-nav-list">
                     {items.map((item) => (
                       <li key={item.slug}>
@@ -64,9 +50,6 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                           data-active={item.slug === doc.slug}
                         >
                           <span>{item.navLabel}</span>
-                          {item.slug === doc.slug && (
-                            <NerdGlyph name="arrowRight" />
-                          )}
                         </Link>
                       </li>
                     ))}
@@ -76,16 +59,11 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
             })}
 
             <div className="docs-machine-box">
-              <div className="docs-group-label">
-                <NerdGlyph name="markdown" />
-                <span>Machine Readable</span>
-              </div>
+              <div className="docs-group-label">Machine Readable</div>
               <a href={doc.mdPath} className="btn">
-                <NerdGlyph name="fileCode" />
                 <span>Raw .md</span>
               </a>
               <a href="/llms.txt" className="btn">
-                <NerdGlyph name="markdown" />
                 <span>/llms.txt</span>
               </a>
             </div>
@@ -93,8 +71,8 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
 
           <article className="docs-article">
             <header className="docs-header">
-              <div className="idx">
-                <span className="idx-num">{doc.eyebrow}</span>
+              <div className="eyebrow-quiet">
+                {doc.group} · {doc.path}
               </div>
               <h1 className="docs-title">{doc.title}</h1>
               <p className="docs-desc">{doc.description}</p>
@@ -106,7 +84,6 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   }
                   onClick={() => setViewMode("editorial")}
                 >
-                  <NerdGlyph name="book" />
                   <span>Structured</span>
                 </button>
                 <button
@@ -116,16 +93,10 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   }
                   onClick={() => setViewMode("markdown")}
                 >
-                  <NerdGlyph name="markdown" />
-                  <span>Full Markdown Render</span>
+                  <span>Full Markdown</span>
                 </button>
                 <a href={doc.mdPath} className="btn">
-                  <NerdGlyph name="fileCode" />
                   <span>Raw .md</span>
-                </a>
-                <a href="/llms.txt" className="btn">
-                  <NerdGlyph name="globe" />
-                  <span>/llms.txt</span>
                 </a>
               </div>
             </header>
@@ -133,18 +104,12 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
             {viewMode === "markdown" ? (
               <MarkdownView markdown={fullMarkdown} />
             ) : (
-              doc.sections.map((section, idx) => (
+              doc.sections.map((section) => (
                 <section
                   className="doc-section"
                   id={section.id}
                   key={section.id}
                 >
-                  <div className="idx" style={{ marginBottom: 8 }}>
-                    <span className="idx-num">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span>#{section.id}</span>
-                  </div>
                   <h2>{section.heading}</h2>
 
                   {section.paragraphs.map((paragraph, pIdx) => (
@@ -188,9 +153,9 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
 
                   {section.diagram && (
                     <VaporDiagram
-                      title={section.diagram.title}
                       diagram={section.diagram.chart}
                       theme="light"
+                      title={section.diagram.title}
                     />
                   )}
 
@@ -229,7 +194,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   className="pager-card"
                 >
                   <span className="pager-dir">
-                    <NerdGlyph name="arrowLeft" />
+                    <NerdGlyph name="arrowLeft" size="sm" />
                     <span>Previous</span>
                   </span>
                   <span className="pager-title">{prev.navLabel}</span>
@@ -246,7 +211,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                 >
                   <span className="pager-dir">
                     <span>Next</span>
-                    <NerdGlyph name="arrowRight" />
+                    <NerdGlyph name="arrowRight" size="sm" />
                   </span>
                   <span className="pager-title">{next.navLabel}</span>
                 </Link>
