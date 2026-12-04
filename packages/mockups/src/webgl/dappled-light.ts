@@ -7,36 +7,34 @@ export interface DappledStudioEnvironment {
 }
 
 // ===========================================================================
-// Open-Air California Coastal Architectural Studio Geometry
-//   - Off-white limewash/Venetian plaster back & right window walls
-//   - NO ceiling (open & airy from above)
-//   - Open left side (x < -5.8) transitioning seamlessly to the ocean deck
-//   - Large-format honed limestone/travertine stone floor
+// Wide-Open California Coastal Architectural Pavilion Geometry
+//   - NO back wall & NO ceiling — panoramic, airy view straight out to the
+//     teak ocean deck, Pacific Ocean, islands, and golden sunset
+//   - Large-format honed limestone/travertine stone floor terrace
 //   - Rich dark Persian area rug beneath the walnut desk
+//   - Minimalist open right-side architectural window portal (x = +6.0)
 // ===========================================================================
 const FLOOR_Y = -2.35;
-const WALL_TOP_Y = 4.8;
-const WALL_HEIGHT = WALL_TOP_Y - FLOOR_Y; // 7.15
 
-const BACK_WALL_Z = -4.2;
-const LEFT_OPEN_X = -5.8;
-const RIGHT_WALL_X = 5.8;
-const WALL_THICKNESS = 0.28;
-const FLOOR_Z_MIN = -4.4;
-const FLOOR_Z_MAX = 6.5;
+const FLOOR_X_MIN = -5.4;
+const FLOOR_X_MAX = 6.2;
+const FLOOR_Z_MIN = -5.6;
+const FLOOR_Z_MAX = 6.2;
 
-// Expansive Floor-to-Ceiling Picture Window in the right wall (x = +5.8)
-const WIN_Z_MIN = -3.5;
-const WIN_Z_MAX = 3.5;
-const WIN_Y_MIN = -1.5;
-const WIN_Y_MAX = 4.4;
-const WIN_Z_CENTER = (WIN_Z_MIN + WIN_Z_MAX) * 0.5; // 0.0
-const WIN_Y_CENTER = (WIN_Y_MIN + WIN_Y_MAX) * 0.5; // 1.45
-const WIN_WIDTH = WIN_Z_MAX - WIN_Z_MIN; // 7.0
-const WIN_HEIGHT = WIN_Y_MAX - WIN_Y_MIN; // 5.9
-const TRANSOM_Y = 3.25;
-const MULLION_Z_1 = -1.16;
-const MULLION_Z_2 = 1.16;
+// Minimalist open architectural right-side window portal at x = +6.0
+const PORTAL_X = 6.0;
+const PORTAL_THICKNESS = 0.24;
+const PORTAL_Z_MIN = -4.2;
+const PORTAL_Z_MAX = 4.2;
+const PORTAL_Z_CENTER = (PORTAL_Z_MIN + PORTAL_Z_MAX) * 0.5; // 0.0
+const PORTAL_WIDTH = PORTAL_Z_MAX - PORTAL_Z_MIN; // 8.4
+const KNEE_WALL_TOP_Y = -1.55;
+const PORTAL_TOP_Y = 4.15;
+const PORTAL_OPEN_HEIGHT = PORTAL_TOP_Y - KNEE_WALL_TOP_Y; // 5.70
+const PORTAL_OPEN_CENTER_Y = (KNEE_WALL_TOP_Y + PORTAL_TOP_Y) * 0.5; // 1.30
+const TRANSOM_Y = 3.15;
+const MULLION_Z_1 = -1.4;
+const MULLION_Z_2 = 1.4;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -953,15 +951,6 @@ export function buildDappledStudioEnvironment(
     }),
   );
 
-  const credenzaBackMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: walnutTex,
-      color: 0x6f4b32,
-      roughness: 0.65,
-      metalness: 0.02,
-    }),
-  );
-
   const brassMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xcfa75e,
@@ -971,29 +960,29 @@ export function buildDappledStudioEnvironment(
   );
 
   // -------------------------------------------------------------------------
-  // 2. Honed Natural Limestone / Travertine Stone Floor (y = -2.35)
-  //    Spans x in [-5.8, +5.8], z in [-4.4, +6.5]
+  // 2. Honed Natural Limestone / Travertine Stone Floor Terrace (y = -2.35)
+  //    Spans x in [-5.4, +6.2], z in [-5.6, +6.2]
   // -------------------------------------------------------------------------
-  const floorW = RIGHT_WALL_X - LEFT_OPEN_X; // 11.6
-  const floorD = FLOOR_Z_MAX - FLOOR_Z_MIN; // 10.9
+  const floorW = FLOOR_X_MAX - FLOOR_X_MIN; // 11.6
+  const floorD = FLOOR_Z_MAX - FLOOR_Z_MIN; // 11.8
   const floorThickness = 0.16;
   const floorGeo = trackGeo(new THREE.BoxGeometry(floorW, floorThickness, floorD));
   const floorMesh = new THREE.Mesh(floorGeo, stoneFloorMat);
   floorMesh.position.set(
-    (LEFT_OPEN_X + RIGHT_WALL_X) * 0.5,
+    (FLOOR_X_MIN + FLOOR_X_MAX) * 0.5,
     FLOOR_Y - floorThickness * 0.5,
     (FLOOR_Z_MIN + FLOOR_Z_MAX) * 0.5,
   );
   floorMesh.receiveShadow = true;
   group.add(floorMesh);
 
-  // Refined dark-bronze flush recessed sliding-door threshold track at x = -5.8
-  // framing the open architectural transition from stone studio floor to ocean deck
-  const trackLen = FLOOR_Z_MAX - BACK_WALL_Z; // 10.7
-  const trackCenterZ = (BACK_WALL_Z + FLOOR_Z_MAX) * 0.5;
+  // Refined dark-bronze flush recessed sliding-door threshold track along x = -5.4
+  // framing the open architectural transition from stone terrace to teak ocean deck
+  const trackLen = FLOOR_Z_MAX - FLOOR_Z_MIN; // 11.8
+  const trackCenterZ = (FLOOR_Z_MIN + FLOOR_Z_MAX) * 0.5;
   const thresholdBaseGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.012, trackLen));
   const thresholdBase = new THREE.Mesh(thresholdBaseGeo, bronzeFrameMat);
-  thresholdBase.position.set(LEFT_OPEN_X, FLOOR_Y + 0.002, trackCenterZ);
+  thresholdBase.position.set(FLOOR_X_MIN, FLOOR_Y + 0.002, trackCenterZ);
   thresholdBase.receiveShadow = true;
   group.add(thresholdBase);
 
@@ -1001,14 +990,25 @@ export function buildDappledStudioEnvironment(
   const railGeo = trackGeo(new THREE.BoxGeometry(0.016, 0.014, trackLen - 0.04));
   for (const offsetX of [-0.042, 0.042]) {
     const rail = new THREE.Mesh(railGeo, darkBronzeRailMat);
-    rail.position.set(LEFT_OPEN_X + offsetX, FLOOR_Y + 0.006, trackCenterZ);
+    rail.position.set(FLOOR_X_MIN + offsetX, FLOOR_Y + 0.006, trackCenterZ);
     rail.receiveShadow = true;
     group.add(rail);
   }
 
+  // Subtle dark-bronze flush rear terrace edge trim along z = -5.6
+  const rearTrimGeo = trackGeo(new THREE.BoxGeometry(floorW, 0.012, 0.12));
+  const rearTrim = new THREE.Mesh(rearTrimGeo, bronzeFrameMat);
+  rearTrim.position.set(
+    (FLOOR_X_MIN + FLOOR_X_MAX) * 0.5,
+    FLOOR_Y + 0.002,
+    FLOOR_Z_MIN + 0.06,
+  );
+  rearTrim.receiveShadow = true;
+  group.add(rearTrim);
+
   // -------------------------------------------------------------------------
   // 3. Rich Dark Persian Area Rug (y = -2.342, size 6.8 x 4.8)
-  //    Centered beneath the walnut desk at x = -0.2, z = -0.4
+  //    Centered beneath the walnut desk at x = +0.1, z = -0.3
   // -------------------------------------------------------------------------
   const rugTex = createPersianRugTextures();
   trackTex(rugTex.map);
@@ -1027,8 +1027,8 @@ export function buildDappledStudioEnvironment(
   const rugW = 6.8;
   const rugD = 4.8;
   const rugH = 0.016;
-  const rugX = -0.2;
-  const rugZ = -0.4;
+  const rugX = 0.1;
+  const rugZ = -0.3;
   const rugGeo = trackGeo(new THREE.BoxGeometry(rugW, rugH, rugD));
   const rugMesh = new THREE.Mesh(rugGeo, rugMat);
   rugMesh.position.set(rugX, FLOOR_Y + rugH * 0.5, rugZ); // center at -2.342
@@ -1063,169 +1063,104 @@ export function buildDappledStudioEnvironment(
   group.add(leftFringe);
 
   // -------------------------------------------------------------------------
-  // 4. Off-White Limewash Plaster Back Wall (z = -4.2, x in [-5.8, +5.8])
-  //    NO ceiling, NO left wall (open at x = -5.8 to the coastal ocean deck)
+  // 4. Minimalist Open Architectural Right-Side Window Portal (x = +6.0)
+  //    Low warm limestone/plaster knee-wall + slender dark-bronze frame posts
+  //    & slim open mullions framing the California grove on the right,
+  //    with NO back wall and NO closed box!
   // -------------------------------------------------------------------------
-  const backWallW = RIGHT_WALL_X - LEFT_OPEN_X + WALL_THICKNESS; // extends cleanly to right wall outer edge
-  const backWallGeo = trackGeo(
-    new THREE.BoxGeometry(backWallW, WALL_HEIGHT, WALL_THICKNESS),
+  const kneeWallH = KNEE_WALL_TOP_Y - FLOOR_Y; // 0.80
+  const kneeWallGeo = trackGeo(
+    new THREE.BoxGeometry(PORTAL_THICKNESS, kneeWallH, PORTAL_WIDTH),
   );
-  const backWallMesh = new THREE.Mesh(backWallGeo, plasterWallMat);
-  backWallMesh.position.set(
-    LEFT_OPEN_X + backWallW * 0.5,
-    FLOOR_Y + WALL_HEIGHT * 0.5,
-    BACK_WALL_Z - WALL_THICKNESS * 0.5,
+  const kneeWallMesh = new THREE.Mesh(kneeWallGeo, plasterWallMat);
+  kneeWallMesh.position.set(
+    PORTAL_X,
+    FLOOR_Y + kneeWallH * 0.5,
+    PORTAL_Z_CENTER,
   );
-  backWallMesh.receiveShadow = true;
-  backWallMesh.castShadow = true;
-  group.add(backWallMesh);
+  kneeWallMesh.receiveShadow = true;
+  kneeWallMesh.castShadow = true;
+  group.add(kneeWallMesh);
 
-  // Minimal dark-bronze vertical reveal jamb capping the open left edge of the back wall
-  const leftEndJambGeo = trackGeo(
-    new THREE.BoxGeometry(0.06, WALL_HEIGHT, WALL_THICKNESS + 0.04),
-  );
-  const leftEndJamb = new THREE.Mesh(leftEndJambGeo, bronzeFrameMat);
-  leftEndJamb.position.set(
-    LEFT_OPEN_X - 0.02,
-    FLOOR_Y + WALL_HEIGHT * 0.5,
-    BACK_WALL_Z - WALL_THICKNESS * 0.5,
-  );
-  leftEndJamb.receiveShadow = true;
-  leftEndJamb.castShadow = true;
-  group.add(leftEndJamb);
-
-  // Clean architectural recessed shadow-gap baseboard along the back wall
-  const backBaseGeo = trackGeo(
-    new THREE.BoxGeometry(RIGHT_WALL_X - LEFT_OPEN_X, 0.09, 0.024),
-  );
-  const backBase = new THREE.Mesh(backBaseGeo, plasterWallMat);
-  backBase.position.set(
-    (LEFT_OPEN_X + RIGHT_WALL_X) * 0.5,
-    FLOOR_Y + 0.045,
-    BACK_WALL_Z + 0.012,
-  );
-  backBase.receiveShadow = true;
-  group.add(backBase);
-
-  // -------------------------------------------------------------------------
-  // 5. Off-White Plaster Right Window Wall (x = +5.8) + Sleek Dark-Bronze
-  //    Architectural Window Frame & Mullions (NO glass pane blocking shadows!)
-  // -------------------------------------------------------------------------
-  const wallZMin = BACK_WALL_Z;
-  const wallZMax = FLOOR_Z_MAX;
-  const wallCenterX = RIGHT_WALL_X + WALL_THICKNESS * 0.5;
-
-  const addRightWallBlock = (
-    yMin: number,
-    yMax: number,
-    zMin: number,
-    zMax: number,
-  ): void => {
-    const h = yMax - yMin;
-    const d = zMax - zMin;
-    if (h <= 0.001 || d <= 0.001) return;
-    const geo = trackGeo(new THREE.BoxGeometry(WALL_THICKNESS, h, d));
-    const mesh = new THREE.Mesh(geo, plasterWallMat);
-    mesh.position.set(wallCenterX, (yMin + yMax) * 0.5, (zMin + zMax) * 0.5);
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
-    group.add(mesh);
-  };
-
-  // Below sill (FLOOR_Y .. -1.5), above lintel (+4.4 .. +4.8), rear pier, front pier
-  addRightWallBlock(FLOOR_Y, WIN_Y_MIN, wallZMin, wallZMax);
-  addRightWallBlock(WIN_Y_MAX, WALL_TOP_Y, wallZMin, wallZMax);
-  addRightWallBlock(WIN_Y_MIN, WIN_Y_MAX, wallZMin, WIN_Z_MIN);
-  addRightWallBlock(WIN_Y_MIN, WIN_Y_MAX, WIN_Z_MAX, wallZMax);
-
-  // Sleek dark-bronze / charcoal architectural window frame & slim mullions (castShadow = true)
-  const frameDepth = WALL_THICKNESS + 0.05;
-  const frameThick = 0.068;
-
-  // Low dark-bronze window sill
+  // Sleek dark-bronze sill cap along the low knee-wall
   const sillGeo = trackGeo(
-    new THREE.BoxGeometry(WALL_THICKNESS + 0.14, 0.06, WIN_WIDTH + 0.12),
+    new THREE.BoxGeometry(PORTAL_THICKNESS + 0.08, 0.05, PORTAL_WIDTH + 0.12),
   );
   const sillMesh = new THREE.Mesh(sillGeo, bronzeFrameMat);
-  sillMesh.position.set(wallCenterX - 0.03, WIN_Y_MIN + 0.03, WIN_Z_CENTER);
+  sillMesh.position.set(PORTAL_X, KNEE_WALL_TOP_Y + 0.025, PORTAL_Z_CENTER);
   sillMesh.castShadow = true;
   sillMesh.receiveShadow = true;
   group.add(sillMesh);
 
-  // Top head frame
+  // Slender dark-bronze vertical outer portal posts (rising from floor to header)
+  const postFullH = PORTAL_TOP_Y - FLOOR_Y;
+  const postGeo = trackGeo(new THREE.BoxGeometry(0.11, postFullH, 0.11));
+  for (const pz of [PORTAL_Z_MIN, PORTAL_Z_MAX]) {
+    const post = new THREE.Mesh(postGeo, bronzeFrameMat);
+    post.position.set(PORTAL_X, FLOOR_Y + postFullH * 0.5, pz);
+    post.castShadow = true;
+    post.receiveShadow = true;
+    group.add(post);
+  }
+
+  // Open minimalist dark-bronze top header beam spanning the portal
   const headGeo = trackGeo(
-    new THREE.BoxGeometry(frameDepth, frameThick, WIN_WIDTH + 0.04),
+    new THREE.BoxGeometry(0.14, 0.09, PORTAL_WIDTH + 0.14),
   );
   const headMesh = new THREE.Mesh(headGeo, bronzeFrameMat);
-  headMesh.position.set(wallCenterX, WIN_Y_MAX - frameThick * 0.5, WIN_Z_CENTER);
+  headMesh.position.set(PORTAL_X, PORTAL_TOP_Y - 0.045, PORTAL_Z_CENTER);
   headMesh.castShadow = true;
   headMesh.receiveShadow = true;
   group.add(headMesh);
 
-  // Left & right side jambs
-  const sideJambGeo = trackGeo(
-    new THREE.BoxGeometry(frameDepth, WIN_HEIGHT, frameThick),
-  );
-  for (const jz of [WIN_Z_MIN + frameThick * 0.5, WIN_Z_MAX - frameThick * 0.5]) {
-    const jamb = new THREE.Mesh(sideJambGeo, bronzeFrameMat);
-    jamb.position.set(wallCenterX, WIN_Y_CENTER, jz);
-    jamb.castShadow = true;
-    jamb.receiveShadow = true;
-    group.add(jamb);
-  }
-
-  // Two slim vertical dark-bronze mullions dividing the picture window into 3 bays
+  // Two slim open vertical dark-bronze mullions dividing the portal into 3 bays
   const vMullionGeo = trackGeo(
-    new THREE.BoxGeometry(0.065, WIN_HEIGHT - frameThick, 0.048),
+    new THREE.BoxGeometry(0.055, PORTAL_OPEN_HEIGHT - 0.09, 0.045),
   );
   for (const mz of [MULLION_Z_1, MULLION_Z_2]) {
     const vm = new THREE.Mesh(vMullionGeo, bronzeFrameMat);
-    vm.position.set(RIGHT_WALL_X + WALL_THICKNESS * 0.55, WIN_Y_CENTER, mz);
+    vm.position.set(PORTAL_X, PORTAL_OPEN_CENTER_Y, mz);
     vm.castShadow = true;
     vm.receiveShadow = true;
     group.add(vm);
   }
 
-  // Slim clerestory horizontal transom bar at y = +3.25
+  // Slim open clerestory horizontal transom bar at y = +3.15
   const hTransomGeo = trackGeo(
-    new THREE.BoxGeometry(0.065, 0.048, WIN_WIDTH - frameThick * 2),
+    new THREE.BoxGeometry(0.055, 0.045, PORTAL_WIDTH - 0.11),
   );
   const hTransom = new THREE.Mesh(hTransomGeo, bronzeFrameMat);
-  hTransom.position.set(
-    RIGHT_WALL_X + WALL_THICKNESS * 0.55,
-    TRANSOM_Y,
-    WIN_Z_CENTER,
-  );
+  hTransom.position.set(PORTAL_X, TRANSOM_Y, PORTAL_Z_CENTER);
   hTransom.castShadow = true;
   hTransom.receiveShadow = true;
   group.add(hTransom);
 
   // -------------------------------------------------------------------------
-  // 6. Cozy Background MCM Walnut Credenza / Bookshelf (z = -3.65)
-  //    Top surface at y = -0.95 (holds books, vinyl records, ceramic vessel,
-  //    plus space at x = -1.2 for the trailing pothos plant from desk-props.ts)
+  // 5. Sleek Low Open-Back Walnut Credenza / Bench along Right-Rear Edge
+  //    Positioned at (4.2, -2.35, -4.4) with subtle rotation — airy open-back
+  //    profile so nothing floats without a wall!
   // -------------------------------------------------------------------------
   {
     const credGroup = new THREE.Group();
-    const credX = 0.4; // spans -1.8 .. +2.6 (width = 4.4)
-    const credW = 4.4;
-    const credD = 0.86;
-    const legH = 0.44;
-    const bodyH = 0.96; // top at FLOOR_Y + 0.44 + 0.96 = -0.95
-    credGroup.position.set(credX, FLOOR_Y, -3.65);
+    const credW = 2.6;
+    const credD = 0.68;
+    const legH = 0.34;
+    const bodyH = 0.54; // sleek low profile, top at y = -1.47
+    credGroup.position.set(4.2, FLOOR_Y, -4.4);
+    credGroup.rotation.y = -0.14;
     group.add(credGroup);
 
     const legOffsets: Array<[number, number, number, number]> = [
-      [-credW * 0.44, -credD * 0.36, -0.09, -0.07],
-      [credW * 0.44, -credD * 0.36, 0.09, -0.07],
-      [-credW * 0.44, credD * 0.36, -0.09, 0.07],
-      [credW * 0.44, credD * 0.36, 0.09, 0.07],
+      [-credW * 0.43, -credD * 0.34, -0.09, -0.07],
+      [credW * 0.43, -credD * 0.34, 0.09, -0.07],
+      [-credW * 0.43, credD * 0.34, -0.09, 0.07],
+      [credW * 0.43, credD * 0.34, 0.09, 0.07],
     ];
     const credLegGeo = trackGeo(
-      new THREE.CylinderGeometry(0.036, 0.022, legH, 12),
+      new THREE.CylinderGeometry(0.032, 0.02, legH, 12),
     );
     const credFerruleGeo = trackGeo(
-      new THREE.CylinderGeometry(0.024, 0.021, 0.07, 12),
+      new THREE.CylinderGeometry(0.022, 0.019, 0.06, 12),
     );
 
     for (const [lx, lz, rz, rx] of legOffsets) {
@@ -1239,12 +1174,12 @@ export function buildDappledStudioEnvironment(
       legHolder.add(legMesh);
 
       const ferrule = new THREE.Mesh(credFerruleGeo, brassMat);
-      ferrule.position.y = -legH * 0.5 + 0.035;
+      ferrule.position.y = -legH * 0.5 + 0.03;
       legHolder.add(ferrule);
       credGroup.add(legHolder);
     }
 
-    const boardT = 0.055;
+    const boardT = 0.048;
     const topGeo = trackGeo(new THREE.BoxGeometry(credW, boardT, credD));
     const topBoard = new THREE.Mesh(topGeo, credenzaWalnutMat);
     topBoard.position.y = legH + bodyH - boardT * 0.5;
@@ -1258,13 +1193,7 @@ export function buildDappledStudioEnvironment(
     botBoard.receiveShadow = true;
     credGroup.add(botBoard);
 
-    const backPanelGeo = trackGeo(
-      new THREE.BoxGeometry(credW - 0.06, bodyH - boardT * 2, 0.04),
-    );
-    const backPanel = new THREE.Mesh(backPanelGeo, credenzaBackMat);
-    backPanel.position.set(0, legH + bodyH * 0.5, -credD * 0.5 + 0.04);
-    credGroup.add(backPanel);
-
+    // Open-back side cheeks & slim vertical dividers (airy view straight through)
     const sideBoardGeo = trackGeo(new THREE.BoxGeometry(boardT, bodyH, credD));
     for (const sx of [
       -credW * 0.5 + boardT * 0.5,
@@ -1278,51 +1207,27 @@ export function buildDappledStudioEnvironment(
     }
 
     const divGeo = trackGeo(
-      new THREE.BoxGeometry(0.04, bodyH - boardT * 2, credD - 0.08),
+      new THREE.BoxGeometry(0.036, bodyH - boardT * 2, credD - 0.06),
     );
-    for (const dx of [-0.82, 0.82]) {
+    for (const dx of [-0.46, 0.46]) {
       const div = new THREE.Mesh(divGeo, credenzaWalnutMat);
       div.position.set(dx, legH + bodyH * 0.5, 0);
+      div.castShadow = true;
+      div.receiveShadow = true;
       credGroup.add(div);
     }
 
-    const midShelfGeo = trackGeo(new THREE.BoxGeometry(1.6, 0.036, credD - 0.1));
-    const midShelf = new THREE.Mesh(midShelfGeo, credenzaWalnutMat);
-    midShelf.position.set(0, legH + bodyH * 0.52, -0.02);
-    credGroup.add(midShelf);
-
-    const doorW = credW * 0.5 - 0.86;
-    const doorGeo = trackGeo(
-      new THREE.BoxGeometry(doorW, bodyH - boardT * 2 - 0.02, 0.032),
-    );
-    const pullGeo = trackGeo(new THREE.BoxGeometry(0.035, 0.14, 0.024));
-    for (const side of [-1, 1]) {
-      const doorX = side * (0.84 + doorW * 0.5);
-      const door = new THREE.Mesh(doorGeo, credenzaWalnutMat);
-      door.position.set(doorX, legH + bodyH * 0.5, credD * 0.5 - 0.045);
-      door.receiveShadow = true;
-      credGroup.add(door);
-
-      const pull = new THREE.Mesh(pullGeo, brassMat);
-      pull.position.set(
-        doorX - side * (doorW * 0.34),
-        legH + bodyH * 0.5,
-        credD * 0.5 - 0.022,
-      );
-      credGroup.add(pull);
-    }
-
-    // Art & architecture books on center upper shelf
+    // Art & architecture books in the open left bay
     const bookColors = [
       0xb35c3c, 0xd4b686, 0x3b4d3e, 0x7c4a32, 0xc79248, 0x4b4642, 0x9b543b,
     ];
     const randBooks = mulberry32(64011);
-    let bx = -0.72;
-    for (let i = 0; i < 11; i++) {
-      const bw = 0.055 + randBooks() * 0.045;
-      const bh = 0.28 + randBooks() * 0.11;
-      const bd = 0.36 + randBooks() * 0.08;
-      if (bx + bw > 0.72) break;
+    let bx = -1.18;
+    for (let i = 0; i < 8; i++) {
+      const bw = 0.05 + randBooks() * 0.04;
+      const bh = 0.28 + randBooks() * 0.1;
+      const bd = 0.34 + randBooks() * 0.08;
+      if (bx + bw > -0.52) break;
       const bGeo = trackGeo(new THREE.BoxGeometry(bw, bh, bd));
       const bMat = trackMat(
         new THREE.MeshStandardMaterial({
@@ -1331,21 +1236,19 @@ export function buildDappledStudioEnvironment(
         }),
       );
       const book = new THREE.Mesh(bGeo, bMat);
-      book.position.set(
-        bx + bw * 0.5,
-        legH + bodyH * 0.52 + 0.018 + bh * 0.5,
-        0.04,
-      );
+      book.position.set(bx + bw * 0.5, legH + boardT + bh * 0.5, 0.02);
+      book.castShadow = true;
+      book.receiveShadow = true;
       credGroup.add(book);
       bx += bw + 0.012;
     }
 
-    // Leaning vinyl records in center lower bay
+    // Leaning vinyl records in the open center bay
     const vinylColors = [
       0xd6c7b0, 0x2f2c2a, 0xa85538, 0xc89a50, 0x3e5147, 0x6b4534,
     ];
-    for (let i = 0; i < 8; i++) {
-      const vGeo = trackGeo(new THREE.BoxGeometry(0.018, 0.42, 0.44));
+    for (let i = 0; i < 6; i++) {
+      const vGeo = trackGeo(new THREE.BoxGeometry(0.018, 0.38, 0.4));
       const vMat = trackMat(
         new THREE.MeshStandardMaterial({
           color: vinylColors[i % vinylColors.length] ?? 0x2f2c2a,
@@ -1353,22 +1256,23 @@ export function buildDappledStudioEnvironment(
         }),
       );
       const vMesh = new THREE.Mesh(vGeo, vMat);
-      const tilt = i > 5 ? -0.22 - (i - 5) * 0.08 : -0.05;
-      vMesh.position.set(-0.62 + i * 0.075, legH + boardT + 0.21, 0.06);
+      const tilt = i > 3 ? -0.22 - (i - 3) * 0.08 : -0.05;
+      vMesh.position.set(-0.34 + i * 0.078, legH + boardT + 0.19, 0.02);
       vMesh.rotation.z = tilt;
+      vMesh.castShadow = true;
       credGroup.add(vMesh);
     }
 
-    // Matte stoneware ceramic vessel on right side of credenza top
+    // Matte stoneware ceramic vessel resting on the right side of the bench top
     const vasePts = [
       new THREE.Vector2(0.001, 0),
-      new THREE.Vector2(0.14, 0),
-      new THREE.Vector2(0.22, 0.16),
-      new THREE.Vector2(0.21, 0.34),
-      new THREE.Vector2(0.11, 0.48),
-      new THREE.Vector2(0.125, 0.54),
-      new THREE.Vector2(0.105, 0.54),
-      new THREE.Vector2(0.09, 0.44),
+      new THREE.Vector2(0.13, 0),
+      new THREE.Vector2(0.2, 0.15),
+      new THREE.Vector2(0.19, 0.32),
+      new THREE.Vector2(0.1, 0.45),
+      new THREE.Vector2(0.115, 0.51),
+      new THREE.Vector2(0.095, 0.51),
+      new THREE.Vector2(0.082, 0.42),
     ];
     const vaseGeo = trackGeo(new THREE.LatheGeometry(vasePts, 32));
     const vaseMat = trackMat(
@@ -1379,39 +1283,44 @@ export function buildDappledStudioEnvironment(
       }),
     );
     const vaseMesh = new THREE.Mesh(vaseGeo, vaseMat);
-    vaseMesh.position.set(1.42, legH + bodyH, 0.02);
+    vaseMesh.position.set(0.78, legH + bodyH, 0.02);
     vaseMesh.castShadow = true;
     vaseMesh.receiveShadow = true;
     credGroup.add(vaseMesh);
 
     // Horizontal stack of 2 coffee-table art books next to the ceramic vessel
     const artBook1 = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.56, 0.065, 0.44)),
+      trackGeo(new THREE.BoxGeometry(0.54, 0.06, 0.42)),
       trackMat(
         new THREE.MeshStandardMaterial({ color: 0x3b493f, roughness: 0.8 }),
       ),
     );
-    artBook1.position.set(0.68, legH + bodyH + 0.0325, 0.04);
+    artBook1.position.set(-0.08, legH + bodyH + 0.03, 0.02);
     artBook1.rotation.y = 0.08;
+    artBook1.castShadow = true;
+    artBook1.receiveShadow = true;
     credGroup.add(artBook1);
 
     const artBook2 = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.48, 0.055, 0.38)),
+      trackGeo(new THREE.BoxGeometry(0.46, 0.052, 0.36)),
       trackMat(
         new THREE.MeshStandardMaterial({ color: 0xc97f50, roughness: 0.78 }),
       ),
     );
-    artBook2.position.set(0.66, legH + bodyH + 0.092, 0.02);
+    artBook2.position.set(-0.1, legH + bodyH + 0.086, 0.0);
     artBook2.rotation.y = -0.11;
+    artBook2.castShadow = true;
+    artBook2.receiveShadow = true;
     credGroup.add(artBook2);
   }
 
   // -------------------------------------------------------------------------
-  // 7. Warm Mid-Century Brass & Linen-Drum Floor Lamp (-4.4, -2.35, -3.2)
+  // 6. Warm Mid-Century Brass & Linen-Drum Floor Lamp (4.6, -2.35, -3.6)
+  //    Anchored near the right-back stone terrace corner
   // -------------------------------------------------------------------------
   {
     const lampGroup = new THREE.Group();
-    lampGroup.position.set(-4.4, FLOOR_Y, -3.2);
+    lampGroup.position.set(4.6, FLOOR_Y, -3.6);
     group.add(lampGroup);
 
     const baseGeo = trackGeo(
