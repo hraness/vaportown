@@ -765,7 +765,30 @@ export function renderVaporIcon(
   };
 }
 
+/**
+ * Canonical Vapor brand mark: Euler Spiral (欧拉烟 · Fresnel Clothoid, C₂ point-symmetric).
+ * Single source of truth for header, favicon, READMEs, and exported brand SVGs.
+ */
+export const CANONICAL_VAPOR_ICON_PARAMS: VaporIconParams = {
+  style: "euler-ribbon",
+  seed: 7,
+  flow: 1.0,
+  cutout: 2.9,
+  thickness: 5.2,
+  spread: 1.0,
+  taper: 1.2,
+  organic: 0.0,
+};
+
 export const CURATED_VAPOR_PRESETS: readonly VaporIconPreset[] = [
+  {
+    id: "euler-ribbon",
+    label: "Euler Spiral",
+    chinese: "欧拉烟",
+    mathBasis: "Fresnel Clothoid · Canonical",
+    note: "True Clothoid curves (κ(s) ∝ s) where curvature flows linearly like a master calligrapher's wrist.",
+    params: CANONICAL_VAPOR_ICON_PARAMS,
+  },
   {
     id: "vesica-stream",
     label: "Vesica Stream",
@@ -797,23 +820,6 @@ export const CURATED_VAPOR_PRESETS: readonly VaporIconPreset[] = [
       thickness: 5.3,
       spread: 1.0,
       taper: 1.22,
-      organic: 0.0,
-    },
-  },
-  {
-    id: "euler-ribbon",
-    label: "Euler Spiral",
-    chinese: "欧拉烟",
-    mathBasis: "Fresnel Clothoid",
-    note: "True Clothoid curves (κ(s) ∝ s) where curvature flows linearly like a master calligrapher's wrist.",
-    params: {
-      style: "euler-ribbon",
-      seed: 7,
-      flow: 1.0,
-      cutout: 2.9,
-      thickness: 5.2,
-      spread: 1.0,
-      taper: 1.2,
       organic: 0.0,
     },
   },

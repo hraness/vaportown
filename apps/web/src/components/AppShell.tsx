@@ -18,6 +18,11 @@ import {
 } from "@vaportown/ui";
 import { DOC_PAGES, SITE_META } from "../data/docs";
 import { trackPageView } from "../lib/analytics";
+import {
+  CANONICAL_VAPOR_ICON_PARAMS,
+  renderVaporIcon,
+} from "../lib/vapor-icon";
+import { VaporIconMark } from "./VaporIconLab";
 
 const INSTALL_CMD =
   "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh";
@@ -189,6 +194,17 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             INSTALL_CMD,
             "Install command copied",
             "Paste into any macOS ARM64 or Linux shell.",
+          ),
+      },
+      {
+        id: "copy-svg-mark",
+        label: "Copy Vapor SVG mark",
+        glyph: "copy",
+        onAction: () =>
+          void copyText(
+            renderVaporIcon(CANONICAL_VAPOR_ICON_PARAMS, "vapor-euler").svg,
+            "Vapor Euler Spiral SVG copied",
+            "Pure 1-color vector mark (currentColor).",
           ),
       },
       {
@@ -418,7 +434,9 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       <SiteHeader
         brandName="VAPOR"
         brandSub="vapor.town"
-        brandGlyph="terminal"
+        brandMark={
+          <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={22} />
+        }
         onBrandClick={() => go("/")}
         brandContextActions={brandContextActions}
         links={[
