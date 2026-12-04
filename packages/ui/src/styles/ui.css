@@ -165,7 +165,7 @@
 }
 
 .ui-chevron {
-  font-size: 11px;
+  font-size: 14px;
   opacity: 0.72;
   transition: transform 140ms ease;
 }
@@ -360,7 +360,7 @@
 }
 
 .ui-menu-ext {
-  font-size: 10px;
+  font-size: 14px;
   opacity: 0.6;
 }
 

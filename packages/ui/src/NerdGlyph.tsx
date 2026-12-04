@@ -1,7 +1,11 @@
 /**
  * Verified OpenMono Nerd Font v1.001 glyphs (Nerd Fonts v3.5.1 patcher).
- * Every codepoint here is verified present in OpenMonoNerd-Regular.woff2
- * so icons render in-cell with zero external SVG icon packs.
+ *
+ * Design system policy (Tufte / Alexander):
+ * - Use icons strictly for functional affordances & semantic states
+ *   (search, copy/check, chevron, close, external link, status), not decoration.
+ * - Default optical size is "md" (18px) so single-cell Nerd glyphs read with
+ *   clear weight alongside 13-15px monospace text.
  */
 export const NERD_GLYPHS = {
   terminal: "\uEA85", // cod-terminal
@@ -58,17 +62,25 @@ export const NERD_GLYPHS = {
 } as const;
 
 export type NerdGlyphName = keyof typeof NERD_GLYPHS;
+export type NerdGlyphSize = "sm" | "md" | "lg";
 
 export interface NerdGlyphProps {
   readonly name: NerdGlyphName;
+  readonly size?: NerdGlyphSize | undefined;
   readonly className?: string | undefined;
   readonly title?: string | undefined;
 }
 
-export function NerdGlyph({ name, className, title }: NerdGlyphProps) {
+export function NerdGlyph({
+  name,
+  size = "md",
+  className,
+  title,
+}: NerdGlyphProps) {
   return (
     <span
       className={className ? `nf-glyph ${className}` : "nf-glyph"}
+      data-size={size}
       aria-hidden={title ? undefined : true}
       role={title ? "img" : undefined}
       aria-label={title}

@@ -22,6 +22,7 @@ export {
   NerdGlyph,
   type NerdGlyphName,
   type NerdGlyphProps,
+  type NerdGlyphSize,
 } from "./NerdGlyph.js";
 export {
   ShortcutCheatsheet,
