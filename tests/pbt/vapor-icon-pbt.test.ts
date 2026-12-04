@@ -4,52 +4,62 @@ import fc from "fast-check";
 import {
   CURATED_VAPOR_PRESETS,
   renderVaporIcon,
-  type CloudArchetype,
+  type IncenseStyle,
   type VaporIconParams,
 } from "../../apps/web/src/lib/vapor-icon.ts";
 
-const ARCHETYPES: readonly CloudArchetype[] = [
-  "ruyi-plume",
-  "rising-incense",
-  "twin-eddy",
-  "horizon-mist",
-  "spiral-seal",
-  "triple-wisp",
+const STYLES: readonly IncenseStyle[] = [
+  "braid-plume",
+  "trident-flame",
+  "censer-bloom",
+  "ribbon-weave",
+  "cradle-wisp",
+  "seal-incense",
 ];
 
-describe("procedural calligraphy vapor icon PBT", () => {
-  it("all curated presets render valid pure SVG paths with finite coordinates", () => {
-    assert.ok(CURATED_VAPOR_PRESETS.length >= 12);
+describe("monochrome 3-wisp rising incense SVG PBT", () => {
+  it("all curated presets are strictly single-color 3-wisp SVGs with knockout masks", () => {
+    assert.equal(CURATED_VAPOR_PRESETS.length, 6);
     for (const preset of CURATED_VAPOR_PRESETS) {
       const rendered = renderVaporIcon(preset.params);
-      assert.ok(
-        rendered.paths.length >= 1,
-        `preset ${preset.id} produced no paths`,
+      assert.equal(
+        rendered.wisps.length,
+        3,
+        `preset ${preset.id} must have exactly 3 wisps`,
       );
       assert.ok(rendered.svg.startsWith("<svg "));
       assert.ok(rendered.svg.endsWith("</svg>"));
+      assert.ok(
+        !rendered.svg.includes("opacity="),
+        `preset ${preset.id} must be strictly 1-color without opacity/duotone`,
+      );
+      assert.ok(
+        rendered.svg.includes("<mask "),
+        `preset ${preset.id} should include negative-space knockout masks`,
+      );
       assert.ok(!rendered.svg.includes("NaN"), `preset ${preset.id} had NaN`);
       assert.ok(
         !rendered.svg.includes("Infinity"),
         `preset ${preset.id} had Infinity`,
       );
-      for (const path of rendered.paths) {
-        assert.ok(path.d.startsWith("M "));
-        assert.ok(path.d.includes(" C "));
-        assert.ok(path.d.endsWith(" Z"));
+      for (const wisp of rendered.wisps) {
+        assert.ok(wisp.d.startsWith("M "));
+        assert.ok(wisp.d.includes(" C "));
+        assert.ok(wisp.d.endsWith(" Z"));
       }
     }
   });
 
-  it("arbitrary parameters are deterministic and always produce valid finite pure SVG", () => {
+  it("arbitrary parameters are deterministic, monochrome, finite, and respect cutout=0", () => {
     const paramsArb: fc.Arbitrary<VaporIconParams> = fc.record({
-      archetype: fc.constantFrom(...ARCHETYPES),
+      style: fc.constantFrom(...STYLES),
       seed: fc.integer({ min: 1, max: 9999 }),
-      thickness: fc.double({ min: 2.5, max: 8.5, noNaN: true }),
-      taper: fc.double({ min: 0.6, max: 1.8, noNaN: true }),
-      curl: fc.double({ min: 0.5, max: 1.6, noNaN: true }),
-      wisps: fc.integer({ min: 1, max: 4 }),
-      tilt: fc.double({ min: -0.5, max: 0.5, noNaN: true }),
+      thickness: fc.double({ min: 2.8, max: 7.4, noNaN: true }),
+      cutout: fc.double({ min: 0, max: 6.5, noNaN: true }),
+      organic: fc.double({ min: 0, max: 0.55, noNaN: true }),
+      spread: fc.double({ min: 0.65, max: 1.45, noNaN: true }),
+      curl: fc.double({ min: 0.55, max: 1.55, noNaN: true }),
+      taper: fc.double({ min: 0.7, max: 1.8, noNaN: true }),
     });
 
     fc.assert(
@@ -58,16 +68,22 @@ describe("procedural calligraphy vapor icon PBT", () => {
         const second = renderVaporIcon(params);
 
         assert.equal(first.svg, second.svg);
-        assert.ok(first.paths.length >= 1);
+        assert.equal(first.wisps.length, 3);
         assert.ok(first.svg.startsWith("<svg "));
         assert.ok(first.svg.endsWith("</svg>"));
+        assert.ok(!first.svg.includes("opacity="));
         assert.ok(!first.svg.includes("NaN"));
         assert.ok(!first.svg.includes("Infinity"));
 
-        for (const p of first.paths) {
-          assert.ok(p.d.startsWith("M "));
-          assert.ok(p.d.endsWith(" Z"));
-          assert.ok(p.opacity > 0 && p.opacity <= 1);
+        if (params.cutout <= 0.05) {
+          assert.ok(!first.svg.includes("<mask "));
+        } else {
+          assert.ok(first.svg.includes("<mask "));
+        }
+
+        for (const w of first.wisps) {
+          assert.ok(w.d.startsWith("M "));
+          assert.ok(w.d.endsWith(" Z"));
         }
       }),
       { numRuns: 300 },

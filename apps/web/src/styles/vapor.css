@@ -61,6 +61,7 @@
 
   --radius: 12px;
   --gutter: 10px;
+  --anchor-offset: 92px;
   --pad-x: clamp(22px, 4.2vw, 56px);
   --pad-y: clamp(34px, 4.6vw, 62px);
 
@@ -83,6 +84,43 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Site-wide anchor convention: every #id clears the sticky header cleanly */
+[id] {
+  scroll-margin-top: var(--anchor-offset);
+}
+
+.anchor-heading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.anchor-link {
+  font-size: 0.68em;
+  font-weight: 400;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 140ms ease, color 140ms ease;
+  text-decoration: none;
+  user-select: none;
+}
+
+.anchor-heading:hover .anchor-link,
+.anchor-link:focus-visible {
+  opacity: 0.72;
+}
+
+.anchor-link:hover {
+  opacity: 1;
+  color: var(--accent);
 }
 
 body {
@@ -1697,6 +1735,53 @@ samp {
   margin-bottom: 32px;
 }
 
+.icon-lab-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lab-anchor-bar {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.lab-anchor-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.lab-anchor-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lab-anchor-pill {
+  font-size: 12px;
+  color: var(--ink-light-muted);
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 242, 240, 0.14);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.lab-anchor-pill:hover,
+.lab-anchor-pill:focus-visible {
+  color: var(--ink-light);
+  border-color: rgba(242, 242, 240, 0.36);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.icon-workbench-heading {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
 .icon-preset-card {
   appearance: none;
   font: inherit;
@@ -2076,6 +2161,10 @@ samp {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 10px;
+}
+
+.icon-batch-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .icon-batch-tile {
