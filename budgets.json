@@ -27,10 +27,10 @@
       "note": "Global stylesheet (gzip; ratcheted 15 -> 14 kB)."
     },
     "vapor_icon_p99_us": {
-      "max": 450,
+      "max": 750,
       "unit": "us",
       "goal": 300,
-      "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG (ratcheted 800 -> 600 -> 450 us)."
+      "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG (~165 us local arm64, ~610 us shared GitHub Linux runner)."
     }
   }
 }
