@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { highlightToHtml } from "../lib/highlighter";
+import { useEffect, useMemo, useState } from "react";
+import { escapeFallbackHtml, highlightToHtmlAsync } from "../lib/highlighter";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph";
 
 export interface CodeBlockProps {
@@ -25,7 +25,7 @@ function glyphForLang(lang?: string): NerdGlyphName {
       return "markdown";
     case "vapor-diagram":
     case "diagram":
-      return "graph";
+      return "code";
     case "toml":
     case "json":
     case "yaml":
@@ -49,8 +49,20 @@ export function CodeBlock({
   const [copied, setCopied] = useState(false);
 
   const trimmed = code.replace(/\n$/, "");
-  const html = useMemo(() => highlightToHtml(trimmed, lang), [trimmed, lang]);
+  const fallbackHtml = useMemo(() => escapeFallbackHtml(trimmed), [trimmed]);
+  const [html, setHtml] = useState<string>(fallbackHtml);
   const showLines = lineNumbers || trimmed.split("\n").length >= 4;
+
+  useEffect(() => {
+    setHtml(fallbackHtml);
+    let cancelled = false;
+    void highlightToHtmlAsync(trimmed, lang).then((highlighted) => {
+      if (!cancelled) setHtml(highlighted);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [trimmed, lang, fallbackHtml]);
 
   async function handleCopy() {
     try {
