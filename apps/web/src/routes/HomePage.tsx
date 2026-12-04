@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Accordion, NerdGlyph, Tabs } from "@vaportown/ui";
 import { MockupStage } from "@vaportown/mockups";
+import { AnchorHeading } from "../components/AnchorHeading";
 import { CodeBlock } from "../components/CodeBlock";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
@@ -163,15 +164,15 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="panel t-paper">
+      <section className="panel t-paper" id="demo">
         <div className="panel-inner">
           <div className="eyebrow-quiet">
             Interactive Demo · Rex + Claude Code + Codex + Antigravity + Vapor TUI
           </div>
           <div className="section-head">
-            <h2 className="section-title">
+            <AnchorHeading id="demo-title" as="h2" className="section-title">
               Watch in-place rotation live in 2D or WebGL 3D.
-            </h2>
+            </AnchorHeading>
             <p className="section-lead">
               Drag to orbit in WebGL 3D, switch across 12 dark &amp; light
               terminal themes, or scrub the deterministic timeline to inspect
@@ -188,13 +189,13 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="panel t-light">
+      <section className="panel t-light" id="how-it-works">
         <div className="panel-inner">
           <div className="eyebrow-quiet">How It Works</div>
           <div className="section-head">
-            <h2 className="section-title">
+            <AnchorHeading id="how-it-works-title" as="h2" className="section-title">
               One command up front. Automatic handoffs behind the scenes.
-            </h2>
+            </AnchorHeading>
             <p className="section-lead">
               Start your agent with <code>vapor claude</code>,{" "}
               <code>vapor codex</code>, or <code>vapor agy</code>. When a quota
@@ -249,13 +250,13 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="panel t-light">
+      <section className="panel t-light" id="capabilities">
         <div className="panel-inner">
           <div className="eyebrow-quiet">Capabilities</div>
           <div className="section-head">
-            <h2 className="section-title">
+            <AnchorHeading id="capabilities-title" as="h2" className="section-title">
               Built for long, uninterrupted agent runs.
-            </h2>
+            </AnchorHeading>
             <p className="section-lead">
               Whether you work on one laptop or across a fleet of machines,
               Vapor keeps your subscriptions balanced and your panes calm.
@@ -304,13 +305,13 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="panel t-dark">
+      <section className="panel t-dark" id="architecture">
         <div className="panel-inner">
           <div className="eyebrow-quiet">Under the Hood</div>
           <div className="section-head">
-            <h2 className="section-title">
+            <AnchorHeading id="architecture-title" as="h2" className="section-title">
               Architecture &amp; extension boundaries.
-            </h2>
+            </AnchorHeading>
             <p className="section-lead">
               For operators running shared pools across machines or building
               custom lifecycle plugins.
@@ -366,11 +367,13 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="panel t-paper">
+      <section className="panel t-paper" id="faq">
         <div className="panel-inner">
           <div className="eyebrow-quiet">FAQ</div>
           <div className="section-head">
-            <h2 className="section-title">Common questions.</h2>
+            <AnchorHeading id="faq-title" as="h2" className="section-title">
+              Common questions.
+            </AnchorHeading>
             <p className="section-lead">
               Answers on credentials, terminal support, safety, and platforms.
             </p>

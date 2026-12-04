@@ -110,7 +110,16 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   id={section.id}
                   key={section.id}
                 >
-                  <h2>{section.heading}</h2>
+                  <h2 className="anchor-heading">
+                    <span className="anchor-heading-text">{section.heading}</span>
+                    <a
+                      href={`#${section.id}`}
+                      className="anchor-link"
+                      aria-label={`Direct link to ${section.heading}`}
+                    >
+                      #
+                    </a>
+                  </h2>
 
                   {section.paragraphs.map((paragraph, pIdx) => (
                     <p key={pIdx}>{paragraph}</p>

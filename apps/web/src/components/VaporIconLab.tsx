@@ -1,26 +1,27 @@
 import { useToast } from "@vaportown/ui";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   CURATED_VAPOR_PRESETS,
   renderVaporIcon,
-  type CloudArchetype,
+  type IncenseStyle,
   type VaporIconParams,
 } from "../lib/vapor-icon";
+import { AnchorHeading } from "./AnchorHeading";
 
-const ARCHETYPE_OPTIONS: readonly {
-  readonly id: CloudArchetype;
+const STYLE_OPTIONS: readonly {
+  readonly id: IncenseStyle;
   readonly label: string;
   readonly chinese: string;
 }[] = [
-  { id: "ruyi-plume", label: "Ruyi Plume", chinese: "如意云" },
-  { id: "rising-incense", label: "Rising Incense", chinese: "篆烟" },
-  { id: "twin-eddy", label: "Twin Eddy", chinese: "双涡" },
-  { id: "horizon-mist", label: "Horizon Mist", chinese: "岚带" },
-  { id: "spiral-seal", label: "Cloud Seal", chinese: "云篆" },
-  { id: "triple-wisp", label: "Triple Wisp", chinese: "三气" },
+  { id: "braid-plume", label: "Braided", chinese: "绞烟" },
+  { id: "trident-flame", label: "Trident", chinese: "三柱" },
+  { id: "censer-bloom", label: "Censer", chinese: "炉烟" },
+  { id: "ribbon-weave", label: "Crown Weave", chinese: "云冠" },
+  { id: "cradle-wisp", label: "Twin Cradle", chinese: "抱烟" },
+  { id: "seal-incense", label: "Seal Plume", chinese: "篆柱" },
 ];
 
-function VaporIconMark({
+export function VaporIconMark({
   params,
   size,
   className,
@@ -29,7 +30,13 @@ function VaporIconMark({
   readonly size: number;
   readonly className?: string;
 }) {
-  const rendered = useMemo(() => renderVaporIcon(params), [params]);
+  const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const rendered = useMemo(
+    () => renderVaporIcon(params, `v${reactId}`),
+    [params, reactId],
+  );
+  const strokeW = rendered.cutoutWidth * 2;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -38,17 +45,79 @@ function VaporIconMark({
       height={size}
       fill="none"
       role="img"
-      aria-label={`Vapor cloud mark ${params.archetype} seed ${params.seed}`}
+      aria-label={`Vapor rising incense mark ${params.style} seed ${params.seed}`}
       className={className}
     >
-      {rendered.paths.map((p, idx) => (
-        <path
-          key={idx}
-          d={p.d}
-          fill="currentColor"
-          opacity={p.opacity < 0.99 ? p.opacity : undefined}
-        />
-      ))}
+      {rendered.cutoutWidth > 0.05 && (
+        <defs>
+          {rendered.wisps.map((wisp, idx) =>
+            wisp.cuts.map((cut, cutIdx) =>
+              cut.yMin !== undefined && cut.yMax !== undefined ? (
+                <clipPath
+                  key={`c-${idx}-${cutIdx}`}
+                  id={`v${reactId}-c${idx}-${cutIdx}`}
+                >
+                  <rect
+                    x={-10}
+                    y={cut.yMin}
+                    width={120}
+                    height={cut.yMax - cut.yMin}
+                  />
+                </clipPath>
+              ) : null,
+            ),
+          )}
+          {rendered.wisps.map((wisp, idx) => {
+            if (wisp.cuts.length === 0) return null;
+            return (
+              <mask
+                key={`m-${idx}`}
+                id={`v${reactId}-m${idx}`}
+                maskUnits="userSpaceOnUse"
+              >
+                <rect x={-10} y={-10} width={120} height={120} fill="white" />
+                {wisp.cuts.map((cut, cutIdx) => {
+                  const cutter = rendered.wisps[cut.cutterIndex];
+                  if (!cutter?.d) return null;
+                  const pathEl = (
+                    <path
+                      d={cutter.d}
+                      fill="black"
+                      stroke="black"
+                      strokeWidth={strokeW}
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                  );
+                  if (cut.yMin !== undefined && cut.yMax !== undefined) {
+                    return (
+                      <g
+                        key={cutIdx}
+                        clipPath={`url(#v${reactId}-c${idx}-${cutIdx})`}
+                      >
+                        {pathEl}
+                      </g>
+                    );
+                  }
+                  return <g key={cutIdx}>{pathEl}</g>;
+                })}
+              </mask>
+            );
+          })}
+        </defs>
+      )}
+      {rendered.wisps.map((wisp, idx) => {
+        if (!wisp.d) return null;
+        const hasMask = rendered.cutoutWidth > 0.05 && wisp.cuts.length > 0;
+        return (
+          <path
+            key={wisp.id}
+            d={wisp.d}
+            fill="currentColor"
+            mask={hasMask ? `url(#v${reactId}-m${idx})` : undefined}
+          />
+        );
+      })}
     </svg>
   );
 }
@@ -68,8 +137,8 @@ export function VaporIconLab() {
 
   const batchSeeds = useMemo(() => {
     const seeds: number[] = [];
-    for (let i = 0; i < 8; i++) {
-      seeds.push(((params.seed + batchOffset * 7 + i * 13) % 997) + 1);
+    for (let i = 0; i < 6; i++) {
+      seeds.push(((params.seed + batchOffset * 7 + i * 17) % 997) + 1);
     }
     return seeds;
   }, [params.seed, batchOffset]);
@@ -82,17 +151,12 @@ export function VaporIconLab() {
     setParams((prev) => ({ ...prev, [key]: value }));
   }
 
-  function rollSeed() {
-    const next = Math.floor(Math.random() * 999) + 1;
-    updateParam("seed", next);
-  }
-
   async function copySvg() {
     try {
       await navigator.clipboard.writeText(rendered.svg);
       toast.push({
-        title: "Copied pure SVG",
-        description: `${params.archetype} · seed #${params.seed}`,
+        title: "Copied pure 1-color SVG",
+        description: `${params.style} · seed #${params.seed}`,
         tone: "ok",
       });
     } catch {
@@ -109,7 +173,7 @@ export function VaporIconLab() {
       await navigator.clipboard.writeText(JSON.stringify(params, null, 2));
       toast.push({
         title: "Copied parameters JSON",
-        description: "Paste back in chat to lock or refine this direction.",
+        description: "Paste back in chat to refine this direction.",
         tone: "ok",
       });
     } catch {
@@ -127,37 +191,40 @@ export function VaporIconLab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `vapor-icon-${params.archetype}-s${params.seed}.svg`;
+    a.download = `vapor-incense-${params.style}-s${params.seed}.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
     toast.push({
       title: "Downloaded SVG",
-      description: `vapor-icon-${params.archetype}-s${params.seed}.svg`,
+      description: `vapor-incense-${params.style}-s${params.seed}.svg`,
       tone: "ok",
     });
   }
 
   return (
-    <section className="panel t-dark" id="icon-studio">
+    <section className="panel t-dark" id="incense">
       <div className="panel-inner">
         <div className="eyebrow-quiet">
-          Brand Exploration · Procedural Pure SVG · 云气 / 祥云
+          Rising Incense · 篆烟 · Monochrome 3-Wisp Mark
         </div>
         <div className="section-head">
-          <h1 className="section-title">
-            Calligraphy smoke &amp; cloud mark studio.
-          </h1>
+          <AnchorHeading id="incense-studies" as="h1" className="section-title">
+            Monochrome 3-wisp incense studies.
+          </AnchorHeading>
           <p className="section-lead">
-            Pure vector ribbons synthesized from parametric centerlines and
-            angled-brush pressure envelopes. Pick any curated direction below,
-            or tune the brush weight, taper, curl, and seed to explore new
-            variations.
+            Strictly single-color pure SVG—zero opacity or duotone. Three
+            symmetrical yet organic smoke wisps stay unmistakably separate via
+            procedural negative-space knockout bridges at every crossing.
           </p>
         </div>
 
-        <div className="icon-lab-grid" role="list" aria-label="Curated icon presets">
+        <div
+          className="icon-lab-grid icon-lab-grid-3"
+          role="list"
+          aria-label="Rising incense studies"
+        >
           {CURATED_VAPOR_PRESETS.map((preset) => {
             const isSelected = selectedPresetId === preset.id;
             return (
@@ -173,10 +240,10 @@ export function VaporIconLab() {
               >
                 <div className="icon-preset-stage">
                   <div className="icon-swatch-dark">
-                    <VaporIconMark params={preset.params} size={76} />
+                    <VaporIconMark params={preset.params} size={86} />
                   </div>
                   <div className="icon-swatch-light" aria-hidden="true">
-                    <VaporIconMark params={preset.params} size={42} />
+                    <VaporIconMark params={preset.params} size={46} />
                   </div>
                 </div>
 
@@ -191,15 +258,15 @@ export function VaporIconLab() {
                 <div className="icon-preset-scales" aria-hidden="true">
                   <span className="icon-scale-chip">
                     <VaporIconMark params={preset.params} size={16} />
-                    <span>16</span>
+                    <span>16px</span>
                   </span>
                   <span className="icon-scale-chip">
-                    <VaporIconMark params={preset.params} size={22} />
-                    <span>22</span>
+                    <VaporIconMark params={preset.params} size={24} />
+                    <span>24px</span>
                   </span>
                   <span className="icon-scale-chip">
-                    <VaporIconMark params={preset.params} size={32} />
-                    <span>32</span>
+                    <VaporIconMark params={preset.params} size={34} />
+                    <span>34px</span>
                   </span>
                 </div>
               </button>
@@ -207,17 +274,17 @@ export function VaporIconLab() {
           })}
         </div>
 
-        <div className="icon-workbench">
+        <div className="icon-workbench" id="workbench">
           <div className="icon-workbench-preview">
             <div className="icon-workbench-head">
               <div>
-                <div className="eyebrow-quiet" style={{ marginBottom: 4 }}>
-                  Live Procedural Workbench
-                </div>
+                <AnchorHeading id="workbench-title" as="h2" className="icon-workbench-heading">
+                  Live Workbench
+                </AnchorHeading>
                 <div className="icon-workbench-id">
-                  <code>{params.archetype}</code> · seed{" "}
-                  <code>#{params.seed}</code> ·{" "}
-                  <span>{rendered.paths.length} vector paths</span>
+                  <code>{params.style}</code> · seed <code>#{params.seed}</code>{" "}
+                  · cutout <code>{params.cutout.toFixed(1)}</code> · organic{" "}
+                  <code>{Math.round(params.organic * 100)}%</code>
                 </div>
               </div>
               <button
@@ -225,7 +292,7 @@ export function VaporIconLab() {
                 className="btn"
                 onClick={() => setShowGrid((g) => !g)}
               >
-                {showGrid ? "Hide Grid" : "Show Grid"}
+                {showGrid ? "Hide Grid" : "Axis Grid"}
               </button>
             </div>
 
@@ -234,15 +301,15 @@ export function VaporIconLab() {
                 className="icon-stage-box icon-stage-dark"
                 data-grid={showGrid ? "true" : "false"}
               >
-                <VaporIconMark params={params} size={148} />
-                <span className="icon-stage-caption">Dark · #111</span>
+                <VaporIconMark params={params} size={168} />
+                <span className="icon-stage-caption">Dark · 1 color</span>
               </div>
               <div
                 className="icon-stage-box icon-stage-light"
                 data-grid={showGrid ? "true" : "false"}
               >
-                <VaporIconMark params={params} size={148} />
-                <span className="icon-stage-caption">Paper · #ededeb</span>
+                <VaporIconMark params={params} size={168} />
+                <span className="icon-stage-caption">Paper · 1 color</span>
               </div>
             </div>
 
@@ -251,11 +318,11 @@ export function VaporIconLab() {
                 <span className="icon-favicon-tile">
                   <VaporIconMark params={params} size={16} />
                 </span>
-                <span>16px favicon</span>
+                <span>16px</span>
               </div>
               <div className="icon-lockup-item">
                 <VaporIconMark params={params} size={24} />
-                <span>24px nav</span>
+                <span>24px</span>
               </div>
               <div className="icon-lockup-item icon-wordmark-lockup">
                 <VaporIconMark params={params} size={26} />
@@ -265,7 +332,7 @@ export function VaporIconLab() {
                 <span className="icon-app-tile">
                   <VaporIconMark params={params} size={36} />
                 </span>
-                <span>App tile</span>
+                <span>App</span>
               </div>
             </div>
 
@@ -296,15 +363,15 @@ export function VaporIconLab() {
 
           <div className="icon-workbench-controls">
             <div className="icon-control-group">
-              <div className="icon-control-label">Archetype</div>
+              <div className="icon-control-label">Weave Structure</div>
               <div className="icon-archetype-pills">
-                {ARCHETYPE_OPTIONS.map((opt) => (
+                {STYLE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     className="icon-pill"
-                    data-active={params.archetype === opt.id ? "true" : "false"}
-                    onClick={() => updateParam("archetype", opt.id)}
+                    data-active={params.style === opt.id ? "true" : "false"}
+                    onClick={() => updateParam("style", opt.id)}
                   >
                     <span>{opt.label}</span>
                     <span className="icon-pill-zh">{opt.chinese}</span>
@@ -313,10 +380,118 @@ export function VaporIconLab() {
               </div>
             </div>
 
+            <div className="icon-sliders">
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Cutout gap (knockout bridge)</span>
+                  <code>{params.cutout.toFixed(1)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={6.5}
+                  step={0.1}
+                  value={params.cutout}
+                  onChange={(e) =>
+                    updateParam("cutout", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Symmetry ↔ Organic drift</span>
+                  <code>
+                    {params.organic <= 0.01
+                      ? "Pure mirror"
+                      : `${Math.round(params.organic * 100)}%`}
+                  </code>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={0.55}
+                  step={0.01}
+                  value={params.organic}
+                  onChange={(e) =>
+                    updateParam("organic", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Brush weight</span>
+                  <code>{params.thickness.toFixed(1)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={2.8}
+                  max={7.4}
+                  step={0.1}
+                  value={params.thickness}
+                  onChange={(e) =>
+                    updateParam("thickness", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Wisp spread</span>
+                  <code>{params.spread.toFixed(2)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={0.65}
+                  max={1.45}
+                  step={0.02}
+                  value={params.spread}
+                  onChange={(e) =>
+                    updateParam("spread", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Curl flow</span>
+                  <code>{params.curl.toFixed(2)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={0.55}
+                  max={1.55}
+                  step={0.02}
+                  value={params.curl}
+                  onChange={(e) =>
+                    updateParam("curl", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Tip taper</span>
+                  <code>{params.taper.toFixed(2)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={0.7}
+                  max={1.8}
+                  step={0.05}
+                  value={params.taper}
+                  onChange={(e) =>
+                    updateParam("taper", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+            </div>
+
             <div className="icon-control-group">
               <div className="icon-control-row">
                 <label className="icon-control-label" htmlFor="icon-seed-input">
-                  Seed
+                  Organic Seed
                 </label>
                 <div className="icon-seed-actions">
                   <button
@@ -354,117 +529,32 @@ export function VaporIconLab() {
                   <button
                     type="button"
                     className="icon-mini-btn"
-                    onClick={rollSeed}
+                    onClick={() =>
+                      updateParam("seed", Math.floor(Math.random() * 999) + 1)
+                    }
                   >
                     Roll
                   </button>
                 </div>
               </div>
             </div>
-
-            <div className="icon-sliders">
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Brush weight</span>
-                  <code>{params.thickness.toFixed(1)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={2.5}
-                  max={8.5}
-                  step={0.1}
-                  value={params.thickness}
-                  onChange={(e) =>
-                    updateParam("thickness", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Tip taper</span>
-                  <code>{params.taper.toFixed(2)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={0.6}
-                  max={1.8}
-                  step={0.05}
-                  value={params.taper}
-                  onChange={(e) =>
-                    updateParam("taper", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Curl tension</span>
-                  <code>{params.curl.toFixed(2)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={0.5}
-                  max={1.6}
-                  step={0.05}
-                  value={params.curl}
-                  onChange={(e) =>
-                    updateParam("curl", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Wisps</span>
-                  <code>{params.wisps}</code>
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={4}
-                  step={1}
-                  value={params.wisps}
-                  onChange={(e) =>
-                    updateParam("wisps", Number.parseInt(e.target.value, 10))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Nib angle (侧锋)</span>
-                  <code>{params.tilt.toFixed(2)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={-0.5}
-                  max={0.5}
-                  step={0.02}
-                  value={params.tilt}
-                  onChange={(e) =>
-                    updateParam("tilt", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-            </div>
           </div>
         </div>
 
-        <div className="icon-batch-wrap">
+        <div className="icon-batch-wrap" id="variations">
           <div className="icon-batch-head">
             <span className="eyebrow-quiet" style={{ margin: 0 }}>
-              Procedural Seed Variations · {params.archetype}
+              Seed Variations · {params.style}
             </span>
             <button
               type="button"
               className="btn"
               onClick={() => setBatchOffset((n) => n + 1)}
             >
-              Generate 8 more seeds
+              Roll 6 more
             </button>
           </div>
-          <div className="icon-batch-grid">
+          <div className="icon-batch-grid icon-batch-grid-6">
             {batchSeeds.map((seed) => {
               const variantParams: VaporIconParams = { ...params, seed };
               return (
@@ -473,9 +563,9 @@ export function VaporIconLab() {
                   type="button"
                   className="icon-batch-tile"
                   onClick={() => updateParam("seed", seed)}
-                  title={`Select seed #${seed}`}
+                  title={`Load seed #${seed}`}
                 >
-                  <VaporIconMark params={variantParams} size={60} />
+                  <VaporIconMark params={variantParams} size={64} />
                   <code>#{seed}</code>
                 </button>
               );
