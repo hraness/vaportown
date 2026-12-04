@@ -23,6 +23,7 @@ import {
   renderVaporIcon,
 } from "../lib/vapor-icon";
 import { VaporIconMark } from "./VaporIconLab";
+import { VaporWatermark } from "./VaporWatermark";
 
 const INSTALL_CMD =
   "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh";
@@ -435,7 +436,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         brandName="VAPOR"
         brandSub="vapor.town"
         brandMark={
-          <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={22} />
+          <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={30} />
         }
         onBrandClick={() => go("/")}
         brandContextActions={brandContextActions}
@@ -479,6 +480,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         columns={footerColumns}
         onNavigate={go}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        backdrop={<VaporWatermark variant="footer" />}
       />
 
       <CommandMenu

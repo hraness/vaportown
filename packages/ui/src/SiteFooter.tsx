@@ -28,6 +28,7 @@ export interface SiteFooterProps {
   readonly onNavigate: (href: string) => void;
   readonly onOpenShortcuts?: (() => void) | undefined;
   readonly guides?: ReactNode | undefined;
+  readonly backdrop?: ReactNode | undefined;
 }
 
 export function SiteFooter({
@@ -42,10 +43,12 @@ export function SiteFooter({
   onNavigate,
   onOpenShortcuts,
   guides,
+  backdrop,
 }: SiteFooterProps) {
   return (
     <footer className="panel t-black site-footer">
       {guides}
+      {backdrop}
       <div className="panel-inner">
         <div className="footer-grid">
           <div className="footer-col-6">

@@ -5,6 +5,7 @@ import { AnchorHeading } from "../components/AnchorHeading";
 import { CodeBlock } from "../components/CodeBlock";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
+import { VaporWatermark } from "../components/VaporWatermark";
 import { SITE_META } from "../data/docs";
 
 const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/notify/plugin.toml
@@ -48,6 +49,7 @@ export function HomePage() {
   return (
     <>
       <section className="panel t-dark hero-panel">
+        <VaporWatermark variant="hero" />
         <div className="panel-inner">
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
@@ -306,6 +308,7 @@ export function HomePage() {
       </section>
 
       <section className="panel t-dark" id="architecture">
+        <VaporWatermark variant="architecture" />
         <div className="panel-inner">
           <div className="eyebrow-quiet">Under the Hood</div>
           <div className="section-head">
@@ -368,6 +371,7 @@ export function HomePage() {
       </section>
 
       <section className="panel t-paper" id="faq">
+        <VaporWatermark variant="faq" />
         <div className="panel-inner">
           <div className="eyebrow-quiet">FAQ</div>
           <div className="section-head">
