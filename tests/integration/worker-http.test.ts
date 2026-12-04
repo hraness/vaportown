@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, it } from "node:test";
+import type {
+  D1DatabaseLike,
+  D1PreparedStatementLike,
+  D1ResultLike,
+} from "@vaportown/db";
+import worker, { type WorkerEnv } from "../../apps/web/src/worker.ts";
+
+function createSqliteD1Shim(): { db: DatabaseSync; d1: D1DatabaseLike } {
+  const db = new DatabaseSync(":memory:");
+  const migrationSql = readFileSync(
+    resolve(process.cwd(), "packages/db/migrations/0001_init_auth.sql"),
+    "utf8",
+  );
+  db.exec(migrationSql);
+
+  const makeStmt = (sql: string, bound: unknown[] = []): D1PreparedStatementLike => ({
+    bind(...values: unknown[]) {
+      return makeStmt(sql, values);
+    },
+    async first<T = Record<string, unknown>>(colName?: string): Promise<T | null> {
+      const row = db.prepare(sql).get(...(bound as never[])) as Record<string, unknown> | undefined;
+      if (!row) return null;
+      if (colName !== undefined) return (row[colName] ?? null) as T | null;
+      return row as T;
+    },
+    async all<T = Record<string, unknown>>(): Promise<D1ResultLike<T>> {
+      const rows = db.prepare(sql).all(...(bound as never[])) as T[];
+      return { success: true, results: rows, meta: { changes: 0 } };
+    },
+    async run<T = Record<string, unknown>>(): Promise<D1ResultLike<T>> {
+      const res = db.prepare(sql).run(...(bound as never[]));
+      return {
+        success: true,
+        results: [],
+        meta: { changes: Number(res.changes), last_row_id: Number(res.lastInsertRowid) },
+      };
+    },
+    async raw<T = unknown[]>(): Promise<T[]> {
+      const stmt = db.prepare(sql);
+      const rows = stmt.all(...(bound as never[])) as Record<string, unknown>[];
+      return rows.map((r) => Object.values(r)) as T[];
+    },
+  });
+
+  const d1: D1DatabaseLike = {
+    prepare(query: string) {
+      return makeStmt(query);
+    },
+    async batch<T = unknown>(statements: readonly D1PreparedStatementLike[]) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const out: D1ResultLike<T>[] = [];
+        for (const s of statements) {
+          out.push(await s.run<T>());
+        }
+        db.exec("COMMIT");
+        return out;
+      } catch (err) {
+        db.exec("ROLLBACK");
+        throw err;
+      }
+    },
+    async exec(query: string) {
+      db.exec(query);
+      return { count: 1, duration: 0 };
+    },
+  };
+
+  return { db, d1 };
+}
+
+describe("Worker HTTP integration (D1 + docs + auth)", () => {
+  it("serves /api/health, /llms.txt, /sitemap.xml, and /docs/:slug.md", async () => {
+    const { db, d1 } = createSqliteD1Shim();
+    try {
+      const env: WorkerEnv = {
+        DB: d1,
+        APP_ORIGIN: "https://vapor.town",
+        EMAIL_FROM: "auth@vapor.town",
+        AUTH_MODE: "dev",
+        COMMIT_SHA: "test-sha",
+      };
+
+      const healthRes = await worker.fetch(new Request("https://vapor.town/api/health"), env);
+      assert.equal(healthRes.status, 200);
+      const health = (await healthRes.json()) as { status: string; commitSha: string };
+      assert.equal(health.status, "ok");
+      assert.equal(health.commitSha, "test-sha");
+
+      const llmsRes = await worker.fetch(new Request("https://vapor.town/llms.txt"), env);
+      assert.equal(llmsRes.status, 200);
+      assert.ok((await llmsRes.text()).includes("# VAPOR.TOWN"));
+
+      const sitemapRes = await worker.fetch(new Request("https://vapor.town/sitemap.xml"), env);
+      assert.equal(sitemapRes.status, 200);
+      assert.ok((await sitemapRes.text()).includes("<loc>https://vapor.town/docs/verification</loc>"));
+
+      const docMdRes = await worker.fetch(new Request("https://vapor.town/docs/verification.md"), env);
+      assert.equal(docMdRes.status, 200);
+      assert.ok((await docMdRes.text()).includes("Verification"));
+
+      const missingMdRes = await worker.fetch(new Request("https://vapor.town/docs/nope.md"), env);
+      assert.equal(missingMdRes.status, 404);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("runs full magic-link -> session -> passkey -> replay-rejection -> logout lifecycle over HTTP", async () => {
+    const { db, d1 } = createSqliteD1Shim();
+    try {
+      const env: WorkerEnv = {
+        DB: d1,
+        APP_ORIGIN: "https://vapor.town",
+        EMAIL_FROM: "auth@vapor.town",
+        AUTH_MODE: "dev",
+      };
+
+      // 1. Request magic link
+      const reqRes = await worker.fetch(
+        new Request("https://vapor.town/api/auth/magic-link", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email: "alice@vapor.town" }),
+        }),
+        env,
+      );
+      assert.equal(reqRes.status, 200);
+      const reqBody = (await reqRes.json()) as {
+        ok: boolean;
+        devPreview?: { token: string; verifyUrl: string };
+      };
+      assert.equal(reqBody.ok, true);
+      assert.ok(reqBody.devPreview?.token, "dev mode should return devPreview.token");
+      const token = reqBody.devPreview.token;
+
+      // 2. Verify magic link -> sets HttpOnly session cookie
+      const verifyRes = await worker.fetch(
+        new Request("https://vapor.town/api/auth/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token }),
+        }),
+        env,
+      );
+      assert.equal(verifyRes.status, 200);
+      const setCookie = verifyRes.headers.get("set-cookie");
+      assert.ok(setCookie && setCookie.includes("vt_session="));
+      const cookieHeader = setCookie.split(";")[0] ?? "";
+
+      // 3. Replaying the same magic link must fail with 401
+      const replayRes = await worker.fetch(
+        new Request("https://vapor.town/api/auth/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token }),
+        }),
+        env,
+      );
+      assert.equal(replayRes.status, 401);
+
+      // 4. Session check succeeds
+      const sessRes = await worker.fetch(
+        new Request("https://vapor.town/api/auth/session", {
+          headers: { cookie: cookieHeader },
+        }),
+        env,
+      );
+      assert.equal(sessRes.status, 200);
+      const sessBody = (await sessRes.json()) as {
+        authenticated: boolean;
+        user?: { email: string };
+      };
+      assert.equal(sessBody.authenticated, true);
+      assert.equal(sessBody.user?.email, "alice@vapor.town");
+
+      // 5. Register passkey + verify counter advance + reject counter replay
+      const regRes = await worker.fetch(
+        new Request("https://vapor.town/api/auth/passkey/register", {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: cookieHeader },
+          body: JSON.stringify({
+            credentialId: "cred-http-1",
+            publicKeyBase64Url: "pub-key-1",
+            label: "MacBook Touch ID",
+          }),
+        }),
+        env,
+      );
+      assert.equal(regRes.status, 201);
+
+      const pkOk = await worker.fetch(
+        new Request("https://vapor.town/api/auth/passkey/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ credentialId: "cred-http-1", nextCounter: 1 }),
+        }),
+        env,
+      );
+      assert.equal(pkOk.status, 200);
+
+      const pkReplay = await worker.fetch(
+        new Request("https://vapor.town/api/auth/passkey/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ credentialId: "cred-http-1", nextCounter: 1 }),
+        }),
+        env,
+      );
+      assert.equal(pkReplay.status, 409);
+
+      // 6. Logout revokes session
+      const logoutRes = await worker.fetch(
+        new Request("https://vapor.town/api/auth/logout", {
+          method: "POST",
+          headers: { cookie: cookieHeader },
+        }),
+        env,
+      );
+      assert.equal(logoutRes.status, 200);
+
+      const afterLogout = await worker.fetch(
+        new Request("https://vapor.town/api/auth/session", {
+          headers: { cookie: cookieHeader },
+        }),
+        env,
+      );
+      const afterBody = (await afterLogout.json()) as { authenticated: boolean };
+      assert.equal(afterBody.authenticated, false);
+    } finally {
+      db.close();
+    }
+  });
+});
