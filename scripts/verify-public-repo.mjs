@@ -211,6 +211,34 @@ function checkWorkflowActionPins(trackedFiles) {
         );
       }
     }
+
+    const fullText = lines.join('\n');
+    if (!/^permissions:/m.test(fullText)) {
+      fail(rel, 'workflow is missing top-level `permissions:` declaration');
+    }
+  }
+}
+
+function checkDependencyBoundaries(trackedFiles) {
+  const pureFiles = trackedFiles.filter((f) =>
+    /^packages\/(contracts|domain)\/src\/.*\.ts$/.test(f),
+  );
+  const forbiddenImport =
+    /\b(?:from|import)\s+['"](@cloudflare\/|drizzle-orm|react|three|node:(?:fs|http|https|net|child_process))[^'"]*['"]/g;
+
+  for (const rel of pureFiles) {
+    const fullPath = resolve(ROOT, rel);
+    if (!existsSync(fullPath)) continue;
+    const text = readFileSync(fullPath, 'utf8');
+    forbiddenImport.lastIndex = 0;
+    let m;
+    while ((m = forbiddenImport.exec(text)) !== null) {
+      fail(
+        rel,
+        `pure package violates zero-I/O boundary by importing "${m[1]}"`,
+        lineNumberAt(text, m.index),
+      );
+    }
   }
 }
 
@@ -232,6 +260,7 @@ function main() {
   checkSecretsAndForbiddenFiles(trackedFiles);
   checkWranglerConfig();
   checkWorkflowActionPins(trackedFiles);
+  checkDependencyBoundaries(trackedFiles);
   checkLicense();
 
   if (failures.length > 0) {

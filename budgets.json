@@ -1,0 +1,36 @@
+{
+  "description": "Code-enforced performance, bundle-size, and build-time budgets for hraness/vaportown. CI fails on regression and prints ratchet hints when headroom exceeds 20%.",
+  "ratchetHeadroomRatio": 0.2,
+  "budgets": {
+    "client_index_gzip_kb": {
+      "max": 350,
+      "unit": "kB",
+      "goal": 140,
+      "note": "Main client JS bundle (gzip). Burn down by lazy-loading Shiki & Lab."
+    },
+    "webgl_chunk_gzip_kb": {
+      "max": 230,
+      "unit": "kB",
+      "goal": 150,
+      "note": "Lazy StageWebGL Three.js chunk (gzip)."
+    },
+    "worker_bundle_kb": {
+      "max": 280,
+      "unit": "kB",
+      "goal": 220,
+      "note": "Cloudflare Worker SSR bundle (uncompressed)."
+    },
+    "css_gzip_kb": {
+      "max": 15,
+      "unit": "kB",
+      "goal": 12,
+      "note": "Global stylesheet (gzip)."
+    },
+    "vapor_icon_p99_us": {
+      "max": 1200,
+      "unit": "us",
+      "goal": 500,
+      "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG."
+    }
+  }
+}

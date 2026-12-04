@@ -22,6 +22,7 @@
     "spec:lean": "cd specs/lean && lake build",
     "spec:tla": "node scripts/run-tla.mjs",
     "verify:public": "node scripts/verify-public-repo.mjs",
+    "budgets": "node --import tsx scripts/check-budgets.mjs",
     "brand:export": "node --import tsx scripts/export-brand-icons.mjs",
     "deploy:preflight": "node scripts/deploy.mjs --preflight",
     "deploy": "node scripts/deploy.mjs"
