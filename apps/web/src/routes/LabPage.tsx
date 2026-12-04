@@ -13,6 +13,7 @@ import {
 import { Button as AriaButton } from "react-aria-components";
 import { CodeBlock } from "../components/CodeBlock";
 import { VaporDiagram } from "../components/VaporDiagram";
+import { VaporIconLab } from "../components/VaporIconLab";
 
 const SAMPLE_SNIPPET = `import { DropdownMenu, Tooltip, Kbd, useToast } from "@vaportown/ui";
 
@@ -33,15 +34,17 @@ export function LabPage() {
 
   return (
     <>
-      <section className="panel t-dark">
+      <VaporIconLab />
+
+      <section className="panel t-paper">
         <div className="panel-inner">
           <div className="eyebrow-quiet">
             @vaportown/ui · React Aria Components · OpenMono Nerd
           </div>
           <div className="section-head">
-            <h1 className="section-title">
+            <h2 className="section-title">
               Shared design system &amp; icon scale contract.
-            </h1>
+            </h2>
             <p className="section-lead">
               Built around Tufte’s data-ink ratio and Alexander’s strong
               centers: generous whitespace, sentence-case hierarchy, and sparse,
