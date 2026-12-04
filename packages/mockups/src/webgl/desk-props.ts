@@ -1288,8 +1288,9 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 2. Dark-Charcoal Wool Felt Desk Mat (3.55 x 2.38 x 0.012, (-0.32, 0, 0.12))
-  //    x in [-2.095, +1.455] leaving bare oiled walnut exposed for glass caustics
+  // 2. Dark-Charcoal Wool Felt Desk Mat (3.55 x 2.38 x 0.012, (+0.32, 0, 0.12))
+  //    x in [-1.455, +2.095] leaving bare oiled walnut exposed on LEFT for
+  //    sunset glasslight caustics
   // =========================================================================
   {
     const matW = 3.55;
@@ -1326,19 +1327,19 @@ export function buildCozyDeskProps(): CozyDeskProps {
     );
 
     const feltMesh = new THREE.Mesh(feltGeo, feltMat);
-    feltMesh.position.set(-0.32, bevelT, 0.12);
+    feltMesh.position.set(0.32, bevelT, 0.12);
     feltMesh.castShadow = true;
     feltMesh.receiveShadow = true;
     group.add(feltMesh);
   }
 
   // =========================================================================
-  // 3. Artisanal Speckled Stoneware Coffee Mug + Cork Coaster (-2.45, 0, 0.55)
+  // 3. Artisanal Speckled Stoneware Coffee Mug + Cork Coaster (+2.48, 0, 0.56)
   // =========================================================================
   {
     const mugGroup = new THREE.Group();
-    mugGroup.position.set(-2.45, 0, 0.55);
-    mugGroup.rotation.y = -0.58;
+    mugGroup.position.set(2.48, 0, 0.56);
+    mugGroup.rotation.y = 0.58;
     group.add(mugGroup);
 
     const coasterPts = [
@@ -1428,12 +1429,13 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 4. Linen Hardcover Notebook + Brushed-Brass Pen (2.35, 0, -0.92)
+  // 4. Linen Hardcover Notebook + Brushed-Brass Pen (-2.35, 0, -0.98)
+  //    Positioned back-left behind the water glass so it does not block sunset light
   // =========================================================================
   {
     const nbGroup = new THREE.Group();
-    nbGroup.position.set(2.35, 0, -0.92);
-    nbGroup.rotation.y = -0.22;
+    nbGroup.position.set(-2.35, 0, -0.98);
+    nbGroup.rotation.y = 0.22;
     group.add(nbGroup);
 
     const nbW = 1.12;
@@ -1616,12 +1618,12 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 5. HOUSE PLANT #1 (Desk): Compact Rubber Plant / Pilea (-2.55, 0, -0.95)
+  // 5. HOUSE PLANT #1 (Desk): Compact Rubber Plant / Pilea (+2.52, 0, -0.92)
   //    Matte stoneware pot — 100% STILL!
   // =========================================================================
   {
     const plantGroup = new THREE.Group();
-    plantGroup.position.set(-2.55, 0, -0.95);
+    plantGroup.position.set(2.52, 0, -0.92);
     group.add(plantGroup);
 
     const stonewarePotMat = trackMat(
@@ -1724,13 +1726,13 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 6. HOUSE PLANT #2 (Floor, Right-Back Window): Tall Fiddle-Leaf Fig / Monstera
-  //    at (4.1, -2.35, -2.2) in a fluted terracotta pot on a walnut MCM dowel stand
-  //    20 sculpted veined emerald leaves rising gracefully into the window light!
+  // 6. HOUSE PLANT #2 (Floor, Right-Side Window Portal): Tall Fiddle-Leaf Fig
+  //    at (4.3, -2.35, -2.4) in a fluted terracotta pot on a walnut MCM dowel stand
+  //    20 sculpted veined emerald leaves rising gracefully into the sunset light!
   // =========================================================================
   {
     const figGroup = new THREE.Group();
-    figGroup.position.set(4.1, FLOOR_Y, -2.2);
+    figGroup.position.set(4.3, FLOOR_Y, -2.4);
     group.add(figGroup);
 
     // Mid-century walnut dowel plant stand (4 vertical legs + crossed stretcher)
@@ -1859,12 +1861,12 @@ export function buildCozyDeskProps(): CozyDeskProps {
   }
 
   // =========================================================================
-  // 7. HOUSE PLANT #3 (Floor, Left-Back): Lush Floor Snake Plant & Rubber Foliage
-  //    at (-3.8, -2.35, -2.4) in a woven seagrass basket planter — 100% STILL!
+  // 7. HOUSE PLANT #3 (Floor, Right-Front Terrace): Lush Floor Snake Plant
+  //    at (4.5, -2.35, 2.2) in a woven seagrass basket planter — 100% STILL!
   // =========================================================================
   {
     const snakeGroup = new THREE.Group();
-    snakeGroup.position.set(-3.8, FLOOR_Y, -2.4);
+    snakeGroup.position.set(4.5, FLOOR_Y, 2.2);
     group.add(snakeGroup);
 
     const basketTex = createSeagrassBasketTextures();
@@ -1929,132 +1931,6 @@ export function buildCozyDeskProps(): CozyDeskProps {
       sword.castShadow = true;
       sword.receiveShadow = true;
       snakeGroup.add(sword);
-    }
-  }
-
-  // =========================================================================
-  // 8. HOUSE PLANT #4 (Credenza Top): Trailing Pothos Plant (-1.2, -0.95, -3.55)
-  //    Matte cream ceramic pot with cascading vine stems & heart-shaped leaves!
-  //    100% STILL!
-  // =========================================================================
-  {
-    const pothosGroup = new THREE.Group();
-    pothosGroup.position.set(-1.2, -0.95, -3.55);
-    group.add(pothosGroup);
-
-    const creamPotMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0xe6dccb,
-        roughness: 0.72,
-        metalness: 0.0,
-      }),
-    );
-
-    const pPotH = 0.40;
-    const pPotGeo = trackGeo(createFlutedPlanterGeometry(0.22, 0.29, pPotH, 0, 0));
-    const pPot = new THREE.Mesh(pPotGeo, creamPotMat);
-    pPot.castShadow = true;
-    pPot.receiveShadow = true;
-    pothosGroup.add(pPot);
-
-    const pSoilGeo = trackGeo(
-      new THREE.SphereGeometry(0.26, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.42),
-    );
-    pSoilGeo.scale(1.0, 0.22, 1.0);
-    const pSoil = new THREE.Mesh(pSoilGeo, soilMat);
-    pSoil.position.y = pPotH - 0.10;
-    pothosGroup.add(pSoil);
-
-    const pothosLeafTex = createBotanicalLeafTextures("#294f28", "#3a6e34", "#558b42");
-    trackTex(pothosLeafTex.map);
-    trackTex(pothosLeafTex.bumpMap);
-
-    const pothosLeafMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
-        map: pothosLeafTex.map,
-        bumpMap: pothosLeafTex.bumpMap,
-        bumpScale: 0.006,
-        roughness: 0.36,
-        metalness: 0.0,
-        clearcoat: 0.22,
-        clearcoatRoughness: 0.34,
-        side: THREE.DoubleSide,
-      }),
-    );
-
-    const heartLeafGeo = trackGeo(createBotanicalLeafGeometry(0.28, 0.22, 0.055, true));
-    const randPothos = mulberry32(41822);
-
-    // Lush crown of 10 upright/arching leaves around pot rim
-    for (let i = 0; i < 10; i++) {
-      const ang = i * 2.39996;
-      const leaf = new THREE.Mesh(heartLeafGeo, pothosLeafMat);
-      leaf.position.set(
-        Math.cos(ang) * 0.10,
-        pPotH - 0.02 + randPothos() * 0.08,
-        Math.sin(ang) * 0.10,
-      );
-      leaf.rotation.y = ang;
-      leaf.rotation.x = -0.35 + randPothos() * 0.5;
-      leaf.scale.setScalar(0.8 + randPothos() * 0.35);
-      leaf.castShadow = true;
-      pothosGroup.add(leaf);
-    }
-
-    // 5 cascading vine stems draping gracefully over the front & sides of the credenza
-    const vineSpecs = [
-      [
-        new THREE.Vector3(0.05, pPotH - 0.04, 0.12),
-        new THREE.Vector3(0.14, pPotH + 0.04, 0.34),
-        new THREE.Vector3(0.22, 0.08, 0.44),
-        new THREE.Vector3(0.16, -0.34, 0.46),
-        new THREE.Vector3(0.24, -0.78, 0.44),
-      ],
-      [
-        new THREE.Vector3(-0.08, pPotH - 0.04, 0.12),
-        new THREE.Vector3(-0.22, pPotH + 0.03, 0.35),
-        new THREE.Vector3(-0.30, 0.05, 0.45),
-        new THREE.Vector3(-0.24, -0.42, 0.47),
-        new THREE.Vector3(-0.32, -0.92, 0.45),
-      ],
-      [
-        new THREE.Vector3(0.0, pPotH - 0.04, 0.16),
-        new THREE.Vector3(0.02, pPotH + 0.02, 0.38),
-        new THREE.Vector3(-0.04, -0.02, 0.47),
-        new THREE.Vector3(0.05, -0.48, 0.48),
-      ],
-      [
-        new THREE.Vector3(-0.14, pPotH - 0.04, 0.02),
-        new THREE.Vector3(-0.34, pPotH + 0.02, 0.14),
-        new THREE.Vector3(-0.46, 0.08, 0.28),
-        new THREE.Vector3(-0.52, -0.36, 0.36),
-      ],
-      [
-        new THREE.Vector3(0.14, pPotH - 0.04, 0.04),
-        new THREE.Vector3(0.36, pPotH + 0.02, 0.18),
-        new THREE.Vector3(0.46, 0.12, 0.34),
-        new THREE.Vector3(0.50, -0.24, 0.42),
-      ],
-    ];
-
-    for (const pts of vineSpecs) {
-      const vineCurve = new THREE.CatmullRomCurve3(pts);
-      const vineGeo = trackGeo(new THREE.TubeGeometry(vineCurve, 16, 0.01, 6, false));
-      const vineMesh = new THREE.Mesh(vineGeo, stemMat);
-      pothosGroup.add(vineMesh);
-
-      const leavesAlongVine = 5;
-      for (let k = 1; k <= leavesAlongVine; k++) {
-        const t = k / (leavesAlongVine + 0.3);
-        const pos = vineCurve.getPoint(t);
-        const blade = new THREE.Mesh(heartLeafGeo, pothosLeafMat);
-        blade.position.copy(pos);
-        blade.rotation.y = (k % 2 === 0 ? 1 : -1) * 0.65 + (randPothos() - 0.5) * 0.4;
-        blade.rotation.x = 0.55 + randPothos() * 0.55;
-        blade.scale.setScalar(0.68 + (1 - t * 0.3) * 0.32);
-        blade.castShadow = true;
-        pothosGroup.add(blade);
-      }
     }
   }
 
