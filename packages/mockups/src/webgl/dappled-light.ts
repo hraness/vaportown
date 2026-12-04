@@ -7,34 +7,39 @@ export interface DappledStudioEnvironment {
 }
 
 // ===========================================================================
-// Wide-Open California Coastal Architectural Pavilion Geometry
-//   - NO back wall & NO ceiling — panoramic, airy view straight out to the
-//     teak ocean deck, Pacific Ocean, islands, and golden sunset
-//   - Large-format honed limestone/travertine stone floor terrace
-//   - Rich dark Persian area rug beneath the walnut desk
-//   - Minimalist open right-side architectural window portal (x = +6.0)
+// 360° Open-Air California Coastal Island Observation Platform,
+// Timber Cove Stairs & Weathered Boat Dock
+//   Scale contract: 1 Three.js unit = 10 cm = 0.1 m
+//   - Main Observation Platform: 46 x 36 units (4.6 m x 3.6 m), top y = -7.4
+//     centered at (0, -7.4, -2.0) -> x in [-23, +23], z in [-20, +16]
+//   - Timber Stairs: 18 cedar treads descending from (-23, -7.4, -4)
+//     to cove dock at (-52, -24.8, -2)
+//   - Cove Boat Dock: x in [-86, -52], z in [-8.5, +4.5], top y = -24.8
+//     over calm cove water at OCEAN_Y = -28.0, with moored 24 x 8.5 skiff
 // ===========================================================================
-const FLOOR_Y = -2.35;
+const PLATFORM_Y = -7.4;
+const PLATFORM_W = 46.0;
+const PLATFORM_D = 36.0;
+const PLATFORM_CX = 0.0;
+const PLATFORM_CZ = -2.0;
+const PLATFORM_X_MIN = PLATFORM_CX - PLATFORM_W * 0.5; // -23.0
+const PLATFORM_X_MAX = PLATFORM_CX + PLATFORM_W * 0.5; // +23.0
+const PLATFORM_Z_MIN = PLATFORM_CZ - PLATFORM_D * 0.5; // -20.0
+const PLATFORM_Z_MAX = PLATFORM_CZ + PLATFORM_D * 0.5; // +16.0
 
-const FLOOR_X_MIN = -5.4;
-const FLOOR_X_MAX = 6.2;
-const FLOOR_Z_MIN = -5.6;
-const FLOOR_Z_MAX = 6.2;
+const DOCK_Y = -24.8;
+const OCEAN_Y = -28.0;
+const DOCK_X_START = -52.0;
+const DOCK_X_END = -86.0;
+const DOCK_Z_MIN = -8.5;
+const DOCK_Z_MAX = 4.5;
+const DOCK_LEN = DOCK_X_START - DOCK_X_END; // 34.0
+const DOCK_W = DOCK_Z_MAX - DOCK_Z_MIN; // 13.0
+const DOCK_CX = (DOCK_X_START + DOCK_X_END) * 0.5; // -69.0
+const DOCK_CZ = (DOCK_Z_MIN + DOCK_Z_MAX) * 0.5; // -2.0
 
-// Minimalist open architectural right-side window portal at x = +6.0
-const PORTAL_X = 6.0;
-const PORTAL_THICKNESS = 0.24;
-const PORTAL_Z_MIN = -4.2;
-const PORTAL_Z_MAX = 4.2;
-const PORTAL_Z_CENTER = (PORTAL_Z_MIN + PORTAL_Z_MAX) * 0.5; // 0.0
-const PORTAL_WIDTH = PORTAL_Z_MAX - PORTAL_Z_MIN; // 8.4
-const KNEE_WALL_TOP_Y = -1.55;
-const PORTAL_TOP_Y = 4.15;
-const PORTAL_OPEN_HEIGHT = PORTAL_TOP_Y - KNEE_WALL_TOP_Y; // 5.70
-const PORTAL_OPEN_CENTER_Y = (KNEE_WALL_TOP_Y + PORTAL_TOP_Y) * 0.5; // 1.30
-const TRANSOM_Y = 3.15;
-const MULLION_Z_1 = -1.4;
-const MULLION_Z_2 = 1.4;
+// 6 architectural planks per 9.0-unit tile -> exact 1.5-unit (15 cm) plank width
+const PLANK_TILE_WORLD_SIZE = 9.0;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -53,340 +58,224 @@ interface PBRSurfaceTextures {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Museum-Grade Warm Off-White Limewash / Venetian Plaster (1024 x 1024)
-//    Palette: #eee8dd .. #e3dcd0, hand-troweled tonal clouds & mineral grain
+// 1. Weathered Coastal Redwood / Cedar Architectural Deck Planks (1024 x 1024)
+//    6 planks per tile (9.0 world units per tile -> exact 1.5-unit plank width),
+//    0.08-unit dark drainage gaps, silver-honey grain, brass screws, butt joints
 // ---------------------------------------------------------------------------
-function createLimewashPlasterTextures(): PBRSurfaceTextures {
-  const w = 1024;
-  const h = 1024;
-
+function createWeatheredRedwoodPlankTextures(
+  repeatX: number,
+  repeatY: number,
+  variant: "platform" | "dock",
+): PBRSurfaceTextures {
+  const size = 1024;
   const aCanvas = document.createElement("canvas");
-  aCanvas.width = w;
-  aCanvas.height = h;
+  aCanvas.width = size;
+  aCanvas.height = size;
   const aCtx = aCanvas.getContext("2d");
 
   const bCanvas = document.createElement("canvas");
-  bCanvas.width = w;
-  bCanvas.height = h;
+  bCanvas.width = size;
+  bCanvas.height = size;
   const bCtx = bCanvas.getContext("2d");
 
   const rCanvas = document.createElement("canvas");
-  rCanvas.width = w;
-  rCanvas.height = h;
+  rCanvas.width = size;
+  rCanvas.height = size;
   const rCtx = rCanvas.getContext("2d");
 
-  const rand = mulberry32(41907);
+  const rand = mulberry32(variant === "platform" ? 51923 : 78431);
 
   if (aCtx && bCtx && rCtx) {
-    // Base luminous warm off-white plaster (#e9e2d6)
-    aCtx.fillStyle = "#e9e2d6";
-    aCtx.fillRect(0, 0, w, h);
+    // Deep recessed shadow gap background
+    aCtx.fillStyle = variant === "platform" ? "#1a130e" : "#141210";
+    aCtx.fillRect(0, 0, size, size);
 
-    bCtx.fillStyle = "#808080";
-    bCtx.fillRect(0, 0, w, h);
+    bCtx.fillStyle = "#181818";
+    bCtx.fillRect(0, 0, size, size);
 
-    // Matte roughness base (~0.90 -> 230/255)
-    rCtx.fillStyle = "#e5e5e5";
-    rCtx.fillRect(0, 0, w, h);
+    rCtx.fillStyle = "#f2f2f2";
+    rCtx.fillRect(0, 0, size, size);
 
-    // Layer 1: Broad organic hand-troweled limewash tonal clouds
-    for (let i = 0; i < 110; i++) {
-      const cx = rand() * w;
-      const cy = rand() * h;
-      const rx = 90 + rand() * 210;
-      const ry = 55 + rand() * 145;
-      const rot = (rand() - 0.5) * 0.9;
-      const light = rand() > 0.46;
+    const planksPerTile = 6;
+    const pitchPx = size / planksPerTile; // ~170.67 px per 1.5-unit plank
+    // 0.08 world units out of 9.0 -> ~9.1 px dark drainage gap
+    const gapPx = Math.max(8, Math.round((0.08 / PLANK_TILE_WORLD_SIZE) * size));
 
-      // Wrap across edges for seamless tiling
-      for (const ox of [-w, 0, w]) {
-        for (const oy of [-h, 0, h]) {
-          if (
-            cx + ox + rx < 0 ||
-            cx + ox - rx > w ||
-            cy + oy + ry < 0 ||
-            cy + oy - ry > h
-          ) {
-            continue;
-          }
+    for (let p = 0; p < planksPerTile; p++) {
+      const y0 = Math.round(p * pitchPx);
+      const y1 = Math.round((p + 1) * pitchPx) - gapPx;
+      const ph = y1 - y0;
 
-          aCtx.save();
-          aCtx.translate(cx + ox, cy + oy);
-          aCtx.rotate(rot);
-          aCtx.scale(1, ry / rx);
-          const grad = aCtx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-          if (light) {
-            grad.addColorStop(0, "rgba(242, 237, 227, 0.22)");
-            grad.addColorStop(0.55, "rgba(238, 232, 221, 0.10)");
-            grad.addColorStop(1, "rgba(233, 226, 214, 0)");
-          } else {
-            grad.addColorStop(0, "rgba(218, 210, 196, 0.20)");
-            grad.addColorStop(0.55, "rgba(227, 220, 208, 0.09)");
-            grad.addColorStop(1, "rgba(233, 226, 214, 0)");
-          }
-          aCtx.fillStyle = grad;
-          aCtx.beginPath();
-          aCtx.arc(0, 0, rx, 0, Math.PI * 2);
-          aCtx.fill();
-          aCtx.restore();
+      // Staggered butt joint along X so planks read like real milled lumber
+      const buttX = Math.round((0.18 + ((p * 0.37 + rand() * 0.16) % 0.68)) * size);
+      const segments: ReadonlyArray<{ xStart: number; xEnd: number; toneShift: number }> = [
+        { xStart: 0, xEnd: buttX - 2, toneShift: (rand() - 0.5) * 20 },
+        { xStart: buttX + 2, xEnd: size, toneShift: (rand() - 0.5) * 20 },
+      ];
 
-          // Corresponding gentle trowel elevation in bump map
-          bCtx.save();
-          bCtx.translate(cx + ox, cy + oy);
-          bCtx.rotate(rot);
-          bCtx.scale(1, ry / rx);
-          const bGrad = bCtx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
-          bGrad.addColorStop(
-            0,
-            light ? "rgba(156, 156, 156, 0.14)" : "rgba(104, 104, 104, 0.14)",
-          );
-          bGrad.addColorStop(1, "rgba(128, 128, 128, 0)");
-          bCtx.fillStyle = bGrad;
-          bCtx.beginPath();
-          bCtx.arc(0, 0, rx, 0, Math.PI * 2);
-          bCtx.fill();
-          bCtx.restore();
+      for (const seg of segments) {
+        const sw = seg.xEnd - seg.xStart;
+        if (sw <= 0) continue;
 
-          // Subtle matte sheen variation (burnished plaster patches)
-          rCtx.save();
-          rCtx.translate(cx + ox, cy + oy);
-          rCtx.rotate(rot);
-          rCtx.scale(1, ry / rx);
-          const rGrad = rCtx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
-          rGrad.addColorStop(
-            0,
-            light ? "rgba(212, 212, 212, 0.18)" : "rgba(244, 244, 244, 0.16)",
-          );
-          rGrad.addColorStop(1, "rgba(229, 229, 229, 0)");
-          rCtx.fillStyle = rGrad;
-          rCtx.beginPath();
-          rCtx.arc(0, 0, rx, 0, Math.PI * 2);
-          rCtx.fill();
-          rCtx.restore();
-        }
-      }
-    }
+        // Platform: warm silver-honey weathered coastal redwood
+        // Dock: salt-bleached weathered gray-brown coastal cedar
+        const baseR =
+          variant === "platform"
+            ? Math.round(136 + seg.toneShift)
+            : Math.round(112 + seg.toneShift * 0.85);
+        const baseG =
+          variant === "platform"
+            ? Math.round(108 + seg.toneShift * 0.84)
+            : Math.round(101 + seg.toneShift * 0.8);
+        const baseB =
+          variant === "platform"
+            ? Math.round(86 + seg.toneShift * 0.68)
+            : Math.round(90 + seg.toneShift * 0.72);
 
-    // Layer 2: Delicate sweeping Venetian trowel arcs
-    for (let i = 0; i < 180; i++) {
-      const x = rand() * w;
-      const y = rand() * h;
-      const len = 36 + rand() * 88;
-      const ang = -0.6 + rand() * 1.2;
-      const bright = rand() > 0.5;
+        const grad = aCtx.createLinearGradient(0, y0, 0, y1);
+        grad.addColorStop(0.0, `rgb(${baseR - 14}, ${baseG - 12}, ${baseB - 10})`);
+        grad.addColorStop(0.14, `rgb(${baseR + 5}, ${baseG + 4}, ${baseB + 3})`);
+        grad.addColorStop(0.55, `rgb(${baseR}, ${baseG}, ${baseB})`);
+        grad.addColorStop(0.88, `rgb(${baseR + 3}, ${baseG + 2}, ${baseB + 2})`);
+        grad.addColorStop(1.0, `rgb(${baseR - 16}, ${baseG - 13}, ${baseB - 11})`);
+        aCtx.fillStyle = grad;
+        aCtx.fillRect(seg.xStart, y0, sw, ph);
 
-      aCtx.strokeStyle = bright
-        ? `rgba(246, 241, 232, ${(0.06 + rand() * 0.08).toFixed(3)})`
-        : `rgba(206, 197, 183, ${(0.05 + rand() * 0.08).toFixed(3)})`;
-      aCtx.lineWidth = 4 + rand() * 10;
-      aCtx.lineCap = "round";
-      aCtx.beginPath();
-      aCtx.moveTo(x, y);
-      aCtx.quadraticCurveTo(
-        x + Math.cos(ang) * len * 0.5,
-        y + Math.sin(ang) * len * 0.5 - 6,
-        x + Math.cos(ang) * len,
-        y + Math.sin(ang) * len,
-      );
-      aCtx.stroke();
+        // Elevated plank face in bump map with subtle eased chamfer edges
+        const bGrad = bCtx.createLinearGradient(0, y0, 0, y1);
+        bGrad.addColorStop(0.0, "#626262");
+        bGrad.addColorStop(0.06, "#9a9a9a");
+        bGrad.addColorStop(0.94, "#9a9a9a");
+        bGrad.addColorStop(1.0, "#5c5c5c");
+        bCtx.fillStyle = bGrad;
+        bCtx.fillRect(seg.xStart, y0, sw, ph);
 
-      bCtx.strokeStyle = bright
-        ? "rgba(154, 154, 154, 0.16)"
-        : "rgba(104, 104, 104, 0.16)";
-      bCtx.lineWidth = 2.5 + rand() * 5;
-      bCtx.beginPath();
-      bCtx.moveTo(x, y);
-      bCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-      bCtx.stroke();
-    }
+        const roughVal =
+          variant === "platform"
+            ? Math.round(188 + (rand() - 0.5) * 26)
+            : Math.round(212 + (rand() - 0.5) * 24);
+        rCtx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+        rCtx.fillRect(seg.xStart, y0, sw, ph);
 
-    // Layer 3: Fine mineral limestone micro-grain
-    for (let i = 0; i < 14000; i++) {
-      const gx = rand() * w;
-      const gy = rand() * h;
-      const bright = rand() > 0.5;
-      aCtx.fillStyle = bright
-        ? "rgba(250, 246, 238, 0.14)"
-        : "rgba(186, 177, 162, 0.12)";
-      aCtx.fillRect(gx, gy, 1.5, 1.5);
-
-      bCtx.fillStyle = bright
-        ? "rgba(170, 170, 170, 0.22)"
-        : "rgba(92, 92, 92, 0.22)";
-      bCtx.fillRect(gx, gy, 1.5, 1.5);
-    }
-  }
-
-  const map = new THREE.CanvasTexture(aCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(2.4, 1.5);
-  map.needsUpdate = true;
-
-  const bumpMap = new THREE.CanvasTexture(bCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(2.4, 1.5);
-  bumpMap.needsUpdate = true;
-
-  const roughnessMap = new THREE.CanvasTexture(rCanvas);
-  roughnessMap.wrapS = THREE.RepeatWrapping;
-  roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(2.4, 1.5);
-  roughnessMap.needsUpdate = true;
-
-  return { map, bumpMap, roughnessMap };
-}
-
-// ---------------------------------------------------------------------------
-// 2. Large-Format Honed Warm Limestone / Travertine Stone Tiles (1024 x 1024)
-//    Palette: #c8c0b4 .. #b4ab9e, organic veins, hairline recessed grout joints
-// ---------------------------------------------------------------------------
-function createHonedStoneFloorTextures(): PBRSurfaceTextures {
-  const w = 1024;
-  const h = 1024;
-
-  const aCanvas = document.createElement("canvas");
-  aCanvas.width = w;
-  aCanvas.height = h;
-  const aCtx = aCanvas.getContext("2d");
-
-  const bCanvas = document.createElement("canvas");
-  bCanvas.width = w;
-  bCanvas.height = h;
-  const bCtx = bCanvas.getContext("2d");
-
-  const rCanvas = document.createElement("canvas");
-  rCanvas.width = w;
-  rCanvas.height = h;
-  const rCtx = rCanvas.getContext("2d");
-
-  const rand = mulberry32(88317);
-
-  if (aCtx && bCtx && rCtx) {
-    aCtx.fillStyle = "#beb6a9";
-    aCtx.fillRect(0, 0, w, h);
-    bCtx.fillStyle = "#888888";
-    bCtx.fillRect(0, 0, w, h);
-    rCtx.fillStyle = "#c8c8c8";
-    rCtx.fillRect(0, 0, w, h);
-
-    const tilesX = 4;
-    const tilesY = 4;
-    const tileW = w / tilesX;
-    const tileH = h / tilesY;
-
-    for (let ty = 0; ty < tilesY; ty++) {
-      for (let tx = 0; tx < tilesX; tx++) {
-        const x0 = Math.round(tx * tileW);
-        const y0 = Math.round(ty * tileH);
-        const tw = Math.round((tx + 1) * tileW) - x0;
-        const th = Math.round((ty + 1) * tileH) - y0;
-
-        // Subtle warm greige-stone tile-to-tile tonal variation (#b4ab9e .. #c8c0b4)
-        const tone = (rand() - 0.5) * 18;
-        const baseR = Math.round(191 + tone);
-        const baseG = Math.round(183 + tone * 0.94);
-        const baseB = Math.round(170 + tone * 0.88);
-        aCtx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
-        aCtx.fillRect(x0, y0, tw, th);
-
-        // Per-tile honed matte roughness variation (~0.74..0.84)
-        const rough = Math.round(196 + (rand() - 0.5) * 24);
-        rCtx.fillStyle = `rgb(${rough},${rough},${rough})`;
-        rCtx.fillRect(x0, y0, tw, th);
-
-        // Clip sedimentary clouds & travertine veins to each slab
+        // Clip wood grain & weathering strictly inside this plank segment
         aCtx.save();
         aCtx.beginPath();
-        aCtx.rect(x0 + 2, y0 + 2, tw - 4, th - 4);
+        aCtx.rect(seg.xStart, y0, sw, ph);
         aCtx.clip();
 
-        // Soft sedimentary mineral clouds
-        for (let c = 0; c < 12; c++) {
-          const cx = x0 + rand() * tw;
-          const cy = y0 + rand() * th;
-          const crx = 34 + rand() * 72;
-          const cry = 18 + rand() * 44;
-          const warm = rand() > 0.48;
-          aCtx.save();
-          aCtx.translate(cx, cy);
-          aCtx.rotate((rand() - 0.5) * 0.5);
-          aCtx.scale(1, cry / crx);
-          const cGrad = aCtx.createRadialGradient(0, 0, 2, 0, 0, crx);
-          cGrad.addColorStop(
+        // Sun-bleached coastal silver patina patches
+        for (let s = 0; s < 5; s++) {
+          const sx = seg.xStart + rand() * sw;
+          const sy = y0 + rand() * ph;
+          const sr = 35 + rand() * 85;
+          const sGrad = aCtx.createRadialGradient(sx, sy, 4, sx, sy, sr);
+          sGrad.addColorStop(
             0,
-            warm ? "rgba(214, 206, 194, 0.24)" : "rgba(162, 153, 140, 0.22)",
+            variant === "platform"
+              ? "rgba(182, 168, 150, 0.18)"
+              : "rgba(164, 160, 152, 0.24)",
           );
-          cGrad.addColorStop(1, "rgba(190, 182, 169, 0)");
-          aCtx.fillStyle = cGrad;
+          sGrad.addColorStop(1, "rgba(150, 138, 124, 0)");
+          aCtx.fillStyle = sGrad;
+          aCtx.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+        }
+
+        // Long organic redwood/cedar grain lines
+        const phase = rand() * Math.PI * 2;
+        const freq = 0.008 + rand() * 0.01;
+        for (let g = 0; g < 36; g++) {
+          const gy = y0 + 2 + rand() * (ph - 4);
+          const isDark = rand() > 0.36;
+          aCtx.strokeStyle = isDark
+            ? `rgba(54, 38, 26, ${(0.12 + rand() * 0.20).toFixed(3)})`
+            : `rgba(186, 156, 124, ${(0.09 + rand() * 0.14).toFixed(3)})`;
+          aCtx.lineWidth = 0.8 + rand() * 2.4;
           aCtx.beginPath();
-          aCtx.arc(0, 0, crx, 0, Math.PI * 2);
+          aCtx.moveTo(seg.xStart, gy);
+          for (let x = seg.xStart; x <= seg.xEnd; x += 28) {
+            const wave =
+              Math.sin(x * freq + phase + g * 0.35) * 4.2 +
+              Math.sin(x * freq * 2.4 + g) * 1.6;
+            const cy = Math.max(y0 + 1, Math.min(y1 - 1, gy + wave));
+            aCtx.lineTo(x, cy);
+          }
+          aCtx.stroke();
+
+          bCtx.strokeStyle = isDark
+            ? "rgba(110, 110, 110, 0.34)"
+            : "rgba(176, 176, 176, 0.26)";
+          bCtx.lineWidth = 1.1;
+          bCtx.beginPath();
+          bCtx.moveTo(seg.xStart, gy);
+          bCtx.lineTo(seg.xEnd, gy);
+          bCtx.stroke();
+        }
+
+        // Occasional subtle tight redwood knot
+        if (rand() < 0.55) {
+          const kx = seg.xStart + sw * (0.2 + rand() * 0.6);
+          const ky = y0 + ph * (0.25 + rand() * 0.5);
+          const krx = 12 + rand() * 14;
+          const kry = 5 + rand() * 6;
+          aCtx.save();
+          aCtx.translate(kx, ky);
+          aCtx.fillStyle = "rgba(62, 40, 26, 0.42)";
+          aCtx.beginPath();
+          aCtx.ellipse(0, 0, krx, kry, (rand() - 0.5) * 0.2, 0, Math.PI * 2);
           aCtx.fill();
+          aCtx.strokeStyle = "rgba(42, 26, 16, 0.35)";
+          aCtx.lineWidth = 1.6;
+          aCtx.stroke();
           aCtx.restore();
         }
 
-        // Organic travertine linear veins
-        const veinAngle = (rand() - 0.5) * 0.28;
-        const veinCount = 7 + Math.floor(rand() * 6);
-        for (let v = 0; v < veinCount; v++) {
-          const vy = y0 + 10 + rand() * (th - 20);
-          const dark = rand() > 0.36;
-          aCtx.strokeStyle = dark
-            ? `rgba(146, 137, 124, ${(0.12 + rand() * 0.16).toFixed(3)})`
-            : `rgba(222, 215, 204, ${(0.14 + rand() * 0.16).toFixed(3)})`;
-          aCtx.lineWidth = 1.0 + rand() * 3.2;
-          aCtx.beginPath();
-          aCtx.moveTo(x0, vy);
-          for (let px = x0; px <= x0 + tw; px += 24) {
-            const dx = px - x0;
-            const drift =
-              dx * veinAngle +
-              Math.sin(dx * 0.032 + v * 1.7) * 5.0 +
-              Math.cos(dx * 0.075 + v) * 1.8;
-            aCtx.lineTo(px, vy + drift);
-          }
-          aCtx.stroke();
-        }
-
-        // Fine natural limestone speckles & honed micro-pits
-        for (let p = 0; p < 160; p++) {
-          const px = x0 + 3 + rand() * (tw - 6);
-          const py = y0 + 3 + rand() * (th - 6);
-          const dark = rand() > 0.42;
-          aCtx.fillStyle = dark
-            ? "rgba(138, 129, 116, 0.22)"
-            : "rgba(226, 220, 210, 0.20)";
-          aCtx.fillRect(px, py, 1.5 + rand() * 2.5, 1.2 + rand() * 1.5);
-
-          if (dark && rand() < 0.45) {
-            bCtx.fillStyle = "rgba(96, 96, 96, 0.35)";
-            bCtx.fillRect(px, py, 2, 1.4);
-          }
+        // Fine weathered longitudinal wood-fiber checks
+        for (let f = 0; f < 140; f++) {
+          const fx = seg.xStart + rand() * sw;
+          const fy = y0 + 3 + rand() * (ph - 6);
+          const flen = 12 + rand() * 44;
+          aCtx.fillStyle = "rgba(44, 30, 20, 0.18)";
+          aCtx.fillRect(fx, fy, flen, 1.0);
+          bCtx.fillStyle = "rgba(80, 80, 80, 0.36)";
+          bCtx.fillRect(fx, fy, flen, 1.0);
         }
 
         aCtx.restore();
       }
-    }
 
-    // Crisp hairline recessed grout joints between slabs
-    const groutW = 3;
-    aCtx.fillStyle = "rgba(136, 128, 117, 0.85)";
-    bCtx.fillStyle = "#2e2e2e";
-    rCtx.fillStyle = "#f2f2f2";
+      // Crisp dark staggered butt-joint seam
+      aCtx.fillStyle = "#1c140f";
+      aCtx.fillRect(buttX - 2, y0, 4, ph);
+      bCtx.fillStyle = "#222222";
+      bCtx.fillRect(buttX - 2, y0, 4, ph);
 
-    for (let tx = 0; tx < tilesX; tx++) {
-      const gx = Math.round(tx * tileW);
-      aCtx.fillRect(gx, 0, groutW, h);
-      bCtx.fillRect(gx, 0, groutW, h);
-      rCtx.fillRect(gx, 0, groutW, h);
-    }
-    for (let ty = 0; ty < tilesY; ty++) {
-      const gy = Math.round(ty * tileH);
-      aCtx.fillRect(0, gy, w, groutW);
-      bCtx.fillRect(0, gy, w, groutW);
-      rCtx.fillRect(0, gy, w, groutW);
+      // Subtle paired brass deck screw dots (near butt joint & joist bays)
+      const screwXs = [
+        buttX - 18,
+        buttX + 18,
+        (buttX + size * 0.5) % size,
+      ];
+      for (const sxRaw of screwXs) {
+        const sx = ((sxRaw % size) + size) % size;
+        for (const sy of [y0 + ph * 0.22, y0 + ph * 0.78]) {
+          // Slight dark countersink halo
+          aCtx.fillStyle = "rgba(32, 22, 14, 0.55)";
+          aCtx.beginPath();
+          aCtx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+          aCtx.fill();
+
+          // Aged brass / weathered bronze screw head
+          aCtx.fillStyle = variant === "platform" ? "#9e814d" : "#59544e";
+          aCtx.beginPath();
+          aCtx.arc(sx, sy, 2.7, 0, Math.PI * 2);
+          aCtx.fill();
+
+          bCtx.fillStyle = "#484848";
+          bCtx.beginPath();
+          bCtx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+      }
     }
   }
 
@@ -394,28 +283,139 @@ function createHonedStoneFloorTextures(): PBRSurfaceTextures {
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(2.4, 2.2);
+  map.repeat.set(repeatX, repeatY);
+  map.anisotropy = 8;
   map.needsUpdate = true;
 
   const bumpMap = new THREE.CanvasTexture(bCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(2.4, 2.2);
+  bumpMap.repeat.set(repeatX, repeatY);
+  bumpMap.anisotropy = 8;
   bumpMap.needsUpdate = true;
 
   const roughnessMap = new THREE.CanvasTexture(rCanvas);
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(2.4, 2.2);
+  roughnessMap.repeat.set(repeatX, repeatY);
+  roughnessMap.anisotropy = 8;
   roughnessMap.needsUpdate = true;
 
   return { map, bumpMap, roughnessMap };
 }
 
 // ---------------------------------------------------------------------------
-// 3. Intricate Heritage Dark Persian Area Rug (1024 x 1024) + Fringe Texture
-//    Deep oxblood/burgundy (#461519..#5b1d22), midnight navy (#151f33),
-//    antique muted gold (#b6904f), faded sage (#5c6c56), warm ivory (#dfd3bc)
+// 2. Weathered Timber Beam / Piling Texture (with optional wet barnacle zone)
+// ---------------------------------------------------------------------------
+function createTimberTexture(withWetBarnacleZone: boolean): THREE.CanvasTexture {
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  const rand = mulberry32(withWetBarnacleZone ? 90217 : 44819);
+
+  if (ctx) {
+    if (withWetBarnacleZone) {
+      // Dry silver-brown top -> dark wet tidal band -> greenish-dark barnacle base
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0.0, "#756a5d");
+      grad.addColorStop(0.36, "#665a4e");
+      grad.addColorStop(0.50, "#383129");
+      grad.addColorStop(0.64, "#242b23");
+      grad.addColorStop(1.0, "#19211b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = "#6e5642";
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Vertical wood grain fibers
+    for (let x = 0; x < w; x += 2) {
+      const shade = Math.round((rand() - 0.5) * 26);
+      ctx.fillStyle =
+        shade > 0
+          ? `rgba(185, 166, 144, ${(shade / 160).toFixed(3)})`
+          : `rgba(28, 20, 14, ${(-shade / 120).toFixed(3)})`;
+      ctx.fillRect(x, 0, 1.8, h);
+    }
+
+    // Deep vertical seasoning checks
+    for (let i = 0; i < 28; i++) {
+      const cx = rand() * w;
+      const cy = rand() * h;
+      const clen = 45 + rand() * 140;
+      ctx.fillStyle = "rgba(22, 16, 12, 0.35)";
+      ctx.fillRect(cx, cy, 1.4, clen);
+    }
+
+    if (withWetBarnacleZone) {
+      // Pale crusty coastal barnacles clustered in the tidal zone (y in 48%..82%)
+      for (let i = 0; i < 420; i++) {
+        const bx = rand() * w;
+        const by = h * (0.48 + rand() * 0.36);
+        const br = 1.4 + rand() * 3.4;
+        ctx.fillStyle =
+          rand() > 0.3
+            ? `rgba(198, 194, 178, ${(0.35 + rand() * 0.45).toFixed(2)})`
+            : `rgba(72, 92, 64, ${(0.35 + rand() * 0.35).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Oatmeal Woven Outdoor Linen Texture (Lounge Chair Cushions & Floor Lamp)
+// ---------------------------------------------------------------------------
+function createOatmealLinenTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const rand = mulberry32(61429);
+
+  if (ctx) {
+    ctx.fillStyle = "#dfd5c3";
+    ctx.fillRect(0, 0, size, size);
+
+    for (let y = 0; y < size; y += 3) {
+      const tone = Math.round((rand() - 0.5) * 16);
+      ctx.fillStyle = `rgba(${214 + tone}, ${202 + tone}, ${184 + tone}, 0.48)`;
+      ctx.fillRect(0, y, size, 1.5);
+    }
+    for (let x = 0; x < size; x += 3) {
+      const tone = Math.round((rand() - 0.5) * 16);
+      ctx.fillStyle = `rgba(${200 + tone}, ${189 + tone}, ${171 + tone}, 0.38)`;
+      ctx.fillRect(x, 0, 1.5, size);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// ---------------------------------------------------------------------------
+// 4. Intricate Heritage Dark Persian Area Rug (1024 x 1024) + Fringe Texture
+//    Deep oxblood/burgundy, midnight navy medallion & corner spandrels,
+//    antique gold & warm ivory floral borders, woven wool pile bump map
 // ---------------------------------------------------------------------------
 function createPersianRugTextures(): {
   readonly map: THREE.CanvasTexture;
@@ -447,7 +447,6 @@ function createPersianRugTextures(): {
     const SAGE = "#5b6b55";
     const IVORY = "#dfd3bc";
 
-    // Helper: draw an 8-petal Persian floral rosette
     const drawRosette = (
       cx: number,
       cy: number,
@@ -477,7 +476,6 @@ function createPersianRugTextures(): {
       aCtx.restore();
     };
 
-    // Helper: draw scalloped diamond shape (medallion or inner star)
     const drawScallopedDiamond = (
       cx: number,
       cy: number,
@@ -493,7 +491,6 @@ function createPersianRugTextures(): {
       const steps = 64;
       for (let i = 0; i <= steps; i++) {
         const t = (i / steps) * Math.PI * 2;
-        // Diamond superellipse with subtle ogee scalloped lobes
         const c = Math.cos(t);
         const s = Math.sin(t);
         const lobe = 1.0 + 0.045 * Math.cos(t * 16);
@@ -531,12 +528,10 @@ function createPersianRugTextures(): {
     const bGuard2 = 140;
     const fieldPad = 154;
 
-    // Outer midnight-navy selvedge
     aCtx.strokeStyle = NAVY;
     aCtx.lineWidth = bOuter * 2;
     aCtx.strokeRect(bOuter, bOuter, w - bOuter * 2, h - bOuter * 2);
 
-    // Outer gold guard band
     aCtx.strokeStyle = GOLD_SOFT;
     aCtx.lineWidth = 18;
     aCtx.strokeRect(
@@ -546,21 +541,18 @@ function createPersianRugTextures(): {
       h - (bOuter + bGuard1 + 16),
     );
 
-    // Wide midnight-navy main floral border
     const mainMid = (bGuard1 + bMain) * 0.5;
     const mainThick = bMain - bGuard1;
     aCtx.strokeStyle = NAVY;
     aCtx.lineWidth = mainThick;
     aCtx.strokeRect(mainMid, mainMid, w - mainMid * 2, h - mainMid * 2);
 
-    // Crisp ivory & antique-gold framing lines around main border
     for (const inset of [bGuard1, bMain]) {
       aCtx.strokeStyle = IVORY;
       aCtx.lineWidth = 3.5;
       aCtx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
     }
 
-    // Inner gold & faded-sage guard band
     const g2Mid = (bMain + bGuard2) * 0.5;
     aCtx.strokeStyle = GOLD_SOFT;
     aCtx.lineWidth = bGuard2 - bMain;
@@ -568,13 +560,17 @@ function createPersianRugTextures(): {
 
     aCtx.strokeStyle = NAVY;
     aCtx.lineWidth = 6;
-    aCtx.strokeRect(fieldPad - 8, fieldPad - 8, w - (fieldPad - 8) * 2, h - (fieldPad - 8) * 2);
+    aCtx.strokeRect(
+      fieldPad - 8,
+      fieldPad - 8,
+      w - (fieldPad - 8) * 2,
+      h - (fieldPad - 8) * 2,
+    );
 
     aCtx.strokeStyle = GOLD;
     aCtx.lineWidth = 2.5;
     aCtx.strokeRect(fieldPad, fieldPad, w - fieldPad * 2, h - fieldPad * 2);
 
-    // Repeating lotus rosettes & undulating gold vines inside main navy border
     const drawBorderTrack = (
       x1: number,
       y1: number,
@@ -584,10 +580,10 @@ function createPersianRugTextures(): {
     ): void => {
       const dx = (x2 - x1) / count;
       const dy = (y2 - y1) / count;
-      const nx = -dy / Math.hypot(dx, dy);
-      const ny = dx / Math.hypot(dx, dy);
+      const segLen = Math.hypot(dx, dy);
+      const nx = -dy / segLen;
+      const ny = dx / segLen;
 
-      // Undulating vine stem
       aCtx.strokeStyle = GOLD;
       aCtx.lineWidth = 2.6;
       aCtx.beginPath();
@@ -621,7 +617,6 @@ function createPersianRugTextures(): {
     drawBorderTrack(mainMid, mainMid, mainMid, h - mainMid, 12);
     drawBorderTrack(w - mainMid, mainMid, w - mainMid, h - mainMid, 12);
 
-    // Small ivory-and-oxblood diamond beads along inner guard band
     const beadStep = 24;
     for (let pos = bMain + 12; pos <= w - bMain - 12; pos += beadStep) {
       for (const [bx, by] of [
@@ -644,13 +639,12 @@ function createPersianRugTextures(): {
       }
     }
 
-    // 3. Clip inner oxblood field for corner spandrels, botanical vines & central medallion
+    // 3. Inner oxblood field: Herati diamond lattice, corner spandrels & central medallion
     aCtx.save();
     aCtx.beginPath();
     aCtx.rect(fieldPad, fieldPad, w - fieldPad * 2, h - fieldPad * 2);
     aCtx.clip();
 
-    // Subtle botanical Herati diamond lattice & corner-to-center vines on the oxblood field
     aCtx.strokeStyle = "rgba(182, 144, 79, 0.34)";
     aCtx.lineWidth = 2.0;
     const latStep = 86;
@@ -664,7 +658,6 @@ function createPersianRugTextures(): {
         aCtx.closePath();
         aCtx.stroke();
 
-        // Small botanical blossom at each lattice node
         drawRosette(gx, gy, 11, SAGE, GOLD, NAVY_SOFT);
         drawRosette(
           gx + latStep * 0.5,
@@ -677,9 +670,8 @@ function createPersianRugTextures(): {
       }
     }
 
-    // 4. Ornate Midnight-Navy Corner Spandrels (4 quadrants)
     const spandrelR = 165;
-    const corners: Array<[number, number]> = [
+    const corners: ReadonlyArray<readonly [number, number]> = [
       [fieldPad, fieldPad],
       [w - fieldPad, fieldPad],
       [fieldPad, h - fieldPad],
@@ -687,7 +679,15 @@ function createPersianRugTextures(): {
     ];
     for (const [cx, cy] of corners) {
       drawScallopedDiamond(cx, cy, spandrelR, spandrelR, NAVY, GOLD, 5);
-      drawScallopedDiamond(cx, cy, spandrelR * 0.72, spandrelR * 0.72, NAVY_SOFT, IVORY, 2.5);
+      drawScallopedDiamond(
+        cx,
+        cy,
+        spandrelR * 0.72,
+        spandrelR * 0.72,
+        NAVY_SOFT,
+        IVORY,
+        2.5,
+      );
       drawRosette(
         cx + (cx < w * 0.5 ? 54 : -54),
         cy + (cy < h * 0.5 ? 54 : -54),
@@ -698,11 +698,9 @@ function createPersianRugTextures(): {
       );
     }
 
-    // 5. Ornate Central Midnight-Navy Diamond Medallion + Pendants
     const cx = w * 0.5;
     const cy = h * 0.5;
 
-    // Pendants extending along X (rug's long axis)
     for (const dir of [-1, 1]) {
       const px = cx + dir * 238;
       aCtx.strokeStyle = GOLD;
@@ -716,13 +714,11 @@ function createPersianRugTextures(): {
       drawRosette(px, cy, 16, OXBLOOD_LIGHT, IVORY, GOLD);
     }
 
-    // Main layered medallion
     drawScallopedDiamond(cx, cy, 206, 178, NAVY, IVORY, 5);
     drawScallopedDiamond(cx, cy, 192, 164, NAVY, GOLD, 3.5);
     drawScallopedDiamond(cx, cy, 134, 114, OXBLOOD_DARK, GOLD, 3.5);
     drawScallopedDiamond(cx, cy, 82, 70, NAVY_SOFT, IVORY, 2.5);
 
-    // Radial floral sprigs inside the central medallion
     for (let i = 0; i < 8; i++) {
       const ang = (i * Math.PI) / 4;
       const rx = cx + Math.cos(ang) * 146;
@@ -734,7 +730,7 @@ function createPersianRugTextures(): {
 
     aCtx.restore();
 
-    // 6. Tactile woven wool pile grain (warp/weft micro-knots) & subtle vintage patina
+    // 4. Tactile woven wool pile grain & bump map
     bCtx.fillStyle = "#808080";
     bCtx.fillRect(0, 0, w, h);
 
@@ -775,15 +771,16 @@ function createPersianRugTextures(): {
 
   const map = new THREE.CanvasTexture(aCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
   map.needsUpdate = true;
 
   const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.anisotropy = 8;
   bumpMap.needsUpdate = true;
 
   return { map, bumpMap };
 }
 
-// Subtle hand-knotted cream wool fringe tassels along the left & right ends of the Persian rug
 function createRugFringeTexture(): THREE.CanvasTexture {
   const w = 64;
   const h = 512;
@@ -795,7 +792,7 @@ function createRugFringeTexture(): THREE.CanvasTexture {
 
   if (ctx) {
     ctx.clearRect(0, 0, w, h);
-    const strands = 96;
+    const strands = 112;
     const step = h / strands;
     for (let i = 0; i < strands; i++) {
       const y = i * step + step * 0.5;
@@ -822,50 +819,85 @@ function createRugFringeTexture(): THREE.CanvasTexture {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Warm Oiled Walnut Texture (for MCM Background Credenza)
+// 5. Handcrafted Coastal Rowboat / Skiff Parametric Hull Geometry
+//    24.0 units long (2.4 m) along X, 8.5 units wide (0.85 m) along Z,
+//    height ~3.4 units with pointed bow (+X), graceful sheer, transom stern (-X)
 // ---------------------------------------------------------------------------
-function createWalnutTimberTexture(): THREE.CanvasTexture {
-  const w = 256;
-  const h = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  const rand = mulberry32(99103);
+function createRowboatHullGeometry(
+  length: number,
+  beam: number,
+  depth: number,
+): THREE.BufferGeometry {
+  const segsU = 28; // along length (-0.5..+0.5)
+  const segsV = 16; // across girth (port gunwale -> keel -> starboard gunwale)
+  const vertCount = (segsU + 1) * (segsV + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices: number[] = [];
 
-  if (ctx) {
-    ctx.fillStyle = "#3c2416";
-    ctx.fillRect(0, 0, w, h);
+  let pIdx = 0;
+  let uvIdx = 0;
 
-    for (let y = 0; y < h; y++) {
-      const wave = Math.sin(y * 0.16) * 5 + Math.sin(y * 0.45) * 2.5;
-      const shade = Math.round(wave + (rand() - 0.5) * 7);
-      const r = Math.max(0, Math.min(255, 62 + shade));
-      const g = Math.max(0, Math.min(255, 38 + Math.round(shade * 0.72)));
-      const b = Math.max(0, Math.min(255, 24 + Math.round(shade * 0.52)));
-      ctx.fillStyle = `rgb(${r},${g},${b})`;
-      ctx.fillRect(0, y, w, 1);
+  for (let iu = 0; iu <= segsU; iu++) {
+    const u = iu / segsU; // 0 = stern (-L/2), 1 = bow (+L/2)
+    const x = (u - 0.5) * length;
+
+    // Graceful coastal dory/skiff beam profile: transom width ~0.52 at stern,
+    // widest at u = 0.48, tapering smoothly to a fine pointed bow at u = 1
+    let halfBeam: number;
+    if (u < 0.5) {
+      const t = u / 0.5;
+      halfBeam = beam * 0.5 * (0.52 + 0.48 * Math.sin(t * Math.PI * 0.5));
+    } else {
+      const t = (u - 0.5) / 0.5;
+      halfBeam = beam * 0.5 * Math.pow(Math.cos(t * Math.PI * 0.5), 0.78);
     }
 
-    ctx.fillStyle = "rgba(20, 10, 5, 0.22)";
-    for (let i = 0; i < 220; i++) {
-      const x = rand() * w;
-      const y = rand() * h;
-      const len = 18 + rand() * 54;
-      ctx.fillRect(x, y, len, 1);
+    // Sheer rises gracefully toward bow and gently at stern
+    const sheerLift = 0.65 * Math.pow(u, 2.2) + 0.28 * Math.pow(1 - u, 2.0);
+    // Rocker curves keel upward slightly at ends
+    const keelLift = 0.45 * Math.pow(Math.abs(u - 0.48) * 2.0, 2.4);
+
+    for (let iv = 0; iv <= segsV; iv++) {
+      const v = iv / segsV; // 0 = port gunwale, 0.5 = keel, 1 = starboard gunwale
+      const s = (v - 0.5) * 2.0; // -1..+1
+      const absS = Math.abs(s);
+
+      // Soft flared dory hull cross-section
+      const z = Math.sign(s) * Math.pow(absS, 0.72) * halfBeam;
+      const y = keelLift + Math.pow(absS, 1.55) * (depth + sheerLift - keelLift);
+
+      positions[pIdx++] = x;
+      positions[pIdx++] = y;
+      positions[pIdx++] = z;
+
+      uvs[uvIdx++] = u;
+      uvs[uvIdx++] = v;
     }
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
+  const stride = segsV + 1;
+  for (let iu = 0; iu < segsU; iu++) {
+    for (let iv = 0; iv < segsV; iv++) {
+      const a = iu * stride + iv;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 // ===========================================================================
-// Main Architectural Studio Environment Builder
+// Main Coastal Island Platform, Timber Stairs & Cove Dock Builder
 // ===========================================================================
 export function buildDappledStudioEnvironment(
   _sunDir: THREE.Vector3,
@@ -891,63 +923,91 @@ export function buildDappledStudioEnvironment(
   };
 
   // -------------------------------------------------------------------------
-  // 1. Materials: Off-White Limewash Plaster, Honed Stone, Dark Bronze, Walnut
+  // Shared Architectural Coastal Materials
   // -------------------------------------------------------------------------
-  const plasterTex = createLimewashPlasterTextures();
-  trackTex(plasterTex.map);
-  trackTex(plasterTex.bumpMap);
-  trackTex(plasterTex.roughnessMap);
-
-  const plasterWallMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: plasterTex.map,
-      bumpMap: plasterTex.bumpMap,
-      bumpScale: 0.014,
-      roughnessMap: plasterTex.roughnessMap,
-      roughness: 0.9,
-      metalness: 0.0,
-    }),
+  const platformPlankTex = createWeatheredRedwoodPlankTextures(
+    PLATFORM_W / PLANK_TILE_WORLD_SIZE, // 46 / 9.0 -> 1:1 grain aspect
+    PLATFORM_D / PLANK_TILE_WORLD_SIZE, // 36 / 9.0 = 4.0 -> 24 planks @ 1.5 units each!
+    "platform",
   );
+  trackTex(platformPlankTex.map);
+  trackTex(platformPlankTex.bumpMap);
+  trackTex(platformPlankTex.roughnessMap);
 
-  const stoneTex = createHonedStoneFloorTextures();
-  trackTex(stoneTex.map);
-  trackTex(stoneTex.bumpMap);
-  trackTex(stoneTex.roughnessMap);
-
-  const stoneFloorMat = trackMat(
+  const platformDeckMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: stoneTex.map,
-      bumpMap: stoneTex.bumpMap,
-      bumpScale: 0.012,
-      roughnessMap: stoneTex.roughnessMap,
-      roughness: 0.82,
+      map: platformPlankTex.map,
+      bumpMap: platformPlankTex.bumpMap,
+      bumpScale: 0.055,
+      roughnessMap: platformPlankTex.roughnessMap,
+      roughness: 0.84,
       metalness: 0.02,
     }),
   );
 
-  const bronzeFrameMat = trackMat(
+  // Dock planks run transversely across Z (1.5 units wide along X):
+  // rotate texture 90 deg or use repeat (DOCK_W / 9.0, DOCK_LEN / 9.0) on rotated top plane
+  const dockPlankTex = createWeatheredRedwoodPlankTextures(
+    DOCK_W / PLANK_TILE_WORLD_SIZE, // 13 / 9.0 along plank length (Z)
+    DOCK_LEN / PLANK_TILE_WORLD_SIZE, // 34 / 9.0 across plank widths (X) -> 1.5 units/plank!
+    "dock",
+  );
+  trackTex(dockPlankTex.map);
+  trackTex(dockPlankTex.bumpMap);
+  trackTex(dockPlankTex.roughnessMap);
+
+  const dockDeckMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x26221e,
-      roughness: 0.42,
-      metalness: 0.62,
+      map: dockPlankTex.map,
+      bumpMap: dockPlankTex.bumpMap,
+      bumpScale: 0.06,
+      roughnessMap: dockPlankTex.roughnessMap,
+      roughness: 0.88,
+      metalness: 0.01,
     }),
   );
 
-  const darkBronzeRailMat = trackMat(
+  const timberTex = trackTex(createTimberTexture(false));
+  const weatheredCedarMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x1d1a17,
-      roughness: 0.36,
-      metalness: 0.72,
+      map: timberTex,
+      color: 0xa9927c,
+      roughness: 0.86,
+      metalness: 0.02,
     }),
   );
 
-  const walnutTex = trackTex(createWalnutTimberTexture());
-  const credenzaWalnutMat = trackMat(
+  const warmTeakMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: walnutTex,
-      color: 0x9b6b45,
-      roughness: 0.48,
+      map: timberTex,
+      color: 0xb98a5e,
+      roughness: 0.62,
       metalness: 0.04,
+    }),
+  );
+
+  const dockPilingTex = trackTex(createTimberTexture(true));
+  const dockPilingMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: dockPilingTex,
+      roughness: 0.9,
+      metalness: 0.02,
+    }),
+  );
+
+  const stainlessCableMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xc8ced4,
+      roughness: 0.28,
+      metalness: 0.88,
+    }),
+  );
+
+  const darkIronMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x262523,
+      roughness: 0.56,
+      metalness: 0.72,
     }),
   );
 
@@ -959,426 +1019,904 @@ export function buildDappledStudioEnvironment(
     }),
   );
 
-  // -------------------------------------------------------------------------
-  // 2. Honed Natural Limestone / Travertine Stone Floor Terrace (y = -2.35)
-  //    Spans x in [-5.4, +6.2], z in [-5.6, +6.2]
-  // -------------------------------------------------------------------------
-  const floorW = FLOOR_X_MAX - FLOOR_X_MIN; // 11.6
-  const floorD = FLOOR_Z_MAX - FLOOR_Z_MIN; // 11.8
-  const floorThickness = 0.16;
-  const floorGeo = trackGeo(new THREE.BoxGeometry(floorW, floorThickness, floorD));
-  const floorMesh = new THREE.Mesh(floorGeo, stoneFloorMat);
-  floorMesh.position.set(
-    (FLOOR_X_MIN + FLOOR_X_MAX) * 0.5,
-    FLOOR_Y - floorThickness * 0.5,
-    (FLOOR_Z_MIN + FLOOR_Z_MAX) * 0.5,
-  );
-  floorMesh.receiveShadow = true;
-  group.add(floorMesh);
-
-  // Refined dark-bronze flush recessed sliding-door threshold track along x = -5.4
-  // framing the open architectural transition from stone terrace to teak ocean deck
-  const trackLen = FLOOR_Z_MAX - FLOOR_Z_MIN; // 11.8
-  const trackCenterZ = (FLOOR_Z_MIN + FLOOR_Z_MAX) * 0.5;
-  const thresholdBaseGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.012, trackLen));
-  const thresholdBase = new THREE.Mesh(thresholdBaseGeo, bronzeFrameMat);
-  thresholdBase.position.set(FLOOR_X_MIN, FLOOR_Y + 0.002, trackCenterZ);
-  thresholdBase.receiveShadow = true;
-  group.add(thresholdBase);
-
-  // Twin slim recessed sliding-door runner rails
-  const railGeo = trackGeo(new THREE.BoxGeometry(0.016, 0.014, trackLen - 0.04));
-  for (const offsetX of [-0.042, 0.042]) {
-    const rail = new THREE.Mesh(railGeo, darkBronzeRailMat);
-    rail.position.set(FLOOR_X_MIN + offsetX, FLOOR_Y + 0.006, trackCenterZ);
-    rail.receiveShadow = true;
-    group.add(rail);
-  }
-
-  // Subtle dark-bronze flush rear terrace edge trim along z = -5.6
-  const rearTrimGeo = trackGeo(new THREE.BoxGeometry(floorW, 0.012, 0.12));
-  const rearTrim = new THREE.Mesh(rearTrimGeo, bronzeFrameMat);
-  rearTrim.position.set(
-    (FLOOR_X_MIN + FLOOR_X_MAX) * 0.5,
-    FLOOR_Y + 0.002,
-    FLOOR_Z_MIN + 0.06,
-  );
-  rearTrim.receiveShadow = true;
-  group.add(rearTrim);
-
-  // -------------------------------------------------------------------------
-  // 3. Rich Dark Persian Area Rug (y = -2.342, size 6.8 x 4.8)
-  //    Centered beneath the walnut desk at x = +0.1, z = -0.3
-  // -------------------------------------------------------------------------
-  const rugTex = createPersianRugTextures();
-  trackTex(rugTex.map);
-  trackTex(rugTex.bumpMap);
-
-  const rugMat = trackMat(
+  const hempRopeMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: rugTex.map,
-      bumpMap: rugTex.bumpMap,
-      bumpScale: 0.016,
+      color: 0xb59b72,
       roughness: 0.94,
       metalness: 0.0,
     }),
   );
 
-  const rugW = 6.8;
-  const rugD = 4.8;
-  const rugH = 0.016;
-  const rugX = 0.1;
-  const rugZ = -0.3;
-  const rugGeo = trackGeo(new THREE.BoxGeometry(rugW, rugH, rugD));
-  const rugMesh = new THREE.Mesh(rugGeo, rugMat);
-  rugMesh.position.set(rugX, FLOOR_Y + rugH * 0.5, rugZ); // center at -2.342
-  rugMesh.receiveShadow = true;
-  group.add(rugMesh);
-
-  // Subtle cream woven fringe tassels along the left & right ends
-  const fringeTex = trackTex(createRugFringeTexture());
-  const fringeMat = trackMat(
+  const oatmealLinenTex = trackTex(createOatmealLinenTexture());
+  const oatmealLinenMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: fringeTex,
-      transparent: true,
-      alphaTest: 0.25,
-      roughness: 0.95,
+      map: oatmealLinenTex,
+      roughness: 0.92,
       metalness: 0.0,
-      side: THREE.DoubleSide,
     }),
   );
-  const fringeW = 0.14;
-  const fringeGeo = trackGeo(new THREE.PlaneGeometry(fringeW, rugD - 0.06));
-  fringeGeo.rotateX(-Math.PI / 2);
 
-  const rightFringe = new THREE.Mesh(fringeGeo, fringeMat);
-  rightFringe.position.set(rugX + rugW * 0.5 + fringeW * 0.5 - 0.01, FLOOR_Y + 0.005, rugZ);
-  rightFringe.receiveShadow = true;
-  group.add(rightFringe);
-
-  const leftFringe = new THREE.Mesh(fringeGeo, fringeMat);
-  leftFringe.position.set(rugX - rugW * 0.5 - fringeW * 0.5 + 0.01, FLOOR_Y + 0.005, rugZ);
-  leftFringe.rotation.y = Math.PI;
-  leftFringe.receiveShadow = true;
-  group.add(leftFringe);
-
-  // -------------------------------------------------------------------------
-  // 4. Minimalist Open Architectural Right-Side Window Portal (x = +6.0)
-  //    Low warm limestone/plaster knee-wall + slender dark-bronze frame posts
-  //    & slim open mullions framing the California grove on the right,
-  //    with NO back wall and NO closed box!
-  // -------------------------------------------------------------------------
-  const kneeWallH = KNEE_WALL_TOP_Y - FLOOR_Y; // 0.80
-  const kneeWallGeo = trackGeo(
-    new THREE.BoxGeometry(PORTAL_THICKNESS, kneeWallH, PORTAL_WIDTH),
-  );
-  const kneeWallMesh = new THREE.Mesh(kneeWallGeo, plasterWallMat);
-  kneeWallMesh.position.set(
-    PORTAL_X,
-    FLOOR_Y + kneeWallH * 0.5,
-    PORTAL_Z_CENTER,
-  );
-  kneeWallMesh.receiveShadow = true;
-  kneeWallMesh.castShadow = true;
-  group.add(kneeWallMesh);
-
-  // Sleek dark-bronze sill cap along the low knee-wall
-  const sillGeo = trackGeo(
-    new THREE.BoxGeometry(PORTAL_THICKNESS + 0.08, 0.05, PORTAL_WIDTH + 0.12),
-  );
-  const sillMesh = new THREE.Mesh(sillGeo, bronzeFrameMat);
-  sillMesh.position.set(PORTAL_X, KNEE_WALL_TOP_Y + 0.025, PORTAL_Z_CENTER);
-  sillMesh.castShadow = true;
-  sillMesh.receiveShadow = true;
-  group.add(sillMesh);
-
-  // Slender dark-bronze vertical outer portal posts (rising from floor to header)
-  const postFullH = PORTAL_TOP_Y - FLOOR_Y;
-  const postGeo = trackGeo(new THREE.BoxGeometry(0.11, postFullH, 0.11));
-  for (const pz of [PORTAL_Z_MIN, PORTAL_Z_MAX]) {
-    const post = new THREE.Mesh(postGeo, bronzeFrameMat);
-    post.position.set(PORTAL_X, FLOOR_Y + postFullH * 0.5, pz);
-    post.castShadow = true;
-    post.receiveShadow = true;
-    group.add(post);
-  }
-
-  // Open minimalist dark-bronze top header beam spanning the portal
-  const headGeo = trackGeo(
-    new THREE.BoxGeometry(0.14, 0.09, PORTAL_WIDTH + 0.14),
-  );
-  const headMesh = new THREE.Mesh(headGeo, bronzeFrameMat);
-  headMesh.position.set(PORTAL_X, PORTAL_TOP_Y - 0.045, PORTAL_Z_CENTER);
-  headMesh.castShadow = true;
-  headMesh.receiveShadow = true;
-  group.add(headMesh);
-
-  // Two slim open vertical dark-bronze mullions dividing the portal into 3 bays
-  const vMullionGeo = trackGeo(
-    new THREE.BoxGeometry(0.055, PORTAL_OPEN_HEIGHT - 0.09, 0.045),
-  );
-  for (const mz of [MULLION_Z_1, MULLION_Z_2]) {
-    const vm = new THREE.Mesh(vMullionGeo, bronzeFrameMat);
-    vm.position.set(PORTAL_X, PORTAL_OPEN_CENTER_Y, mz);
-    vm.castShadow = true;
-    vm.receiveShadow = true;
-    group.add(vm);
-  }
-
-  // Slim open clerestory horizontal transom bar at y = +3.15
-  const hTransomGeo = trackGeo(
-    new THREE.BoxGeometry(0.055, 0.045, PORTAL_WIDTH - 0.11),
-  );
-  const hTransom = new THREE.Mesh(hTransomGeo, bronzeFrameMat);
-  hTransom.position.set(PORTAL_X, TRANSOM_Y, PORTAL_Z_CENTER);
-  hTransom.castShadow = true;
-  hTransom.receiveShadow = true;
-  group.add(hTransom);
-
-  // -------------------------------------------------------------------------
-  // 5. Sleek Low Open-Back Walnut Credenza / Bench along Right-Rear Edge
-  //    Positioned at (4.2, -2.35, -4.4) with subtle rotation — airy open-back
-  //    profile so nothing floats without a wall!
-  // -------------------------------------------------------------------------
+  // =========================================================================
+  // 1. MAIN OBSERVATION PLATFORM (46 x 36 units, top at PLATFORM_Y = -7.4)
+  //    Centered at (0, -7.4, -2.0) -> x in [-23, +23], z in [-20, +16]
+  // =========================================================================
   {
-    const credGroup = new THREE.Group();
-    const credW = 2.6;
-    const credD = 0.68;
-    const legH = 0.34;
-    const bodyH = 0.54; // sleek low profile, top at y = -1.47
-    credGroup.position.set(4.2, FLOOR_Y, -4.4);
-    credGroup.rotation.y = -0.14;
-    group.add(credGroup);
+    const platformGroup = new THREE.Group();
+    platformGroup.name = "IslandObservationPlatform";
+    group.add(platformGroup);
 
-    const legOffsets: Array<[number, number, number, number]> = [
-      [-credW * 0.43, -credD * 0.34, -0.09, -0.07],
-      [credW * 0.43, -credD * 0.34, 0.09, -0.07],
-      [-credW * 0.43, credD * 0.34, -0.09, 0.07],
-      [credW * 0.43, credD * 0.34, 0.09, 0.07],
-    ];
-    const credLegGeo = trackGeo(
-      new THREE.CylinderGeometry(0.032, 0.02, legH, 12),
-    );
-    const credFerruleGeo = trackGeo(
-      new THREE.CylinderGeometry(0.022, 0.019, 0.06, 12),
-    );
+    const deckT = 0.46;
+    const deckGeo = trackGeo(new THREE.BoxGeometry(PLATFORM_W, deckT, PLATFORM_D));
+    const deckMesh = new THREE.Mesh(deckGeo, platformDeckMat);
+    deckMesh.position.set(PLATFORM_CX, PLATFORM_Y - deckT * 0.5, PLATFORM_CZ);
+    deckMesh.receiveShadow = true;
+    deckMesh.castShadow = true;
+    platformGroup.add(deckMesh);
 
-    for (const [lx, lz, rz, rx] of legOffsets) {
-      const legHolder = new THREE.Group();
-      legHolder.position.set(lx, legH * 0.5, lz);
-      legHolder.rotation.z = rz;
-      legHolder.rotation.x = rx;
-      const legMesh = new THREE.Mesh(credLegGeo, credenzaWalnutMat);
-      legMesh.castShadow = true;
-      legMesh.receiveShadow = true;
-      legHolder.add(legMesh);
+    // Heavy timber perimeter rim joists (height = 1.6)
+    const rimH = 1.6;
+    const rimT = 0.72;
+    const rimCenterY = PLATFORM_Y - rimH * 0.5 - 0.02;
 
-      const ferrule = new THREE.Mesh(credFerruleGeo, brassMat);
-      ferrule.position.y = -legH * 0.5 + 0.03;
-      legHolder.add(ferrule);
-      credGroup.add(legHolder);
+    const rimFBGeo = trackGeo(new THREE.BoxGeometry(PLATFORM_W + rimT * 2, rimH, rimT));
+    for (const rz of [PLATFORM_Z_MIN - rimT * 0.5 + 0.04, PLATFORM_Z_MAX + rimT * 0.5 - 0.04]) {
+      const rim = new THREE.Mesh(rimFBGeo, weatheredCedarMat);
+      rim.position.set(PLATFORM_CX, rimCenterY, rz);
+      rim.castShadow = true;
+      rim.receiveShadow = true;
+      platformGroup.add(rim);
     }
 
-    const boardT = 0.048;
-    const topGeo = trackGeo(new THREE.BoxGeometry(credW, boardT, credD));
-    const topBoard = new THREE.Mesh(topGeo, credenzaWalnutMat);
-    topBoard.position.y = legH + bodyH - boardT * 0.5;
-    topBoard.castShadow = true;
-    topBoard.receiveShadow = true;
-    credGroup.add(topBoard);
-
-    const botBoard = new THREE.Mesh(topGeo, credenzaWalnutMat);
-    botBoard.position.y = legH + boardT * 0.5;
-    botBoard.castShadow = true;
-    botBoard.receiveShadow = true;
-    credGroup.add(botBoard);
-
-    // Open-back side cheeks & slim vertical dividers (airy view straight through)
-    const sideBoardGeo = trackGeo(new THREE.BoxGeometry(boardT, bodyH, credD));
-    for (const sx of [
-      -credW * 0.5 + boardT * 0.5,
-      credW * 0.5 - boardT * 0.5,
-    ]) {
-      const sb = new THREE.Mesh(sideBoardGeo, credenzaWalnutMat);
-      sb.position.set(sx, legH + bodyH * 0.5, 0);
-      sb.castShadow = true;
-      sb.receiveShadow = true;
-      credGroup.add(sb);
+    const rimLRGeo = trackGeo(new THREE.BoxGeometry(rimT, rimH, PLATFORM_D));
+    for (const rx of [PLATFORM_X_MIN - rimT * 0.5 + 0.04, PLATFORM_X_MAX + rimT * 0.5 - 0.04]) {
+      const rim = new THREE.Mesh(rimLRGeo, weatheredCedarMat);
+      rim.position.set(rx, rimCenterY, PLATFORM_CZ);
+      rim.castShadow = true;
+      rim.receiveShadow = true;
+      platformGroup.add(rim);
     }
 
-    const divGeo = trackGeo(
-      new THREE.BoxGeometry(0.036, bodyH - boardT * 2, credD - 0.06),
-    );
-    for (const dx of [-0.46, 0.46]) {
-      const div = new THREE.Mesh(divGeo, credenzaWalnutMat);
-      div.position.set(dx, legH + bodyH * 0.5, 0);
-      div.castShadow = true;
-      div.receiveShadow = true;
-      credGroup.add(div);
+    // Heavy under-deck cross beams & girders
+    const girderH = 1.25;
+    const girderW = 0.85;
+    const girderGeo = trackGeo(new THREE.BoxGeometry(PLATFORM_W - 1.2, girderH, girderW));
+    for (const gz of [-17.5, -6.5, 4.5, 13.8]) {
+      const girder = new THREE.Mesh(girderGeo, weatheredCedarMat);
+      girder.position.set(PLATFORM_CX, PLATFORM_Y - deckT - girderH * 0.5 - 0.35, gz);
+      girder.castShadow = true;
+      girder.receiveShadow = true;
+      platformGroup.add(girder);
     }
 
-    // Art & architecture books in the open left bay
-    const bookColors = [
-      0xb35c3c, 0xd4b686, 0x3b4d3e, 0x7c4a32, 0xc79248, 0x4b4642, 0x9b543b,
-    ];
-    const randBooks = mulberry32(64011);
-    let bx = -1.18;
-    for (let i = 0; i < 8; i++) {
-      const bw = 0.05 + randBooks() * 0.04;
-      const bh = 0.28 + randBooks() * 0.1;
-      const bd = 0.34 + randBooks() * 0.08;
-      if (bx + bw > -0.52) break;
-      const bGeo = trackGeo(new THREE.BoxGeometry(bw, bh, bd));
-      const bMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: bookColors[i % bookColors.length] ?? 0xb35c3c,
-          roughness: 0.78,
-        }),
-      );
-      const book = new THREE.Mesh(bGeo, bMat);
-      book.position.set(bx + bw * 0.5, legH + boardT + bh * 0.5, 0.02);
-      book.castShadow = true;
-      book.receiveShadow = true;
-      credGroup.add(book);
-      bx += bw + 0.012;
+    const joistGeo = trackGeo(new THREE.BoxGeometry(0.55, 0.95, PLATFORM_D - 1.0));
+    for (const jx of [-19.5, -10.0, 0.0, 10.0, 19.5]) {
+      const joist = new THREE.Mesh(joistGeo, weatheredCedarMat);
+      joist.position.set(jx, PLATFORM_Y - deckT - 0.48, PLATFORM_CZ);
+      joist.castShadow = true;
+      platformGroup.add(joist);
     }
 
-    // Leaning vinyl records in the open center bay
-    const vinylColors = [
-      0xd6c7b0, 0x2f2c2a, 0xa85538, 0xc89a50, 0x3e5147, 0x6b4534,
-    ];
-    for (let i = 0; i < 6; i++) {
-      const vGeo = trackGeo(new THREE.BoxGeometry(0.018, 0.38, 0.4));
-      const vMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: vinylColors[i % vinylColors.length] ?? 0x2f2c2a,
-          roughness: 0.65,
-        }),
-      );
-      const vMesh = new THREE.Mesh(vGeo, vMat);
-      const tilt = i > 3 ? -0.22 - (i - 3) * 0.08 : -0.05;
-      vMesh.position.set(-0.34 + i * 0.078, legH + boardT + 0.19, 0.02);
-      vMesh.rotation.z = tilt;
-      vMesh.castShadow = true;
-      credGroup.add(vMesh);
+    // Weathered cedar pilings (radius = 0.65) descending from y = -7.4 down to y = -20.0
+    const pilingTopY = PLATFORM_Y - 0.2;
+    const pilingBotY = -20.0;
+    const pilingH = pilingTopY - pilingBotY;
+    const pilingGeo = trackGeo(new THREE.CylinderGeometry(0.65, 0.68, pilingH, 16));
+    const collarGeo = trackGeo(new THREE.CylinderGeometry(0.72, 0.72, 0.42, 16));
+
+    const pilingXs = [-20.5, -7.0, 7.0, 20.5];
+    const pilingZs = [-17.5, -2.0, 13.8];
+    for (const px of pilingXs) {
+      for (const pz of pilingZs) {
+        const piling = new THREE.Mesh(pilingGeo, weatheredCedarMat);
+        piling.position.set(px, pilingBotY + pilingH * 0.5, pz);
+        piling.castShadow = true;
+        piling.receiveShadow = true;
+        platformGroup.add(piling);
+
+        const collar = new THREE.Mesh(collarGeo, darkIronMat);
+        collar.position.set(px, PLATFORM_Y - 1.45, pz);
+        platformGroup.add(collar);
+      }
     }
 
-    // Matte stoneware ceramic vessel resting on the right side of the bench top
-    const vasePts = [
-      new THREE.Vector2(0.001, 0),
-      new THREE.Vector2(0.13, 0),
-      new THREE.Vector2(0.2, 0.15),
-      new THREE.Vector2(0.19, 0.32),
-      new THREE.Vector2(0.1, 0.45),
-      new THREE.Vector2(0.115, 0.51),
-      new THREE.Vector2(0.095, 0.51),
-      new THREE.Vector2(0.082, 0.42),
-    ];
-    const vaseGeo = trackGeo(new THREE.LatheGeometry(vasePts, 32));
-    const vaseMat = trackMat(
+    // -----------------------------------------------------------------------
+    // Rich Dark Persian Area Rug (26 x 18 units, centered at (0, -7.36, 0))
+    // -----------------------------------------------------------------------
+    const rugTex = createPersianRugTextures();
+    trackTex(rugTex.map);
+    trackTex(rugTex.bumpMap);
+
+    const rugMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xd9cbb8,
-        roughness: 0.76,
+        map: rugTex.map,
+        bumpMap: rugTex.bumpMap,
+        bumpScale: 0.032,
+        roughness: 0.94,
         metalness: 0.0,
       }),
     );
-    const vaseMesh = new THREE.Mesh(vaseGeo, vaseMat);
-    vaseMesh.position.set(0.78, legH + bodyH, 0.02);
-    vaseMesh.castShadow = true;
-    vaseMesh.receiveShadow = true;
-    credGroup.add(vaseMesh);
 
-    // Horizontal stack of 2 coffee-table art books next to the ceramic vessel
-    const artBook1 = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.54, 0.06, 0.42)),
-      trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x3b493f, roughness: 0.8 }),
-      ),
-    );
-    artBook1.position.set(-0.08, legH + bodyH + 0.03, 0.02);
-    artBook1.rotation.y = 0.08;
-    artBook1.castShadow = true;
-    artBook1.receiveShadow = true;
-    credGroup.add(artBook1);
+    const rugW = 26.0;
+    const rugD = 18.0;
+    const rugH = 0.08;
+    const rugGeo = trackGeo(new THREE.BoxGeometry(rugW, rugH, rugD));
+    const rugMesh = new THREE.Mesh(rugGeo, rugMat);
+    rugMesh.position.set(0.0, -7.36, 0.0);
+    rugMesh.receiveShadow = true;
+    platformGroup.add(rugMesh);
 
-    const artBook2 = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.46, 0.052, 0.36)),
-      trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xc97f50, roughness: 0.78 }),
-      ),
-    );
-    artBook2.position.set(-0.1, legH + bodyH + 0.086, 0.0);
-    artBook2.rotation.y = -0.11;
-    artBook2.castShadow = true;
-    artBook2.receiveShadow = true;
-    credGroup.add(artBook2);
-  }
-
-  // -------------------------------------------------------------------------
-  // 6. Warm Mid-Century Brass & Linen-Drum Floor Lamp (4.6, -2.35, -3.6)
-  //    Anchored near the right-back stone terrace corner
-  // -------------------------------------------------------------------------
-  {
-    const lampGroup = new THREE.Group();
-    lampGroup.position.set(4.6, FLOOR_Y, -3.6);
-    group.add(lampGroup);
-
-    const baseGeo = trackGeo(
-      new THREE.CylinderGeometry(0.32, 0.35, 0.05, 32),
-    );
-    const baseMesh = new THREE.Mesh(baseGeo, brassMat);
-    baseMesh.position.y = 0.025;
-    baseMesh.castShadow = true;
-    baseMesh.receiveShadow = true;
-    lampGroup.add(baseMesh);
-
-    const stemH = 3.55;
-    const stemGeo = trackGeo(
-      new THREE.CylinderGeometry(0.022, 0.032, stemH, 16),
-    );
-    const stemMesh = new THREE.Mesh(stemGeo, brassMat);
-    stemMesh.position.y = 0.05 + stemH * 0.5;
-    stemMesh.castShadow = true;
-    lampGroup.add(stemMesh);
-
-    const shadeGeo = trackGeo(
-      new THREE.CylinderGeometry(0.44, 0.48, 0.68, 36, 1, true),
-    );
-    const shadeMat = trackMat(
+    const fringeTex = trackTex(createRugFringeTexture());
+    const fringeMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xf4e6ce,
-        emissive: new THREE.Color(0xffb86c),
-        emissiveIntensity: 0.45,
-        roughness: 0.88,
+        map: fringeTex,
+        transparent: true,
+        alphaTest: 0.25,
+        roughness: 0.95,
         metalness: 0.0,
         side: THREE.DoubleSide,
       }),
     );
-    const shadeMesh = new THREE.Mesh(shadeGeo, shadeMat);
-    shadeMesh.position.y = stemH + 0.14;
-    lampGroup.add(shadeMesh);
+    const fringeW = 0.65;
+    const fringeGeo = trackGeo(new THREE.PlaneGeometry(fringeW, rugD - 0.16));
+    fringeGeo.rotateX(-Math.PI / 2);
 
-    const bulbGeo = trackGeo(new THREE.SphereGeometry(0.11, 16, 12));
-    const bulbMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xffe4b5,
-      }),
+    const rightFringe = new THREE.Mesh(fringeGeo, fringeMat);
+    rightFringe.position.set(rugW * 0.5 + fringeW * 0.5 - 0.04, PLATFORM_Y + 0.02, 0.0);
+    rightFringe.receiveShadow = true;
+    platformGroup.add(rightFringe);
+
+    const leftFringe = new THREE.Mesh(fringeGeo, fringeMat);
+    leftFringe.position.set(-rugW * 0.5 - fringeW * 0.5 + 0.04, PLATFORM_Y + 0.02, 0.0);
+    leftFringe.rotation.y = Math.PI;
+    leftFringe.receiveShadow = true;
+    platformGroup.add(leftFringe);
+
+    // -----------------------------------------------------------------------
+    // Low Minimalist Weathered-Cedar & Stainless-Cable Guardrail
+    //   Rear cliff edge: z = -19.6 (x in [-22.6, +22.6])
+    //   Left cliff edge: x = -22.6 (z in [-19.6, -8.0] and [0.0, +15.6])
+    //   Leaves an open 8-unit stair entry at z in [-8, 0]!
+    // -----------------------------------------------------------------------
+    const railH = 8.4; // 84 cm minimalist low architectural coastal guardrail
+    const postW = 0.62;
+    const postGeo = trackGeo(new THREE.BoxGeometry(postW, railH, postW));
+    const postBaseGeo = trackGeo(new THREE.BoxGeometry(0.86, 0.22, 0.86));
+
+    const addGuardrailSegment = (
+      x1: number,
+      z1: number,
+      x2: number,
+      z2: number,
+      postCount: number,
+    ): void => {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const segLen = Math.hypot(dx, dz);
+      const midX = (x1 + x2) * 0.5;
+      const midZ = (z1 + z2) * 0.5;
+      const yaw = Math.atan2(-dz, dx);
+
+      // Vertical cedar posts with dark iron base shoes
+      for (let i = 0; i < postCount; i++) {
+        const t = postCount > 1 ? i / (postCount - 1) : 0;
+        const px = x1 + dx * t;
+        const pz = z1 + dz * t;
+
+        const post = new THREE.Mesh(postGeo, weatheredCedarMat);
+        post.position.set(px, PLATFORM_Y + railH * 0.5, pz);
+        post.castShadow = true;
+        post.receiveShadow = true;
+        platformGroup.add(post);
+
+        const shoe = new THREE.Mesh(postBaseGeo, darkIronMat);
+        shoe.position.set(px, PLATFORM_Y + 0.11, pz);
+        platformGroup.add(shoe);
+      }
+
+      // Wide weathered-cedar cap rail
+      const capGeo = trackGeo(new THREE.BoxGeometry(segLen + postW * 1.1, 0.34, 0.92));
+      const capMesh = new THREE.Mesh(capGeo, weatheredCedarMat);
+      capMesh.position.set(midX, PLATFORM_Y + railH + 0.17, midZ);
+      capMesh.rotation.y = yaw;
+      capMesh.castShadow = true;
+      capMesh.receiveShadow = true;
+      platformGroup.add(capMesh);
+
+      // 5 horizontal tensioned stainless-steel cables
+      const cableGeo = trackGeo(new THREE.CylinderGeometry(0.038, 0.038, segLen, 8));
+      cableGeo.rotateZ(Math.PI / 2);
+      const cableHeights = [1.4, 2.8, 4.2, 5.6, 7.0];
+      for (const ch of cableHeights) {
+        const cable = new THREE.Mesh(cableGeo, stainlessCableMat);
+        cable.position.set(midX, PLATFORM_Y + ch, midZ);
+        cable.rotation.y = yaw;
+        platformGroup.add(cable);
+      }
+    };
+
+    // Rear cliff guardrail (z = -19.6)
+    addGuardrailSegment(-22.6, -19.6, 22.6, -19.6, 7);
+    // Back-left cliff guardrail (x = -22.6, z from -19.6 to -8.0)
+    addGuardrailSegment(-22.6, -19.6, -22.6, -8.0, 3);
+    // Front-left cliff guardrail (x = -22.6, z from 0.0 to +15.6)
+    addGuardrailSegment(-22.6, 0.0, -22.6, 15.6, 3);
+
+    // -----------------------------------------------------------------------
+    // Mid-Century Teak & Oatmeal-Linen Outdoor Lounge Chair + Low Cedar Side Table
+    //   Chair: 7.8 x 7.5 units, seat height 4.0 units (40 cm) at (-14.5, -7.4, -12.0)
+    //   Angled toward the sunset ocean (-X)
+    // -----------------------------------------------------------------------
+    {
+      const chairGroup = new THREE.Group();
+      chairGroup.name = "CoastalLoungeChair";
+      chairGroup.position.set(-14.5, PLATFORM_Y, -12.0);
+      chairGroup.rotation.y = -2.28; // angled out toward the golden sunset ocean
+      platformGroup.add(chairGroup);
+
+      const chairW = 7.8;
+      const chairD = 7.5;
+      const armH = 5.4;
+
+      // Splayed teak side A-frames & legs (left & right)
+      const sideXs = [-chairW * 0.5 + 0.36, chairW * 0.5 - 0.36];
+      const legGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.16, 4.9, 14));
+      const backLegGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.16, 5.3, 14));
+      const armGeo = trackGeo(new THREE.BoxGeometry(0.56, 0.32, chairD - 0.4));
+      const sideRailGeo = trackGeo(new THREE.BoxGeometry(0.42, 0.52, chairD - 0.9));
+
+      for (const sx of sideXs) {
+        // Front leg
+        const fLeg = new THREE.Mesh(legGeo, warmTeakMat);
+        fLeg.position.set(sx, 2.45, chairD * 0.36);
+        fLeg.rotation.x = 0.09;
+        fLeg.castShadow = true;
+        fLeg.receiveShadow = true;
+        chairGroup.add(fLeg);
+
+        // Rear splayed leg
+        const rLeg = new THREE.Mesh(backLegGeo, warmTeakMat);
+        rLeg.position.set(sx, 2.55, -chairD * 0.34);
+        rLeg.rotation.x = -0.18;
+        rLeg.castShadow = true;
+        rLeg.receiveShadow = true;
+        chairGroup.add(rLeg);
+
+        // Side seat rail
+        const sRail = new THREE.Mesh(sideRailGeo, warmTeakMat);
+        sRail.position.set(sx, 2.75, 0.0);
+        sRail.rotation.x = -0.07;
+        sRail.castShadow = true;
+        chairGroup.add(sRail);
+
+        // Sculpted teak armrest
+        const arm = new THREE.Mesh(armGeo, warmTeakMat);
+        arm.position.set(sx, armH, 0.1);
+        arm.rotation.x = -0.04;
+        arm.castShadow = true;
+        arm.receiveShadow = true;
+        chairGroup.add(arm);
+      }
+
+      // Slatted teak seat deck & backrest frame
+      const slatGeo = trackGeo(new THREE.BoxGeometry(chairW - 1.0, 0.22, 0.72));
+      for (let i = 0; i < 6; i++) {
+        const slat = new THREE.Mesh(slatGeo, warmTeakMat);
+        slat.position.set(0, 2.72 + (i - 2.5) * 0.05, -2.2 + i * 0.98);
+        slat.castShadow = true;
+        chairGroup.add(slat);
+      }
+
+      const backPostGeo = trackGeo(new THREE.BoxGeometry(0.36, 4.9, 0.38));
+      for (const sx of sideXs) {
+        const bp = new THREE.Mesh(backPostGeo, warmTeakMat);
+        bp.position.set(sx, 5.1, -chairD * 0.36);
+        bp.rotation.x = -0.24;
+        bp.castShadow = true;
+        chairGroup.add(bp);
+      }
+
+      const backTopRailGeo = trackGeo(new THREE.BoxGeometry(chairW - 0.6, 0.42, 0.32));
+      const backTopRail = new THREE.Mesh(backTopRailGeo, warmTeakMat);
+      backTopRail.position.set(0, 7.3, -chairD * 0.42);
+      backTopRail.rotation.x = -0.24;
+      backTopRail.castShadow = true;
+      chairGroup.add(backTopRail);
+
+      // Plush oatmeal-linen seat cushion (top surface at y = 4.0 = 40 cm!)
+      const seatCushionH = 1.2;
+      const seatCushionGeo = trackGeo(
+        new THREE.BoxGeometry(chairW - 1.25, seatCushionH, chairD - 1.35),
+      );
+      const seatCushion = new THREE.Mesh(seatCushionGeo, oatmealLinenMat);
+      seatCushion.position.set(0, 4.0 - seatCushionH * 0.5, 0.22);
+      seatCushion.rotation.x = -0.05;
+      seatCushion.castShadow = true;
+      seatCushion.receiveShadow = true;
+      chairGroup.add(seatCushion);
+
+      // Plush reclined oatmeal-linen back cushion
+      const backCushionGeo = trackGeo(
+        new THREE.BoxGeometry(chairW - 1.35, 3.85, 1.15),
+      );
+      const backCushion = new THREE.Mesh(backCushionGeo, oatmealLinenMat);
+      backCushion.position.set(0, 5.75, -chairD * 0.28);
+      backCushion.rotation.x = -0.24;
+      backCushion.castShadow = true;
+      backCushion.receiveShadow = true;
+      chairGroup.add(backCushion);
+
+      // Low round cedar side table beside the lounge chair
+      const tableGroup = new THREE.Group();
+      tableGroup.name = "CedarSideTable";
+      tableGroup.position.set(-19.2, PLATFORM_Y, -15.0);
+      platformGroup.add(tableGroup);
+
+      const tableH = 4.1;
+      const tableR = 2.15;
+      const tableTopGeo = trackGeo(new THREE.CylinderGeometry(tableR, tableR * 0.96, 0.34, 32));
+      const tableTop = new THREE.Mesh(tableTopGeo, warmTeakMat);
+      tableTop.position.y = tableH - 0.17;
+      tableTop.castShadow = true;
+      tableTop.receiveShadow = true;
+      tableGroup.add(tableTop);
+
+      const tableLegGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.12, tableH - 0.2, 12));
+      for (let i = 0; i < 3; i++) {
+        const ang = (i * Math.PI * 2) / 3 + 0.4;
+        const tLeg = new THREE.Mesh(tableLegGeo, warmTeakMat);
+        tLeg.position.set(
+          Math.cos(ang) * (tableR * 0.62),
+          (tableH - 0.2) * 0.5,
+          Math.sin(ang) * (tableR * 0.62),
+        );
+        tLeg.rotation.z = -Math.cos(ang) * 0.08;
+        tLeg.rotation.x = Math.sin(ang) * 0.08;
+        tLeg.castShadow = true;
+        tLeg.receiveShadow = true;
+        tableGroup.add(tLeg);
+      }
+
+      // Small stoneware tea vessel resting on the cedar side table
+      const vesselGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.36, 0.85, 20));
+      const vesselMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xd9cbb8,
+          roughness: 0.78,
+          metalness: 0.0,
+        }),
+      );
+      const vessel = new THREE.Mesh(vesselGeo, vesselMat);
+      vessel.position.set(0.35, tableH + 0.425, -0.25);
+      vessel.castShadow = true;
+      vessel.receiveShadow = true;
+      tableGroup.add(vessel);
+    }
+
+    // -----------------------------------------------------------------------
+    // Warm Architectural Brass & Linen Coastal Floor Lantern / Lamp
+    //   15.5 units tall (1.55 m) at (+16.5, -7.4, -12.5)
+    //   Gentle warm amber PointLight (distance = 36, decay = 1.6)
+    // -----------------------------------------------------------------------
+    {
+      const lampGroup = new THREE.Group();
+      lampGroup.name = "CoastalFloorLantern";
+      lampGroup.position.set(16.5, PLATFORM_Y, -12.5);
+      platformGroup.add(lampGroup);
+
+      // Heavy brushed-brass plinth base
+      const baseGeo = trackGeo(new THREE.CylinderGeometry(1.55, 1.72, 0.26, 36));
+      const baseMesh = new THREE.Mesh(baseGeo, brassMat);
+      baseMesh.position.y = 0.13;
+      baseMesh.castShadow = true;
+      baseMesh.receiveShadow = true;
+      lampGroup.add(baseMesh);
+
+      // Slender tapered architectural brass stem
+      const stemH = 12.1;
+      const stemGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.16, stemH, 16));
+      const stemMesh = new THREE.Mesh(stemGeo, brassMat);
+      stemMesh.position.y = 0.26 + stemH * 0.5;
+      stemMesh.castShadow = true;
+      lampGroup.add(stemMesh);
+
+      // Warm linen coastal lantern shade (total lamp height = 15.5 units = 1.55 m)
+      const shadeH = 3.15;
+      const shadeCenterY = 15.5 - shadeH * 0.5; // 13.925, top at 15.5
+      const shadeGeo = trackGeo(
+        new THREE.CylinderGeometry(1.95, 2.15, shadeH, 40, 1, true),
+      );
+      const shadeMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          map: oatmealLinenTex,
+          color: 0xf6e8d2,
+          emissive: new THREE.Color(0xffb463),
+          emissiveIntensity: 0.52,
+          roughness: 0.88,
+          metalness: 0.0,
+          side: THREE.DoubleSide,
+        }),
+      );
+      const shadeMesh = new THREE.Mesh(shadeGeo, shadeMat);
+      shadeMesh.position.y = shadeCenterY;
+      lampGroup.add(shadeMesh);
+
+      // Top & bottom architectural brass trim rings on lantern shade
+      const topRingGeo = trackGeo(new THREE.TorusGeometry(1.95, 0.06, 10, 40));
+      topRingGeo.rotateX(Math.PI / 2);
+      const topRing = new THREE.Mesh(topRingGeo, brassMat);
+      topRing.position.y = 15.5;
+      lampGroup.add(topRing);
+
+      const botRingGeo = trackGeo(new THREE.TorusGeometry(2.15, 0.06, 10, 40));
+      botRingGeo.rotateX(Math.PI / 2);
+      const botRing = new THREE.Mesh(botRingGeo, brassMat);
+      botRing.position.y = 15.5 - shadeH;
+      lampGroup.add(botRing);
+
+      // Warm glowing filament bulb inside
+      const bulbGeo = trackGeo(new THREE.SphereGeometry(0.45, 16, 12));
+      const bulbMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xffe4b5 }));
+      const bulbMesh = new THREE.Mesh(bulbGeo, bulbMat);
+      bulbMesh.position.y = shadeCenterY - 0.1;
+      lampGroup.add(bulbMesh);
+
+      // Gentle warm amber PointLight (distance = 36, decay = 1.6)
+      const lampLight = new THREE.PointLight(0xffc988, 2.2, 36, 1.6);
+      lampLight.position.set(0, shadeCenterY, 0);
+      lampGroup.add(lampLight);
+    }
+  }
+
+  // =========================================================================
+  // 2. WEATHERED WOODEN TIMBER STAIRS DESCENDING TO COVE DOCK
+  //    From (-23, -7.4, -4) down to (-52, -24.8, -2)
+  //    18 solid weathered cedar treads (width 7.5, depth 2.6, riser ~0.97),
+  //    twin heavy timber stringers, landing posts & timber/rope handrail
+  // =========================================================================
+  {
+    const stairsGroup = new THREE.Group();
+    stairsGroup.name = "CoastalTimberStairs";
+    group.add(stairsGroup);
+
+    const numSteps = 18;
+    const stairStartX = -23.0;
+    const stairEndX = -52.0;
+    const stairStartY = PLATFORM_Y; // -7.4
+    const stairEndY = DOCK_Y; // -24.8
+    const stairStartZ = -4.0;
+    const stairEndZ = -2.0;
+
+    const treadW = 7.5; // 75 cm wide coastal stair treads
+    const treadD = 2.6;
+    const treadT = 0.42;
+
+    const stairPoint = (t: number): THREE.Vector3 => {
+      const x = stairStartX + (stairEndX - stairStartX) * t;
+      const y = stairStartY + (stairEndY - stairStartY) * t;
+      // Subtle organic curve hugging the coastal rock slope
+      const z = stairStartZ + (stairEndZ - stairStartZ) * t + Math.sin(t * Math.PI) * 0.65;
+      return new THREE.Vector3(x, y, z);
+    };
+
+    const treadGeo = trackGeo(new THREE.BoxGeometry(treadD, treadT, treadW));
+    for (let i = 0; i < numSteps; i++) {
+      const t = (i + 0.5) / numSteps;
+      const p = stairPoint(t);
+      const pNext = stairPoint(Math.min(1, t + 0.02));
+      const yaw = Math.atan2(-(pNext.z - p.z), -(pNext.x - p.x));
+
+      const tread = new THREE.Mesh(treadGeo, weatheredCedarMat);
+      tread.position.set(p.x, p.y - treadT * 0.5, p.z);
+      tread.rotation.y = yaw;
+      tread.castShadow = true;
+      tread.receiveShadow = true;
+      stairsGroup.add(tread);
+    }
+
+    // Twin heavy timber stringers running beneath left & right edges of treads
+    const stringerPtsLeft: THREE.Vector3[] = [];
+    const stringerPtsRight: THREE.Vector3[] = [];
+    const handrailPtsLeft: THREE.Vector3[] = [];
+    const handrailPtsRight: THREE.Vector3[] = [];
+    const midRopePtsLeft: THREE.Vector3[] = [];
+    const midRopePtsRight: THREE.Vector3[] = [];
+
+    const stairRailH = 8.4;
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const p = stairPoint(t);
+      stringerPtsLeft.push(new THREE.Vector3(p.x, p.y - 0.85, p.z + treadW * 0.42));
+      stringerPtsRight.push(new THREE.Vector3(p.x, p.y - 0.85, p.z - treadW * 0.42));
+
+      handrailPtsLeft.push(new THREE.Vector3(p.x, p.y + stairRailH, p.z + treadW * 0.5));
+      handrailPtsRight.push(new THREE.Vector3(p.x, p.y + stairRailH, p.z - treadW * 0.5));
+
+      midRopePtsLeft.push(new THREE.Vector3(p.x, p.y + stairRailH * 0.5, p.z + treadW * 0.5));
+      midRopePtsRight.push(new THREE.Vector3(p.x, p.y + stairRailH * 0.5, p.z - treadW * 0.5));
+    }
+
+    const buildCurvedTimber = (
+      pts: THREE.Vector3[],
+      radius: number,
+      mat: THREE.Material,
+    ): void => {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geo = trackGeo(new THREE.TubeGeometry(curve, 24, radius, 10, false));
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      stairsGroup.add(mesh);
+    };
+
+    buildCurvedTimber(stringerPtsLeft, 0.58, weatheredCedarMat);
+    buildCurvedTimber(stringerPtsRight, 0.58, weatheredCedarMat);
+    buildCurvedTimber(handrailPtsLeft, 0.24, weatheredCedarMat);
+    buildCurvedTimber(handrailPtsRight, 0.24, weatheredCedarMat);
+    buildCurvedTimber(midRopePtsLeft, 0.14, hempRopeMat);
+    buildCurvedTimber(midRopePtsRight, 0.14, hempRopeMat);
+
+    // Vertical cedar landing posts at top, mid, and bottom (+ under-stair rock pilings)
+    const stairPostGeo = trackGeo(new THREE.BoxGeometry(0.68, stairRailH + 1.2, 0.68));
+    const stairSupportGeo = trackGeo(new THREE.CylinderGeometry(0.5, 0.55, 11.0, 12));
+
+    for (const t of [0.0, 0.33, 0.67, 1.0]) {
+      const p = stairPoint(t);
+      for (const side of [-1, 1]) {
+        const post = new THREE.Mesh(stairPostGeo, weatheredCedarMat);
+        post.position.set(
+          p.x,
+          p.y + stairRailH * 0.5 - 0.3,
+          p.z + side * (treadW * 0.5),
+        );
+        post.castShadow = true;
+        post.receiveShadow = true;
+        stairsGroup.add(post);
+
+        if (t > 0.05 && t < 0.95) {
+          const support = new THREE.Mesh(stairSupportGeo, weatheredCedarMat);
+          support.position.set(p.x, p.y - 6.0, p.z + side * (treadW * 0.42));
+          support.castShadow = true;
+          stairsGroup.add(support);
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3. WEATHERED COASTAL BOAT DOCK / PIER (DOCK_Y = -24.8, OCEAN_Y = -28.0)
+  //    x in [-86, -52], z in [-8.5, +4.5] (34 x 13 units = 3.4 m x 1.3 m)
+  //    1.5-unit wide weathered gray-brown cedar planks, wet-line pilings to -34,
+  //    iron cleats, coiled hemp rope, glowing lantern post & moored skiff
+  // =========================================================================
+  let boatGroup: THREE.Group | null = null;
+  const boatBaseY = -27.7;
+  const boatBaseYaw = 0.08;
+
+  {
+    const dockGroup = new THREE.Group();
+    dockGroup.name = "CoastalCoveDock";
+    group.add(dockGroup);
+
+    // Dock deck slab: rotate top plane so planks run crosswise along Z (1.5 units wide along X)
+    const dockT = 0.42;
+    const dockTopGeo = trackGeo(new THREE.PlaneGeometry(DOCK_W, DOCK_LEN));
+    dockTopGeo.rotateX(-Math.PI / 2);
+    dockTopGeo.rotateY(Math.PI / 2); // now spans X = DOCK_LEN (34), Z = DOCK_W (13)
+    const dockTopMesh = new THREE.Mesh(dockTopGeo, dockDeckMat);
+    dockTopMesh.position.set(DOCK_CX, DOCK_Y, DOCK_CZ);
+    dockTopMesh.receiveShadow = true;
+    dockGroup.add(dockTopMesh);
+
+    // Solid dock under-body & perimeter timber fascia stringers
+    const dockCoreGeo = trackGeo(new THREE.BoxGeometry(DOCK_LEN - 0.1, dockT, DOCK_W - 0.1));
+    const dockCore = new THREE.Mesh(dockCoreGeo, weatheredCedarMat);
+    dockCore.position.set(DOCK_CX, DOCK_Y - dockT * 0.5 - 0.02, DOCK_CZ);
+    dockCore.castShadow = true;
+    dockCore.receiveShadow = true;
+    dockGroup.add(dockCore);
+
+    const fasciaH = 1.25;
+    const fasciaLongGeo = trackGeo(new THREE.BoxGeometry(DOCK_LEN + 0.5, fasciaH, 0.55));
+    for (const fz of [DOCK_Z_MIN - 0.18, DOCK_Z_MAX + 0.18]) {
+      const f = new THREE.Mesh(fasciaLongGeo, weatheredCedarMat);
+      f.position.set(DOCK_CX, DOCK_Y - fasciaH * 0.5 - 0.05, fz);
+      f.castShadow = true;
+      f.receiveShadow = true;
+      dockGroup.add(f);
+    }
+
+    const fasciaEndGeo = trackGeo(new THREE.BoxGeometry(0.55, fasciaH, DOCK_W + 0.7));
+    const fEnd = new THREE.Mesh(fasciaEndGeo, weatheredCedarMat);
+    fEnd.position.set(DOCK_X_END - 0.18, DOCK_Y - fasciaH * 0.5 - 0.05, DOCK_CZ);
+    fEnd.castShadow = true;
+    dockGroup.add(fEnd);
+
+    // Barnacle / wet-line darkened timber pilings descending to y = -34.0
+    const dockPilingTopY = DOCK_Y + 2.5; // -22.3 (bollard tops rising above dock)
+    const dockPilingBotY = -34.0;
+    const dockPilingH = dockPilingTopY - dockPilingBotY; // 11.7
+    const dockPilingGeo = trackGeo(
+      new THREE.CylinderGeometry(0.7, 0.76, dockPilingH, 16),
     );
-    const bulbMesh = new THREE.Mesh(bulbGeo, bulbMat);
-    bulbMesh.position.y = stemH + 0.12;
-    lampGroup.add(bulbMesh);
+    const pilingCapGeo = trackGeo(new THREE.CylinderGeometry(0.58, 0.7, 0.24, 16));
+    const ropeWrapGeo = trackGeo(new THREE.TorusGeometry(0.75, 0.11, 8, 20));
+    ropeWrapGeo.rotateX(Math.PI / 2);
 
-    // Gentle warm amber PointLight casting a subtle cozy glow onto the plaster corner
-    const lampLight = new THREE.PointLight(0xffcb8e, 1.65, 8.5, 1.8);
-    lampLight.position.set(0, stemH + 0.1, 0);
-    lampGroup.add(lampLight);
+    const dockPilingXs = [-54.0, -64.5, -75.0, -85.2];
+    const dockPilingZs = [DOCK_Z_MIN - 0.45, DOCK_Z_MAX + 0.45];
+
+    for (const px of dockPilingXs) {
+      for (const pz of dockPilingZs) {
+        const piling = new THREE.Mesh(dockPilingGeo, dockPilingMat);
+        piling.position.set(px, dockPilingBotY + dockPilingH * 0.5, pz);
+        piling.castShadow = true;
+        piling.receiveShadow = true;
+        dockGroup.add(piling);
+
+        const cap = new THREE.Mesh(pilingCapGeo, weatheredCedarMat);
+        cap.position.set(px, dockPilingTopY + 0.12, pz);
+        dockGroup.add(cap);
+
+        // Hemp rope turns around the outer mooring bollards
+        if (px < -70) {
+          for (let r = 0; r < 3; r++) {
+            const wrap = new THREE.Mesh(ropeWrapGeo, hempRopeMat);
+            wrap.position.set(px, DOCK_Y + 1.15 + r * 0.22, pz);
+            dockGroup.add(wrap);
+          }
+        }
+      }
+    }
+
+    // Cast-iron mooring cleats along the dock edges
+    const cleatBaseGeo = trackGeo(new THREE.BoxGeometry(1.15, 0.16, 0.42));
+    const cleatPostGeo = trackGeo(new THREE.BoxGeometry(0.28, 0.34, 0.24));
+    const cleatHornGeo = trackGeo(new THREE.BoxGeometry(1.65, 0.18, 0.28));
+
+    const cleatPositions: ReadonlyArray<readonly [number, number]> = [
+      [-60.0, DOCK_Z_MAX - 0.7],
+      [-72.0, DOCK_Z_MAX - 0.7],
+      [-82.0, DOCK_Z_MAX - 0.7],
+      [-68.0, DOCK_Z_MIN + 0.7],
+      [-82.0, DOCK_Z_MIN + 0.7],
+    ];
+    for (const [cx, cz] of cleatPositions) {
+      const cGroup = new THREE.Group();
+      cGroup.position.set(cx, DOCK_Y + 0.08, cz);
+      const base = new THREE.Mesh(cleatBaseGeo, darkIronMat);
+      cGroup.add(base);
+      for (const ox of [-0.26, 0.26]) {
+        const post = new THREE.Mesh(cleatPostGeo, darkIronMat);
+        post.position.set(ox, 0.22, 0);
+        cGroup.add(post);
+      }
+      const horn = new THREE.Mesh(cleatHornGeo, darkIronMat);
+      horn.position.y = 0.44;
+      horn.castShadow = true;
+      cGroup.add(horn);
+      dockGroup.add(cGroup);
+    }
+
+    // Coiled hemp mooring rope resting neatly on the dock
+    const coilPts: THREE.Vector3[] = [];
+    const turns = 4.2;
+    const coilSteps = 80;
+    for (let i = 0; i <= coilSteps; i++) {
+      const t = i / coilSteps;
+      const ang = t * turns * Math.PI * 2;
+      const r = 0.42 + t * 1.15;
+      coilPts.push(new THREE.Vector3(Math.cos(ang) * r, 0.12 + (1 - t) * 0.06, Math.sin(ang) * r));
+    }
+    const coilCurve = new THREE.CatmullRomCurve3(coilPts);
+    const coilGeo = trackGeo(new THREE.TubeGeometry(coilCurve, 80, 0.12, 8, false));
+    const coilMesh = new THREE.Mesh(coilGeo, hempRopeMat);
+    coilMesh.position.set(-77.5, DOCK_Y, 1.8);
+    coilMesh.castShadow = true;
+    coilMesh.receiveShadow = true;
+    dockGroup.add(coilMesh);
+
+    // -----------------------------------------------------------------------
+    // Warm Glowing Timber Dock Lantern Post (y = -24.8 to -14.5)
+    // -----------------------------------------------------------------------
+    {
+      const lanternGroup = new THREE.Group();
+      lanternGroup.name = "DockLanternPost";
+      lanternGroup.position.set(-84.2, DOCK_Y, -7.2);
+      dockGroup.add(lanternGroup);
+
+      const postH = 10.3; // -24.8 + 10.3 = -14.5
+      const lpGeo = trackGeo(new THREE.BoxGeometry(0.75, postH, 0.75));
+      const lpMesh = new THREE.Mesh(lpGeo, weatheredCedarMat);
+      lpMesh.position.y = postH * 0.5;
+      lpMesh.castShadow = true;
+      lpMesh.receiveShadow = true;
+      lanternGroup.add(lpMesh);
+
+      // Angled timber bracket arm extending over the dock
+      const armGeo = trackGeo(new THREE.BoxGeometry(0.38, 0.38, 2.4));
+      const armMesh = new THREE.Mesh(armGeo, weatheredCedarMat);
+      armMesh.position.set(0, postH - 0.55, 1.1);
+      armMesh.castShadow = true;
+      lanternGroup.add(armMesh);
+
+      // Coastal dark-iron & warm amber glass lantern housing
+      const lanY = postH - 1.65;
+      const lanZ = 2.05;
+
+      const capGeo = trackGeo(new THREE.ConeGeometry(0.95, 0.65, 6));
+      const capMesh = new THREE.Mesh(capGeo, darkIronMat);
+      capMesh.position.set(0, lanY + 0.9, lanZ);
+      lanternGroup.add(capMesh);
+
+      const glassGeo = trackGeo(new THREE.CylinderGeometry(0.62, 0.52, 1.35, 12));
+      const glassMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xffd599,
+          emissive: new THREE.Color(0xffaa4c),
+          emissiveIntensity: 1.45,
+          roughness: 0.3,
+          metalness: 0.0,
+        }),
+      );
+      const glassMesh = new THREE.Mesh(glassGeo, glassMat);
+      glassMesh.position.set(0, lanY, lanZ);
+      lanternGroup.add(glassMesh);
+
+      const bottomCapGeo = trackGeo(new THREE.CylinderGeometry(0.58, 0.42, 0.24, 6));
+      const bottomCap = new THREE.Mesh(bottomCapGeo, darkIronMat);
+      bottomCap.position.set(0, lanY - 0.75, lanZ);
+      lanternGroup.add(bottomCap);
+
+      // Soft warm amber PointLight illuminating the dock planks & cove water
+      const dockLight = new THREE.PointLight(0xffbc6e, 2.5, 34, 1.6);
+      dockLight.position.set(0, lanY, lanZ);
+      lanternGroup.add(dockLight);
+    }
+
+    // -----------------------------------------------------------------------
+    // Handcrafted Wooden Coastal Rowboat / Skiff (24 x 8.5 units = 2.4 m dinghy)
+    //   Moored gently beside the dock at (-72, -27.7, +11.5)
+    // -----------------------------------------------------------------------
+    {
+      const skiff = new THREE.Group();
+      skiff.name = "CoastalWoodenSkiff";
+      skiff.position.set(-72.0, boatBaseY, 11.5);
+      skiff.rotation.y = boatBaseYaw;
+      dockGroup.add(skiff);
+      boatGroup = skiff;
+
+      const boatL = 24.0;
+      const boatBeam = 8.5;
+      const boatDepth = 3.2;
+
+      const hullMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xe6dfd2, // weathered coastal cream-white painted wood hull
+          roughness: 0.68,
+          metalness: 0.03,
+          side: THREE.DoubleSide,
+        }),
+      );
+      const hullStripeMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x3b5249, // coastal sea-pine trim accent
+          roughness: 0.62,
+          metalness: 0.04,
+        }),
+      );
+
+      const hullGeo = trackGeo(createRowboatHullGeometry(boatL, boatBeam, boatDepth));
+      const hullMesh = new THREE.Mesh(hullGeo, hullMat);
+      hullMesh.castShadow = true;
+      hullMesh.receiveShadow = true;
+      skiff.add(hullMesh);
+
+      // Transom stern panel closing the aft end (x = -boatL * 0.5)
+      const transomGeo = trackGeo(new THREE.BoxGeometry(0.32, boatDepth * 0.92, boatBeam * 0.54));
+      const transom = new THREE.Mesh(transomGeo, warmTeakMat);
+      transom.position.set(-boatL * 0.495, boatDepth * 0.56, 0);
+      transom.rotation.z = 0.14;
+      transom.castShadow = true;
+      skiff.add(transom);
+
+      // Varnished cedar gunwales (port & starboard curved rub-rails)
+      for (const side of [-1, 1]) {
+        const gunwalePts: THREE.Vector3[] = [];
+        for (let i = 0; i <= 16; i++) {
+          const u = i / 16;
+          const x = (u - 0.5) * boatL;
+          const halfB =
+            u < 0.5
+              ? boatBeam * 0.5 * (0.52 + 0.48 * Math.sin((u / 0.5) * Math.PI * 0.5))
+              : boatBeam * 0.5 * Math.pow(Math.cos(((u - 0.5) / 0.5) * Math.PI * 0.5), 0.78);
+          const sheer = 0.65 * Math.pow(u, 2.2) + 0.28 * Math.pow(1 - u, 2.0);
+          gunwalePts.push(new THREE.Vector3(x, boatDepth + sheer, side * halfB));
+        }
+        const gCurve = new THREE.CatmullRomCurve3(gunwalePts);
+        const gGeo = trackGeo(new THREE.TubeGeometry(gCurve, 28, 0.22, 8, false));
+        const gMesh = new THREE.Mesh(gGeo, warmTeakMat);
+        gMesh.castShadow = true;
+        skiff.add(gMesh);
+
+        // Subtle dark sea-pine shear stripe just below gunwale
+        const stripePts = gunwalePts.map(
+          (pt) => new THREE.Vector3(pt.x, pt.y - 0.42, pt.z * 0.985),
+        );
+        const sCurve = new THREE.CatmullRomCurve3(stripePts);
+        const sGeo = trackGeo(new THREE.TubeGeometry(sCurve, 24, 0.12, 6, false));
+        const sMesh = new THREE.Mesh(sGeo, hullStripeMat);
+        skiff.add(sMesh);
+      }
+
+      // 3 cedar thwart benches (stern, midship, bow)
+      const benchSpecs: ReadonlyArray<{ x: number; w: number; d: number; y: number }> = [
+        { x: -9.0, w: 5.4, d: 2.2, y: 2.35 },
+        { x: -0.6, w: 7.4, d: 2.0, y: 2.2 },
+        { x: 7.2, w: 4.8, d: 2.2, y: 2.45 },
+      ];
+      for (const b of benchSpecs) {
+        const bGeo = trackGeo(new THREE.BoxGeometry(b.d, 0.26, b.w));
+        const bench = new THREE.Mesh(bGeo, warmTeakMat);
+        bench.position.set(b.x, b.y, 0);
+        bench.castShadow = true;
+        bench.receiveShadow = true;
+        skiff.add(bench);
+      }
+
+      // Interior cedar floorboards / duckboards
+      const floorBoardGeo = trackGeo(new THREE.BoxGeometry(15.5, 0.16, 0.68));
+      for (const fz of [-1.2, -0.4, 0.4, 1.2]) {
+        const fb = new THREE.Mesh(floorBoardGeo, weatheredCedarMat);
+        fb.position.set(-0.8, 0.72, fz);
+        fb.receiveShadow = true;
+        skiff.add(fb);
+      }
+
+      // Pair of handcrafted wooden oars tucked neatly inside the rowboat
+      const oarShaftGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 14.5, 10));
+      oarShaftGeo.rotateZ(Math.PI / 2);
+      const oarBladeGeo = trackGeo(new THREE.BoxGeometry(4.2, 0.1, 0.85));
+
+      for (const side of [-1, 1]) {
+        const oarGroup = new THREE.Group();
+        oarGroup.position.set(-1.0, 2.55, side * 1.45);
+        oarGroup.rotation.y = side * 0.08;
+        const shaft = new THREE.Mesh(oarShaftGeo, warmTeakMat);
+        shaft.castShadow = true;
+        oarGroup.add(shaft);
+        const blade = new THREE.Mesh(oarBladeGeo, warmTeakMat);
+        blade.position.set(-6.4, 0, 0);
+        blade.castShadow = true;
+        oarGroup.add(blade);
+        skiff.add(oarGroup);
+      }
+
+      // Mooring rope connecting dock cleat (-60, DOCK_Y, +3.8) to skiff bow
+      const moorCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-60.0, DOCK_Y + 0.35, DOCK_Z_MAX - 0.7),
+        new THREE.Vector3(-59.6, OCEAN_Y + 1.5, 7.6),
+        new THREE.Vector3(-60.2, boatBaseY + 3.4, 10.6),
+      ]);
+      const moorGeo = trackGeo(new THREE.TubeGeometry(moorCurve, 20, 0.1, 8, false));
+      const moorRope = new THREE.Mesh(moorGeo, hempRopeMat);
+      moorRope.castShadow = true;
+      dockGroup.add(moorRope);
+    }
   }
 
   return {
     group,
-    update(_elapsedSec: number): void {
-      // Static architectural studio; live dappled shadows are cast directly by
-      // Three.js's DirectionalLight shadow map through wind-tree.ts and the window mullions.
+    update(elapsedSec: number): void {
+      // Very subtle gentle cove bobbing on the moored wooden skiff
+      if (boatGroup) {
+        boatGroup.position.y =
+          boatBaseY +
+          Math.sin(elapsedSec * 0.85) * 0.11 +
+          Math.sin(elapsedSec * 1.42 + 0.8) * 0.035;
+        boatGroup.rotation.z = Math.sin(elapsedSec * 0.72 + 0.5) * 0.02;
+        boatGroup.rotation.x = Math.sin(elapsedSec * 0.58 + 1.4) * 0.013;
+        boatGroup.rotation.y = boatBaseYaw + Math.sin(elapsedSec * 0.32) * 0.016;
+      }
     },
     dispose(): void {
       for (const geo of geometries) geo.dispose();
