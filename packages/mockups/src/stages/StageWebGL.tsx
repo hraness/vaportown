@@ -16,10 +16,7 @@ import {
   buildDappledStudioEnvironment,
 } from "../webgl/dappled-light.js";
 import { buildCozyDeskProps } from "../webgl/desk-props.js";
-import {
-  buildGlassWithCaustics,
-  createOakDeskTexture,
-} from "../webgl/glass-caustics.js";
+import { buildGlassWithCaustics } from "../webgl/glass-caustics.js";
 import { buildMacBookPro } from "../webgl/macbook-geometry.js";
 
 export interface StageWebGLProps {
@@ -36,15 +33,15 @@ interface PresetSpherical {
   readonly distance: number;
 }
 
-const STUDIO_BG_HEX = "#e4ddd1";
+const STUDIO_BG_HEX = "#2e1f16";
 
-const CAMERA_TARGET = new THREE.Vector3(-0.08, 0.82, -0.05);
+const CAMERA_TARGET = new THREE.Vector3(-0.04, 0.78, -0.15);
 
 const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
-  hero: { azimuth: -0.15, elevation: 0.24, distance: 5.85 },
-  isometric: { azimuth: -0.45, elevation: 0.42, distance: 6.55 },
-  front: { azimuth: 0.0, elevation: 0.13, distance: 5.15 },
-  side: { azimuth: 0.46, elevation: 0.22, distance: 5.85 },
+  hero: { azimuth: -0.18, elevation: 0.22, distance: 6.25 },
+  isometric: { azimuth: -0.44, elevation: 0.38, distance: 7.05 },
+  front: { azimuth: 0.0, elevation: 0.14, distance: 5.45 },
+  side: { azimuth: 0.34, elevation: 0.21, distance: 6.15 },
 };
 
 function computePresetPosition(preset: CameraPreset): THREE.Vector3 {
@@ -63,19 +60,19 @@ function createStudioPlasterBackground(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    // Calm warm late-afternoon plaster gradient: sunlit golden warmth on right, soft plaster shadow on left
+    // Warm California MCM dark-wood studio fallback gradient
     const baseGrad = ctx.createLinearGradient(0, 0, 512, 512);
-    baseGrad.addColorStop(0, "#ddd5c7");
-    baseGrad.addColorStop(0.52, "#e4ddd1");
-    baseGrad.addColorStop(1, "#ede5d6");
+    baseGrad.addColorStop(0, "#261811");
+    baseGrad.addColorStop(0.52, "#322117");
+    baseGrad.addColorStop(1, "#412b1d");
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Subtle soft afternoon window glow on the right side
-    const sunGlow = ctx.createRadialGradient(450, 175, 20, 450, 175, 360);
-    sunGlow.addColorStop(0, "rgba(255, 243, 222, 0.48)");
-    sunGlow.addColorStop(0.55, "rgba(245, 232, 211, 0.18)");
-    sunGlow.addColorStop(1, "rgba(228, 221, 209, 0)");
+    // Subtle warm afternoon glow from right picture window
+    const sunGlow = ctx.createRadialGradient(460, 175, 20, 460, 175, 360);
+    sunGlow.addColorStop(0, "rgba(255, 224, 176, 0.26)");
+    sunGlow.addColorStop(0.55, "rgba(196, 146, 98, 0.12)");
+    sunGlow.addColorStop(1, "rgba(46, 31, 22, 0)");
     ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, 512, 512);
   }
@@ -179,7 +176,7 @@ export function StageWebGL({
     const bgColor = new THREE.Color(STUDIO_BG_HEX);
     const bgTexture = createStudioPlasterBackground();
     threeScene.background = bgTexture;
-    threeScene.fog = new THREE.Fog(bgColor, 13.0, 26.0);
+    threeScene.fog = new THREE.Fog(bgColor, 18.0, 38.0);
 
     // Procedural Studio Environment Map for crisp aluminum & glass reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -190,39 +187,39 @@ export function StageWebGL({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Calm Late-Afternoon Side Sunlight streaming through right-side window (zero screen glare)
-    const sunPos = new THREE.Vector3(6.2, 3.6, 2.2);
+    // Calm Golden-Hour California Sunlight streaming through the right picture window
+    const sunPos = new THREE.Vector3(7.2, 4.1, 2.2);
     const sunDir = sunPos.clone().normalize();
 
-    const sunLight = new THREE.DirectionalLight(0xffe5bf, 2.55);
+    const sunLight = new THREE.DirectionalLight(0xffe2b5, 2.75);
     sunLight.position.copy(sunPos);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 1.0;
-    sunLight.shadow.camera.far = 22.0;
-    sunLight.shadow.camera.left = -5.5;
-    sunLight.shadow.camera.right = 5.5;
-    sunLight.shadow.camera.top = 4.4;
-    sunLight.shadow.camera.bottom = -4.2;
+    sunLight.shadow.camera.far = 26.0;
+    sunLight.shadow.camera.left = -6.5;
+    sunLight.shadow.camera.right = 6.5;
+    sunLight.shadow.camera.top = 5.2;
+    sunLight.shadow.camera.bottom = -5.0;
     sunLight.shadow.bias = -0.0003;
     sunLight.shadow.normalBias = 0.018;
-    sunLight.shadow.radius = 4.2;
+    sunLight.shadow.radius = 4.0;
     threeScene.add(sunLight);
 
-    // Warm afternoon sky / honey-oak wood bounce hemisphere light
-    const hemiLight = new THREE.HemisphereLight(0xfff1dc, 0xa88a68, 0.92);
+    // Warm afternoon sky / oiled walnut wood bounce hemisphere light
+    const hemiLight = new THREE.HemisphereLight(0xffe9ca, 0x61422c, 0.9);
     threeScene.add(hemiLight);
 
-    // Gentle shadow-side fill to softly sculpt left-edge aluminum chamfers & plant leaves
-    const fillLight = new THREE.DirectionalLight(0xeef3ff, 0.34);
-    fillLight.position.set(-5.2, 3.8, 2.6);
+    // Gentle shadow-side fill to softly sculpt dark walnut grain, aluminum chamfers & left plants
+    const fillLight = new THREE.DirectionalLight(0xeef2fa, 0.42);
+    fillLight.position.set(-5.6, 3.6, 3.0);
     threeScene.add(fillLight);
 
     // Camera + Official Three.js OrbitControls
     const initialRect = container.getBoundingClientRect();
     const initW = Math.max(1, initialRect.width);
     const initH = Math.max(1, initialRect.height);
-    const camera = new THREE.PerspectiveCamera(32, initW / initH, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.1, 65);
     camera.position.copy(computePresetPosition(latestPresetRef.current));
     renderer.setSize(initW, initH, false);
 
@@ -232,37 +229,13 @@ export function StageWebGL({
     controls.enablePan = false;
     controls.enableZoom = true;
     controls.minDistance = 2.8;
-    controls.maxDistance = 8.4;
+    controls.maxDistance = 8.6;
     controls.minPolarAngle = 0.14;
-    controls.maxPolarAngle = Math.PI * 0.468;
-    controls.minAzimuthAngle = -Math.PI * 0.48;
-    controls.maxAzimuthAngle = Math.PI * 0.38;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minAzimuthAngle = -Math.PI * 0.45;
+    controls.maxAzimuthAngle = Math.PI * 0.36;
     controls.target.copy(CAMERA_TARGET);
     controls.update();
-
-    // Sunlit Oak Wood Desk Plane
-    const oakTextures = createOakDeskTexture();
-    oakTextures.map.anisotropy = maxAnisotropy;
-    oakTextures.roughnessMap.anisotropy = maxAnisotropy;
-    oakTextures.bumpMap.anisotropy = maxAnisotropy;
-
-    const deskGeo = new THREE.PlaneGeometry(24, 18);
-    deskGeo.rotateX(-Math.PI / 2);
-    const deskMat = new THREE.MeshPhysicalMaterial({
-      map: oakTextures.map,
-      roughnessMap: oakTextures.roughnessMap,
-      bumpMap: oakTextures.bumpMap,
-      bumpScale: 0.009,
-      roughness: 0.58,
-      metalness: 0.03,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.38,
-      envMapIntensity: 0.65,
-    });
-    const deskMesh = new THREE.Mesh(deskGeo, deskMat);
-    deskMesh.receiveShadow = true;
-    deskMesh.position.y = 0;
-    threeScene.add(deskMesh);
 
     // Offscreen 2D terminal canvas + high-anisotropy WebGL CanvasTexture
     const offscreenCanvas = document.createElement("canvas");
@@ -276,22 +249,22 @@ export function StageWebGL({
     canvasTexture.generateMipmaps = true;
     canvasTexture.anisotropy = maxAnisotropy;
 
-    // 1. Architectural Studio Corner + Sunlit Window + Dappled Tree Sunlight
+    // 1. Spacious California Mid-Century Modern Dark-Wood Room + Picture Window + Realistic Trees
     const studioEnv = buildDappledStudioEnvironment(sunDir);
     threeScene.add(studioEnv.group);
 
-    // 2. Cozy Desk Props (wool felt mat, stoneware coffee mug, botanical plant, linen notebook & pen)
+    // 2. Dark Walnut MCM Desk + 4 Stationary House Plants + Tactile Desk Props
     const deskProps = buildCozyDeskProps();
     threeScene.add(deskProps.group);
 
-    // 3. CAD-Accurate MacBook Pro 14" (M4) resting on the wool felt desk mat
+    // 3. Ultra-Thin MacBook resting flush on the wool felt desk mat (top y = 0.012)
     const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
-    macbook.group.position.set(-0.32, 0.014, 0.1);
+    macbook.group.position.set(-0.32, 0.012, 0.1);
     threeScene.add(macbook.group);
 
-    // 4. Glasslight-Physics Water Tumbler + GPU Photon-Splatted Dispersive Caustics on bare oak
+    // 4. Glasslight-Physics Water Tumbler + GPU Photon-Splatted Dispersive Caustics on bare walnut
     const glass = buildGlassWithCaustics(sunDir);
-    glass.group.position.set(2.05, 0, 0.5);
+    glass.group.position.set(2.02, 0, 0.48);
     threeScene.add(glass.group);
 
     // Preset camera tween & live animation state
@@ -469,9 +442,6 @@ export function StageWebGL({
       deskProps.dispose();
       macbook.dispose();
       glass.dispose();
-      oakTextures.dispose();
-      deskGeo.dispose();
-      deskMat.dispose();
       canvasTexture.dispose();
       bgTexture.dispose();
       envRenderTarget.dispose();
