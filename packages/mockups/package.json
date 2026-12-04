@@ -8,6 +8,10 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./2d": {
+      "types": "./src/entry-2d.ts",
+      "default": "./src/entry-2d.ts"
+    },
     "./styles.css": "./src/styles/mockups.css"
   },
   "peerDependencies": {

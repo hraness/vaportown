@@ -37,36 +37,56 @@
 }
 
 :root {
-  --page: #c4c4c1;
-  --dark: #232323;
-  --black: #121212;
-  --paper: #ededeb;
-  --light: #e2e2df;
+  --color-ink: #181d16;
+  --color-paper: #f5f5f4;
+  --color-muted: #737b6f;
+  --color-rule: rgba(24, 29, 22, 0.12);
+  --color-pane: #ecece9;
+  --color-code-surface: #252924;
 
-  --ink-light: #f2f2f0;
-  --ink-light-muted: rgba(242, 242, 240, 0.72);
-  --ink-dark: #141414;
-  --ink-dark-muted: rgba(20, 20, 20, 0.68);
+  --page: #ffffff;
+  --dark: #191b17;
+  --black: #141612;
+  --paper: #f5f5f4;
+  --light: #ecece9;
 
-  --rule-on-dark: rgba(242, 242, 240, 0.14);
-  --rule-on-light: rgba(20, 20, 20, 0.14);
-  --guide-on-dark: rgba(242, 242, 240, 0.04);
-  --guide-on-light: rgba(20, 20, 20, 0.045);
+  --ink-light: #ececea;
+  --ink-light-muted: rgba(236, 236, 234, 0.68);
+  --ink-dark: #181d16;
+  --ink-dark-muted: rgba(24, 29, 22, 0.64);
+
+  --rule-on-dark: rgba(236, 236, 234, 0.14);
+  --rule-on-light: rgba(24, 29, 22, 0.12);
+  --guide-on-dark: rgba(236, 236, 234, 0.035);
+  --guide-on-light: rgba(24, 29, 22, 0.035);
 
   --accent: #e85d2a;
-  --accent-ink: #121212;
-  --ok: #2fa36b;
+  --accent-ink: #181d16;
+  --ok: #3dd68c;
   --warn: #d49b27;
-  --err: #d94b3d;
+  --err: #ff6369;
 
-  --radius: 12px;
-  --gutter: 10px;
-  --anchor-offset: 92px;
-  --pad-x: clamp(22px, 4.2vw, 56px);
-  --pad-y: clamp(34px, 4.6vw, 62px);
+  --radius: 14px;
+  --gutter: 6px;
+  --anchor-offset: 84px;
+  --pad-x: clamp(20px, 4.5vw, 65px);
+  --pad-y: clamp(36px, 5vw, 76px);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --font-mono: "OpenMono Nerd", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  --font-display: var(--font-mono);
+  --font-sans: "Suisse Intl", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "OpenMono Nerd", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --font-display: var(--font-sans);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ink: #ececea;
+    --color-paper: #191b17;
+    --color-muted: #8c9488;
+    --color-rule: rgba(236, 236, 234, 0.14);
+    --color-pane: #21241f;
+    --page: #141612;
+  }
 }
 
 *,
@@ -77,10 +97,9 @@
 
 html {
   background: var(--page);
-  color: var(--ink-dark);
-  font-family: var(--font-mono);
-  font-variant-ligatures: contextual;
-  font-feature-settings: "calt" 1, "liga" 1;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
@@ -458,51 +477,6 @@ samp {
    Hero & Oversized Cropped Monospace Wordmark
    ========================================================================== */
 
-.hero-panel {
-  padding-bottom: 0;
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 28px;
-  margin-bottom: 28px;
-  align-items: end;
-}
-
-.hero-claim-col {
-  grid-column: span 7;
-}
-
-.hero-term-col {
-  grid-column: span 5;
-}
-
-.hero-claim {
-  margin: 14px 0 20px;
-  font-weight: 700;
-  font-size: clamp(28px, 3.8vw, 48px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-
-.hero-sub {
-  margin: 0 0 26px;
-  max-width: 60ch;
-  font-size: 14.5px;
-  line-height: 1.75;
-  color: var(--muted);
-}
-
-.hero-sub code {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--surface-hover);
-  color: inherit;
-  font-size: 0.94em;
-}
-
 .cta-row {
   display: flex;
   flex-wrap: wrap;
@@ -560,21 +534,6 @@ samp {
 .t-light .btn-primary:hover:not(:disabled) {
   background: #2b2b2b;
   color: var(--ink-light);
-}
-
-.wordmark-wrap {
-  margin: 18px calc(var(--pad-x) * -1) 0;
-  border-top: 1px solid var(--rule);
-  overflow: hidden;
-  line-height: 0;
-}
-
-.wordmark-svg {
-  width: 104%;
-  margin-left: -2%;
-  display: block;
-  transform: translateY(10%);
-  user-select: none;
 }
 
 /* ==========================================================================

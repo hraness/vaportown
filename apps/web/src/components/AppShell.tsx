@@ -1,16 +1,12 @@
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  NerdGlyph,
-  SiteFooter,
   SiteHeader,
   ToastProvider,
-  Tooltip,
   useGlobalShortcuts,
   useToast,
   type BrandMenuAction,
   type CommandItem,
-  type FooterColumn,
   type HeaderNavDropdown,
   type ShortcutHandlerBinding,
 } from "@vaportown/ui";
@@ -30,7 +26,6 @@ import {
   renderVaporIcon,
 } from "../lib/vapor-icon";
 import { VaporIconMark } from "./VaporMark";
-import { VaporWatermark } from "./VaporWatermark";
 
 const INSTALL_CMD =
   "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh";
@@ -177,6 +172,27 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         label: "Go to Component Lab",
         group: "Navigation",
         onTrigger: () => go("/lab"),
+      },
+      {
+        id: "go-updates",
+        keys: "g u",
+        label: "Go to Updates",
+        group: "Navigation",
+        onTrigger: () => go("/updates"),
+      },
+      {
+        id: "go-vision",
+        keys: "g v",
+        label: "Go to Vision",
+        group: "Navigation",
+        onTrigger: () => go("/vision"),
+      },
+      {
+        id: "go-download",
+        keys: "g i",
+        label: "Go to Download",
+        group: "Navigation",
+        onTrigger: () => go("/download"),
       },
       {
         id: "go-auth",
@@ -339,12 +355,47 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onSelect: () => go("/"),
       },
       {
+        id: "cmd-updates",
+        label: "Updates (/updates)",
+        description: "Release notes, essays, and engineering dispatches",
+        group: "Pages",
+        shortcut: "g u",
+        keywords: ["blog", "updates", "release", "news"],
+        onSelect: () => go("/updates"),
+      },
+      {
+        id: "cmd-vision",
+        label: "Vision (/vision)",
+        description: "Why we are building the continuity layer for agent work",
+        group: "Pages",
+        shortcut: "g v",
+        keywords: ["vision", "manifesto", "roadmap"],
+        onSelect: () => go("/vision"),
+      },
+      {
+        id: "cmd-changelog",
+        label: "Changelog (/changelog)",
+        description: "Versioned changes across the Vapor suite",
+        group: "Pages",
+        keywords: ["changelog", "releases", "v0.2"],
+        onSelect: () => go("/changelog"),
+      },
+      {
+        id: "cmd-download",
+        label: "Download (/download)",
+        description: "Install Vapor.app, vapor CLI, vapord, and plugins",
+        group: "Pages",
+        shortcut: "g i",
+        keywords: ["download", "install", "dmg", "cargo"],
+        onSelect: () => go("/download"),
+      },
+      {
         id: "cmd-lab",
         label: "Component Lab (/lab)",
-        description: "Shared @vaportown/ui React Aria component gallery",
+        description: "Shared @vaportown/ui React Aria component gallery & 3D mockups",
         group: "Pages",
         shortcut: "g l",
-        keywords: ["ui", "components", "aria", "tokens", "tooltip", "menu"],
+        keywords: ["ui", "components", "aria", "tokens", "tooltip", "menu", "mockups"],
         onSelect: () => go("/lab"),
       },
       {
@@ -410,49 +461,39 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
     [],
   );
 
-  const footerColumns: readonly FooterColumn[] = useMemo(
-    () => [
-      {
-        title: "Documentation",
-        links: DOC_NAV_ITEMS.map((doc) => ({
-          label: doc.navLabel,
-          href: doc.path,
-        })),
-      },
-      {
-        title: "Ecosystem & Endpoints",
-        links: [
-          { label: "Component Lab", href: "/lab" },
-          { label: "/llms.txt", href: "/llms.txt" },
-          { label: "/sitemap.xml", href: "/sitemap.xml" },
-          { label: "/api/health", href: "/api/health" },
-          {
-            label: "hraness/vapor",
-            href: SITE_META.repoUrl,
-            external: true,
-          },
-        ],
-      },
-    ],
-    [],
-  );
-
   return (
     <>
       <SiteHeader
-        brandName="VAPOR"
-        brandSub="vapor.town"
+        brandName="Vapor"
         brandMark={
-          <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={30} />
+          <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={26} />
         }
         onBrandClick={() => go("/")}
         brandContextActions={brandContextActions}
         links={[
           {
-            id: "nav-index",
-            label: "Overview",
-            href: "/",
-            active: pathname === "/",
+            id: "nav-changelog",
+            label: "Changelog",
+            href: "/changelog",
+            active: pathname === "/changelog",
+          },
+          {
+            id: "nav-updates",
+            label: "Updates",
+            href: "/updates",
+            active: pathname === "/updates",
+          },
+          {
+            id: "nav-vision",
+            label: "Vision",
+            href: "/vision",
+            active: pathname === "/vision",
+          },
+          {
+            id: "nav-lab",
+            label: "Lab",
+            href: "/lab",
+            active: pathname === "/lab",
           },
         ]}
         dropdowns={dropdowns}
@@ -460,35 +501,47 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onOpenCommandPalette={() => setCmdOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         auxContent={
-          <Tooltip label="Open github.com/hraness/vapor">
-            <a
-              href={SITE_META.repoUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="pill"
-            >
-              <span>GitHub</span>
-              <NerdGlyph name="external" size="sm" />
-            </a>
-          </Tooltip>
+          <button
+            type="button"
+            className="sl-pill-cta"
+            onClick={() => go("/download")}
+          >
+            <span>Download</span>
+          </button>
         }
       />
 
       <main>{children}</main>
 
-      <SiteFooter
-        brandName="VAPOR"
-        domain={SITE_META.domain}
-        licenseLabel={SITE_META.licenseLabel}
-        description={SITE_META.description}
-        metaRight="OpenMono Nerd · React Aria · Shiki · vapor-diagrams"
-        badgeText="Linux & macOS ARM64"
-        badgeSub="Claude Code · Codex · Antigravity"
-        columns={footerColumns}
-        onNavigate={go}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-        backdrop={<VaporWatermark variant="footer" />}
-      />
+      <footer className="sl-footer-wrap">
+        <div className="sl-footer-bar">
+          <span className="sl-footer-brand">
+            <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={20} />
+            <span>Vapor · hraness © 2026</span>
+          </span>
+          <nav className="sl-footer-links" aria-label="Footer navigation">
+            <a href="/updates" onClick={(e) => { e.preventDefault(); go("/updates"); }}>
+              Updates
+            </a>
+            <a href="/vision" onClick={(e) => { e.preventDefault(); go("/vision"); }}>
+              Vision
+            </a>
+            <a href="/changelog" onClick={(e) => { e.preventDefault(); go("/changelog"); }}>
+              Changelog
+            </a>
+            <a href="/docs/getting-started" onClick={(e) => { e.preventDefault(); go("/docs/getting-started"); }}>
+              Docs
+            </a>
+            <a href="/lab" onClick={(e) => { e.preventDefault(); go("/lab"); }}>
+              Lab
+            </a>
+            <a href="/llms.txt">/llms.txt</a>
+            <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">
+              GitHub ↗
+            </a>
+          </nav>
+        </div>
+      </footer>
 
       {cmdOpen && (
         <Suspense fallback={null}>

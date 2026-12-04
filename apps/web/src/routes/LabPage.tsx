@@ -1,3 +1,4 @@
+import "@vaportown/mockups/styles.css";
 import { MockupStage } from "@vaportown/mockups";
 import { AnchorHeading } from "../components/AnchorHeading";
 import { VaporIconLab } from "../components/VaporIconLab";

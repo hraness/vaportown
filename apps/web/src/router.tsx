@@ -19,6 +19,18 @@ const DocsPage = lazy(() =>
 const LabPage = lazy(() =>
   import("./routes/LabPage").then((m) => ({ default: m.LabPage })),
 );
+const UpdatesPage = lazy(() =>
+  import("./routes/UpdatesPage").then((m) => ({ default: m.UpdatesPage })),
+);
+const VisionPage = lazy(() =>
+  import("./routes/VisionPage").then((m) => ({ default: m.VisionPage })),
+);
+const ChangelogPage = lazy(() =>
+  import("./routes/ChangelogPage").then((m) => ({ default: m.ChangelogPage })),
+);
+const DownloadPage = lazy(() =>
+  import("./routes/DownloadPage").then((m) => ({ default: m.DownloadPage })),
+);
 
 function RootLayout() {
   return (
@@ -100,6 +112,30 @@ const labRoute = createRoute({
   component: LabPage,
 });
 
+const updatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/updates",
+  component: UpdatesPage,
+});
+
+const visionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vision",
+  component: VisionPage,
+});
+
+const changelogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/changelog",
+  component: ChangelogPage,
+});
+
+const downloadRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/download",
+  component: DownloadPage,
+});
+
 const authRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth",
@@ -117,6 +153,10 @@ const routeTree = rootRoute.addChildren([
   docsIndexRoute,
   docsSlugRoute,
   labRoute,
+  updatesRoute,
+  visionRoute,
+  changelogRoute,
+  downloadRoute,
   authRoute,
   authVerifyRoute,
 ]);

@@ -4,7 +4,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
 import "./styles/vapor.css";
 import "@vaportown/ui/styles.css";
-import "@vaportown/mockups/styles.css";
+import "./styles/superlogical.css";
 
 const rootEl = document.getElementById("root");
 if (rootEl) {
