@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/**
+ * Code-enforced performance & bundle-size budget gate for hraness/vaportown.
+ * Reads `budgets.json`, measures built artifacts + critical microbenchmarks,
+ * writes a Markdown summary table to `$GITHUB_STEP_SUMMARY` (when set),
+ * prints ratchet hints when headroom > 20%, and exits non-zero on regression.
+ */
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import {
+  CANONICAL_VAPOR_ICON_PARAMS,
+  renderVaporIcon,
+} from '../apps/web/src/lib/vapor-icon.ts';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const budgetConfig = JSON.parse(readFileSync(resolve(ROOT, 'budgets.json'), 'utf8'));
+const budgets = budgetConfig.budgets;
+const ratchetRatio = budgetConfig.ratchetHeadroomRatio ?? 0.2;
+
+function findAsset(dir, regex) {
+  if (!existsSync(dir)) return null;
+  const match = readdirSync(dir).find((f) => regex.test(f));
+  return match ? resolve(dir, match) : null;
+}
+
+function gzipKb(filePath) {
+  const buf = readFileSync(filePath);
+  return Number((gzipSync(buf, { level: 9 }).length / 1024).toFixed(2));
+}
+
+function rawKb(filePath) {
+  return Number((statSync(filePath).size / 1024).toFixed(2));
+}
+
+function measureIconP99Us() {
+  // Warmup JIT
+  for (let i = 0; i < 20; i++) renderVaporIcon(CANONICAL_VAPOR_ICON_PARAMS);
+  const samples = [];
+  for (let i = 0; i < 200; i++) {
+    const t0 = performance.now();
+    renderVaporIcon(CANONICAL_VAPOR_ICON_PARAMS);
+    samples.push((performance.now() - t0) * 1000);
+  }
+  samples.sort((a, b) => a - b);
+  return Number(samples[Math.floor(samples.length * 0.99)].toFixed(1));
+}
+
+const assetsDir = resolve(ROOT, 'apps/web/dist/client/assets');
+const workerFile = resolve(ROOT, 'apps/web/dist/vaportown/worker.js');
+const indexJs = findAsset(assetsDir, /^index-.*\.js$/);
+const webglJs = findAsset(assetsDir, /^StageWebGL-.*\.js$/);
+const indexCss = findAsset(assetsDir, /^index-.*\.css$/);
+
+if (!indexJs || !webglJs || !indexCss || !existsSync(workerFile)) {
+  console.error('check-budgets: built artifacts missing. Run `npm run build` first.');
+  process.exit(1);
+}
+
+const measured = {
+  client_index_gzip_kb: gzipKb(indexJs),
+  webgl_chunk_gzip_kb: gzipKb(webglJs),
+  worker_bundle_kb: rawKb(workerFile),
+  css_gzip_kb: gzipKb(indexCss),
+  vapor_icon_p99_us: measureIconP99Us(),
+};
+
+const rows = [];
+const failures = [];
+const ratchets = [];
+
+for (const [key, spec] of Object.entries(budgets)) {
+  const actual = measured[key];
+  const ok = actual <= spec.max;
+  const headroom = (spec.max - actual) / spec.max;
+  const status = !ok
+    ? 'FAIL'
+    : headroom >= ratchetRatio
+      ? 'RATCHET'
+      : 'OK';
+
+  if (!ok) {
+    failures.push(`${key}: ${actual} ${spec.unit} > budget ${spec.max} ${spec.unit}`);
+  } else if (headroom >= ratchetRatio) {
+    const suggested = Number((actual * 1.12).toFixed(1));
+    ratchets.push(
+      `${key}: ${actual} ${spec.unit} (${Math.round(headroom * 100)}% below ${spec.max} ${spec.unit} — consider ratcheting max -> ${suggested})`,
+    );
+  }
+
+  rows.push(
+    `| \`${key}\` | **${actual} ${spec.unit}** | ${spec.max} ${spec.unit} | ${spec.goal} ${spec.unit} | ${status} |`,
+  );
+}
+
+const md = [
+  '### Performance & Bundle Budgets (`vaportown`)',
+  '',
+  '| Metric | Actual | Max Budget | Burn-Down Goal | Status |',
+  '| :--- | ---: | ---: | ---: | :---: |',
+  ...rows,
+  '',
+];
+
+if (ratchets.length > 0) {
+  md.push('**Ratchet opportunities (>20% headroom):**');
+  for (const r of ratchets) md.push(`- ${r}`);
+  md.push('');
+}
+
+console.log(md.join('\n'));
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md.join('\n')}\n`, 'utf8');
+}
+
+if (failures.length > 0) {
+  console.error('BUDGET CHECK FAILED:');
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}

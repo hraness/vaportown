@@ -61,6 +61,8 @@ jobs:
         run: npm run test:unit
       - name: Build web app
         run: npm run build
+      - name: Enforce performance & bundle budgets
+        run: npm run budgets
 
   pbt:
     name: Property-based tests
