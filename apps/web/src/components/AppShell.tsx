@@ -174,11 +174,11 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onTrigger: () => go("/buildlog"),
       },
       {
-        id: "go-lab",
-        keys: "g l",
-        label: "Go to Component Lab",
+        id: "go-browser",
+        keys: "g w",
+        label: "Go to Vapor Browser",
         group: "Navigation",
-        onTrigger: () => go("/lab"),
+        onTrigger: () => go("/browser"),
       },
       {
         id: "go-updates",
@@ -200,13 +200,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         label: "Go to Download",
         group: "Navigation",
         onTrigger: () => go("/download"),
-      },
-      {
-        id: "go-auth",
-        keys: "g a",
-        label: "Go to Auth Sandbox",
-        group: "Navigation",
-        onTrigger: () => go("/auth"),
       },
     ],
     [],
@@ -239,10 +232,10 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           ),
       },
       {
-        id: "open-lab",
-        label: "Design System Lab (/lab)",
-        glyph: "sliders",
-        onAction: () => go("/lab"),
+        id: "open-browser",
+        label: "Vapor Browser (/browser)",
+        glyph: "globe",
+        onAction: () => go("/browser"),
       },
       {
         id: "open-llms",
@@ -295,32 +288,41 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "ecosystem-dd",
         label: "Ecosystem",
-        active: pathname === "/lab" || pathname === "/auth",
+        active:
+          pathname === "/vision" ||
+          pathname === "/changelog" ||
+          pathname === "/download",
         groups: [
           {
             id: "surfaces",
             title: "vapor.town",
             items: [
               {
+                id: "nav-browser-dd",
+                label: "Vapor Browser",
+                description: "The browser for agents (standalone WKWebView + MCP)",
+                shortcut: "g w",
+                href: "/browser",
+              },
+              {
+                id: "nav-vision-dd",
+                label: "Vision",
+                description: "Why we are building the continuity layer",
+                shortcut: "g v",
+                href: "/vision",
+              },
+              {
+                id: "nav-changelog-dd",
+                label: "Changelog",
+                description: "Release notes across the Vapor suite",
+                href: "/changelog",
+              },
+              {
                 id: "nav-buildlog",
                 label: "Buildlog",
                 description: "Chronological multi-repo chronicle & swimlane",
                 shortcut: "g b",
                 href: "/buildlog",
-              },
-              {
-                id: "nav-lab",
-                label: "Component Lab",
-                description: "Shared React Aria + OpenMono Nerd UI",
-                shortcut: "g l",
-                href: "/lab",
-              },
-              {
-                id: "nav-auth",
-                label: "Auth Sandbox",
-                description: "Placeholder Magic Link & Passkey console",
-                shortcut: "g a",
-                href: "/auth",
               },
             ],
           },
@@ -331,8 +333,22 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
               {
                 id: "repo-vapor",
                 label: "hraness/vapor",
-                description: "Subscription router & PTY wrapper",
+                description: "Subscription router & Rex task dispatcher",
                 href: "https://github.com/hraness/vapor",
+                external: true,
+              },
+              {
+                id: "repo-mac",
+                label: "hraness/vapor-mac",
+                description: "Vapor.app macOS 14+ menu bar companion",
+                href: "https://github.com/hraness/vapor-mac",
+                external: true,
+              },
+              {
+                id: "repo-browser",
+                label: "hraness/vapor-browser",
+                description: "Isolated macOS WKWebView browser & MCP daemon",
+                href: "https://github.com/hraness/vapor-browser",
                 external: true,
               },
               {
@@ -340,13 +356,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
                 label: "hraness/vapor-diagrams",
                 description: "Zero-dependency SVG diagram engine",
                 href: "https://github.com/hraness/vapor-diagrams",
-                external: true,
-              },
-              {
-                id: "repo-vaportown",
-                label: "hraness/vaportown",
-                description: "Website & shared @vaportown/ui",
-                href: "https://github.com/hraness/vaportown",
                 external: true,
               },
             ],
@@ -362,11 +371,20 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-home",
         label: "Home",
-        description: "Vapor overview, architecture diagrams, and Markdown Lab",
+        description: "Vapor suite overview, modes of use, and live 2D traces",
         group: "Pages",
         shortcut: "g h",
         keywords: ["home", "landing", "vapor"],
         onSelect: () => go("/"),
+      },
+      {
+        id: "cmd-browser",
+        label: "Vapor Browser (/browser)",
+        description: "The browser for agents — persistent macOS WKWebView & MCP",
+        group: "Pages",
+        shortcut: "g w",
+        keywords: ["browser", "webkit", "mcp", "profiles", "vapor-browser"],
+        onSelect: () => go("/browser"),
       },
       {
         id: "cmd-buildlog",
@@ -406,29 +424,11 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-download",
         label: "Download (/download)",
-        description: "Install Vapor.app, vapor CLI, vapord, and plugins",
+        description: "Install Vapor.app, vapor CLI, vapord, and vapor-browser",
         group: "Pages",
         shortcut: "g i",
         keywords: ["download", "install", "dmg", "cargo"],
         onSelect: () => go("/download"),
-      },
-      {
-        id: "cmd-lab",
-        label: "Component Lab (/lab)",
-        description: "Shared @vaportown/ui React Aria component gallery & 3D mockups",
-        group: "Pages",
-        shortcut: "g l",
-        keywords: ["ui", "components", "aria", "tokens", "tooltip", "menu", "mockups"],
-        onSelect: () => go("/lab"),
-      },
-      {
-        id: "cmd-auth",
-        label: "Auth Sandbox (/auth)",
-        description: "Placeholder Magic Link & Passkey console",
-        group: "Pages",
-        shortcut: "g a",
-        keywords: ["login", "passkey", "magic link"],
-        onSelect: () => go("/auth"),
       },
       ...DOC_NAV_ITEMS.map((doc) => ({
         id: `cmd-doc-${doc.slug}`,
@@ -495,6 +495,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         brandContextActions={brandContextActions}
         links={[
           {
+            id: "nav-browser",
+            label: "Browser",
+            href: "/browser",
+            active: pathname === "/browser" || pathname === "/vapor-browser",
+          },
+          {
             id: "nav-updates",
             label: "Updates",
             href: "/updates",
@@ -505,12 +511,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             label: "Buildlog",
             href: "/buildlog",
             active: pathname === "/buildlog",
-          },
-          {
-            id: "nav-lab",
-            label: "Lab",
-            href: "/lab",
-            active: pathname === "/lab",
           },
         ]}
         dropdowns={dropdowns}
@@ -537,6 +537,9 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <span>Vapor · hraness © 2026</span>
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
+            <a href="/browser" onClick={(e) => { e.preventDefault(); go("/browser"); }}>
+              Browser
+            </a>
             <a href="/updates" onClick={(e) => { e.preventDefault(); go("/updates"); }}>
               Updates
             </a>
@@ -551,9 +554,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             </a>
             <a href="/docs/getting-started" onClick={(e) => { e.preventDefault(); go("/docs/getting-started"); }}>
               Docs
-            </a>
-            <a href="/lab" onClick={(e) => { e.preventDefault(); go("/lab"); }}>
-              Lab
             </a>
             <a href="/llms.txt">/llms.txt</a>
             <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">

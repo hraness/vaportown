@@ -26,30 +26,69 @@ function MockupFallback({
   );
 }
 
+const MODES_OF_USE = [
+  {
+    eyebrow: "01 · Browser Alone",
+    title: "Vapor Browser (Standalone)",
+    desc: "Use isolated macOS WKWebView profiles and MCP with Claude Code, Codex, Cursor, or any coding agent—no Vapor CLI or Rex required.",
+    meta: "vapor-browser · macOS 14+ / Remote",
+    to: "/browser" as const,
+    cta: "Explore Vapor Browser →",
+  },
+  {
+    eyebrow: "02 · Terminal Only",
+    title: "Vapor CLI & Daemon (No Rex)",
+    desc: "Run vapor claude, vapor codex, vapor agy, and the Pool TUI in Ghostty, Kitty, iTerm2, or any POSIX terminal on macOS or Linux.",
+    meta: "vapor + vapord · macOS & Linux",
+    to: "/download" as const,
+    cta: "Install CLI →",
+  },
+  {
+    eyebrow: "03 · macOS Menu Bar",
+    title: "Vapor.app Menu Bar Companion",
+    desc: "Watch live 5-hour and weekly quota bars, claim earned resets in one click, enroll isolated accounts, and monitor Vapor Browser from your menu bar.",
+    meta: "hraness/vapor-mac · macOS 14+",
+    to: "/download" as const,
+    cta: "Get Vapor.app →",
+  },
+  {
+    eyebrow: "04 · The Complete Experience",
+    title: "Vapor + Rex + Vapor.app + Browser",
+    desc: "Press ⌘⇧V from any app to dispatch tasks into self-organizing Rex 2-pane splits, swap accounts in place, and keep browser logins alive across rotations.",
+    meta: "Full Vapor Suite · Local & Remote",
+    to: "/download" as const,
+    cta: "Install Full Suite →",
+  },
+] as const;
+
 const SUITE_PROJECTS = [
   {
     name: "vapor & vapord",
     meta: "hraness/vapor · Rust",
     desc: "Self-organizing Rex task dispatcher, in-place PTY session rotator, Pool TUI, and shared multi-machine daemon.",
     href: "https://github.com/hraness/vapor",
+    internalTo: null,
   },
   {
     name: "Vapor.app",
-    meta: "hraness/vapor-mac · Swift",
-    desc: "Native macOS 14+ menu bar companion for live quota bars, reset countdowns, and handoff notifications.",
+    meta: "hraness/vapor-mac · Swift · Menu Bar",
+    desc: "Native macOS 14+ menu bar companion with ⌘⇧V quick dispatch, live 5h/7d quota bars, one-click reset claims, and Vapor Browser status.",
     href: "https://github.com/hraness/vapor-mac",
+    internalTo: "/download" as const,
   },
   {
-    name: "vapor-browser",
-    meta: "hraness/vapor-browser · Swift",
-    desc: "Standalone macOS WKWebView browser daemon and MCP server with persistent, isolated profiles across rotations.",
+    name: "Vapor Browser",
+    meta: "hraness/vapor-browser · Swift · MCP",
+    desc: "The browser for agents. Persistent, isolated macOS WKWebView profiles shared across tools, rotations, and remote machines.",
     href: "https://github.com/hraness/vapor-browser",
+    internalTo: "/browser" as const,
   },
   {
     name: "vapor-plugin-claude-reset",
     meta: "hraness/vapor-plugin-claude-reset · Swift",
     desc: "Optional macOS WebKit plugin that redeems earned Claude usage resets inside isolated per-account data stores.",
     href: "https://github.com/hraness/vapor-plugin-claude-reset",
+    internalTo: null,
   },
 ] as const;
 
@@ -405,33 +444,60 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. The Vapor Suite + 4x2 Quiet Capability Grid */}
+      {/* 5. Modes of Use + Vapor.app Menu Bar + Vapor Suite */}
       <section className="panel t-light">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">The Vapor Suite</div>
+          <div className="eyebrow-quiet">Composable by Design · Use One Piece or All Four</div>
           <div className="section-head">
             <h2 className="section-title">
-              Small, local-first tools that fit together cleanly.
+              Start anywhere. Combine them when you want the full workflow.
             </h2>
             <p className="section-lead">
-              Use the CLI on its own, pair it with Rex and{" "}
-              <code>Vapor.app</code> on macOS, or add shared WebKit profiles and
-              reset plugins.
+              Every tool in the Vapor suite works standalone—use{" "}
+              <Link to="/browser" className="sl-link">
+                Vapor Browser
+              </Link>{" "}
+              alone, run <code>vapor</code> in any terminal without Rex, add the{" "}
+              <code>Vapor.app</code> macOS menu bar companion, or pair all four
+              for the complete experience.
             </p>
           </div>
 
           <div className="cols-4">
+            {MODES_OF_USE.map((mode) => (
+              <article key={mode.title} className="col-card">
+                <div className="eyebrow-quiet" style={{ marginBottom: 8 }}>
+                  {mode.eyebrow}
+                </div>
+                <h3>{mode.title}</h3>
+                <p>{mode.desc}</p>
+                <div className="col-meta" style={{ marginTop: "auto", paddingTop: 12 }}>
+                  <Link to={mode.to} className="sl-link">
+                    {mode.cta}
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="cols-4" style={{ marginTop: 28 }}>
             {SUITE_PROJECTS.map((project) => (
               <article key={project.name} className="col-card">
                 <h3>
-                  <a
-                    href={project.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="sl-link"
-                  >
-                    {project.name}
-                  </a>
+                  {project.internalTo ? (
+                    <Link to={project.internalTo} className="sl-link">
+                      {project.name}
+                    </Link>
+                  ) : (
+                    <a
+                      href={project.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="sl-link"
+                    >
+                      {project.name}
+                    </a>
+                  )}
                 </h3>
                 <p>{project.desc}</p>
                 <div className="col-meta">{project.meta}</div>
@@ -462,11 +528,15 @@ export function HomePage() {
               Get Vapor running in thirty seconds.
             </h2>
             <p className="section-lead">
-              Free, local-first, and formally verified. Read the latest{" "}
+              Free, local-first, and built for long agent runs. Explore{" "}
+              <Link to="/browser" className="sl-link">
+                Vapor Browser
+              </Link>
+              , read the latest{" "}
               <Link to="/updates" className="sl-link">
                 updates
-              </Link>{" "}
-              or inspect the live{" "}
+              </Link>
+              , or browse the{" "}
               <Link to="/buildlog" className="sl-link">
                 buildlog
               </Link>
@@ -478,15 +548,15 @@ export function HomePage() {
               <span>Download</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
+            <Link to="/browser" className="btn">
+              <span>Vapor Browser</span>
+            </Link>
             <Link
               to="/docs/$slug"
               params={{ slug: "getting-started" }}
               className="btn"
             >
               <span>Docs</span>
-            </Link>
-            <Link to="/lab" className="btn">
-              <span>3D &amp; 2D Mockup Lab</span>
             </Link>
           </div>
         </div>
