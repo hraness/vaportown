@@ -51,3 +51,9 @@ Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add 
 4. **Surface-safe contrast tokens**:
    - Never hardcode light-ink RGBA values (`rgba(242, 242, 240, ...)`) in components that can render inside `.t-paper` or `.t-light` panels. Always inherit from semantic surface tokens (`var(--muted)`, `var(--rule)`, `var(--surface-sub)`).
    - Every section/heading `#id` must clear the sticky header via the global `[id] { scroll-margin-top: var(--anchor-offset); }` convention.
+
+## Visual & User Journey Verification (`ra`)
+
+- `ra.config.ts` defines the canonical visual states (`home`, `docs-getting-started`, `docs-rex-dispatch`, `docs-rotation`, `auth`, `not-found`) across `desktop`, `phone`, `phone.dark`, and `narrow` viewports with a closed-world mock for `/api/*`.
+- Replay locally against a fresh build: `npm run build && ra check` (or against production: `ra check --url https://vapor.town`).
+- When changing `@vaportown/ui` primitives, navigation, or layout chrome, run `ra check` and inspect any reported contrast, overflow, or focus findings before merging.
