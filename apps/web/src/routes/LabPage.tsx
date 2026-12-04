@@ -10,6 +10,7 @@ import {
   Tooltip,
   useToast,
 } from "@vaportown/ui";
+import { MockupStage } from "@vaportown/mockups";
 import { Button as AriaButton } from "react-aria-components";
 import { CodeBlock } from "../components/CodeBlock";
 import { VaporDiagram } from "../components/VaporDiagram";
@@ -198,6 +199,31 @@ export function LabPage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="panel t-dark">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">
+            @vaportown/mockups · Dual 2D + WebGL 3D Engine
+          </div>
+          <div className="section-head">
+            <h2 className="section-title">
+              Deterministic Rex &amp; TUI Mockup Stage.
+            </h2>
+            <p className="section-lead">
+              Same pure <code>(scenario, timeMs, theme)</code> state drives both
+              native 2D DOM surfaces and HiDPI 2× Canvas2D-to-WebGL textures
+              with procedural studio reflections and dirty-flag GPU uploads.
+            </p>
+          </div>
+
+          <MockupStage
+            initialScenarioId="multi-agent-fleet"
+            initialThemeId="tokyo-night"
+            initialMode="3d"
+            autoPlay
+          />
         </div>
       </section>
 

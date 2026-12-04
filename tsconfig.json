@@ -6,6 +6,7 @@
     { "path": "./packages/db" },
     { "path": "./packages/adapters" },
     { "path": "./packages/ui" },
+    { "path": "./packages/mockups" },
     { "path": "./apps/web" }
   ]
 }
