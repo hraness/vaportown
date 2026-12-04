@@ -6,6 +6,7 @@ import { MarkdownView } from "../components/MarkdownView";
 import { NerdGlyph } from "../components/NerdGlyph";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
+import { VaporWatermark } from "../components/VaporWatermark";
 import {
   DOC_GROUPS,
   DOC_PAGES,
@@ -31,6 +32,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
 
   return (
     <section className="panel t-paper">
+      <VaporWatermark variant="docs" />
       <div className="panel-inner">
         <div className="docs-shell" style={{ marginTop: 0 }}>
           <aside className="docs-sidebar" aria-label="Documentation navigation">
