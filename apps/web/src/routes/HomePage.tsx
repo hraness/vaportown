@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Accordion, NerdGlyph, Tabs } from "@vaportown/ui";
+import { MockupStage } from "@vaportown/mockups";
 import { CodeBlock } from "../components/CodeBlock";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
@@ -163,6 +164,31 @@ export function HomePage() {
       </section>
 
       <section className="panel t-paper">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">
+            Interactive Demo · Rex + Claude Code + Codex + Antigravity + Vapor TUI
+          </div>
+          <div className="section-head">
+            <h2 className="section-title">
+              Watch in-place rotation live in 2D or WebGL 3D.
+            </h2>
+            <p className="section-lead">
+              Drag to orbit in WebGL 3D, switch across 12 dark &amp; light
+              terminal themes, or scrub the deterministic timeline to inspect
+              every <code>OSC 7501</code> transition.
+            </p>
+          </div>
+
+          <MockupStage
+            initialScenarioId="in-place-rotation"
+            initialThemeId="vapor-dark"
+            initialMode="3d"
+            autoPlay
+          />
+        </div>
+      </section>
+
+      <section className="panel t-light">
         <div className="panel-inner">
           <div className="eyebrow-quiet">How It Works</div>
           <div className="section-head">
