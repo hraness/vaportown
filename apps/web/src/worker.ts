@@ -29,6 +29,7 @@ export interface WorkerEnv {
   readonly EMAIL_FROM?: string;
   readonly AUTH_MODE?: string;
   readonly COMMIT_SHA?: string;
+  readonly POSTHOG_TOKEN?: string;
 }
 
 const SESSION_COOKIE_NAME = "vt_session";
@@ -168,7 +169,7 @@ export default {
     const isHttps = url.protocol === "https:";
     const siteForOrigin = { ...SITE_META, url: env.APP_ORIGIN?.trim() || url.origin };
 
-    // 1. Health Check
+    // 1. Health Check & Production-Only Analytics Config
     if (pathname === "/api/health" && method === "GET") {
       return jsonResponse({
         status: "ok",
@@ -176,6 +177,23 @@ export default {
         timestamp: new Date().toISOString(),
         commitSha: env.COMMIT_SHA ?? "dev",
       });
+    }
+
+    if (pathname === "/api/analytics/config" && method === "GET") {
+      const origin = env.APP_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
+      const token = env.POSTHOG_TOKEN?.trim() ?? "";
+      const isProductionHost = origin === "https://vapor.town" && url.hostname === "vapor.town";
+      const validToken = /^phc_[A-Za-z0-9_]+$/.test(token);
+      const enabled = isProductionHost && validToken;
+      return jsonResponse(
+        {
+          enabled,
+          token: enabled ? token : null,
+          host: "https://us.i.posthog.com",
+        },
+        200,
+        { "cache-control": "public, max-age=300" },
+      );
     }
 
     // 2. Machine-Readable Docs & Discovery

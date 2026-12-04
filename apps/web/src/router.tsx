@@ -1,18 +1,26 @@
+import { useEffect } from "react";
 import {
   Link,
   Outlet,
   createRootRoute,
   createRoute,
   createRouter,
+  useRouterState,
 } from "@tanstack/react-router";
 import { Footer } from "./components/Footer";
 import { Guides } from "./components/Guides";
 import { TopNav } from "./components/TopNav";
+import { trackPageView } from "./lib/analytics";
 import { AuthPage } from "./routes/AuthPage";
 import { DocsPage } from "./routes/DocsPage";
 import { HomePage } from "./routes/HomePage";
 
 function RootLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+
   return (
     <>
       <TopNav />

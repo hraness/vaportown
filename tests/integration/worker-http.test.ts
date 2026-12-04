@@ -106,6 +106,40 @@ describe("Worker HTTP integration (D1 + docs + auth)", () => {
 
       const missingMdRes = await worker.fetch(new Request("https://vapor.town/docs/nope.md"), env);
       assert.equal(missingMdRes.status, 404);
+
+      // Analytics config must stay disabled when POSTHOG_TOKEN is absent
+      const analyticsOff = await worker.fetch(
+        new Request("https://vapor.town/api/analytics/config"),
+        env,
+      );
+      assert.equal(analyticsOff.status, 200);
+      assert.deepEqual(await analyticsOff.json(), {
+        enabled: false,
+        token: null,
+        host: "https://us.i.posthog.com",
+      });
+
+      // Enabled only on production vapor.town host with a valid phc_ token
+      const analyticsOn = await worker.fetch(
+        new Request("https://vapor.town/api/analytics/config"),
+        { ...env, POSTHOG_TOKEN: "phc_TestPublicToken123" },
+      );
+      assert.deepEqual(await analyticsOn.json(), {
+        enabled: true,
+        token: "phc_TestPublicToken123",
+        host: "https://us.i.posthog.com",
+      });
+
+      // Disabled on non-production hostnames even if token is present
+      const analyticsPreview = await worker.fetch(
+        new Request("https://preview.workers.dev/api/analytics/config"),
+        { ...env, POSTHOG_TOKEN: "phc_TestPublicToken123" },
+      );
+      assert.deepEqual(await analyticsPreview.json(), {
+        enabled: false,
+        token: null,
+        host: "https://us.i.posthog.com",
+      });
     } finally {
       db.close();
     }

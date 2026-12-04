@@ -79,6 +79,7 @@ jobs:
           APP_ORIGIN: ${{ vars.APP_ORIGIN }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           CF_CUSTOM_DOMAIN: ${{ vars.CF_CUSTOM_DOMAIN }}
+          POSTHOG_TOKEN: ${{ vars.POSTHOG_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy.mjs --sha "$SOURCE_SHA" --receipt "$RUNNER_TEMP/deploy.json"
       - name: Upload deployment receipt
