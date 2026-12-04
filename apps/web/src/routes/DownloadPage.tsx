@@ -103,6 +103,9 @@ export function DownloadPage() {
         </div>
 
         <div className="cta-row" style={{ marginTop: 28 }}>
+          <Link to="/browser" className="btn">
+            Install Vapor Browser →
+          </Link>
           <Link
             to="/docs/$slug"
             params={{ slug: "getting-started" }}

@@ -211,10 +211,13 @@ export default {
       return new Response(
         renderSitemapXml(DOC_PAGES, siteForOrigin, [
           "/",
+          "/browser",
+          "/download",
+          "/updates",
+          "/vision",
+          "/changelog",
           "/buildlog",
           "/docs",
-          "/lab",
-          "/auth",
           "/llms.txt",
         ]),
         {
