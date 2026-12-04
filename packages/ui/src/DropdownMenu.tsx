@@ -1,17 +1,7 @@
-import type { ReactNode } from "react";
-import {
-  Button as AriaButton,
-  Header,
-  Menu,
-  MenuItem,
-  MenuSection,
-  MenuTrigger,
-  Popover,
-  Separator,
-  type Key,
-} from "react-aria-components";
+import { useRef, useState, type ReactNode } from "react";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
+import { AnchoredPopover } from "./primitives.js";
 
 export interface DropdownItem {
   readonly id: string;
@@ -51,11 +41,12 @@ export function DropdownMenu({
   onNavigate,
   footer,
 }: DropdownMenuProps) {
-  const flatItems = groups.flatMap((g) => g.items);
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  function handleAction(key: Key) {
-    const item = flatItems.find((entry) => entry.id === String(key));
-    if (!item || item.disabled) return;
+  function activateItem(item: DropdownItem) {
+    if (item.disabled) return;
+    setOpen(false);
     if (item.onAction) {
       item.onAction();
       return;
@@ -72,35 +63,45 @@ export function DropdownMenu({
   }
 
   return (
-    <MenuTrigger>
-      <AriaButton
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
         className={`${triggerClassName} ui-menu-trigger`}
         data-active={triggerActive}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
       >
         {triggerGlyph && <NerdGlyph name={triggerGlyph} />}
         <span>{triggerLabel}</span>
         <NerdGlyph name="chevronDown" className="ui-chevron" />
-      </AriaButton>
+      </button>
 
-      <Popover placement="bottom start" offset={8} className="ui-popover">
-        <Menu
-          className="ui-menu"
-          onAction={handleAction}
-          disabledKeys={flatItems.filter((i) => i.disabled).map((i) => i.id)}
-        >
+      <AnchoredPopover
+        isOpen={open}
+        onOpenChange={setOpen}
+        triggerRef={triggerRef}
+        offset={8}
+        className="ui-popover"
+      >
+        <div role="menu" className="ui-menu">
           {groups.map((group, gIdx) => (
-            <MenuSection key={group.id} className="ui-menu-section">
-              {gIdx > 0 && <Separator className="ui-menu-sep" />}
+            <div key={group.id} role="group" className="ui-menu-section">
+              {gIdx > 0 && <div role="separator" className="ui-menu-sep" />}
               {group.title && (
-                <Header className="ui-menu-header">{group.title}</Header>
+                <div className="ui-menu-header">{group.title}</div>
               )}
               {group.items.map((item) => (
-                <MenuItem
+                <button
                   key={item.id}
-                  id={item.id}
-                  textValue={item.label}
-                  className="ui-menu-item"
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  data-disabled={item.disabled ? "true" : undefined}
                   data-tone={item.tone ?? "default"}
+                  className="ui-menu-item"
+                  onClick={() => activateItem(item)}
                 >
                   <div className="ui-menu-item-main">
                     {item.glyph && (
@@ -124,13 +125,13 @@ export function DropdownMenu({
                     </div>
                   </div>
                   {item.shortcut && <Kbd keys={item.shortcut} />}
-                </MenuItem>
+                </button>
               ))}
-            </MenuSection>
+            </div>
           ))}
-        </Menu>
+        </div>
         {footer && <div className="ui-menu-footer">{footer}</div>}
-      </Popover>
-    </MenuTrigger>
+      </AnchoredPopover>
+    </>
   );
 }

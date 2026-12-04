@@ -3,16 +3,16 @@
   "ratchetHeadroomRatio": 0.2,
   "budgets": {
     "client_index_gzip_kb": {
-      "max": 180,
+      "max": 130,
       "unit": "kB",
-      "goal": 140,
-      "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 -> 180 kB after subpath lazy UI splits and VaporMark extraction."
+      "goal": 100,
+      "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 -> 180 -> 130 kB after replacing react-aria-components with zero-dep WAI-ARIA primitives (measured 112.74 kB)."
     },
     "webgl_chunk_gzip_kb": {
-      "max": 230,
+      "max": 215,
       "unit": "kB",
       "goal": 150,
-      "note": "Lazy StageWebGL Three.js chunk (gzip)."
+      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB)."
     },
     "worker_bundle_kb": {
       "max": 260,
@@ -27,10 +27,10 @@
       "note": "Global stylesheet (gzip; ratcheted 15 -> 14 kB)."
     },
     "vapor_icon_p99_us": {
-      "max": 600,
+      "max": 450,
       "unit": "us",
       "goal": 300,
-      "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG."
+      "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG (ratcheted 800 -> 600 -> 450 us)."
     }
   }
 }

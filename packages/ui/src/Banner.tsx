@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { Button as AriaButton } from "react-aria-components";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
 
 export interface AnnouncementBannerProps {
@@ -49,23 +48,24 @@ export function AnnouncementBanner({
         <span className="ui-banner-msg">{message}</span>
         {ctaLabel &&
           (onCtaClick ? (
-            <AriaButton className="ui-banner-cta" onPress={onCtaClick}>
+            <button type="button" className="ui-banner-cta" onClick={onCtaClick}>
               <span>{ctaLabel}</span>
               <NerdGlyph name="arrowRight" />
-            </AriaButton>
+            </button>
           ) : ctaHref ? (
             <a className="ui-banner-cta" href={ctaHref}>
               <span>{ctaLabel}</span>
               <NerdGlyph name="arrowRight" />
             </a>
           ) : null)}
-        <AriaButton
+        <button
+          type="button"
           className="ui-banner-close"
           aria-label="Dismiss announcement"
-          onPress={handleDismiss}
+          onClick={handleDismiss}
         >
           <NerdGlyph name="close" />
-        </AriaButton>
+        </button>
       </div>
     </div>
   );

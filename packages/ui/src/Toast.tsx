@@ -6,7 +6,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Button as AriaButton } from "react-aria-components";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
 
 export type ToastTone = "info" | "ok" | "warn" | "err";
@@ -90,13 +89,14 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
                   <div className="ui-toast-desc">{toast.description}</div>
                 )}
               </div>
-              <AriaButton
+              <button
+                type="button"
                 className="ui-toast-close"
                 aria-label="Dismiss notification"
-                onPress={() => dismiss(toast.id)}
+                onClick={() => dismiss(toast.id)}
               >
                 <NerdGlyph name="close" />
-              </AriaButton>
+              </button>
             </div>
           );
         })}

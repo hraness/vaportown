@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Button as AriaButton } from "react-aria-components";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
 
@@ -36,7 +35,7 @@ export function SiteFooter({
   domain,
   licenseLabel,
   description,
-  metaRight = "OpenMono Nerd · React Aria · Shiki",
+  metaRight = "OpenMono Nerd · WAI-ARIA · Shiki",
   badgeText,
   badgeSub,
   columns,
@@ -71,11 +70,11 @@ export function SiteFooter({
               }}
             >
               {onOpenShortcuts && (
-                <AriaButton className="pill" onPress={onOpenShortcuts}>
+                <button type="button" className="pill" onClick={onOpenShortcuts}>
                   <NerdGlyph name="keyboard" size="sm" />
                   <span>Shortcuts</span>
                   <Kbd>?</Kbd>
-                </AriaButton>
+                </button>
               )}
               {badgeText && (
                 <span className="footer-meta-note">
