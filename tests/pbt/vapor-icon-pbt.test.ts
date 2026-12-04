@@ -4,20 +4,20 @@ import fc from "fast-check";
 import {
   CURATED_VAPOR_PRESETS,
   renderVaporIcon,
-  type IncenseStyle,
+  type CradleStyle,
   type VaporIconParams,
 } from "../../apps/web/src/lib/vapor-icon.ts";
 
-const STYLES: readonly IncenseStyle[] = [
-  "braid-plume",
-  "trident-flame",
-  "censer-bloom",
-  "ribbon-weave",
-  "cradle-wisp",
-  "seal-incense",
+const STYLES: readonly CradleStyle[] = [
+  "cradle-mirror",
+  "cradle-unison",
+  "cradle-chalice",
+  "cradle-nested",
+  "cradle-soar",
+  "cradle-emblem",
 ];
 
-describe("monochrome 3-wisp rising incense SVG PBT", () => {
+describe("monochrome unified 3-wisp calligraphy cradle SVG PBT", () => {
   it("all curated presets are strictly single-color 3-wisp SVGs with knockout masks", () => {
     assert.equal(CURATED_VAPOR_PRESETS.length, 6);
     for (const preset of CURATED_VAPOR_PRESETS) {
@@ -54,12 +54,13 @@ describe("monochrome 3-wisp rising incense SVG PBT", () => {
     const paramsArb: fc.Arbitrary<VaporIconParams> = fc.record({
       style: fc.constantFrom(...STYLES),
       seed: fc.integer({ min: 1, max: 9999 }),
-      thickness: fc.double({ min: 2.8, max: 7.4, noNaN: true }),
+      flankScale: fc.double({ min: 0.55, max: 0.95, noNaN: true }),
+      thickness: fc.double({ min: 3.0, max: 7.5, noNaN: true }),
       cutout: fc.double({ min: 0, max: 6.5, noNaN: true }),
-      organic: fc.double({ min: 0, max: 0.55, noNaN: true }),
+      sweep: fc.double({ min: 0.55, max: 1.5, noNaN: true }),
       spread: fc.double({ min: 0.65, max: 1.45, noNaN: true }),
-      curl: fc.double({ min: 0.55, max: 1.55, noNaN: true }),
-      taper: fc.double({ min: 0.7, max: 1.8, noNaN: true }),
+      organic: fc.double({ min: 0, max: 0.45, noNaN: true }),
+      taper: fc.double({ min: 0.75, max: 1.75, noNaN: true }),
     });
 
     fc.assert(
