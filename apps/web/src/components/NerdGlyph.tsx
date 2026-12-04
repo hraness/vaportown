@@ -1,0 +1,70 @@
+/**
+ * Verified OpenMono Nerd Font v1.001 glyphs (Nerd Fonts v3.5.1 patcher).
+ * Every codepoint here is verified present in OpenMonoNerd-Regular.woff2
+ * so icons render in-cell with zero external SVG icon packs.
+ */
+export const NERD_GLYPHS = {
+  terminal: "\uEA85", // cod-terminal
+  octTerminal: "\uF489", // oct-terminal
+  book: "\uEA7B", // cod-book
+  shield: "\uF132", // fa-shield
+  lock: "\uEA75", // cod-lock
+  key: "\uF084", // fa-key
+  octKey: "\uF43D", // oct-key
+  copy: "\uEBCC", // cod-copy
+  check: "\uEAB2", // cod-check
+  code: "\uEAC4", // cod-code
+  branch: "\uE0A0", // pl-branch
+  repo: "\uF401", // oct-repo
+  plug: "\uF492", // oct-plug
+  cpu: "\uF4BC", // oct-cpu
+  server: "\uF473", // oct-server
+  serverProcess: "\uEB50", // cod-server_process
+  verified: "\uF4A1", // oct-verified
+  markdown: "\uF48A", // oct-markdown
+  arrowRight: "\uF432", // oct-arrow_right
+  arrowLeft: "\uF434", // oct-arrow_left
+  sync: "\uF46A", // oct-sync
+  zap: "\u26A1", // oct-zap
+  eye: "\uF441", // oct-eye
+  graph: "\uF437", // oct-graph
+  fileCode: "\uF40D", // oct-file_code
+  pulse: "\uF469", // oct-pulse
+  rust: "\uE7A8", // dev-rust
+  linux: "\uF31A", // linux-tux
+  layers: "\uEBC6", // cod-layers
+  sparkle: "\uEC1E", // cod-sparkle
+  info: "\uEA74", // cod-info
+  warning: "\uEA6C", // cod-warning
+  pass: "\uEBA4", // cod-pass
+  error: "\uEA87", // cod-error
+  extensions: "\uEAE6", // cod-extensions
+  preview: "\uEB2F", // cod-preview
+  symbolEnum: "\uEA95", // cod-symbol_enum
+  beaker: "\uEA79", // cod-beaker
+  rocket: "\uEB2D", // cod-rocket
+  globe: "\uEB01", // cod-globe
+  external: "\uEB14", // cod-link_external
+} as const;
+
+export type NerdGlyphName = keyof typeof NERD_GLYPHS;
+
+export interface NerdGlyphProps {
+  readonly name: NerdGlyphName;
+  readonly className?: string;
+  readonly title?: string;
+}
+
+export function NerdGlyph({ name, className, title }: NerdGlyphProps) {
+  return (
+    <span
+      className={className ? `nf-glyph ${className}` : "nf-glyph"}
+      aria-hidden={title ? undefined : true}
+      role={title ? "img" : undefined}
+      aria-label={title}
+      title={title}
+    >
+      {NERD_GLYPHS[name]}
+    </span>
+  );
+}

@@ -4,11 +4,11 @@ export const SITE_META: SiteMeta = {
   name: "VAPOR.TOWN",
   domain: "vapor.town",
   url: "https://vapor.town",
-  repoUrl: "https://github.com/hraness/vaportown",
-  tagline: "Formally Verified Edge Runtime Foundation",
+  repoUrl: "https://github.com/hraness/vapor",
+  tagline: "Subscription Router & In-Place Terminal Wrapper for AI Coding Agents",
   description:
-    "Single-Worker Cloudflare application with Functional Core / Imperative Shell boundaries, TLA+ & Lean 4 auth proofs, deterministic simulation tests, and machine-readable docs.",
-  licenseLabel: "FSL-1.1-MIT",
+    "Open-source, Linux-first subscription router and in-place terminal session wrapper for Claude Code, Codex, and Antigravity (agy), built natively for Rex.",
+  licenseLabel: "MIT",
 };
 
 export const DOC_GROUPS: readonly DocPage["group"][] = [
@@ -18,6 +18,59 @@ export const DOC_GROUPS: readonly DocPage["group"][] = [
   "Operations",
 ];
 
+export const ROTATION_MERMAID = `stateDiagram-v2
+  [*] --> running
+  running --> looking_for_account: limit_hit
+  looking_for_account --> staging_replacement: candidate_leased
+  looking_for_account --> running: no_candidate
+  staging_replacement --> awaiting_admission: handoff_staged
+  awaiting_admission --> confirming_original: replacement_ready
+  confirming_original --> swapping_in_place: still_limited
+  confirming_original --> withdrawing: transcript_advanced / quota_renewed
+  swapping_in_place --> running: swap_committed
+  withdrawing --> running: replacement_retired_or_released`;
+
+export const POOL_TOPOLOGY_MERMAID = `sequenceDiagram
+  autonumber
+  participant Pane as Rex Pane (vapor claude)
+  participant Daemon as vapord (rex home :7845)
+  participant Probe as Native Quota Prober
+  participant Plugin as Lifecycle Plugin
+
+  Pane->>Daemon: acquire_lease(provider=claude, tier=frontier)
+  Daemon->>Probe: check cached 5h / 7d windows
+  Probe-->>Daemon: best ranked account + fencing_token=42
+  Daemon-->>Pane: LeaseGranted(account=claude:pro-2, token=42)
+  Note over Pane: Agent hits usage limit mid-turn
+  Pane->>Daemon: report_limit_hit(token=42)
+  Daemon->>Plugin: emit("limit_hit", payload)
+  Daemon-->>Pane: candidate(claude:pro-3, token=43)
+  Pane->>Pane: stage transcript + verify NoStaleOriginalStop
+  Pane->>Daemon: commit_handoff(old=42, new=43)
+  Daemon->>Plugin: emit("handoff_committed", payload)`;
+
+export const CRATE_GRAPH_MERMAID = `flowchart LR
+  proto["vapor-proto\\nContracts & Wire Types"]
+  core["vapor-core\\nRotation · Ranking · Lease"]
+  vt["vapor-vt\\nVT Grid · OSC 7501 · Kani"]
+  prov["vapor-providers\\nClaude · Codex · Agy"]
+  tui["vapor-tui\\nRatatui · Kitty Graphics"]
+  daemon["vapord\\nPool Coordinator · Plugins"]
+  cli["vapor\\nCLI & In-Place PTY Wrapper"]
+  sim["vapor-sim\\nSeeded DST & Chaos"]
+
+  proto --> core
+  proto --> prov
+  proto --> daemon
+  core --> daemon
+  core --> cli
+  core --> sim
+  vt --> cli
+  vt --> tui
+  prov --> daemon
+  prov --> cli
+  tui --> cli`;
+
 export const DOC_PAGES: readonly DocPage[] = [
   {
     slug: "getting-started",
@@ -26,115 +79,301 @@ export const DOC_PAGES: readonly DocPage[] = [
     navLabel: "Getting Started",
     group: "Overview",
     eyebrow: "01 // OVERVIEW",
-    title: "Getting Started",
+    title: "Getting Started with Vapor",
     description:
-      "Boot the vapor.town single-Worker runtime locally in under two seconds with zero Node runtime bloat and strict TypeScript project references.",
+      "Install vapor and vapord, import your local Claude Code, Codex, and Antigravity sign-ins, and launch sessions with automatic in-place account rotation inside Rex.",
     sections: [
       {
-        id: "prerequisites",
-        heading: "Runtime Prerequisites",
+        id: "what-vapor-does",
+        heading: "What Vapor Does",
         paragraphs: [
-          "vapor.town targets Node 24 LTS for tooling and Cloudflare workerd for production execution. Every workspace package uses native ESM, strict TypeScript project references, and pinned dependency versions.",
-          "The web application runs as a single Cloudflare Worker bundled by Vite and @cloudflare/vite-plugin. Static client assets are served from Workers Static Assets while API routes, Markdown docs, /llms.txt, and /sitemap.xml execute at the edge.",
+          "Vapor is an open-source, Linux-first subscription router and terminal session wrapper for AI coding agents (Claude Code, Codex, and Antigravity), designed to run natively inside Rex.",
         ],
-        table: {
-          headers: ["Layer", "Tool / Runtime", "Role"],
-          rows: [
-            ["Edge Runtime", "Cloudflare Workers (workerd)", "Single Worker + Static Assets"],
-            ["Bundler", "Vite 6.3.5 + @cloudflare/vite-plugin", "Sub-2s builds & local workerd dev"],
-            ["UI & Routing", "React 19 + TanStack Router", "Typed client routes + Swiss-grid UI"],
-            ["Database", "Cloudflare D1 + Drizzle", "Additive SQL migrations & atomic batches"],
-            ["Verification", "TLA+ / Lean 4 / fast-check / DST", "Protocol invariants to runtime oracle"],
+        markdown: `Instead of manually juggling profile directories or losing scrollback when a subscription hits its 5-hour or 7-day quota cap, wrap your agent with \`vapor claude\`, \`vapor codex\`, or \`vapor agy\`.
+
+- **In-place account rotation**: Verifies quota exhaustion, stages the handoff bundle, boots a replacement on the best available account, checks \`NoStaleOriginalStop\`, and swaps the child PTY **in-place** — your Rex pane, scrollback, and mobile view never jump.
+- **Native usage probing & Codex reset claiming**: \`vapord\` probes live quota windows via Claude \`/usage\`, Codex \`app-server\`, and \`agy usage --json\`, and can redeem earned Codex resets inline or via \`vapor pool claim-reset <account-id>\`.
+- **Interactive Pool TUI**: Run bare \`vapor\` (or \`vapor tui\`) to inspect readiness, quota windows, active leases, and high-resolution charts via the Kitty Graphics Protocol in Rex and Ghostty, with automatic Unicode fallback everywhere else.
+- **Native Rex & Mobile Status (\`OSC 7501\`)**: Emits Program Status Protocol transitions (\`working\`, \`idle\`, \`blocked\`, \`done\`, \`error\`) automatically to Rex desktop, Rex iOS, and Moshi.`,
+      },
+      {
+        id: "install",
+        heading: "Installation",
+        paragraphs: [
+          "Install prebuilt binaries for macOS ARM64, Linux x86_64, and Linux ARM64 into ~/.local/bin (override with VAPOR_INSTALL_DIR), or build from source with stable Rust.",
+        ],
+        terminal: {
+          title: "One-Line Install (macOS ARM64 / Linux x86_64 & ARM64)",
+          commands: [
+            "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
+            "# Or build from source with Cargo (stable Rust, edition 2024):",
+            "cargo install --git https://github.com/hraness/vapor.git vapor vapord",
           ],
         },
       },
       {
         id: "quickstart",
-        heading: "Local Development Loop",
+        heading: "Quick Start Loop",
         paragraphs: [
-          "Install dependencies once at the monorepo root, then launch the Worker dev server. When D1 is not provisioned remotely, the auth runtime automatically falls back to an isolated dev store and returns a preview magic link directly in the response when AUTH_MODE=dev.",
+          "Import your existing local sign-ins (~/.claude, ~/.codex, ~/.gemini/antigravity-cli, plus any $CLAUDE_CONFIG_DIR, $CODEX_HOME, or ~/.config/vapor/profiles/*), inspect the pool, and wrap your agent.",
         ],
-        terminal: {
-          title: "Bootstrap & Run Local Worker",
-          commands: [
-            "git clone https://github.com/hraness/vaportown.git",
-            "cd vaportown",
-            "npm ci",
-            "npm run dev",
-          ],
-        },
+        codeBlocks: [
+          {
+            title: "quickstart.sh",
+            lang: "bash",
+            code: `# 1. Import existing local agent accounts into the Vapor pool
+vapor pool import
+vapor pool ls
+
+# 2. Launch the live Pool TUI (Kitty Graphics in Rex/Ghostty, Unicode elsewhere)
+vapor
+vapor tui --no-graphics   # Force Unicode-only mode
+vapor tui --graphics      # Force Kitty Graphics Protocol
+
+# 3. Launch an agent with automatic in-place rotation
+vapor claude
+vapor codex
+vapor agy
+
+# 4. Inspect pool health and Rex integration
+vapor pool status
+vapor rex status`,
+          },
+        ],
         callout:
-          "Local development requires zero Cloudflare credentials. apps/web/wrangler.jsonc stays strictly dev-safe with placeholder D1 IDs; production bindings are injected only at deploy time.",
-      },
-      {
-        id: "verification-commands",
-        heading: "Full Verification Suite",
-        paragraphs: [
-          "Before opening a pull request, run the full typecheck, unit, property-based, deterministic simulation, and public-repo hygiene checks from the repository root.",
-        ],
-        terminal: {
-          title: "Verify Everything",
-          commands: [
-            "npm run typecheck",
-            "npm run test:all",
-            "npm run verify:public",
-          ],
-        },
+          "Vapor never reads, logs, or transmits raw auth tokens. Account credentials stay inside their native provider profile directories on your machines.",
       },
     ],
   },
   {
-    slug: "architecture",
-    path: "/docs/architecture",
-    mdPath: "/docs/architecture.md",
-    navLabel: "Architecture",
+    slug: "in-place-rotation",
+    path: "/docs/in-place-rotation",
+    mdPath: "/docs/in-place-rotation.md",
+    navLabel: "In-Place Rotation",
     group: "Architecture",
     eyebrow: "02 // ARCHITECTURE",
-    title: "Functional Core & Swarm-Safe Boundaries",
+    title: "In-Place PTY Account Rotation",
     description:
-      "Every package enforces strict dependency direction so pure state transitions stay deterministic, testable without mocks, and safe for parallel multi-agent development.",
+      "How vapor-core orchestrates a 7-phase formally verified PTY handoff without dropping queued prompts, killing live turns, or jumping your Rex pane.",
     sections: [
       {
-        id: "package-graph",
-        heading: "Monorepo Package Graph",
+        id: "state-machine",
+        heading: "Seven-Phase Rotation State Machine",
         paragraphs: [
-          "vapor.town follows the Functional Core / Imperative Shell pattern. Pure domain state transitions live in packages/domain and depend only on frozen interfaces in packages/contracts. No Date.now(), Math.random(), fetch(), or Cloudflare bindings ever enter the core.",
+          "Every account rotation is driven by a pure, zero-I/O state machine in crates/vapor-core/src/rotation.rs whose transitions mirror specs/InPlaceRotation.tla 1:1.",
+        ],
+        diagram: {
+          title: "InPlaceRotation.tla State Machine",
+          chart: ROTATION_MERMAID,
+        },
+        markdown: `Before Vapor ever tears down the original child PTY, it enters \`confirming_original\` and re-checks three conditions:
+
+1. Has the original transcript advanced since \`limit_hit\`?
+2. Did the original account's quota window renew while staging?
+3. Is the original account still confirmed rate-limited?
+
+If **any** check indicates the original session recovered or kept making progress, Vapor transitions to \`withdrawing\` instead of stopping it — enforcing \`NoStaleOriginalStop\`.`,
+      },
+      {
+        id: "safety-invariants",
+        heading: "Protocol Safety Invariants",
+        paragraphs: [
+          "These invariants are model-checked exhaustively by TLC in specs/InPlaceRotation.tla and validated against execution traces from vapor-sim.",
         ],
         table: {
-          headers: ["Package", "Owns", "Forbidden Imports"],
+          headers: ["Invariant", "Guarantee", "Failure Mode Prevented"],
           rows: [
-            ["packages/contracts", "Frozen types, Result<T, E>, port interfaces", "I/O, Cloudflare, Node built-ins"],
-            ["packages/domain", "Pure auth state machine & invariants", "Date.now(), Math.random(), fetch(), DB"],
-            ["packages/db", "Drizzle schemas, additive D1 SQL, 100-param chunker", "UI, HTTP handlers"],
-            ["packages/adapters", "D1, Email Service, WebCrypto port implementations", "Business policy decisions"],
-            ["apps/web", "Single Worker entry, React 19 UI, docs & auth routes", "Direct SQL outside adapters"],
+            [
+              "NoStaleOriginalStop",
+              "Original child is never stopped if transcript_advanced \\/ quota_renewed \\/ ~still_limited",
+              "Killing an agent that resumed working after a transient error",
+            ],
+            [
+              "KeepTypedReplacement",
+              "If the operator typed into the replacement before commit/withdraw, release it independently",
+              "Destroying user keystrokes during a rollback",
+            ],
+            [
+              "NoLostQueuedPrompts",
+              "all_queued_ever = queued_prompts U delivered_prompts across commit and withdraw",
+              "Silently dropping prompts typed while swapping",
+            ],
+            [
+              "MonotonicSwapEpoch",
+              "swap_epoch never decreases and increments by 1 only on swap commit",
+              "Out-of-order late events corrupting the active PTY",
+            ],
           ],
         },
       },
       {
-        id: "cloudflare-primitives",
-        heading: "Cloudflare Native Primitives",
+        id: "rust-types",
+        heading: "Compile-Time Contracts in vapor-core",
         paragraphs: [
-          "Instead of layering a Node compatibility server on top of containers, vapor.town maps directly onto Cloudflare's native primitives: Workers Static Assets for the client bundle, D1 for transactional relational state, Durable Objects when serialized per-tenant coordination is needed, and Cloudflare Email Service for outbound magic links.",
+          "Vapor follows parse-don't-validate with zero-I/O newtypes so invalid states are unrepresentable on stable Rust.",
         ],
-        bullets: [
-          "Single Worker routing: run_worker_first intercepts /api/*, /docs/*.md, /llms.txt, and /sitemap.xml before SPA asset fallback.",
-          "D1 safety: every bulk write chunks bound parameters under D1's 100-parameter limit and executes inside db.batch().",
-          "Zero-secret local mode: AUTH_MODE=dev substitutes an in-memory store and echoes magic-link tokens for local testing.",
+        codeBlocks: [
+          {
+            title: "crates/vapor-core/src/contracts.rs",
+            lang: "rust",
+            code: `#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RotationPhase {
+    Running,
+    LookingForAccount,
+    StagingReplacement,
+    AwaitingAdmission,
+    ConfirmingOriginal,
+    SwappingInPlace,
+    Withdrawing,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SwapEpoch(pub u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LeaseToken(pub u64);`,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "pool-and-rex",
+    path: "/docs/pool-and-rex",
+    mdPath: "/docs/pool-and-rex.md",
+    navLabel: "Pool Daemon & Rex",
+    group: "Architecture",
+    eyebrow: "03 // MULTI-MACHINE POOLING",
+    title: "Multi-Machine Pool Daemon & Rex Integration",
+    description:
+      "Coordinate leases, native usage probes, Codex reset claiming, and OSC 7501 status across your Rex home server and remote workstations.",
+    sections: [
+      {
+        id: "pool-topology",
+        heading: "Fenced Lease Coordination with vapord",
+        paragraphs: [
+          "Run one vapord coordinator on your Rex home server (rex home). Remote laptops and workstations connect via rex forward or Tailscale to share account leases, usage telemetry, and fallback routing.",
+        ],
+        diagram: {
+          title: "Multi-Machine Lease & Handoff Flow",
+          chart: POOL_TOPOLOGY_MERMAID,
+        },
+        terminal: {
+          title: "Run & Connect to vapord",
+          commands: [
+            "# Start the pool daemon on your Rex home server (default :7845)",
+            "vapord",
+            "# Point remote machines to the shared coordinator",
+            "export VAPOR_DAEMON_URL=http://127.0.0.1:7845",
+            "vapor pool status",
+          ],
+        },
+      },
+      {
+        id: "probing-and-resets",
+        heading: "Native Usage Probing & Codex Auto-Reset",
+        paragraphs: [
+          "vapord probes live quota windows directly using each provider's native surface rather than brittle HTML scraping.",
+        ],
+        table: {
+          headers: ["Provider", "Probe Surface", "Capabilities"],
+          rows: [
+            ["Claude Code", "Native /usage probe", "5h & 7d utilization windows, 5h-window demotion, frontier cap"],
+            ["Codex", "Native app-server RPC", "Live quota windows + inline or on-demand earned reset claiming"],
+            ["Antigravity (agy)", "agy usage --json", "Structured quota telemetry and readiness ranking"],
+          ],
+        },
+        codeBlocks: [
+          {
+            title: "claim-reset.sh",
+            lang: "bash",
+            code: `# Claim an earned Codex reset on demand without rotating away
+vapor pool claim-reset codex:work
+
+# Inspect live pool ranking and active fencing leases
+vapor pool ls --json`,
+          },
         ],
       },
       {
-        id: "machine-readable-docs",
-        heading: "Dual Human & Agent Documentation",
+        id: "osc-7501",
+        heading: "Native Rex & Mobile Status (OSC 7501)",
         paragraphs: [
-          "Every documentation page is authored once in typed data (apps/web/src/data/docs.ts) and served in two synchronized formats: an editorial HTML route at /docs/:slug and clean raw Markdown at /docs/:slug.md, indexed by /llms.txt and /sitemap.xml.",
+          "crates/vapor-vt/src/osc7501.rs translates terminal activity and rotation transitions into Program Status Protocol (OSC 7501) sequences so Rex desktop, Rex iOS, and Moshi display accurate agent state in real time.",
         ],
+        markdown: `Supported \`OSC 7501\` states emitted by Vapor:
+
+- [x] \`working\` — agent is streaming output or actively executing tools
+- [x] \`idle\` — agent is waiting at prompt for the next instruction
+- [x] \`blocked\` — agent needs user confirmation or approval
+- [x] \`done\` — task completed cleanly
+- [x] \`error\` — unrecoverable failure or pool exhaustion`,
+      },
+    ],
+  },
+  {
+    slug: "plugins",
+    path: "/docs/plugins",
+    mdPath: "/docs/plugins.md",
+    navLabel: "Lifecycle Plugins",
+    group: "Operations",
+    eyebrow: "04 // EXTENSIBILITY",
+    title: "Lifecycle Plugin Seam",
+    description:
+      "Drop plugin.toml or plugin.json manifests into ~/.config/vapor/plugins/<name>/ to react to session events or supply custom capabilities like claim_reset.",
+    sections: [
+      {
+        id: "manifest-format",
+        heading: "Manifest Configuration",
+        paragraphs: [
+          "Vapor discovers plugins automatically from ~/.config/vapor/plugins/<name>/plugin.toml (or plugin.json). Hook plugins receive structured JSON event payloads on stdin with zero daemon recompilation.",
+        ],
+        codeBlocks: [
+          {
+            title: "~/.config/vapor/plugins/tokscale/plugin.toml",
+            lang: "toml",
+            code: `name = "tokscale"
+mode = "hook"
+events = ["session_ended", "handoff_committed"]
+command = ["tokscale", "sync"]`,
+          },
+          {
+            title: "Example JSON Event Payload (stdin)",
+            lang: "json",
+            code: `{
+  "event": "handoff_committed",
+  "provider": "claude",
+  "from_account": "claude:pro-2",
+  "to_account": "claude:pro-3",
+  "swap_epoch": 4,
+  "fencing_token": 43,
+  "timestamp_ms": 1796408490000
+}`,
+          },
+        ],
+      },
+      {
+        id: "events-and-cli",
+        heading: "Supported Events & Testing",
+        paragraphs: [
+          "Inspect discovered manifests and fire synthetic test events before relying on a plugin in production.",
+        ],
+        table: {
+          headers: ["Lifecycle Event", "Emitted When"],
+          rows: [
+            ["session_started", "A wrapped agent PTY acquires a lease and boots"],
+            ["session_ended", "An agent session exits cleanly or is closed"],
+            ["limit_hit", "Quota exhaustion is detected on the active account"],
+            ["handoff_committed", "In-place PTY swap commits onto a replacement account"],
+            ["reset_eligible", "A probed account exposes a claimable earned reset"],
+          ],
+        },
         terminal: {
-          title: "Fetch Machine-Readable Endpoints",
+          title: "Inspect & Test Plugins",
           commands: [
-            "curl -s https://vapor.town/llms.txt",
-            "curl -s https://vapor.town/docs/architecture.md",
-            "curl -s https://vapor.town/api/health",
+            "vapor plugin ls",
+            "vapor plugin test tokscale",
           ],
         },
       },
@@ -146,163 +385,79 @@ export const DOC_PAGES: readonly DocPage[] = [
     mdPath: "/docs/verification.md",
     navLabel: "Verification Pyramid",
     group: "Verification",
-    eyebrow: "03 // VERIFICATION",
-    title: "TLA+ to Runtime Verification Pyramid",
+    eyebrow: "05 // VERIFICATION",
+    title: "Formally Verified Rust Core & Verification Matrix",
     description:
-      "Five stacked verification layers prove protocol safety, algebraic invariants, seeded fault tolerance, and real workerd integration.",
+      "How Vapor applies TLA+, Lean 4, Kani, seeded DST, and proptest strictly where each tool delivers the highest bug-catching ROI — keeping local cargo test under 5 seconds.",
     sections: [
       {
-        id: "five-layers",
-        heading: "The Five Verification Layers",
+        id: "workspace-graph",
+        heading: "Eight-Crate Rust Workspace",
         paragraphs: [
-          "Unit tests alone miss subtle concurrency and replay bugs in authentication protocols. vapor.town stacks formal methods with randomized execution so every state transition is checked from specification down to SQL.",
+          "vapor-proto, vapor-core, and vapor-vt are strictly zero-I/O with minimal dependencies so incremental checks finish in under one second.",
+        ],
+        diagram: {
+          title: "hraness/vapor Workspace Dependency Graph",
+          chart: CRATE_GRAPH_MERMAID,
+        },
+      },
+      {
+        id: "verification-matrix",
+        heading: "Verification Matrix by Crate",
+        paragraphs: [
+          "Zero verification theater: heavy formal checks run in parallel GitHub Actions Linux CI jobs, while high-velocity UI crates rely on headless Ratatui snapshots and proptest fuzzing instead of CBMC.",
         ],
         table: {
-          headers: ["Layer", "Tooling", "What It Proves"],
+          headers: ["Crate / Dir", "Required Verification", "What It Proves"],
           rows: [
-            ["01. Protocol Model", "TLA+ / TLC (specs/tla/AuthProtocol.tla)", "Single-use tokens, monotonic passkey counters, no revoked session access"],
-            ["02. Algebraic Proofs", "Lean 4, zero Mathlib (specs/lean/)", "Machine-checked theorems + executable JSON reference oracle"],
-            ["03. Property Tests", "fast-check (tests/pbt/)", "Differential equivalence between TypeScript domain and Lean oracle"],
-            ["04. Deterministic Sim", "Seeded DST harness (tests/dst/)", "Clock skew, duplicate deliveries, retries, and fault injection with replayable seeds"],
-            ["05. Integration", "Miniflare / workerd (tests/integration/)", "Real D1 SQL atomicity, Worker routing, cookies, and Markdown endpoints"],
+            [
+              "vapor-core",
+              "Newtypes + proptest + vapor-sim DST + TLA+ + Lean 4",
+              "InPlaceRotation & PoolLease safety, ranking total order, 5h demotion, lease conservation",
+            ],
+            [
+              "vapor-vt",
+              "proptest (arbitrary byte-chunk invariance) + Kani",
+              "Bounded memory, index safety, and panic-freedom on untrusted terminal bytes",
+            ],
+            [
+              "vapor-providers",
+              "Unit fixtures + proptest + real-PTY E2E",
+              "Robust parsing of agy, Codex rollout, and Claude transcripts",
+            ],
+            [
+              "vapor-tui",
+              "ratatui::TestBackend snapshots + proptest + DST chaos",
+              "Resize/key-sequence crash freedom, Kitty APC chunking, OSC 8 safety",
+            ],
+            [
+              "vapord & vapor",
+              "Loopback HTTP/WS + Unix socket + portable-pty E2E",
+              "PoolLedger::verify_invariants() and end-to-end PTY swap behavior",
+            ],
           ],
         },
       },
       {
-        id: "replayable-dst",
-        heading: "Replayable Deterministic Simulation",
+        id: "run-locally",
+        heading: "Running the Verification Suite",
         paragraphs: [
-          "Because the domain layer injects ClockPort, RngPort, and CryptoPort, the simulation harness drives thousands of concurrent auth timelines with a single 32-bit seed. Any counterexample prints its exact seed for instant local reproduction.",
+          "Contributors need only stable Rust for the sub-5s inner loop. Formal TLA+, Lean 4, and Kani checks can be invoked on demand or in CI.",
         ],
         terminal: {
-          title: "Run Formal & Randomized Checks",
+          title: "Verify Workspace & Formal Specs",
           commands: [
-            "npm run spec:tla",
-            "npm run spec:lean",
-            "npm run test:pbt",
-            "DST_SEED=424242 npm run test:dst",
-            "npm run test:integration",
+            "cargo fmt --all -- --check",
+            "cargo clippy --workspace --all-targets -- -D warnings",
+            "cargo test --workspace",
+            "# Formal specs & proofs:",
+            "bash specs/check.sh",
+            "cd proofs && lake build",
+            "cargo kani -p vapor-vt",
           ],
         },
         callout:
-          "The Lean 4 package intentionally avoids Mathlib so lake build completes in seconds on standard CI runners.",
-      },
-    ],
-  },
-  {
-    slug: "auth",
-    path: "/docs/auth",
-    mdPath: "/docs/auth.md",
-    navLabel: "Auth State Machine",
-    group: "Architecture",
-    eyebrow: "04 // AUTHENTICATION",
-    title: "Passwordless Magic Links & Passkeys",
-    description:
-      "A formally modeled authentication state machine powered by Cloudflare Email Service, SHA-256 hashed single-use tokens, and replay-proof WebAuthn passkey counters.",
-    sections: [
-      {
-        id: "invariants",
-        heading: "Core Security Invariants",
-        paragraphs: [
-          "The auth state machine in packages/contracts/src/auth.ts mirrors AuthProtocol.tla and VaporTown/Auth.lean 1:1. Every mutation is expressed as an explicit AuthCommand.",
-        ],
-        bullets: [
-          "Tokens are never stored in plaintext: only SHA-256 hashes (tokenHash) persist in D1.",
-          "Single-use atomic consumption: consumeMagicLinkAtomic verifies non-expiration and consumedAtMs === null in one statement.",
-          "Sliding window rate limits: default policy caps magic-link requests at 5 per 10-minute window per normalized email.",
-          "Strict monotonic passkey counters: VerifyPasskey rejects any assertion whose nextCounter <= current counter (PASSKEY_COUNTER_REPLAY).",
-          "Explicit session rotation & revocation: revoked sessions cannot be revived or rotated.",
-        ],
-      },
-      {
-        id: "api-surface",
-        heading: "HTTP API Surface",
-        paragraphs: [
-          "All auth endpoints are served directly by apps/web/src/worker.ts under /api/auth/* with HttpOnly, SameSite=Lax session cookies.",
-        ],
-        table: {
-          headers: ["Endpoint", "Method", "Behavior"],
-          rows: [
-            ["/api/auth/magic-link", "POST", "Validates email, enforces rate limit, dispatches email (or returns dev preview link)"],
-            ["/api/auth/verify", "GET / POST", "Atomically consumes token hash, creates/loads account, mints session cookie"],
-            ["/api/auth/session", "GET", "Returns active session, account record, and registered passkeys"],
-            ["/api/auth/logout", "POST", "Revokes current session and clears the session cookie"],
-            ["/api/auth/passkey/register", "POST", "Registers a passkey credential against the authenticated account"],
-            ["/api/auth/passkey/verify", "POST", "Verifies monotonic signature counter and mints a fresh session"],
-          ],
-        },
-      },
-      {
-        id: "test-locally",
-        heading: "Testing Auth Locally",
-        paragraphs: [
-          "Visit /auth in local dev mode (AUTH_MODE=dev) or drive the JSON endpoints directly with curl. Dev mode returns devPreview.verifyUrl so you can verify the complete flow without configuring outbound SMTP.",
-        ],
-        terminal: {
-          title: "Exercise Magic Link Flow",
-          commands: [
-            "curl -s -X POST http://localhost:5173/api/auth/magic-link \\",
-            "  -H 'content-type: application/json' \\",
-            "  -d '{\"email\":\"operator@vapor.town\"}'",
-          ],
-        },
-      },
-    ],
-  },
-  {
-    slug: "deployment",
-    path: "/docs/deployment",
-    mdPath: "/docs/deployment.md",
-    navLabel: "Deployment & Hygiene",
-    group: "Operations",
-    eyebrow: "05 // OPERATIONS",
-    title: "Public Repo Hardening & Gated Deploys",
-    description:
-      "FSL-1.1-MIT licensing, zero committed Cloudflare IDs, Vercel registrar to Cloudflare DNS cutover, and SHA-pinned workflow_run deployments.",
-    sections: [
-      {
-        id: "public-hygiene",
-        heading: "Public Repository Hygiene",
-        paragraphs: [
-          "hraness/vaportown is engineered to stay public from day one without leaking infrastructure identifiers or credentials. npm run verify:public scans the tracked tree on every pull request.",
-        ],
-        bullets: [
-          "License: Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT).",
-          "No committed Cloudflare account IDs, D1 database UUIDs, R2 bucket secrets, or API tokens.",
-          "All third-party GitHub Actions are pinned to full 40-character commit SHAs with persist-credentials: false.",
-          "Deployments run exclusively via gated workflow_run after CI passes on main, injecting production D1 IDs from GitHub Environment variables via scripts/deploy.mjs.",
-        ],
-      },
-      {
-        id: "dns-cutover",
-        heading: "Domain & DNS Architecture",
-        paragraphs: [
-          "vapor.town uses Vercel as the domain registrar while delegating authoritative DNS nameservers to Cloudflare. That unlocks proxied Worker Custom Domains, Cloudflare Email Routing/Service DNS records (SPF, DKIM, DMARC), and automatic edge TLS.",
-        ],
-        table: {
-          headers: ["Component", "Provider / Mechanism", "Notes"],
-          rows: [
-            ["Registrar", "Vercel Domains", "Custom nameservers pointed to Cloudflare NS pair"],
-            ["Authoritative DNS", "Cloudflare DNS", "Custom Domain route attached to vaportown Worker"],
-            ["Outbound Auth Email", "Cloudflare Email Service", "Bound as SEND_EMAIL in production Worker config"],
-            ["Deploy Gate", "GitHub Actions workflow_run", "Runs scripts/deploy.mjs --preflight then wrangler deploy"],
-          ],
-        },
-      },
-      {
-        id: "preflight",
-        heading: "Preflight & Production Deploy",
-        paragraphs: [
-          "Run the preflight check locally or in CI to confirm required environment variables, migration ordering, and bundle integrity before touching production.",
-        ],
-        terminal: {
-          title: "Preflight & Hygiene Verification",
-          commands: [
-            "npm run verify:public",
-            "npm run build",
-            "npm run deploy:preflight",
-          ],
-        },
+          "Every bug fix in vapor-core, vapor-vt, vapor-providers, vapor-tui, or vapord must add a failing regression test — or a pinned vapor-sim DST seed — before applying the fix.",
       },
     ],
   },
@@ -324,113 +479,4 @@ export function getAdjacentDocs(slug: string): {
     prev: index > 0 ? (DOC_PAGES[index - 1] ?? null) : null,
     next: index < DOC_PAGES.length - 1 ? (DOC_PAGES[index + 1] ?? null) : null,
   };
-}
-
-export function renderDocMarkdown(doc: DocPage): string {
-  const lines: string[] = [
-    `# ${doc.title}`,
-    "",
-    `> ${doc.description}`,
-    "",
-    `- Group: ${doc.group}`,
-    `- HTML: ${SITE_META.url}${doc.path}`,
-    `- Markdown: ${SITE_META.url}${doc.mdPath}`,
-    `- Index: ${SITE_META.url}/llms.txt`,
-    "",
-  ];
-
-  for (const section of doc.sections) {
-    lines.push(`## ${section.heading}`, "");
-    for (const p of section.paragraphs) {
-      lines.push(p, "");
-    }
-    if (section.bullets && section.bullets.length > 0) {
-      for (const b of section.bullets) {
-        lines.push(`- ${b}`);
-      }
-      lines.push("");
-    }
-    if (section.table) {
-      const headerRow = `| ${section.table.headers.join(" | ")} |`;
-      const sepRow = `| ${section.table.headers.map(() => "---").join(" | ")} |`;
-      lines.push(headerRow, sepRow);
-      for (const row of section.table.rows) {
-        lines.push(`| ${row.join(" | ")} |`);
-      }
-      lines.push("");
-    }
-    if (section.terminal) {
-      lines.push(`### ${section.terminal.title}`, "", "```bash");
-      for (const cmd of section.terminal.commands) {
-        lines.push(cmd);
-      }
-      lines.push("```", "");
-    }
-    if (section.callout) {
-      lines.push(`> **Note:** ${section.callout}`, "");
-    }
-  }
-
-  return lines.join("\n");
-}
-
-export function renderLlmsTxt(origin: string = SITE_META.url): string {
-  const base = origin.replace(/\/+$/, "");
-  const lines: string[] = [
-    `# ${SITE_META.name}`,
-    "",
-    `> ${SITE_META.description}`,
-    "",
-    `- Site: ${base}`,
-    `- Repository: ${SITE_META.repoUrl}`,
-    `- License: ${SITE_META.licenseLabel}`,
-    `- Health: ${base}/api/health`,
-    "",
-    "## Documentation (Raw Markdown)",
-    "",
-  ];
-
-  for (const group of DOC_GROUPS) {
-    const groupDocs = DOC_PAGES.filter((d) => d.group === group);
-    if (groupDocs.length === 0) continue;
-    lines.push(`### ${group}`, "");
-    for (const doc of groupDocs) {
-      lines.push(`- [${doc.title}](${base}${doc.mdPath}): ${doc.description}`);
-    }
-    lines.push("");
-  }
-
-  lines.push(
-    "## Interactive Routes",
-    "",
-    `- [Landing](${base}/): Swiss-grid architectural overview and quickstart`,
-    `- [Docs](${base}/docs): Interactive documentation portal`,
-    `- [Auth](${base}/auth): Magic Link and Passkey verification console`,
-    "",
-  );
-
-  return lines.join("\n");
-}
-
-export function renderSitemapXml(origin: string = SITE_META.url): string {
-  const base = origin.replace(/\/+$/, "");
-  const urls = [
-    `${base}/`,
-    `${base}/docs`,
-    `${base}/auth`,
-    `${base}/llms.txt`,
-    ...DOC_PAGES.flatMap((doc) => [`${base}${doc.path}`, `${base}${doc.mdPath}`]),
-  ];
-
-  const entries = urls
-    .map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`)
-    .join("\n");
-
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    entries,
-    "</urlset>",
-    "",
-  ].join("\n");
 }

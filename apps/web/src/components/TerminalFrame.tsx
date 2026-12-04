@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NerdGlyph } from "./NerdGlyph";
 
 export interface TerminalFrameProps {
   readonly title: string;
@@ -21,23 +22,27 @@ export function TerminalFrame({ title, commands }: TerminalFrameProps) {
   return (
     <div className="term-frame">
       <div className="term-head">
-        <span className="term-dots">
-          <i />
-          <i />
-          <i />
+        <span className="term-title">
+          <NerdGlyph name="octTerminal" className="glyph-accent" />
           <span>{title}</span>
         </span>
         <button type="button" className="term-copy" onClick={handleCopy}>
-          {copied ? "Copied" : "Copy"}
+          <NerdGlyph name={copied ? "check" : "copy"} />
+          <span>{copied ? "Copied" : "Copy"}</span>
         </button>
       </div>
       <pre className="term-body">
-        {commands.map((cmd, idx) => (
-          <div className="term-line" key={`${idx}-${cmd}`}>
-            <span className="term-prompt">$</span>
-            <code>{cmd}</code>
-          </div>
-        ))}
+        {commands.map((cmd, idx) => {
+          const isComment = cmd.trimStart().startsWith("#");
+          return (
+            <div className="term-line" key={`${idx}-${cmd}`}>
+              <span className="term-prompt" aria-hidden="true">
+                {isComment ? " " : "$"}
+              </span>
+              <code style={isComment ? { opacity: 0.55 } : undefined}>{cmd}</code>
+            </div>
+          );
+        })}
       </pre>
     </div>
   );

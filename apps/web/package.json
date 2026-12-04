@@ -15,8 +15,11 @@
     "@vaportown/contracts": "*",
     "@vaportown/db": "*",
     "@vaportown/domain": "*",
+    "marked": "^18.4.0",
+    "pele": "^1.13.0",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "shiki": "^4.6.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.7.0",

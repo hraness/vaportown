@@ -46,6 +46,10 @@ export function renderDocMarkdown(page: DocPage, site: SiteMeta): string {
       lines.push(paragraph, "");
     }
 
+    if (section.markdown !== undefined && section.markdown.trim().length > 0) {
+      lines.push(section.markdown.trim(), "");
+    }
+
     if (section.bullets !== undefined && section.bullets.length > 0) {
       for (const bullet of section.bullets) {
         lines.push(`- ${bullet}`);
@@ -61,6 +65,17 @@ export function renderDocMarkdown(page: DocPage, site: SiteMeta): string {
         lines.push(`| ${row.map(escapeMarkdownCell).join(" | ")} |`);
       }
       lines.push("");
+    }
+
+    if (section.diagram !== undefined && section.diagram.chart.trim().length > 0) {
+      lines.push(`\`\`\`mermaid ${section.diagram.title}`, section.diagram.chart.trim(), "```", "");
+    }
+
+    if (section.codeBlocks !== undefined && section.codeBlocks.length > 0) {
+      for (const block of section.codeBlocks) {
+        const info = block.title ? `${block.lang} ${block.title}` : block.lang;
+        lines.push(`\`\`\`${info}`, block.code.replace(/\n$/, ""), "```", "");
+      }
     }
 
     if (section.terminal !== undefined && section.terminal.commands.length > 0) {
