@@ -3,7 +3,11 @@ import * as THREE from "three";
 export interface GlassWithCaustics {
   readonly group: THREE.Group;
   readonly causticTexture: THREE.Texture;
-  readonly update: (renderer: THREE.WebGLRenderer, elapsedSec: number) => void;
+  readonly update: (
+    renderer: THREE.WebGLRenderer,
+    elapsedSec: number,
+    sunTransmission?: number,
+  ) => void;
   readonly dispose: () => void;
 }
 
@@ -1228,11 +1232,18 @@ export function buildGlassWithCaustics(
     renderer.setClearColor(prevClearColor, prevClearAlpha);
   };
 
+  const BASE_SUN_INTENSITY = 2.25;
+
   const update = (
     renderer: THREE.WebGLRenderer,
     elapsedSec: number,
+    sunTransmission = 1.0,
   ): void => {
     ensureRenderTargetSupport(renderer);
+
+    const tx = Number.isFinite(sunTransmission)
+      ? Math.max(0.2, Math.min(1.5, sunTransmission))
+      : 1.0;
 
     // Subtle organic micro-slosh so the water surface and caustics breathe gently
     const tiltX =
@@ -1248,6 +1259,13 @@ export function buildGlassWithCaustics(
     if (glassTimeU) glassTimeU.value = elapsedSec;
     const deskTimeU = deskCausticsMat.uniforms["uTime"];
     if (deskTimeU) deskTimeU.value = elapsedSec;
+
+    const deskDappleU = deskCausticsMat.uniforms["uDappleFactor"];
+    if (deskDappleU) deskDappleU.value = tx;
+    const glassDappleU = glassRayMat.uniforms["uDappleFactor"];
+    if (glassDappleU) glassDappleU.value = tx;
+    const glassSunIU = glassRayMat.uniforms["uSunI"];
+    if (glassSunIU) glassSunIU.value = BASE_SUN_INTENSITY * (0.35 + 0.65 * tx);
 
     if (
       lastPhotonTime < 0 ||
