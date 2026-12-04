@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.output/
+.wrangler/
+.nitro/
+.tanstack/
+*.tsbuildinfo
+.env
+.env.local
+.dev.vars
+wrangler.deploy.jsonc
+specs/lean/.lake/
+specs/tla/states/
+.DS_Store
