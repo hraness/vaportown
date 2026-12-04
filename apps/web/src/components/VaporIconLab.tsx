@@ -3,22 +3,22 @@ import { useId, useMemo, useState } from "react";
 import {
   CURATED_VAPOR_PRESETS,
   renderVaporIcon,
-  type CradleStyle,
+  type MathIncenseStyle,
   type VaporIconParams,
 } from "../lib/vapor-icon";
 import { AnchorHeading } from "./AnchorHeading";
 
 const STYLE_OPTIONS: readonly {
-  readonly id: CradleStyle;
+  readonly id: MathIncenseStyle;
   readonly label: string;
   readonly chinese: string;
 }[] = [
-  { id: "cradle-mirror", label: "Classic Cradle", chinese: "双抱" },
-  { id: "cradle-unison", label: "Unison Flow", chinese: "三韵" },
-  { id: "cradle-chalice", label: "Chalice Cradle", chinese: "玉壶" },
-  { id: "cradle-nested", label: "Nested Trio", chinese: "叠烟" },
-  { id: "cradle-soar", label: "Ascending Trio", chinese: "扶摇" },
-  { id: "cradle-emblem", label: "Seal Cradle", chinese: "印烟" },
+  { id: "vesica-stream", label: "Vesica Stream", chinese: "流韵" },
+  { id: "taiji-trio", label: "Taiji Trio", chinese: "太极三韵" },
+  { id: "euler-ribbon", label: "Euler Spiral", chinese: "欧拉烟" },
+  { id: "golden-plume", label: "Golden Plume", chinese: "黄金焰" },
+  { id: "cardioid-seal", label: "Circular Seal", chinese: "云印" },
+  { id: "torus-braid", label: "Harmonic Helix", chinese: "双螺旋" },
 ];
 
 export function VaporIconMark({
@@ -45,7 +45,7 @@ export function VaporIconMark({
       height={size}
       fill="none"
       role="img"
-      aria-label={`Vapor calligraphy cradle mark ${params.style} seed ${params.seed}`}
+      aria-label={`Vapor harmonic calligraphy mark ${params.style} seed ${params.seed}`}
       className={className}
     >
       {rendered.cutoutWidth > 0.05 && (
@@ -135,13 +135,36 @@ export function VaporIconLab() {
 
   const rendered = useMemo(() => renderVaporIcon(params), [params]);
 
-  const batchSeeds = useMemo(() => {
-    const seeds: number[] = [];
+  const batchVariations = useMemo(() => {
+    // When organic === 0, vary flow & spread harmonically so the 6-tile strip always explores real variations
+    const items: { readonly label: string; readonly next: VaporIconParams }[] = [];
+    const flowOffsets = [-0.22, -0.1, 0.1, 0.22, -0.15, 0.16];
+    const spreadOffsets = [-0.1, 0.08, -0.08, 0.12, 0.14, -0.12];
     for (let i = 0; i < 6; i++) {
-      seeds.push(((params.seed + batchOffset * 7 + i * 17) % 997) + 1);
+      const seed = ((params.seed + batchOffset * 7 + i * 17) % 997) + 1;
+      const nextFlow = Math.max(
+        0.5,
+        Math.min(1.45, Number((params.flow + flowOffsets[i]!).toFixed(2))),
+      );
+      const nextSpread = Math.max(
+        0.7,
+        Math.min(1.35, Number((params.spread + spreadOffsets[i]!).toFixed(2))),
+      );
+      items.push({
+        label:
+          params.organic > 0.01
+            ? `#${seed}`
+            : `f${nextFlow.toFixed(2)} · s${nextSpread.toFixed(2)}`,
+        next: {
+          ...params,
+          seed,
+          flow: params.organic > 0.01 ? params.flow : nextFlow,
+          spread: params.organic > 0.01 ? params.spread : nextSpread,
+        },
+      });
     }
-    return seeds;
-  }, [params.seed, batchOffset]);
+    return items;
+  }, [params, batchOffset]);
 
   function updateParam<K extends keyof VaporIconParams>(
     key: K,
@@ -156,7 +179,7 @@ export function VaporIconLab() {
       await navigator.clipboard.writeText(rendered.svg);
       toast.push({
         title: "Copied pure 1-color SVG",
-        description: `${params.style} · seed #${params.seed}`,
+        description: `${params.style} · flow ${params.flow.toFixed(2)}`,
         tone: "ok",
       });
     } catch {
@@ -191,14 +214,14 @@ export function VaporIconLab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `vapor-cradle-${params.style}-s${params.seed}.svg`;
+    a.download = `vapor-${params.style}-s${params.seed}.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
     toast.push({
       title: "Downloaded SVG",
-      description: `vapor-cradle-${params.style}-s${params.seed}.svg`,
+      description: `vapor-${params.style}-s${params.seed}.svg`,
       tone: "ok",
     });
   }
@@ -207,23 +230,24 @@ export function VaporIconLab() {
     <section className="panel t-dark" id="incense">
       <div className="panel-inner">
         <div className="eyebrow-quiet">
-          Calligraphy Cradle · 篆烟 · Unified 3-Wisp Mark
+          Harmonic Calligraphy · 篆烟 · Mathematically Balanced 3-Wisp Mark
         </div>
         <div className="section-head">
           <AnchorHeading id="incense-studies" as="h1" className="section-title">
-            Unified 3-wisp calligraphy cradle.
+            Unison flow with exact mathematical balance.
           </AnchorHeading>
           <p className="section-lead">
-            All three wisps share the exact same C∞-smooth calligraphic S-curve
-            and Beta-tapered brush silhouette—varied only in scale, position,
-            and subtle organic drift, with crisp 1-color knockout bridges.
+            Six pure-SVG monochrome constructions using C₂ rotational symmetry,
+            Fresnel Euler spirals, Vesica Piscis, golden-ratio flame envelopes,
+            and 120° harmonic helices—optically centered so all three unison
+            wisps sit together in poise.
           </p>
         </div>
 
         <div
           className="icon-lab-grid icon-lab-grid-3"
           role="list"
-          aria-label="Unified 3-wisp cradle studies"
+          aria-label="Harmonic calligraphy studies"
         >
           {CURATED_VAPOR_PRESETS.map((preset) => {
             const isSelected = selectedPresetId === preset.id;
@@ -251,6 +275,9 @@ export function VaporIconLab() {
                   <div className="icon-preset-title-row">
                     <span className="icon-preset-label">{preset.label}</span>
                     <span className="icon-preset-zh">{preset.chinese}</span>
+                  </div>
+                  <div className="eyebrow-quiet" style={{ margin: "2px 0 4px", fontSize: 10 }}>
+                    {preset.mathBasis}
                   </div>
                   <p className="icon-preset-note">{preset.note}</p>
                 </div>
@@ -286,10 +313,14 @@ export function VaporIconLab() {
                   Live Workbench
                 </AnchorHeading>
                 <div className="icon-workbench-id">
-                  <code>{params.style}</code> · flank{" "}
-                  <code>{Math.round(params.flankScale * 100)}%</code> · cutout{" "}
-                  <code>{params.cutout.toFixed(1)}</code> · organic{" "}
-                  <code>{Math.round(params.organic * 100)}%</code>
+                  <code>{params.style}</code> · flow{" "}
+                  <code>{params.flow.toFixed(2)}</code> · cutout{" "}
+                  <code>{params.cutout.toFixed(1)}</code> ·{" "}
+                  <code>
+                    {params.organic <= 0.005
+                      ? "exact symmetry"
+                      : `${Math.round(params.organic * 100)}% organic`}
+                  </code>
                 </div>
               </div>
               <button
@@ -368,7 +399,7 @@ export function VaporIconLab() {
 
           <div className="icon-workbench-controls">
             <div className="icon-control-group">
-              <div className="icon-control-label">Cradle Arrangement</div>
+              <div className="icon-control-label">Mathematical Form</div>
               <div className="icon-archetype-pills">
                 {STYLE_OPTIONS.map((opt) => (
                   <button
@@ -388,68 +419,34 @@ export function VaporIconLab() {
             <div className="icon-sliders">
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Flank size (vs center)</span>
-                  <code>{Math.round(params.flankScale * 100)}%</code>
+                  <span>S-curve flow amplitude</span>
+                  <code>{params.flow.toFixed(2)}</code>
                 </span>
                 <input
                   type="range"
-                  min={0.55}
-                  max={0.95}
-                  step={0.01}
-                  value={params.flankScale}
+                  min={0.5}
+                  max={1.45}
+                  step={0.02}
+                  value={params.flow}
                   onChange={(e) =>
-                    updateParam("flankScale", Number.parseFloat(e.target.value))
+                    updateParam("flow", Number.parseFloat(e.target.value))
                   }
                 />
               </label>
 
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Cutout gap (knockout bridge)</span>
+                  <span>Cutout gap (negative space)</span>
                   <code>{params.cutout.toFixed(1)}</code>
                 </span>
                 <input
                   type="range"
                   min={0}
-                  max={6.5}
+                  max={6.0}
                   step={0.1}
                   value={params.cutout}
                   onChange={(e) =>
                     updateParam("cutout", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>S-curve sweep</span>
-                  <code>{params.sweep.toFixed(2)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={0.55}
-                  max={1.5}
-                  step={0.02}
-                  value={params.sweep}
-                  onChange={(e) =>
-                    updateParam("sweep", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Cradle spread</span>
-                  <code>{params.spread.toFixed(2)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={0.65}
-                  max={1.45}
-                  step={0.02}
-                  value={params.spread}
-                  onChange={(e) =>
-                    updateParam("spread", Number.parseFloat(e.target.value))
                   }
                 />
               </label>
@@ -473,17 +470,51 @@ export function VaporIconLab() {
 
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Symmetry ↔ Organic drift</span>
+                  <span>Envelope width</span>
+                  <code>{params.spread.toFixed(2)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={0.7}
+                  max={1.35}
+                  step={0.02}
+                  value={params.spread}
+                  onChange={(e) =>
+                    updateParam("spread", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Tip taper sharpness</span>
+                  <code>{params.taper.toFixed(2)}</code>
+                </span>
+                <input
+                  type="range"
+                  min={0.8}
+                  max={1.7}
+                  step={0.04}
+                  value={params.taper}
+                  onChange={(e) =>
+                    updateParam("taper", Number.parseFloat(e.target.value))
+                  }
+                />
+              </label>
+
+              <label className="icon-slider-row">
+                <span className="icon-slider-head">
+                  <span>Exact symmetry ↔ Organic drift</span>
                   <code>
-                    {params.organic <= 0.01
-                      ? "Pure mirror"
+                    {params.organic <= 0.005
+                      ? "Exact"
                       : `${Math.round(params.organic * 100)}%`}
                   </code>
                 </span>
                 <input
                   type="range"
                   min={0}
-                  max={0.45}
+                  max={0.35}
                   step={0.01}
                   value={params.organic}
                   onChange={(e) =>
@@ -491,74 +522,6 @@ export function VaporIconLab() {
                   }
                 />
               </label>
-
-              <label className="icon-slider-row">
-                <span className="icon-slider-head">
-                  <span>Tip taper</span>
-                  <code>{params.taper.toFixed(2)}</code>
-                </span>
-                <input
-                  type="range"
-                  min={0.75}
-                  max={1.75}
-                  step={0.05}
-                  value={params.taper}
-                  onChange={(e) =>
-                    updateParam("taper", Number.parseFloat(e.target.value))
-                  }
-                />
-              </label>
-            </div>
-
-            <div className="icon-control-group">
-              <div className="icon-control-row">
-                <label className="icon-control-label" htmlFor="icon-seed-input">
-                  Organic Seed
-                </label>
-                <div className="icon-seed-actions">
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    onClick={() =>
-                      updateParam("seed", Math.max(1, params.seed - 1))
-                    }
-                    aria-label="Previous seed"
-                  >
-                    −
-                  </button>
-                  <input
-                    id="icon-seed-input"
-                    type="number"
-                    min={1}
-                    max={9999}
-                    value={params.seed}
-                    onChange={(e) => {
-                      const val = Number.parseInt(e.target.value, 10);
-                      if (Number.isFinite(val) && val >= 1) {
-                        updateParam("seed", val);
-                      }
-                    }}
-                    className="icon-seed-input"
-                  />
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    onClick={() => updateParam("seed", params.seed + 1)}
-                    aria-label="Next seed"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    onClick={() =>
-                      updateParam("seed", Math.floor(Math.random() * 999) + 1)
-                    }
-                  >
-                    Roll
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -566,32 +529,32 @@ export function VaporIconLab() {
         <div className="icon-batch-wrap" id="variations">
           <div className="icon-batch-head">
             <span className="eyebrow-quiet" style={{ margin: 0 }}>
-              Seed Variations · {params.style}
+              Harmonic Variations · {params.style}
             </span>
             <button
               type="button"
               className="btn"
               onClick={() => setBatchOffset((n) => n + 1)}
             >
-              Roll 6 more
+              Shift 6 variations
             </button>
           </div>
           <div className="icon-batch-grid icon-batch-grid-6">
-            {batchSeeds.map((seed) => {
-              const variantParams: VaporIconParams = { ...params, seed };
-              return (
-                <button
-                  key={seed}
-                  type="button"
-                  className="icon-batch-tile"
-                  onClick={() => updateParam("seed", seed)}
-                  title={`Load seed #${seed}`}
-                >
-                  <VaporIconMark params={variantParams} size={64} />
-                  <code>#{seed}</code>
-                </button>
-              );
-            })}
+            {batchVariations.map((item, idx) => (
+              <button
+                key={`${item.label}-${idx}`}
+                type="button"
+                className="icon-batch-tile"
+                onClick={() => {
+                  setSelectedPresetId(null);
+                  setParams(item.next);
+                }}
+                title={`Load ${item.label}`}
+              >
+                <VaporIconMark params={item.next} size={64} />
+                <code>{item.label}</code>
+              </button>
+            ))}
           </div>
         </div>
       </div>
