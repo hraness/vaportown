@@ -1,46 +1,46 @@
 /**
- * Procedural pure-SVG generator for Vapor's monochrome 3-wisp Calligraphy Cradle mark (篆烟).
+ * Procedural pure-SVG generator for Vapor's monochrome 3-wisp Calligraphy Mark (篆烟).
  *
- * Every wisp is instantiated from the SAME canonical C∞-smooth calligraphic S-curve
- * (single cubic Bezier spine + analytical tangent/normal + Beta-distribution brush-pressure
- * envelope + open-edge cubic fitting for razor-clean brush tips), varied only in scale,
- * position, angle, and subtle organic calligraphy drift.
- *
- * Strictly 1-color (`currentColor`, opacity = 1) with procedural negative-space knockout
- * masks (`<mask>`) so all 3 wisps remain unmistakably distinct even at 16px.
+ * Built on differential geometry & harmonic symmetry:
+ * - Exact C2 (180° rotational) balance and/or symmetrical outer envelopes (Vesica Piscis,
+ *   Euler Clothoid / Fresnel spiral, Golden-Ratio Flame, Circular Seal, 3-Phase Helix)
+ *   so unison-flowing calligraphic wisps sit together with zero visual lopsidedness.
+ * - C-infinity smooth Beta-distribution brush-pressure envelopes + open-edge cubic Bezier
+ *   fitting for razor-clean calligraphy brush tips (露锋).
+ * - Strictly 1-color (`currentColor`, opacity = 1) with procedural negative-space knockout
+ *   masks (`<mask>`) wherever wisps cross or graze.
  */
 
-export type CradleStyle =
-  | "cradle-mirror"
-  | "cradle-unison"
-  | "cradle-chalice"
-  | "cradle-nested"
-  | "cradle-soar"
-  | "cradle-emblem";
+export type MathIncenseStyle =
+  | "vesica-stream"
+  | "taiji-trio"
+  | "euler-ribbon"
+  | "golden-plume"
+  | "cardioid-seal"
+  | "torus-braid";
 
 export interface VaporIconParams {
-  readonly style: CradleStyle;
+  readonly style: MathIncenseStyle;
   readonly seed: number;
-  /** Relative size of the two flanking wisps vs center wisp (0.55..0.95). */
-  readonly flankScale: number;
+  /** Unison S-curve flow amplitude (0.50..1.45). */
+  readonly flow: number;
+  /** Negative-space knockout gap carved at crossings/grazes (0..6.0). */
+  readonly cutout: number;
   /** Base calligraphic brush half-width in 100x100 viewBox units (3.0..7.5). */
   readonly thickness: number;
-  /** Negative-space knockout gap carved at wisp crossings (0..6.5). */
-  readonly cutout: number;
-  /** S-curve calligraphic sweep amplitude (0.55..1.50). */
-  readonly sweep: number;
-  /** Horizontal cradle spread between the 3 wisps (0.65..1.45). */
+  /** Overall envelope width multiplier (0.70..1.35). */
   readonly spread: number;
-  /** Symmetry <-> Organic calligraphic drift (0 = exact symmetry, 0.45 = fluid ink). */
-  readonly organic: number;
-  /** Brush tip taper sharpness (0.75..1.75). */
+  /** Brush tip taper sharpness (0.80..1.70). */
   readonly taper: number;
+  /** Symmetry <-> Organic calligraphic drift (0 = exact math symmetry, 0.35 = living ink). */
+  readonly organic: number;
 }
 
 export interface VaporIconPreset {
   readonly id: string;
   readonly label: string;
   readonly chinese: string;
+  readonly mathBasis: string;
   readonly note: string;
   readonly params: VaporIconParams;
 }
@@ -50,16 +50,9 @@ interface Vec2 {
   readonly y: number;
 }
 
-interface CubicBezier {
-  readonly p0: Vec2;
-  readonly p1: Vec2;
-  readonly p2: Vec2;
-  readonly p3: Vec2;
-}
-
-interface WispInstance {
+interface WispRibbonSpec {
   readonly id: "center" | "left" | "right";
-  readonly curve: CubicBezier;
+  readonly points: readonly Vec2[];
   readonly widthScale: number;
   readonly bellyPos: number;
   readonly nibTilt: number;
@@ -83,6 +76,9 @@ export interface RenderedVaporIcon {
   readonly svg: string;
 }
 
+const PHI = 1.618033988749895;
+const INV_PHI = 1 / PHI; // 0.6180339...
+
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -99,48 +95,55 @@ function round2(n: number): string {
   return Object.is(v, -0) ? "0" : String(v);
 }
 
-function evalCubic(c: CubicBezier, t: number): Vec2 {
-  const mt = 1 - t;
-  const mt2 = mt * mt;
-  const t2 = t * t;
+/**
+ * Exact Fresnel integrals C(s), S(s) via 24-subinterval Simpson's rule.
+ * Produces true Clothoid (Euler spiral) geometry where curvature kappa(s) = pi * s
+ * varies linearly with arc length—the mathematical ideal of effortless wrist calligraphy.
+ */
+function fresnel(s: number): Vec2 {
+  if (Math.abs(s) < 1e-6) return { x: 0, y: 0 };
+  const n = 24;
+  const h = s / n;
+  let sumC = 0;
+  let sumS = 0;
+  for (let i = 0; i <= n; i++) {
+    const u = i * h;
+    const angle = (Math.PI * 0.5) * u * u;
+    const w = i === 0 || i === n ? 1 : i % 2 === 1 ? 4 : 2;
+    sumC += w * Math.cos(angle);
+    sumS += w * Math.sin(angle);
+  }
   return {
-    x:
-      mt2 * mt * c.p0.x +
-      3 * mt2 * t * c.p1.x +
-      3 * mt * t2 * c.p2.x +
-      t2 * t * c.p3.x,
-    y:
-      mt2 * mt * c.p0.y +
-      3 * mt2 * t * c.p1.y +
-      3 * mt * t2 * c.p2.y +
-      t2 * t * c.p3.y,
+    x: (h / 3) * sumC,
+    y: (h / 3) * sumS,
   };
 }
 
-function evalCubicTangent(c: CubicBezier, t: number): Vec2 {
-  const mt = 1 - t;
+function rotatePoint(p: Vec2, angleRad: number, origin: Vec2 = { x: 0, y: 0 }): Vec2 {
+  const dx = p.x - origin.x;
+  const dy = p.y - origin.y;
+  const c = Math.cos(angleRad);
+  const s = Math.sin(angleRad);
   return {
-    x:
-      3 * mt * mt * (c.p1.x - c.p0.x) +
-      6 * mt * t * (c.p2.x - c.p1.x) +
-      3 * t * t * (c.p3.x - c.p2.x),
-    y:
-      3 * mt * mt * (c.p1.y - c.p0.y) +
-      6 * mt * t * (c.p2.y - c.p1.y) +
-      3 * t * t * (c.p3.y - c.p2.y),
+    x: origin.x + dx * c - dy * s,
+    y: origin.y + dx * s + dy * c,
   };
+}
+
+/** Exact 180-degree point-symmetry reflection around (50, 50). */
+function rotate180(pts: readonly Vec2[]): Vec2[] {
+  return pts.map((p) => ({ x: 100 - p.x, y: 100 - p.y }));
 }
 
 /**
- * C-infinity smooth asymmetric Beta-distribution brush-pressure envelope.
- * Peaks at `bellyPos` (e.g. 0.36 for lush lower-mid ink swell tapering to a fine rising tip)
- * and reaches exact 0 at both t=0 and t=1 with zero inflection kinks.
+ * C-infinity smooth Beta-distribution brush-pressure envelope.
+ * Zero kinks, zero inflection ripples, pure calligraphy ink swell & tip taper.
  */
 function brushEnvelope(t: number, bellyPos: number, taper: number): number {
   if (t <= 0 || t >= 1) return 0;
-  const power = Math.max(1.2, taper * 2.25);
+  const power = Math.max(1.25, taper * 2.15);
   const a = Math.max(0.55, power * bellyPos);
-  const b = Math.max(0.75, power * (1 - bellyPos));
+  const b = Math.max(0.65, power * (1 - bellyPos));
   const tPeak = a / (a + b);
   const peakVal = Math.pow(tPeak, a) * Math.pow(1 - tPeak, b);
   if (peakVal <= 0) return 0;
@@ -148,9 +151,8 @@ function brushEnvelope(t: number, bellyPos: number, taper: number): number {
 }
 
 /**
- * Emit open-curve Catmull-Rom -> cubic Bezier segments from pts[0] to pts[n-1].
- * Keeping left and right edges as separate open curves guarantees razor-clean
- * calligraphic tips (露锋) with zero closed-loop overshoot or pinching.
+ * Open-curve Catmull-Rom -> cubic Bezier segments from pts[0] to pts[n-1].
+ * Keeps entry and exit tips razor-clean (露锋) without closed-loop bulging.
  */
 function openCurveSegments(pts: readonly Vec2[]): string[] {
   const n = pts.length;
@@ -176,40 +178,46 @@ function openCurveSegments(pts: readonly Vec2[]): string[] {
   return segs;
 }
 
-/**
- * Convert a single-cubic calligraphic spine into a glass-smooth tapered brush outline.
- */
 function calligraphyRibbonPath(
-  wisp: WispInstance,
+  wisp: WispRibbonSpec,
   baseThickness: number,
   taper: number,
 ): string {
-  const samples = 24;
-  const maxHalfW = Math.max(0.9, baseThickness * wisp.widthScale);
+  const pts = wisp.points;
+  const n = pts.length;
+  if (n < 3) return "";
 
-  const startTip = evalCubic(wisp.curve, 0);
-  const endTip = evalCubic(wisp.curve, 1);
+  const maxHalfW = Math.max(0.9, baseThickness * wisp.widthScale);
+  const startTip = pts[0]!;
+  const endTip = pts[n - 1]!;
 
   const leftEdge: Vec2[] = [startTip];
   const rightEdge: Vec2[] = [startTip];
 
-  for (let i = 1; i < samples; i++) {
-    const t = i / samples;
-    const pt = evalCubic(wisp.curve, t);
-    const tan = evalCubicTangent(wisp.curve, t);
-    const len = Math.hypot(tan.x, tan.y) || 1;
-    const nx = -tan.y / len;
-    const ny = tan.x / len;
+  for (let i = 1; i < n - 1; i++) {
+    const t = i / (n - 1);
+    const prev = pts[i - 1]!;
+    const curr = pts[i]!;
+    const next = pts[i + 1]!;
+
+    const dx = next.x - prev.x;
+    const dy = next.y - prev.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
 
     const env = brushEnvelope(t, wisp.bellyPos, taper);
     const halfW = maxHalfW * env;
-    // Subtle angled-nib (侧锋) asymmetry that softens naturally at tips
-    const nibFactor = wisp.nibTilt * 0.34 * Math.sin(t * Math.PI);
-    const leftW = halfW * (1 + nibFactor);
-    const rightW = halfW * (1 - nibFactor);
+    const nib = wisp.nibTilt * 0.28 * Math.sin(t * Math.PI);
 
-    leftEdge.push({ x: pt.x + nx * leftW, y: pt.y + ny * leftW });
-    rightEdge.push({ x: pt.x - nx * rightW, y: pt.y - ny * rightW });
+    leftEdge.push({
+      x: curr.x + nx * halfW * (1 + nib),
+      y: curr.y + ny * halfW * (1 + nib),
+    });
+    rightEdge.push({
+      x: curr.x - nx * halfW * (1 - nib),
+      y: curr.y - ny * halfW * (1 - nib),
+    });
   }
 
   leftEdge.push(endTip);
@@ -227,442 +235,458 @@ function calligraphyRibbonPath(
 }
 
 /**
- * Canonical single-breath calligraphic S-wisp centered at (0, 0), height = 1.0 (bottom +0.5 -> top -0.5).
- * Every wisp in the 3-wisp mark is an affine transform of this exact curve!
+ * Center the entire 3-wisp composition optically onto (50, 50) so no parameter
+ * combination can ever drift off-balance.
  */
-function canonicalWisp(sweep: number, c1Bias = 0, c2Bias = 0): CubicBezier {
-  return {
-    p0: { x: 0.1 * sweep, y: 0.5 },
-    p1: { x: -0.48 * sweep + c1Bias, y: 0.16 },
-    p2: { x: 0.44 * sweep + c2Bias, y: -0.18 },
-    p3: { x: -0.05 * sweep, y: -0.5 },
-  };
+function opticalCenterWisps(wisps: readonly WispRibbonSpec[]): WispRibbonSpec[] {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const w of wisps) {
+    for (const p of w.points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+
+  if (!Number.isFinite(minX)) return [...wisps];
+  const shiftX = 50 - (minX + maxX) * 0.5;
+  const shiftY = 50 - (minY + maxY) * 0.5;
+
+  return wisps.map((w) => ({
+    ...w,
+    points: w.points.map((p) => ({ x: p.x + shiftX, y: p.y + shiftY })),
+  }));
 }
 
-function transformPoint(
-  p: Vec2,
-  opts: {
-    readonly cx: number;
-    readonly cy: number;
-    readonly scaleX: number;
-    readonly scaleY: number;
-    readonly rotateRad: number;
-    readonly mirrorX?: boolean;
-  },
-): Vec2 {
-  const sx = (opts.mirrorX ? -p.x : p.x) * opts.scaleX;
-  const sy = p.y * opts.scaleY;
-  const cos = Math.cos(opts.rotateRad);
-  const sin = Math.sin(opts.rotateRad);
-  return {
-    x: opts.cx + sx * cos - sy * sin,
-    y: opts.cy + sx * sin + sy * cos,
-  };
+function applyOrganicDrift(
+  pts: readonly Vec2[],
+  organic: number,
+  phase: number,
+  tipLift: number,
+): Vec2[] {
+  if (organic <= 0.001) return [...pts];
+  const n = pts.length;
+  return pts.map((p, i) => {
+    const t = i / (n - 1);
+    const env = Math.sin(t * Math.PI);
+    return {
+      x: p.x + Math.sin(t * Math.PI * 1.5 + phase) * 3.8 * organic * env,
+      y: p.y + (Math.cos(t * Math.PI + phase) * 1.6 - tipLift * t) * organic,
+    };
+  });
 }
 
-function transformCurve(
-  c: CubicBezier,
-  opts: {
-    readonly cx: number;
-    readonly cy: number;
-    readonly scaleX: number;
-    readonly scaleY: number;
-    readonly rotateRad: number;
-    readonly mirrorX?: boolean;
-  },
-): CubicBezier {
-  return {
-    p0: transformPoint(c.p0, opts),
-    p1: transformPoint(c.p1, opts),
-    p2: transformPoint(c.p2, opts),
-    p3: transformPoint(c.p3, opts),
-  };
-}
-
-function generateCradleTrio(params: VaporIconParams): {
-  readonly wisps: readonly WispInstance[];
+function generateMathIncense(params: VaporIconParams): {
+  readonly wisps: readonly WispRibbonSpec[];
   readonly cutsByWisp: readonly (readonly KnockoutCut[])[];
 } {
   const rng = mulberry32(params.seed * 7919 + 104729);
   const rand = (amp: number) => (rng() - 0.5) * 2 * amp;
 
-  const sweep = Math.max(0.55, Math.min(1.5, params.sweep));
-  const spread = Math.max(0.65, Math.min(1.45, params.spread));
-  const flankScale = Math.max(0.55, Math.min(0.95, params.flankScale));
-  const org = Math.max(0, Math.min(0.5, params.organic));
+  const flow = Math.max(0.5, Math.min(1.45, params.flow));
+  const spread = Math.max(0.7, Math.min(1.35, params.spread));
+  const org = Math.max(0, Math.min(0.4, params.organic));
 
-  // Subtle organic calligraphic variance (preserves the unified S-shape!)
-  const c1Drift = rand(0.14) * org;
-  const c2Drift = rand(0.14) * org;
-  const leftYDrift = rand(4.5) * org;
-  const rightYDrift = -leftYDrift * 0.72 + rand(2.2) * org;
-  const leftRotDrift = rand(0.1) * org;
-  const rightRotDrift = rand(0.1) * org;
-  const centerRotDrift = rand(0.08) * org;
-  const nibBase = 0.22 + rand(0.18) * org;
+  const p0 = rand(Math.PI);
+  const p1 = rand(Math.PI);
+  const p2 = rand(Math.PI);
+  const liftL = rand(3.5);
+  const liftR = -liftL * 0.75 + rand(1.8);
+  const nibBase = 0.14 + rand(0.18) * org;
 
-  const baseShape = canonicalWisp(sweep, c1Drift * 0.4, c2Drift * 0.4);
-  const flankShapeL = canonicalWisp(sweep, c1Drift, c2Drift);
-  const flankShapeR = canonicalWisp(sweep, -c1Drift * 0.6, -c2Drift * 0.6);
+  const samples = 28;
 
   switch (params.style) {
-    case "cradle-mirror": {
-      // 双抱 — Classic Twin Cradle: center S-wisp cradled by two mirrored smaller copies
-      const hCenter = 77;
-      const hFlank = hCenter * flankScale;
-      const dx = 18.5 * spread;
+    case "vesica-stream": {
+      // 流韵 — 3 parallel unison S-streamlines bounded inside a symmetrical Vesica Piscis
+      // Exact C2 (180°) symmetry between left & right wisps guarantees perfect balance!
+      const centerPts: Vec2[] = [];
+      const leftPts: Vec2[] = [];
 
-      const wisps: WispInstance[] = [
+      const halfH = 39;
+      const amp = 11.5 * flow;
+      const laneOffset = 18.5 * spread;
+
+      for (let i = 0; i <= samples; i++) {
+        const u = -1 + (2 * i) / samples; // -1 (bottom) -> +1 (top)
+        const vesica = Math.pow(Math.max(0, Math.cos((Math.PI * 0.5) * u)), 1.08);
+        const y = 50 - u * halfH;
+        const xCenter = 50 + amp * Math.sin(Math.PI * u) * Math.pow(vesica, 0.75);
+        centerPts.push({ x: xCenter, y });
+      }
+
+      // Left streamline spans u in [-0.88, 0.80], hugging the Vesica boundary cleanly
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const u = -0.88 + t * 1.68;
+        const vesica = Math.pow(Math.max(0, Math.cos((Math.PI * 0.5) * u)), 0.92);
+        const y = 50 - u * halfH;
+        const xBase = amp * Math.sin(Math.PI * u) * Math.pow(vesica, 0.75);
+        const xLeft = 50 + xBase - laneOffset * (0.28 + 0.72 * vesica);
+        leftPts.push({ x: xLeft, y });
+      }
+
+      // Right streamline is the exact 180° rotational conjugate of left (reversed so bottom->top)
+      const rightBase = rotate180(leftPts).reverse();
+
+      const rawWisps: WispRibbonSpec[] = [
         {
           id: "center",
-          curve: transformCurve(baseShape, {
-            cx: 50,
-            cy: 49,
-            scaleX: hCenter * 0.42,
-            scaleY: hCenter,
-            rotateRad: centerRotDrift,
-          }),
+          points: applyOrganicDrift(centerPts, org, p0, 0),
           widthScale: 1.04,
-          bellyPos: 0.37,
+          bellyPos: 0.5,
           nibTilt: nibBase,
         },
         {
           id: "left",
-          curve: transformCurve(flankShapeL, {
-            cx: 50 - dx,
-            cy: 56 + leftYDrift,
-            scaleX: hFlank * 0.56,
-            scaleY: hFlank,
-            rotateRad: -0.22 + leftRotDrift,
-            mirrorX: false,
-          }),
-          widthScale: 0.88 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.4,
-          nibTilt: -nibBase * 0.85,
-        },
-        {
-          id: "right",
-          curve: transformCurve(flankShapeR, {
-            cx: 50 + dx,
-            cy: 56 + rightYDrift,
-            scaleX: hFlank * 0.56,
-            scaleY: hFlank,
-            rotateRad: 0.22 + rightRotDrift,
-            mirrorX: true,
-          }),
-          widthScale: 0.88 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.4,
-          nibTilt: nibBase * 0.85,
-        },
-      ];
-
-      // Center stands proud through the heart; left & right cross cleanly with knockout bridges
-      const cutsByWisp: KnockoutCut[][] = [
-        [],
-        [{ cutterIndex: 0 }, { cutterIndex: 2, yMin: 56, yMax: 100 }],
-        [{ cutterIndex: 0 }],
-      ];
-      return { wisps, cutsByWisp };
-    }
-
-    case "cradle-unison": {
-      // 三韵 — Unison Flow: all 3 wisps flow in the exact same calligraphic hand/breeze
-      const hCenter = 78;
-      const hLeft = hCenter * flankScale;
-      const hRight = hCenter * (flankScale * (0.94 + rand(0.06) * org));
-      const dx = 18 * spread;
-
-      const wisps: WispInstance[] = [
-        {
-          id: "center",
-          curve: transformCurve(baseShape, {
-            cx: 50,
-            cy: 49,
-            scaleX: hCenter * 0.46,
-            scaleY: hCenter,
-            rotateRad: centerRotDrift,
-          }),
-          widthScale: 1.05,
-          bellyPos: 0.36,
+          points: applyOrganicDrift(leftPts, org, p1, liftL),
+          widthScale: 0.86,
+          bellyPos: 0.44,
           nibTilt: nibBase,
         },
         {
-          id: "left",
-          curve: transformCurve(flankShapeL, {
-            cx: 50 - dx,
-            cy: 55 + leftYDrift,
-            scaleX: hLeft * 0.48,
-            scaleY: hLeft,
-            rotateRad: -0.14 + leftRotDrift,
-            mirrorX: false,
-          }),
-          widthScale: 0.88 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.38,
-          nibTilt: nibBase * 0.9,
-        },
-        {
           id: "right",
-          curve: transformCurve(flankShapeR, {
-            cx: 50 + dx,
-            cy: 53 + rightYDrift,
-            scaleX: hRight * 0.48,
-            scaleY: hRight,
-            rotateRad: 0.14 + rightRotDrift,
-            mirrorX: false,
-          }),
-          widthScale: 0.86 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.38,
-          nibTilt: nibBase * 0.9,
+          points: applyOrganicDrift(rightBase, org, p2, liftR),
+          widthScale: 0.86,
+          bellyPos: 0.56,
+          nibTilt: -nibBase,
         },
       ];
 
-      const cutsByWisp: KnockoutCut[][] = [
-        [],
-        [{ cutterIndex: 0 }],
-        [{ cutterIndex: 0 }],
-      ];
-      return { wisps, cutsByWisp };
+      return {
+        wisps: opticalCenterWisps(rawWisps),
+        cutsByWisp: [[], [{ cutterIndex: 0 }], [{ cutterIndex: 0 }]],
+      };
     }
 
-    case "cradle-chalice": {
-      // 玉壶 — Chalice Cradle: generous, open mirrored cradle curves with lush lower bellies
-      const hCenter = 76;
-      const hFlank = hCenter * flankScale;
-      const dx = 21.5 * spread;
+    case "taiji-trio": {
+      // 太极三韵 — Exact C2 (180° point-symmetric) interlocking unison calligraphy
+      // Left wisp nests into the lower-left concavity; right wisp is its exact 180° twin!
+      const centerPts: Vec2[] = [];
+      const leftPts: Vec2[] = [];
 
-      const wisps: WispInstance[] = [
+      const halfH = 39.5;
+      const amp = 14.5 * flow;
+
+      for (let i = 0; i <= samples; i++) {
+        const u = -1 + (2 * i) / samples;
+        const env = Math.pow(Math.max(0, Math.cos((Math.PI * 0.5) * u)), 0.55);
+        const y = 50 - u * halfH;
+        const x = 50 + amp * Math.sin(Math.PI * u) * env;
+        centerPts.push({ x, y });
+      }
+
+      // Left wisp rises from lower-left belly, curves smoothly inside the center's upper-left bay
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const u = -0.92 + t * 1.54; // reaches up to u = +0.62
+        const lobe = Math.sin(t * Math.PI);
+        const y = 50 - u * halfH;
+        const x =
+          50 -
+          (14.5 * spread) * (0.32 + 0.68 * lobe) +
+          amp * 0.65 * Math.sin(Math.PI * u) * (0.4 + 0.6 * lobe);
+        leftPts.push({ x, y });
+      }
+
+      const rightBase = rotate180(leftPts).reverse();
+
+      const rawWisps: WispRibbonSpec[] = [
         {
           id: "center",
-          curve: transformCurve(baseShape, {
-            cx: 50,
-            cy: 48,
-            scaleX: hCenter * 0.38,
-            scaleY: hCenter,
-            rotateRad: centerRotDrift,
-          }),
+          points: applyOrganicDrift(centerPts, org, p0, 0),
           widthScale: 1.06,
-          bellyPos: 0.35,
+          bellyPos: 0.5,
           nibTilt: nibBase,
         },
         {
           id: "left",
-          curve: transformCurve(flankShapeL, {
-            cx: 50 - dx,
-            cy: 56 + leftYDrift,
-            scaleX: hFlank * 0.64,
-            scaleY: hFlank,
-            rotateRad: -0.28 + leftRotDrift,
-            mirrorX: false,
-          }),
-          widthScale: 0.92 * Math.pow(flankScale, 0.3),
+          points: applyOrganicDrift(leftPts, org, p1, liftL),
+          widthScale: 0.9,
           bellyPos: 0.42,
+          nibTilt: nibBase,
+        },
+        {
+          id: "right",
+          points: applyOrganicDrift(rightBase, org, p2, liftR),
+          widthScale: 0.9,
+          bellyPos: 0.58,
           nibTilt: -nibBase,
         },
-        {
-          id: "right",
-          curve: transformCurve(flankShapeR, {
-            cx: 50 + dx,
-            cy: 56 + rightYDrift,
-            scaleX: hFlank * 0.64,
-            scaleY: hFlank,
-            rotateRad: 0.28 + rightRotDrift,
-            mirrorX: true,
-          }),
-          widthScale: 0.92 * Math.pow(flankScale, 0.3),
-          bellyPos: 0.42,
-          nibTilt: nibBase,
-        },
       ];
 
-      const cutsByWisp: KnockoutCut[][] = [
-        [],
-        [{ cutterIndex: 0 }],
-        [{ cutterIndex: 0 }],
-      ];
-      return { wisps, cutsByWisp };
+      return {
+        wisps: opticalCenterWisps(rawWisps),
+        cutsByWisp: [[], [{ cutterIndex: 0 }], [{ cutterIndex: 0 }]],
+      };
     }
 
-    case "cradle-nested": {
-      // 叠烟 — Nested Trio: closer interlocking embrace with over-under knockout weaving
-      const hCenter = 78;
-      const hFlank = hCenter * flankScale;
-      const dx = 13.5 * spread;
+    case "euler-ribbon": {
+      // 欧拉烟 — True Fresnel/Clothoid spiral S-curves (linear curvature kappa(s) = pi*s)
+      const sMax = 1.05 + 0.35 * flow;
+      const tiltAngle = -Math.PI * 0.28; // orient Cornu S-spiral vertically
+      const scale = 33.5;
 
-      const wisps: WispInstance[] = [
+      const centerPts: Vec2[] = [];
+      for (let i = 0; i <= samples; i++) {
+        const s = -sMax + (2 * sMax * i) / samples;
+        const f = fresnel(s);
+        const r = rotatePoint({ x: f.x * scale, y: -f.y * scale }, tiltAngle);
+        centerPts.push({ x: 50 + r.x, y: 50 + r.y });
+      }
+
+      // Flanking Clothoid: scaled by 1/phi^0.45 (~0.80) and shifted cleanly along the perpendicular axis
+      const leftPts: Vec2[] = [];
+      const sFlank = sMax * 0.84;
+      const flankScale = scale * 0.82;
+      const offsetX = -17.5 * spread;
+      const offsetY = 5.5;
+
+      for (let i = 0; i <= samples; i++) {
+        const s = -sFlank + (2 * sFlank * i) / samples;
+        const f = fresnel(s);
+        const r = rotatePoint(
+          { x: f.x * flankScale, y: -f.y * flankScale },
+          tiltAngle - 0.1,
+        );
+        leftPts.push({ x: 50 + offsetX + r.x, y: 50 + offsetY + r.y });
+      }
+
+      const rightBase = rotate180(leftPts).reverse();
+
+      const rawWisps: WispRibbonSpec[] = [
         {
           id: "center",
-          curve: transformCurve(baseShape, {
-            cx: 50,
-            cy: 49,
-            scaleX: hCenter * 0.46,
-            scaleY: hCenter,
-            rotateRad: centerRotDrift,
-          }),
-          widthScale: 1.02,
-          bellyPos: 0.38,
+          points: applyOrganicDrift(centerPts, org, p0, 0),
+          widthScale: 1.04,
+          bellyPos: 0.5,
           nibTilt: nibBase,
         },
         {
           id: "left",
-          curve: transformCurve(flankShapeL, {
-            cx: 50 - dx,
-            cy: 55 + leftYDrift,
-            scaleX: hFlank * 0.62,
-            scaleY: hFlank,
-            rotateRad: -0.18 + leftRotDrift,
-            mirrorX: false,
-          }),
-          widthScale: 0.88 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.42,
-          nibTilt: -nibBase * 0.85,
+          points: applyOrganicDrift(leftPts, org, p1, liftL),
+          widthScale: 0.84,
+          bellyPos: 0.45,
+          nibTilt: nibBase,
         },
         {
           id: "right",
-          curve: transformCurve(flankShapeR, {
-            cx: 50 + dx,
-            cy: 55 + rightYDrift,
-            scaleX: hFlank * 0.62,
-            scaleY: hFlank,
-            rotateRad: 0.18 + rightRotDrift,
-            mirrorX: true,
-          }),
-          widthScale: 0.88 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.42,
-          nibTilt: nibBase * 0.85,
-        },
-      ];
-
-      // Over-under woven embrace:
-      // Lower zone (y > 54): flanks cradle IN FRONT of center; left over right
-      // Upper zone (y <= 54): center rises IN FRONT of both flanks
-      const cutsByWisp: KnockoutCut[][] = [
-        [
-          { cutterIndex: 1, yMin: 54, yMax: 100 },
-          { cutterIndex: 2, yMin: 54, yMax: 100 },
-        ],
-        [{ cutterIndex: 0, yMin: 0, yMax: 54 }],
-        [
-          { cutterIndex: 0, yMin: 0, yMax: 54 },
-          { cutterIndex: 1, yMin: 54, yMax: 100 },
-        ],
-      ];
-      return { wisps, cutsByWisp };
-    }
-
-    case "cradle-soar": {
-      // 扶摇 — Ascending Trio: tall, sleek, high-elegance rising calligraphic S-ribbons
-      const hCenter = 82;
-      const hFlank = hCenter * flankScale;
-      const dx = 19.5 * spread;
-
-      const wisps: WispInstance[] = [
-        {
-          id: "center",
-          curve: transformCurve(baseShape, {
-            cx: 50,
-            cy: 50,
-            scaleX: hCenter * 0.36,
-            scaleY: hCenter,
-            rotateRad: centerRotDrift,
-          }),
-          widthScale: 0.96,
-          bellyPos: 0.34,
-          nibTilt: nibBase * 1.1,
-        },
-        {
-          id: "left",
-          curve: transformCurve(flankShapeL, {
-            cx: 50 - dx,
-            cy: 54 + leftYDrift,
-            scaleX: hFlank * 0.44,
-            scaleY: hFlank,
-            rotateRad: -0.12 + leftRotDrift,
-            mirrorX: false,
-          }),
-          widthScale: 0.82 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.36,
+          points: applyOrganicDrift(rightBase, org, p2, liftR),
+          widthScale: 0.84,
+          bellyPos: 0.55,
           nibTilt: -nibBase,
         },
+      ];
+
+      return {
+        wisps: opticalCenterWisps(rawWisps),
+        cutsByWisp: [[], [{ cutterIndex: 0 }], [{ cutterIndex: 0 }]],
+      };
+    }
+
+    case "golden-plume": {
+      // 黄金焰 — Symmetrical Golden-Ratio Teardrop/Flame envelope filled with 3 unison wisps
+      // Peak width at 1/phi height from top; flank weights scaled by golden ratio (0.80 : 1.0 : 0.80)
+      const centerPts: Vec2[] = [];
+      const leftPts: Vec2[] = [];
+      const rightPts: Vec2[] = [];
+
+      const halfH = 39.5;
+      const amp = 10.5 * flow;
+      const widthBase = 24 * spread;
+
+      const flameEnv = (u: number) => {
+        // u in [-1, 1]; peaks around u = -0.24 (golden lower belly), tapers gracefully to a point at u = +1
+        const a = Math.max(0, 1 + u);
+        const b = Math.max(0, 1 - u);
+        const raw = Math.pow(a, 0.72) * Math.pow(b, 1.18);
+        return raw / 1.04;
+      };
+
+      for (let i = 0; i <= samples; i++) {
+        const u = -1 + (2 * i) / samples;
+        const env = flameEnv(u);
+        const y = 50 - u * halfH;
+        const spine = amp * Math.sin(Math.PI * u) * Math.min(1, env * 1.1);
+        centerPts.push({ x: 50 + spine, y });
+      }
+
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const uL = -0.92 + t * 1.64; // u in [-0.92, +0.72]
+        const envL = flameEnv(uL);
+        const spineL = amp * Math.sin(Math.PI * uL) * Math.min(1, envL * 1.05);
+        leftPts.push({
+          x: 50 + spineL - widthBase * envL * 0.78,
+          y: 50 - uL * halfH,
+        });
+
+        const uR = -0.84 + t * 1.66; // subtle golden stagger
+        const envR = flameEnv(uR);
+        const spineR = amp * Math.sin(Math.PI * uR) * Math.min(1, envR * 1.05);
+        rightPts.push({
+          x: 50 + spineR + widthBase * envR * 0.78,
+          y: 50 - uR * halfH,
+        });
+      }
+
+      const rawWisps: WispRibbonSpec[] = [
+        {
+          id: "center",
+          points: applyOrganicDrift(centerPts, org, p0, 0),
+          widthScale: 1.08,
+          bellyPos: INV_PHI * 0.62,
+          nibTilt: nibBase,
+        },
+        {
+          id: "left",
+          points: applyOrganicDrift(leftPts, org, p1, liftL),
+          widthScale: 0.86,
+          bellyPos: INV_PHI * 0.68,
+          nibTilt: nibBase,
+        },
         {
           id: "right",
-          curve: transformCurve(flankShapeR, {
-            cx: 50 + dx,
-            cy: 54 + rightYDrift,
-            scaleX: hFlank * 0.44,
-            scaleY: hFlank,
-            rotateRad: 0.12 + rightRotDrift,
-            mirrorX: true,
-          }),
-          widthScale: 0.82 * Math.pow(flankScale, 0.35),
-          bellyPos: 0.36,
+          points: applyOrganicDrift(rightPts, org, p2, liftR),
+          widthScale: 0.86,
+          bellyPos: INV_PHI * 0.68,
           nibTilt: nibBase,
         },
       ];
 
-      const cutsByWisp: KnockoutCut[][] = [
-        [],
-        [{ cutterIndex: 0 }],
-        [{ cutterIndex: 0 }],
-      ];
-      return { wisps, cutsByWisp };
+      return {
+        wisps: opticalCenterWisps(rawWisps),
+        cutsByWisp: [[], [{ cutterIndex: 0 }], [{ cutterIndex: 0 }]],
+      };
     }
 
-    case "cradle-emblem": {
-      // 印烟 — Seal Cradle: bolder, compact 3-wisp emblem tuned for 16px favicon punch
-      const hCenter = 74;
-      const hFlank = hCenter * flankScale;
-      const dx = 19 * spread;
+    case "cardioid-seal": {
+      // 云印 — Three unison S-ribbons sculpted inside a perfectly balanced circular emblem
+      const R = 38.5;
+      const amp = 11.5 * flow;
+      const sep = 17.8 * spread;
 
-      const wisps: WispInstance[] = [
+      const centerPts: Vec2[] = [];
+      const leftPts: Vec2[] = [];
+
+      for (let i = 0; i <= samples; i++) {
+        const u = -0.96 + (1.92 * i) / samples;
+        const y = 50 - u * R;
+        const circleChord = Math.sqrt(Math.max(0, 1 - u * u));
+        const x = 50 + amp * Math.sin(Math.PI * u) * Math.pow(circleChord, 0.7);
+        centerPts.push({ x, y });
+      }
+
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const u = -0.82 + t * 1.62;
+        const y = 50 - u * R;
+        const chord = Math.sqrt(Math.max(0, 1 - u * u));
+        const xBase = amp * Math.sin(Math.PI * u) * Math.pow(chord, 0.7);
+        const x = 50 + xBase - sep * (0.24 + 0.76 * chord);
+        leftPts.push({ x, y });
+      }
+
+      const rightBase = rotate180(leftPts).reverse();
+
+      const rawWisps: WispRibbonSpec[] = [
         {
           id: "center",
-          curve: transformCurve(baseShape, {
-            cx: 50,
-            cy: 49,
-            scaleX: hCenter * 0.38,
-            scaleY: hCenter,
-            rotateRad: centerRotDrift * 0.6,
-          }),
-          widthScale: 1.14,
-          bellyPos: 0.4,
-          nibTilt: nibBase * 0.6,
+          points: applyOrganicDrift(centerPts, org, p0, 0),
+          widthScale: 1.12,
+          bellyPos: 0.5,
+          nibTilt: nibBase * 0.7,
         },
         {
           id: "left",
-          curve: transformCurve(flankShapeL, {
-            cx: 50 - dx,
-            cy: 55 + leftYDrift * 0.7,
-            scaleX: hFlank * 0.48,
-            scaleY: hFlank,
-            rotateRad: -0.18 + leftRotDrift * 0.6,
-            mirrorX: false,
-          }),
-          widthScale: 0.96 * Math.pow(flankScale, 0.3),
-          bellyPos: 0.42,
-          nibTilt: -nibBase * 0.6,
+          points: applyOrganicDrift(leftPts, org, p1, liftL),
+          widthScale: 0.94,
+          bellyPos: 0.46,
+          nibTilt: nibBase * 0.7,
         },
         {
           id: "right",
-          curve: transformCurve(flankShapeR, {
-            cx: 50 + dx,
-            cy: 55 + rightYDrift * 0.7,
-            scaleX: hFlank * 0.48,
-            scaleY: hFlank,
-            rotateRad: 0.18 + rightRotDrift * 0.6,
-            mirrorX: true,
-          }),
-          widthScale: 0.96 * Math.pow(flankScale, 0.3),
-          bellyPos: 0.42,
-          nibTilt: nibBase * 0.6,
+          points: applyOrganicDrift(rightBase, org, p2, liftR),
+          widthScale: 0.94,
+          bellyPos: 0.54,
+          nibTilt: -nibBase * 0.7,
         },
       ];
 
-      const cutsByWisp: KnockoutCut[][] = [
-        [],
-        [{ cutterIndex: 0 }],
-        [{ cutterIndex: 0 }],
+      return {
+        wisps: opticalCenterWisps(rawWisps),
+        cutsByWisp: [[], [{ cutterIndex: 0 }], [{ cutterIndex: 0 }]],
+      };
+    }
+
+    case "torus-braid": {
+      // 双螺旋 — 3-phase (120°) harmonic helix inside a symmetrical Gaussian-cosine envelope
+      // True over-under weave ordered by exact depth phase!
+      const halfH = 39.5;
+      const amp = 21.5 * spread;
+      const freq = 1.18 * (0.75 + 0.25 * flow);
+
+      const strand = (phaseOffset: number): Vec2[] => {
+        const pts: Vec2[] = [];
+        for (let i = 0; i <= samples; i++) {
+          const u = -1 + (2 * i) / samples;
+          const env = Math.pow(Math.max(0, Math.cos((Math.PI * 0.5) * u)), 0.78);
+          const y = 50 - u * halfH;
+          const x = 50 + amp * Math.sin(Math.PI * freq * u + phaseOffset) * env;
+          pts.push({ x, y });
+        }
+        return pts;
+      };
+
+      const rawWisps: WispRibbonSpec[] = [
+        {
+          id: "center",
+          points: applyOrganicDrift(strand(0), org, p0, 0),
+          widthScale: 1.0,
+          bellyPos: 0.5,
+          nibTilt: nibBase,
+        },
+        {
+          id: "left",
+          points: applyOrganicDrift(strand((2 * Math.PI) / 3), org, p1, liftL),
+          widthScale: 0.92,
+          bellyPos: 0.48,
+          nibTilt: nibBase,
+        },
+        {
+          id: "right",
+          points: applyOrganicDrift(strand((-2 * Math.PI) / 3), org, p2, liftR),
+          widthScale: 0.92,
+          bellyPos: 0.52,
+          nibTilt: -nibBase,
+        },
       ];
-      return { wisps, cutsByWisp };
+
+      // Exact cyclic over-under braid across lower (y > 50) and upper (y <= 50) halves
+      const cutsByWisp: KnockoutCut[][] = [
+        [
+          { cutterIndex: 1, yMin: 50, yMax: 100 },
+          { cutterIndex: 2, yMin: 0, yMax: 50 },
+        ],
+        [
+          { cutterIndex: 2, yMin: 50, yMax: 100 },
+          { cutterIndex: 0, yMin: 0, yMax: 50 },
+        ],
+        [
+          { cutterIndex: 0, yMin: 50, yMax: 100 },
+          { cutterIndex: 1, yMin: 0, yMax: 50 },
+        ],
+      ];
+
+      return {
+        wisps: opticalCenterWisps(rawWisps),
+        cutsByWisp,
+      };
     }
   }
 }
@@ -671,7 +695,7 @@ export function renderVaporIcon(
   params: VaporIconParams,
   idPrefix?: string,
 ): RenderedVaporIcon {
-  const { wisps: specs, cutsByWisp } = generateCradleTrio(params);
+  const { wisps: specs, cutsByWisp } = generateMathIncense(params);
   const cutoutWidth = Math.max(0, Math.min(8, params.cutout));
 
   const wisps: RenderedWisp[] = specs.map((spec, idx) => ({
@@ -726,7 +750,7 @@ export function renderVaporIcon(
   });
 
   const svgParts: string[] = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="Vapor calligraphy cradle mark (${params.style} #${params.seed})">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="Vapor harmonic calligraphy mark (${params.style} #${params.seed})">`,
   ];
   if (defsLines.length > 0) {
     svgParts.push(`  <defs>\n${defsLines.join("\n")}\n  </defs>`);
@@ -743,105 +767,105 @@ export function renderVaporIcon(
 
 export const CURATED_VAPOR_PRESETS: readonly VaporIconPreset[] = [
   {
-    id: "cradle-mirror",
-    label: "Classic Cradle",
-    chinese: "双抱",
-    note: "Center calligraphic S-wisp cradled by two mirrored smaller copies of the exact same stroke.",
+    id: "vesica-stream",
+    label: "Vesica Stream",
+    chinese: "流韵",
+    mathBasis: "C₂ Vesica Piscis",
+    note: "Three unison S-streamlines nested inside a symmetrical Vesica with exact 180° balance.",
     params: {
-      style: "cradle-mirror",
-      seed: 12,
-      flankScale: 0.78,
-      thickness: 5.2,
-      cutout: 3.1,
-      sweep: 1.0,
+      style: "vesica-stream",
+      seed: 11,
+      flow: 1.0,
+      cutout: 2.8,
+      thickness: 5.4,
       spread: 1.0,
-      organic: 0.12,
-      taper: 1.2,
-    },
-  },
-  {
-    id: "cradle-unison",
-    label: "Unison Flow",
-    chinese: "三韵",
-    note: "All three wisps curve in the same calligraphic hand—staggered in scale and height.",
-    params: {
-      style: "cradle-unison",
-      seed: 19,
-      flankScale: 0.76,
-      thickness: 5.1,
-      cutout: 3.0,
-      sweep: 1.02,
-      spread: 1.02,
-      organic: 0.14,
-      taper: 1.22,
-    },
-  },
-  {
-    id: "cradle-chalice",
-    label: "Chalice Cradle",
-    chinese: "玉壶",
-    note: "Wider, graceful cradle sweep with lush lower ink bellies and whisper-thin rising tips.",
-    params: {
-      style: "cradle-chalice",
-      seed: 7,
-      flankScale: 0.8,
-      thickness: 5.3,
-      cutout: 3.2,
-      sweep: 1.08,
-      spread: 1.04,
-      organic: 0.1,
-      taper: 1.28,
-    },
-  },
-  {
-    id: "cradle-nested",
-    label: "Nested Trio",
-    chinese: "叠烟",
-    note: "Closer interlocking embrace where flanks weave in front at the base and behind above.",
-    params: {
-      style: "cradle-nested",
-      seed: 23,
-      flankScale: 0.78,
-      thickness: 5.0,
-      cutout: 3.4,
-      sweep: 1.02,
-      spread: 1.0,
-      organic: 0.12,
       taper: 1.18,
+      organic: 0.0,
     },
   },
   {
-    id: "cradle-soar",
-    label: "Ascending Trio",
-    chinese: "扶摇",
-    note: "Sleeker, taller calligraphic S-ribbons with high-contrast taper and airy spacing.",
+    id: "taiji-trio",
+    label: "Taiji Trio",
+    chinese: "太极三韵",
+    mathBasis: "C₂ Point Symmetry",
+    note: "Unison calligraphic S-flow where left and right wisps are exact 180° rotational conjugates.",
     params: {
-      style: "cradle-soar",
-      seed: 31,
-      flankScale: 0.74,
-      thickness: 4.7,
+      style: "taiji-trio",
+      seed: 17,
+      flow: 1.0,
       cutout: 3.0,
-      sweep: 0.96,
-      spread: 1.02,
-      organic: 0.15,
-      taper: 1.34,
+      thickness: 5.3,
+      spread: 1.0,
+      taper: 1.22,
+      organic: 0.0,
     },
   },
   {
-    id: "cradle-emblem",
-    label: "Seal Cradle",
-    chinese: "印烟",
-    note: "Bolder unified 3-wisp cradle engineered for crisp silhouette legibility at 16px.",
+    id: "euler-ribbon",
+    label: "Euler Spiral",
+    chinese: "欧拉烟",
+    mathBasis: "Fresnel Clothoid",
+    note: "True Clothoid curves (κ(s) ∝ s) where curvature flows linearly like a master calligrapher's wrist.",
     params: {
-      style: "cradle-emblem",
-      seed: 5,
-      flankScale: 0.8,
-      thickness: 5.8,
-      cutout: 3.1,
-      sweep: 0.94,
+      style: "euler-ribbon",
+      seed: 7,
+      flow: 1.0,
+      cutout: 2.9,
+      thickness: 5.2,
+      spread: 1.0,
+      taper: 1.2,
+      organic: 0.0,
+    },
+  },
+  {
+    id: "golden-plume",
+    label: "Golden Plume",
+    chinese: "黄金焰",
+    mathBasis: "φ Flame Envelope",
+    note: "Three unison wisps sculpted inside a golden-ratio teardrop silhouette peaking at 1/φ height.",
+    params: {
+      style: "golden-plume",
+      seed: 23,
+      flow: 0.96,
+      cutout: 2.8,
+      thickness: 5.2,
       spread: 1.02,
-      organic: 0.08,
+      taper: 1.24,
+      organic: 0.0,
+    },
+  },
+  {
+    id: "cardioid-seal",
+    label: "Circular Seal",
+    chinese: "云印",
+    mathBasis: "Inscribed Circle",
+    note: "Unison S-ribbons whose outer contour forms a poised circular seal—razor-clear at 16px.",
+    params: {
+      style: "cardioid-seal",
+      seed: 5,
+      flow: 1.0,
+      cutout: 2.9,
+      thickness: 5.8,
+      spread: 1.0,
       taper: 1.12,
+      organic: 0.0,
+    },
+  },
+  {
+    id: "torus-braid",
+    label: "Harmonic Helix",
+    chinese: "双螺旋",
+    mathBasis: "120° 3-Phase Weave",
+    note: "Three 120°-phase-locked sine strands braided with cyclic over-under knockout bridges.",
+    params: {
+      style: "torus-braid",
+      seed: 31,
+      flow: 1.0,
+      cutout: 3.3,
+      thickness: 4.9,
+      spread: 1.0,
+      taper: 1.2,
+      organic: 0.0,
     },
   },
 ];
