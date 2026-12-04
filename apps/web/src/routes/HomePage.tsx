@@ -1,405 +1,496 @@
 import { Link } from "@tanstack/react-router";
-import { Accordion, NerdGlyph, Tabs } from "@vaportown/ui";
-import { AnchorHeading } from "../components/AnchorHeading";
-import { CodeBlock } from "../components/CodeBlock";
-import { TerminalFrame } from "../components/TerminalFrame";
+import { NerdGlyph } from "@vaportown/ui";
+import { LiveMockupFrame } from "../components/LiveMockupFrame";
+import { NoiseGradient } from "../components/NoiseGradient";
 import { VaporDiagram } from "../components/VaporDiagram";
-import { VaporPlume } from "../components/VaporMark";
-import { VaporWatermark } from "../components/VaporWatermark";
-import { SITE_META } from "../data/doc-nav";
+import { VaporIconMark } from "../components/VaporMark";
+import { CANONICAL_VAPOR_ICON_PARAMS } from "../lib/vapor-icon";
 
-const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/notify/plugin.toml
-name = "notify"
-mode = "hook"
-events = ["limit_hit", "handoff_committed", "reset_eligible"]
-command = ["vapor-notify", "--rex"]`;
+const SUITE_PROJECTS = [
+  {
+    name: "vapor & vapord",
+    tag: "hraness/vapor · Rust",
+    desc: "Self-organizing Rex task dispatcher, in-place PTY session rotator, Pool TUI, and shared multi-machine daemon.",
+    href: "https://github.com/hraness/vapor",
+  },
+  {
+    name: "Vapor.app",
+    tag: "hraness/vapor-mac · Swift",
+    desc: "Native macOS 14+ menu bar companion for live quota bars, reset countdowns, and handoff notifications.",
+    href: "https://github.com/hraness/vapor-mac",
+  },
+  {
+    name: "vapor-browser",
+    tag: "hraness/vapor-browser · Swift",
+    desc: "Agent-agnostic macOS WKWebView browser daemon and MCP server with persistent, isolated profiles across rotations.",
+    href: "https://github.com/hraness/vapor-browser",
+  },
+  {
+    name: "vapor-plugin-claude-reset",
+    tag: "hraness/vapor-plugin-claude-reset · Swift",
+    desc: "Optional macOS WebKit plugin that redeems earned Claude usage resets inside isolated per-account data stores.",
+    href: "https://github.com/hraness/vapor-plugin-claude-reset",
+  },
+  {
+    name: "vapor-diagrams",
+    tag: "hraness/vapor-diagrams · TypeScript",
+    desc: "Zero-dependency inline SVG diagram engine built on OpenMono Nerd metrics for docs, READMEs, and technical writing.",
+    href: "https://github.com/hraness/vapor-diagrams",
+  },
+  {
+    name: "vapor.town",
+    tag: "hraness/vaportown · Cloudflare Workers",
+    desc: "Documentation, updates, raw Markdown endpoints (/docs/*.md, /llms.txt), and the deterministic 2D/3D mockup studio.",
+    href: "https://github.com/hraness/vaportown",
+  },
+] as const;
 
-const FAQ_ITEMS = [
+const QUIET_FEATURES = [
   {
-    id: "credentials",
-    title: "Does Vapor ever read, store, or transmit my OAuth tokens or API keys?",
-    tag: "Privacy",
-    content:
-      "No. Your accounts stay inside their native local provider directories (~/.claude, ~/.codex, ~/.gemini/antigravity-cli, or ~/.config/vapor/profiles/*). Vapor only switches environment paths when launching or rotating a session.",
+    icon: "shield" as const,
+    title: "Local-first",
+    desc: "Credentials never leave their native ~/.claude, ~/.codex, or ~/.gemini directories.",
   },
   {
-    id: "rex-required",
-    title: "How does Vapor work with Rex—and do I need Rex to use it?",
-    tag: "Rex & Terminals",
-    content:
-      "Vapor is designed first-class around Rex: `vapor dispatch` automatically organizes tasks into Rex sessions, windows, and calm 2-pane splits, while emitting live working/waiting/done status to Rex desktop and iOS. That said, the subscription router is loosely coupled—you can run `vapor claude`, `vapor codex`, `vapor agy`, the Pool TUI (`vapor`), and Vapor for macOS in Ghostty, Kitty, iTerm2, or any POSIX terminal without Rex.",
+    icon: "branch" as const,
+    title: "In-place",
+    desc: "Child processes swap inside the same PTY so scrollback, splits, and mobile views never jump.",
   },
   {
-    id: "recovering-agent",
-    title: "What happens if an account stops being rate-limited right before a switch?",
-    tag: "Safety",
-    content:
-      "Right before swapping, Vapor re-checks whether the original session made progress or its quota window renewed. If it did, Vapor cancels the swap and leaves your running agent untouched—while preserving anything you typed.",
+    icon: "pulse" as const,
+    title: "Native probing",
+    desc: "Reads real quota windows from claude -p /usage, codex app-server, and agy usage --json.",
   },
   {
-    id: "platforms",
-    title: "Which platforms are supported?",
-    tag: "Install",
-    content:
-      "Prebuilt CLI & daemon binaries ship for macOS ARM64, Linux x86_64, and Linux ARM64 via install.sh, plus a signed, notarized Vapor.app menu bar companion for macOS 14+ (with Sparkle 2 auto-updates). You can also build from source with stable Rust and Cargo.",
+    icon: "layers" as const,
+    title: "Rex native",
+    desc: "Dispatches into calm 2-pane splits and publishes live OSC 7501 status to Mac and iOS.",
   },
-];
+  {
+    icon: "terminal" as const,
+    title: "Standalone",
+    desc: "Works in Ghostty, Kitty, iTerm2, or any POSIX terminal with zero multiplexer lock-in.",
+  },
+  {
+    icon: "lock" as const,
+    title: "Zero telemetry",
+    desc: "No account required, no cloud proxy, no tracking of your sessions or prompts.",
+  },
+  {
+    icon: "check" as const,
+    title: "Formally verified",
+    desc: "Pool ranking, lease conservation, and NoStaleOriginalStop checked in Lean 4, TLA+, and Kani.",
+  },
+  {
+    icon: "plug" as const,
+    title: "Extensible",
+    desc: "Subscribe to limit_hit, handoff_committed, and reset_eligible via simple plugin.toml hooks.",
+  },
+] as const;
 
 export function HomePage() {
   return (
-    <>
-      <section className="panel t-dark hero-panel">
-        <VaporWatermark variant="hero" />
-        <div className="panel-inner">
-          <div className="hero-grid" style={{ marginTop: 8 }}>
-            <div className="hero-claim-col">
-              <div className="eyebrow-quiet">
-                hraness/vapor · MIT · Built for Rex · macOS &amp; Linux
-              </div>
-              <h1 className="hero-claim">
-                Dispatch coding agents. Never stall on a quota wall.
-              </h1>
-              <p className="hero-sub">
-                <strong>Vapor</strong> pairs self-organizing{" "}
-                <strong>Rex</strong> task dispatch with an in-place subscription
-                router for <code>Claude Code</code>, <code>Codex</code>, and{" "}
-                <code>Antigravity</code>. Throw a prompt at{" "}
-                <code>vapor dispatch</code> to route it into the right Rex
-                session and pane—or use Vapor standalone in any terminal to
-                rotate accounts mid-task without losing your place.
+    <div className="sl-page">
+      {/* 1. Hero Pane */}
+      <section className="sl-pane sl-hero">
+        <NoiseGradient variant="day" />
+        <div className="sl-pane-inner">
+          <div className="sl-hero-head">
+            <div className="sl-hero-badge">
+              <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={26} />
+              <span>Vapor</span>
+            </div>
+
+            <h1 className="sl-display">
+              Meet Vapor. The calm, continuous layer for coding agents.
+            </h1>
+
+            <div className="sl-hero-actions">
+              <Link to="/download" className="sl-pill-cta sl-pill-cta-lg">
+                <span>Download</span>
+              </Link>
+              <Link
+                to="/docs/$slug"
+                params={{ slug: "getting-started" }}
+                className="sl-pill-secondary"
+              >
+                <span>Docs</span>
+              </Link>
+            </div>
+
+            <div className="sl-platform-strip">
+              <span className="sl-platform-item">
+                <NerdGlyph name="terminal" size="sm" />
+                <span>macOS 14+</span>
+              </span>
+              <span className="sl-platform-item">
+                <NerdGlyph name="linux" size="sm" />
+                <span>Linux x86_64 &amp; ARM64</span>
+              </span>
+              <span className="sl-platform-item">
+                <NerdGlyph name="layers" size="sm" />
+                <span>Built for Rex</span>
+              </span>
+              <span className="sl-platform-item">
+                <NerdGlyph name="rust" size="sm" />
+                <span>MIT Open Source</span>
+              </span>
+            </div>
+          </div>
+
+          <LiveMockupFrame
+            scenarioId="multi-agent-fleet"
+            initialThemeId="tokyo-night"
+            wallpaper="indigo"
+            menuBarStatus="vapor · 4 accounts ready"
+          />
+        </div>
+      </section>
+
+      {/* 2. Editorial Statement Pane */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner sl-pane-narrow">
+          <p className="sl-statement">
+            Vapor is a self-organizing Rex task dispatcher and in-place
+            subscription router built for long, uninterrupted agent runs.
+          </p>
+          <p className="sl-statement sl-statement-muted">
+            Pool your local Claude Code, Codex, and Antigravity accounts behind
+            one command. Throw prompts into calm split panes, redeem earned
+            resets automatically, and swap across quota walls without ever
+            losing your place.
+          </p>
+        </div>
+      </section>
+
+      {/* 3. Every Machine, One Pool */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner">
+          <h2 className="sl-h2">
+            Every machine in your fleet, sharing one pool.
+          </h2>
+          <p className="sl-lead">
+            Your agents run across laptops, build boxes, and remote dev hosts.
+            Vapor coordinates leases, quota windows, and handoffs through one
+            lightweight daemon so no two machines collide on the same account.
+          </p>
+
+          <div className="sl-two-col">
+            <div>
+              <h3 className="sl-h3">In-Place Router</h3>
+              <p className="sl-body">
+                Start any session with <code>vapor claude</code>,{" "}
+                <code>vapor codex</code>, or <code>vapor agy</code>. When a
+                5-hour or weekly cap hits, Vapor stages the transcript and
+                queued input, verifies the original process has not recovered,
+                and swaps the replacement child into the exact same pane.
               </p>
-              <div className="cta-row">
-                <a
-                  href="https://github.com/hraness/vapor-mac/releases/latest"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-primary"
-                >
-                  <span>Download for macOS</span>
-                  <NerdGlyph name="external" size="sm" />
-                </a>
+            </div>
+            <div>
+              <h3 className="sl-h3">Shared Pool Daemon</h3>
+              <p className="sl-body">
+                Run <code>vapord</code> locally or on a home server over HTTP,
+                WebSocket (<code>/v1/events</code>), or Unix socket. Every lease
+                carries a monotonic fencing token so concurrent agents pick the
+                freshest ready account cleanly.
+              </p>
+            </div>
+          </div>
+
+          <p className="sl-body" style={{ marginTop: 28 }}>
+            Subscription routing is the first layer of a calmer agent workspace.
+            Read about why, and what is coming next, in our{" "}
+            <Link to="/vision" className="sl-link">
+              vision for the future
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
+      {/* 4. A Router Your Agents and Scripts Can Drive */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner">
+          <h2 className="sl-h2">
+            A router your agents and scripts can drive.
+          </h2>
+          <p className="sl-lead">
+            Dispatch tasks into organized Rex windows, inspect live quota
+            windows, redeem resets, and stream lifecycle events from any shell
+            or agent.
+          </p>
+
+          <div className="sl-cli-layout">
+            <div className="sl-cli-list">
+              <div className="sl-cli-item">
+                <div className="sl-cli-caption">
+                  Route a prompt into the right project, bucket, and 2-pane split.
+                </div>
+                <pre className="sl-code-surface">
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor dispatch</span>{" "}
+                  <span className="sl-code-flag">@api</span>{" "}
+                  <span className="sl-code-str">&quot;fix flaky sync test&quot;</span>
+                  {"\n"}
+                  <span className="sl-code-out">
+                    dispatched task-042 → rex:api/ci (pane 2/2 · claude:max-3)
+                  </span>
+                </pre>
+              </div>
+
+              <div className="sl-cli-item">
+                <div className="sl-cli-caption">
+                  Inspect live pool health and 5-hour / weekly headroom.
+                </div>
+                <pre className="sl-code-surface">
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor pool status</span>
+                  {"\n"}
+                  <span className="sl-code-ok">● claude:max-3</span>
+                  <span className="sl-code-out">   18% 5h · 41% 7d · leased</span>
+                  {"\n"}
+                  <span className="sl-code-ok">● codex:work</span>
+                  <span className="sl-code-out">     12% 5h · reset credit ready</span>
+                </pre>
+              </div>
+
+              <div className="sl-cli-item">
+                <div className="sl-cli-caption">
+                  Claim an earned reset inline before rotating away.
+                </div>
+                <pre className="sl-code-surface">
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor pool claim-reset</span>{" "}
+                  <span className="sl-code-flag">codex:work</span>
+                  {"\n"}
+                  <span className="sl-code-ok">✓</span>{" "}
+                  <span className="sl-code-out">
+                    window restored (0% used · 5h00m remaining)
+                  </span>
+                </pre>
+              </div>
+
+              <div className="sl-cli-item">
+                <div className="sl-cli-caption">
+                  Stream every handoff and task transition as structured JSON.
+                </div>
+                <pre className="sl-code-surface">
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor events</span>{" "}
+                  <span className="sl-code-flag">--follow</span>
+                  {"\n"}
+                  <span className="sl-code-out">
+                    19:04:12 task.state_changed {`{"id":"task-042","state":"working"}`}
+                  </span>
+                  {"\n"}
+                  <span className="sl-code-out">
+                    19:06:48 handoff.committed {`{"from":"pro-1","to":"pro-2","epoch":4}`}
+                  </span>
+                </pre>
+              </div>
+
+              <div className="sl-hero-actions" style={{ justifyContent: "flex-start", marginTop: 6 }}>
                 <Link
                   to="/docs/$slug"
-                  params={{ slug: "getting-started" }}
-                  className="btn"
+                  params={{ slug: "rex-task-dispatch" }}
+                  className="sl-link"
+                  style={{ fontSize: 14, fontWeight: 500 }}
                 >
-                  <span>Get Started</span>
-                  <NerdGlyph name="arrowRight" size="sm" />
+                  Rex Task Dispatch →
                 </Link>
-                <a
-                  href={SITE_META.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn"
+                <Link
+                  to="/docs/$slug"
+                  params={{ slug: "plugins" }}
+                  className="sl-link"
+                  style={{ fontSize: 14, fontWeight: 500 }}
                 >
-                  <span>GitHub</span>
-                  <NerdGlyph name="external" size="sm" />
-                </a>
+                  Plugins &amp; Hooks →
+                </Link>
               </div>
             </div>
 
-            <div className="hero-term-col">
-              <Tabs
-                ariaLabel="Install Vapor"
-                items={[
-                  {
-                    id: "macos",
-                    label: "macOS App",
-                    content: (
-                      <TerminalFrame
-                        title="Vapor.app (macOS 14+) + CLI"
-                        commands={[
-                          "# Install Vapor.app menu bar companion + vapor/vapord CLI:",
-                          "curl -fsSL https://raw.githubusercontent.com/hraness/vapor-mac/main/scripts/install.sh | sh -s -- --with-vapor",
-                          "vapor pool import && vapor pool ls",
-                          'vapor dispatch @myrepo "fix flaky CI check"',
-                        ]}
-                      />
-                    ),
-                  },
-                  {
-                    id: "curl",
-                    label: "CLI / Linux",
-                    content: (
-                      <TerminalFrame
-                        title="macOS ARM64 & Linux x86_64 / ARM64"
-                        commands={[
-                          "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
-                          "vapor pool import && vapor pool ls",
-                          "vapor claude   # or vapor codex / vapor agy",
-                          "vapor tasks    # inspect active dispatched tasks",
-                        ]}
-                      />
-                    ),
-                  },
-                  {
-                    id: "cargo",
-                    label: "Cargo",
-                    content: (
-                      <TerminalFrame
-                        title="From Source (Stable Rust)"
-                        commands={[
-                          "cargo install --git https://github.com/hraness/vapor.git vapor vapord",
-                          "vapor pool import",
-                          "vapor claude",
-                        ]}
-                      />
-                    ),
-                  },
-                  {
-                    id: "daemon",
-                    label: "Shared Pool",
-                    content: (
-                      <TerminalFrame
-                        title="Share One Pool Across Machines"
-                        commands={[
-                          "# On your home server:",
-                          "vapord",
-                          "# On any workstation:",
-                          "export VAPOR_DAEMON_URL=http://127.0.0.1:7845",
-                          "vapor pool status",
-                        ]}
-                      />
-                    ),
-                  },
-                ]}
+            <div>
+              <VaporDiagram
+                diagram="how-vapor-works"
+                theme="light"
+                title="How Vapor routes tasks and swaps sessions in place"
               />
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="wordmark-wrap" aria-hidden="true">
-            <svg
-              className="wordmark-svg"
-              viewBox="0 0 1200 185"
-              preserveAspectRatio="xMidYMax meet"
-              role="img"
-            >
-              <text
-                x="600"
-                y="168"
-                textAnchor="middle"
-                fill="currentColor"
-                fontFamily="OpenMono Nerd, ui-monospace, monospace"
-                fontWeight="700"
-                fontSize="190"
-                letterSpacing="14"
-              >
-                VAPOR
-              </text>
-            </svg>
+      {/* 5. In-Place Rotation 2D Mockup Showcase */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner">
+          <h2 className="sl-h2">
+            Never lose a coding session to a quota wall.
+          </h2>
+          <p className="sl-lead">
+            Watch a live deterministic trace of <code>vapor-pty</code> handling
+            a mid-turn rate limit inside Rex—preserving your pane, cursor row,
+            scrollback, and anything you typed mid-swap.
+          </p>
+
+          <div style={{ marginTop: 28 }}>
+            <LiveMockupFrame
+              scenarioId="in-place-rotation"
+              initialThemeId="tokyo-night"
+              wallpaper="sage"
+              startMs={3200}
+              menuBarStatus="vapor · rotating pro-1 → pro-2"
+            />
+          </div>
+
+          <div className="sl-two-col">
+            <div>
+              <h3 className="sl-h3">Never interrupts live work</h3>
+              <p className="sl-body">
+                Before swapping, Vapor enters <code>confirming_original</code>{" "}
+                and checks whether the original account made progress or renewed
+                its window (<code>NoStaleOriginalStop</code>). If it did, Vapor
+                cancels the rotation and leaves your running agent untouched.
+              </p>
+            </div>
+            <div>
+              <h3 className="sl-h3">Never drops what you typed</h3>
+              <p className="sl-body">
+                Prompts queued during a handoff—and keystrokes typed while the
+                replacement process boots—are drained directly into the active
+                successor so your conversation stays continuous.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="panel t-light" id="how-it-works">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet eyebrow-plume">
-            <VaporPlume size={13} className="vapor-plume-accent" />
-            <span>How It Works</span>
-          </div>
-          <div className="section-head">
-            <AnchorHeading id="how-it-works-title" as="h2" className="section-title">
-              One command up front. Automatic handoffs behind the scenes.
-            </AnchorHeading>
-            <p className="section-lead">
-              Start your agent with <code>vapor claude</code>,{" "}
-              <code>vapor codex</code>, or <code>vapor agy</code>. When a quota
-              limit hits, Vapor handles account selection, context handoff, and
-              resuming in place—without opening a new tab or losing your place.
-            </p>
-          </div>
+      {/* 6. Earned Reset Claim 2D Mockup Showcase */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner">
+          <h2 className="sl-h2">
+            Claim earned resets before rotating away.
+          </h2>
+          <p className="sl-lead">
+            <code>vapord</code> probes live usage windows natively without
+            scraping a browser. When an account has an earned reset credit,
+            Vapor claims it inline so your current agent keeps going.
+          </p>
 
-          <VaporDiagram
-            diagram="how-vapor-works"
-            theme="light"
-            title="How Vapor Works"
-          />
-
-          <div className="cols-3" style={{ marginTop: 28 }}>
-            <article className="col-card">
-              <h3>Never interrupts live work</h3>
-              <p>
-                If the original account recovers or finishes its turn while a
-                replacement is staging, Vapor backs off instead of killing a
-                working agent.
-              </p>
-            </article>
-
-            <article className="col-card">
-              <h3>Never drops what you typed</h3>
-              <p>
-                Prompts queued during a rotation—and anything you type mid-swap—
-                are carried straight into the active session.
-              </p>
-            </article>
-
-            <article className="col-card">
-              <h3>Credentials stay local</h3>
-              <p>
-                Vapor never reads, logs, or uploads OAuth tokens. Every account
-                lives in its own native profile directory on your machine.
-              </p>
-            </article>
-          </div>
-
-          <div className="cta-row" style={{ marginTop: 20 }}>
-            <Link
-              to="/docs/$slug"
-              params={{ slug: "rex-task-dispatch" }}
-              className="btn"
-            >
-              <span>How Rex task dispatch &amp; rotation work</span>
-              <NerdGlyph name="arrowRight" size="sm" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel t-light" id="capabilities">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet eyebrow-plume">
-            <VaporPlume size={13} className="vapor-plume-accent" />
-            <span>Capabilities</span>
-          </div>
-          <div className="section-head">
-            <AnchorHeading id="capabilities-title" as="h2" className="section-title">
-              Built for long, uninterrupted agent runs.
-            </AnchorHeading>
-            <p className="section-lead">
-              Whether you work on one laptop or across a fleet of machines,
-              Vapor keeps your subscriptions balanced and your panes calm.
-            </p>
-          </div>
-
-          <div className="cols-4">
-            <article className="col-card">
-              <h3>Self-Organizing Rex Dispatch</h3>
-              <p>
-                Run <code>vapor dispatch @repo &quot;...&quot;</code> and Vapor
-                routes the task into the right Rex session, window bucket, and a
-                calm 2-pane split—tracking live status in{" "}
-                <code>vapor tasks</code>.
-              </p>
-              <div className="col-meta">vapor dispatch · vapor tasks</div>
-            </article>
-
-            <article className="col-card">
-              <h3>In-Place Subscription Routing</h3>
-              <p>
-                Works inside Rex or standalone in any terminal. Swaps accounts
-                in place when a 5h or weekly cap hits, and claims earned Codex
-                resets inline before rotating.
-              </p>
-              <div className="col-meta">vapor claude · codex · agy</div>
-            </article>
-
-            <article className="col-card">
-              <h3>Vapor for macOS</h3>
-              <p>
-                Native menu bar companion with live quota bars, reset
-                countdowns, one-click reset claims, isolated profile enrollment,
-                and Sparkle 2 updates.
-              </p>
-              <div className="col-meta">Vapor.app · macOS 14+</div>
-            </article>
-
-            <article className="col-card">
-              <h3>Pool TUI &amp; Plugins</h3>
-              <p>
-                Run bare <code>vapor</code> for Kitty Graphics / Unicode pool
-                telemetry, or drop a <code>plugin.toml</code> into{" "}
-                <code>~/.config/vapor/plugins/</code> for custom hooks.
-              </p>
-              <div className="col-meta">vapor · vapor plugin ls</div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel t-dark" id="architecture">
-        <VaporWatermark variant="architecture" />
-        <div className="panel-inner">
-          <div className="eyebrow-quiet eyebrow-plume">
-            <VaporPlume size={13} className="vapor-plume-accent" />
-            <span>Under the Hood</span>
-          </div>
-          <div className="section-head">
-            <AnchorHeading id="architecture-title" as="h2" className="section-title">
-              Architecture &amp; extension boundaries.
-            </AnchorHeading>
-            <p className="section-lead">
-              For operators running shared pools across machines or building
-              custom lifecycle plugins.
-            </p>
-          </div>
-
-          <Tabs
-            ariaLabel="Secondary architecture diagrams"
-            items={[
-              {
-                id: "vapor",
-                label: "Pool Daemon",
-                content: (
-                  <VaporDiagram
-                    diagram="vapor"
-                    theme="dark"
-                    title="Pool Daemon & PTY Topology"
-                  />
-                ),
-              },
-              {
-                id: "claude-reset",
-                label: "Claude Reset Plugin",
-                content: (
-                  <VaporDiagram
-                    diagram="claude-reset"
-                    theme="dark"
-                    title="Claude Reset Plugin Flow"
-                  />
-                ),
-              },
-              {
-                id: "vapor-browser",
-                label: "Vapor Browser",
-                content: (
-                  <VaporDiagram
-                    diagram="vapor-browser"
-                    theme="dark"
-                    title="Isolated Account Browser"
-                  />
-                ),
-              },
-            ]}
-          />
-
-          <div style={{ marginTop: 24 }}>
-            <CodeBlock
-              title="~/.config/vapor/plugins/notify/plugin.toml"
-              lang="toml"
-              code={PLUGIN_TOML_SAMPLE}
+          <div style={{ marginTop: 28 }}>
+            <LiveMockupFrame
+              scenarioId="codex-reset-claim"
+              initialThemeId="tokyo-night"
+              wallpaper="amber"
+              startMs={2400}
+              menuBarStatus="vapor · codex reset credit ready"
             />
           </div>
         </div>
       </section>
 
-      <section className="panel t-paper" id="faq">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet eyebrow-plume">
-            <VaporPlume size={13} className="vapor-plume-accent" />
-            <span>FAQ</span>
-          </div>
-          <div className="section-head">
-            <AnchorHeading id="faq-title" as="h2" className="section-title">
-              Common questions.
-            </AnchorHeading>
-            <p className="section-lead">
-              Answers on credentials, terminal support, safety, and platforms.
-            </p>
-          </div>
+      {/* 7. The Vapor Suite */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner">
+          <h2 className="sl-h2">Made for the whole Vapor suite.</h2>
+          <p className="sl-lead">
+            Small, sharp, local-first tools that work on their own and fit
+            together cleanly over plain CLI commands, HTTP, and MCP.
+          </p>
 
-          <Accordion defaultExpandedKeys={["credentials"]} items={FAQ_ITEMS} />
+          <div className="sl-two-col" style={{ gap: 12 }}>
+            {SUITE_PROJECTS.map((project) => (
+              <a
+                key={project.name}
+                href={project.href}
+                target="_blank"
+                rel="noreferrer"
+                className="sl-suite-card"
+              >
+                <span className="sl-suite-tag">{project.tag}</span>
+                <span className="sl-h3" style={{ margin: 0 }}>
+                  {project.name}
+                </span>
+                <span className="sl-body">{project.desc}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
-    </>
+
+      {/* 8. Deep Process Integration + 4x2 Quiet Grid */}
+      <section className="sl-pane">
+        <div className="sl-pane-inner">
+          <h2 className="sl-h2">Deep process integration.</h2>
+          <p className="sl-lead">
+            Open terminal protocols, deterministic state machines, and zero
+            fragile screen-scraping heuristics.
+          </p>
+
+          <div className="sl-two-col">
+            <div>
+              <h3 className="sl-h3">Native Program Status (OSC 7501)</h3>
+              <p className="sl-body">
+                Vapor emits structured working, waiting, blocked, and done
+                states directly to Rex tabs, session pickers, and mobile
+                notifications so blocked agents surface immediately.
+              </p>
+            </div>
+            <div>
+              <h3 className="sl-h3">Formally Verified Core</h3>
+              <p className="sl-body">
+                Pool selection, fencing-token lease conservation, and PTY grid
+                bounds are verified with Lean 4 proofs, TLA+ models, Kani, and
+                seeded deterministic simulation tests.{" "}
+                <Link
+                  to="/docs/$slug"
+                  params={{ slug: "verification" }}
+                  className="sl-link"
+                >
+                  Read the verification guide
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+
+          <div className="sl-four-grid">
+            {QUIET_FEATURES.map((item) => (
+              <div key={item.title} className="sl-feature-tile">
+                <div className="sl-feature-icon">
+                  <NerdGlyph name={item.icon} size="md" />
+                </div>
+                <div className="sl-feature-title">{item.title}</div>
+                <div className="sl-feature-desc">{item.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Closing CTA Pane */}
+      <section className="sl-pane" style={{ textAlign: "center" }}>
+        <NoiseGradient variant="warm" />
+        <div className="sl-pane-inner sl-hero-head" style={{ marginBottom: 0 }}>
+          <h2 className="sl-h2" style={{ maxWidth: "18ch" }}>
+            Get Vapor running in thirty seconds.
+          </h2>
+          <p className="sl-lead" style={{ marginTop: 0 }}>
+            Free, open source, and local-first. No account required.
+          </p>
+          <div className="sl-hero-actions">
+            <Link
+              to="/docs/$slug"
+              params={{ slug: "getting-started" }}
+              className="sl-pill-secondary"
+            >
+              <span>Docs</span>
+            </Link>
+            <Link to="/download" className="sl-pill-cta sl-pill-cta-lg">
+              <span>Download</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
