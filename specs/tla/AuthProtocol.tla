@@ -55,33 +55,35 @@ ExpiryDomain == 0..(MaxTime + SessionTtlMs + MagicLinkTtlMs)
 CounterDomain == 0..MaxCounter
 VersionDomain == 1..(Cardinality(Sessions) + 1)
 
-UserRecord ==
-  [id : Accounts,
-   email : Emails,
-   createdAtMs : TimeDomain,
-   updatedAtMs : TimeDomain]
+IsOptTime(v) == v = NONE \/ v \in TimeDomain
 
-MagicLinkRecord ==
-  [tokenHash : Tokens,
-   email : Emails,
-   createdAtMs : TimeDomain,
-   expiresAtMs : ExpiryDomain,
-   consumedAtMs : TimeDomain \cup {NONE}]
+IsUserRecord(r) ==
+  /\ r.id \in Accounts
+  /\ r.email \in Emails
+  /\ r.createdAtMs \in TimeDomain
+  /\ r.updatedAtMs \in TimeDomain
 
-SessionRecord ==
-  [id : Sessions,
-   accountId : Accounts,
-   version : VersionDomain,
-   createdAtMs : TimeDomain,
-   expiresAtMs : ExpiryDomain,
-   revokedAtMs : TimeDomain \cup {NONE}]
+IsMagicLinkRecord(r) ==
+  /\ r.tokenHash \in Tokens
+  /\ r.email \in Emails
+  /\ r.createdAtMs \in TimeDomain
+  /\ r.expiresAtMs \in ExpiryDomain
+  /\ IsOptTime(r.consumedAtMs)
 
-PasskeyRecord ==
-  [credentialId : Credentials,
-   accountId : Accounts,
-   counter : CounterDomain,
-   createdAtMs : TimeDomain,
-   lastUsedAtMs : TimeDomain \cup {NONE}]
+IsSessionRecord(r) ==
+  /\ r.id \in Sessions
+  /\ r.accountId \in Accounts
+  /\ r.version \in VersionDomain
+  /\ r.createdAtMs \in TimeDomain
+  /\ r.expiresAtMs \in ExpiryDomain
+  /\ IsOptTime(r.revokedAtMs)
+
+IsPasskeyRecord(r) ==
+  /\ r.credentialId \in Credentials
+  /\ r.accountId \in Accounts
+  /\ r.counter \in CounterDomain
+  /\ r.createdAtMs \in TimeDomain
+  /\ IsOptTime(r.lastUsedAtMs)
 
 \* Filter a timestamp sequence to entries strictly inside the active rate-limit window.
 RECURSIVE FilterWindow(_, _)
@@ -240,10 +242,10 @@ Spec == Init /\ [][Next]_vars
 
 TypeOK ==
   /\ now \in TimeDomain
-  /\ users \in [Emails -> UserRecord \cup {NONE}]
-  /\ tokens \in [Tokens -> MagicLinkRecord \cup {NONE}]
-  /\ sessions \in [Sessions -> SessionRecord \cup {NONE}]
-  /\ passkeys \in [Credentials -> PasskeyRecord \cup {NONE}]
+  /\ \A e \in Emails : users[e] = NONE \/ IsUserRecord(users[e])
+  /\ \A t \in Tokens : tokens[t] = NONE \/ IsMagicLinkRecord(tokens[t])
+  /\ \A s \in Sessions : sessions[s] = NONE \/ IsSessionRecord(sessions[s])
+  /\ \A c \in Credentials : passkeys[c] = NONE \/ IsPasskeyRecord(passkeys[c])
   /\ \A e \in Emails :
        /\ requestLog[e] \in Seq(TimeDomain)
        /\ Len(requestLog[e]) <= MaxRequestsPerWindow
