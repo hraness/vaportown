@@ -42,6 +42,7 @@ export interface SiteHeaderProps {
   readonly brandName: string;
   readonly brandSub?: string | undefined;
   readonly brandGlyph?: NerdGlyphName | undefined;
+  readonly brandMark?: ReactNode | undefined;
   readonly onBrandClick: () => void;
   readonly brandContextActions?: readonly BrandMenuAction[] | undefined;
   readonly links: readonly HeaderNavLink[];
@@ -57,6 +58,7 @@ export function SiteHeader({
   brandName,
   brandSub,
   brandGlyph = "terminal",
+  brandMark,
   onBrandClick,
   brandContextActions = [],
   links,
@@ -127,7 +129,7 @@ export function SiteHeader({
               onKeyDown={handleBrandKeyDown}
             >
               <span className="nav-mark" aria-hidden="true">
-                <NerdGlyph name={brandGlyph} />
+                {brandMark ?? <NerdGlyph name={brandGlyph} />}
               </span>
               <span>{brandName}</span>
               {brandSub && <span className="nav-sub">{brandSub}</span>}

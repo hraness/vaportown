@@ -1,4 +1,14 @@
-# vaportown (`vapor.town`)
+<p align="center">
+  <a href="https://vapor.town">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./apps/web/public/brand/vapor-mark-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./apps/web/public/brand/vapor-mark-light.svg" />
+      <img alt="Vapor" src="./apps/web/public/brand/vapor-mark-dark.svg" width="72" height="72" />
+    </picture>
+  </a>
+</p>
+
+<h1 align="center">vaportown (<code>vapor.town</code>)</h1>
 
 Public source repository for [vapor.town](https://vapor.town) (`hraness/vaportown`), built on TanStack Start and Cloudflare Workers + D1 with a multi-layer formal verification pyramid.
 
