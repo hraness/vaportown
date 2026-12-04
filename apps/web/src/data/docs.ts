@@ -1,13 +1,16 @@
 import type { DocPage, SiteMeta } from "@vaportown/contracts";
 
+export const VAPOR_MAC_DOWNLOAD_URL =
+  "https://github.com/hraness/vapor-mac/releases/latest";
+
 export const SITE_META: SiteMeta = {
   name: "VAPOR.TOWN",
   domain: "vapor.town",
   url: "https://vapor.town",
   repoUrl: "https://github.com/hraness/vapor",
-  tagline: "Keep AI coding agents running past quota walls.",
+  tagline: "Subscription & task router for AI coding agents.",
   description:
-    "Open-source subscription router and in-place terminal wrapper for Claude Code, Codex, and Antigravity across your local accounts.",
+    "Open-source subscription & task router for Claude Code, Codex, and Antigravity — usable standalone in any terminal or paired with Rex and Vapor.app as a self-organizing multi-session workspace.",
   licenseLabel: "MIT",
 };
 
@@ -28,33 +31,35 @@ export const DOC_PAGES: readonly DocPage[] = [
     eyebrow: "01 // OVERVIEW",
     title: "Getting Started with Vapor",
     description:
-      "Install vapor and vapord, import your local Claude Code, Codex, and Antigravity sign-ins, and launch sessions with automatic in-place account rotation inside Rex.",
+      "Install Vapor.app (.dmg with Sparkle 2 auto-updates) or the vapor/vapord CLI, import your local Claude Code, Codex, and Antigravity accounts, and route tasks standalone or paired with Rex.",
     sections: [
       {
         id: "what-vapor-does",
         heading: "What Vapor Does",
         paragraphs: [
-          "Vapor pools your local Claude Code, Codex, and Antigravity accounts behind one terminal wrapper so long coding sessions don't stall when a single subscription hits its quota cap.",
+          "Vapor is the subscription & task router for Claude Code, Codex, and Antigravity. Use it standalone in any terminal as a multi-account quota and in-place handoff router, or pair it with Rex and Vapor.app as a self-organizing multi-session workspace.",
         ],
         diagram: {
           title: "How Vapor Works",
           chart: "how-vapor-works",
         },
-        markdown: `Instead of manually switching profile directories or losing scrollback when an account hits a 5-hour or weekly limit, launch your agent with \`vapor claude\`, \`vapor codex\`, or \`vapor agy\`.
+        markdown: `Launch your agent with \`vapor claude\`, \`vapor codex\`, or \`vapor agy\` in any terminal—or hit \`⌘⇧V\` in **Vapor.app** on macOS to route a task straight into the right **Rex** session, tab, or pane on your best ready account.
 
-- **In-place account rotation**: Checks live remaining quota, stages the conversation handoff and queued prompts, confirms the original session is still blocked, and swaps the agent **in-place**—your pane, scrollback, and mobile view never jump.
+- **Standalone multi-account router**: Checks live remaining quota, stages the conversation handoff and queued prompts, confirms the original session is still blocked, and swaps the agent **in-place** in Ghostty, iTerm, tmux, or any terminal.
+- **Paired Rex + Vapor.app workspace**: Press \`⌘⇧V\` from anywhere on macOS to dispatch tasks through \`vapord\`'s deterministic router into self-organizing Rex sessions, tabs, and panes, with live \`OSC 7501\` status and 1-click jump from the menu bar.
 - **Native usage probing & Codex resets**: Reads real quota windows from Claude, Codex, and Antigravity, and redeems earned Codex resets inline (or on demand via \`vapor pool claim-reset <account-id>\`).
-- **Interactive Pool TUI**: Run bare \`vapor\` to inspect readiness, quota windows, and active leases with high-resolution charts in Rex & Ghostty and clean Unicode everywhere else.
-- **Live Rex & Mobile Status**: Emits working/idle/blocked/done status automatically to Rex desktop and iOS.`,
+- **Interactive Pool TUI & Menu Bar**: Inspect headroom, reset timers, active tasks, and leases from \`Vapor.app\` or bare \`vapor\` (with high-resolution Kitty Graphics charts in Rex & Ghostty and clean Unicode everywhere else).`,
       },
       {
         id: "install",
         heading: "Installation",
         paragraphs: [
-          "Install prebuilt binaries for macOS ARM64, Linux x86_64, and Linux ARM64 into ~/.local/bin (override with VAPOR_INSTALL_DIR), or build from source with stable Rust.",
+          "On macOS, download the signed & notarized Vapor.app .dmg (includes Sparkle 2 automatic updates, ⌘⇧V Quick Dispatch, and live Tasks/Pool menu bar) or install the CLI/daemon binaries via install.sh for macOS ARM64, Linux x86_64, and Linux ARM64.",
         ],
+        markdown: `- **macOS App (\`.dmg\`, signed & notarized)**: Download the latest release from [github.com/hraness/vapor-mac/releases/latest](https://github.com/hraness/vapor-mac/releases/latest). \`Vapor.app\` ships with **Sparkle 2** EdDSA-signed automatic updates and connects directly to your local \`vapord\` LaunchAgent.
+- **CLI & Daemon (\`curl | sh\`)**: Installs prebuilt \`vapor\` and \`vapord\` binaries into \`~/.local/bin\` (override with \`VAPOR_INSTALL_DIR\`).`,
         terminal: {
-          title: "One-Line Install (macOS ARM64 / Linux x86_64 & ARM64)",
+          title: "CLI & Daemon Install (macOS ARM64 / Linux x86_64 & ARM64)",
           commands: [
             "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
             "# Or build from source with Cargo (stable Rust, edition 2024):",
@@ -195,16 +200,34 @@ pub struct LeaseToken(pub u64);`,
     mdPath: "/docs/pool-and-rex.md",
     navLabel: "Pool Daemon & Rex",
     group: "Architecture",
-    eyebrow: "03 // MULTI-MACHINE POOLING",
-    title: "Multi-Machine Pool Daemon & Rex Integration",
+    eyebrow: "03 // ROUTER & WORKSPACE",
+    title: "Vapor.app, Pool Daemon & Rex Workspace",
     description:
-      "Coordinate leases, native usage probes, Codex reset claiming, and OSC 7501 status across your Rex home server and remote workstations.",
+      "Use vapord standalone as a multi-account quota router across machines, or pair Vapor.app (⌘⇧V Quick Dispatch) with Rex for self-organizing sessions, tabs, panes, live OSC 7501 status, and 1-click jump.",
     sections: [
+      {
+        id: "quick-dispatch-and-rex",
+        heading: "Self-Organizing Dispatch with Vapor.app & Rex",
+        paragraphs: [
+          "Vapor works standalone in any terminal emulator, and unlocks a self-organizing multi-session workspace when paired with Rex and Vapor.app on macOS.",
+        ],
+        diagram: {
+          title: "Vapor.app v0.2 — ⌘⇧V Quick Dispatch, vapord Router & Rex Pairing",
+          chart: "vapor-mac",
+        },
+        markdown: `Press \`⌘⇧V\` anywhere on macOS to open **Quick Dispatch** in \`Vapor.app\`:
+
+1. \`Vapor.app\` sends the task to \`vapord\`'s deterministic router over loopback HTTP/WebSocket (\`127.0.0.1:7845\`).
+2. \`vapord\` picks the best ready account in your pool and routes the task into the matching **Rex** session, tab, or pane (\`vapor claude\` / \`vapor codex\`).
+3. Live \`OSC 7501\` signals stream back to \`Vapor.app\`'s Tasks & Pool popover—giving you 1-click jump straight to any active or blocked pane.
+
+Prefer to stay purely in Ghostty, iTerm, tmux, or SSH? Skip Rex completely—\`vapord\` and \`vapor claude | codex | agy\` run standalone with the exact same account pool and in-place handoffs.`,
+      },
       {
         id: "pool-topology",
         heading: "Fenced Lease Coordination with vapord",
         paragraphs: [
-          "Run one vapord coordinator on your Rex home server (rex home). Remote laptops and workstations connect via rex forward or Tailscale to share account leases, usage telemetry, and fallback routing.",
+          "Run one vapord coordinator locally or on your Rex home server (rex home). Remote laptops and workstations connect via rex forward or Tailscale to share account leases, usage telemetry, and fallback routing.",
         ],
         diagram: {
           title: "vapor-browser — Native WKWebView MCP & Isolated Stores",

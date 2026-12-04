@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { DOC_PAGES, SITE_META } from "../data/docs";
+import { DOC_PAGES, SITE_META, VAPOR_MAC_DOWNLOAD_URL } from "../data/docs";
 import { Guides } from "./Guides";
 import { NerdGlyph } from "./NerdGlyph";
 
@@ -26,7 +26,7 @@ export function Footer() {
             </p>
             <div className="idx">
               <span className="idx-num">
-                <NerdGlyph name="linux" /> LINUX-FIRST
+                <NerdGlyph name="terminal" /> MACOS .DMG · LINUX CLI
               </span>
               <span>CLAUDE CODE · CODEX · ANTIGRAVITY · REX</span>
             </div>
@@ -68,6 +68,15 @@ export function Footer() {
               <li>
                 <a href="/api/health">
                   <NerdGlyph name="pulse" /> /api/health
+                </a>
+              </li>
+              <li>
+                <a
+                  href={VAPOR_MAC_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <NerdGlyph name="external" /> Vapor.app (.dmg)
                 </a>
               </li>
               <li>

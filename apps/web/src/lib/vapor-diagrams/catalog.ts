@@ -8,21 +8,21 @@ import type { DiagramSpec } from "./types";
 export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
   id: "vapor",
   eyebrow: "VAPOR ARCHITECTURE  ·  vapor.town",
-  headerBadge: "MULTI-ACCOUNT POOL ENGINE",
+  headerBadge: "SUBSCRIPTION & TASK ROUTER",
   ariaLabel:
-    "Vapor architecture showing Terminal and Rex PTY wrapper connecting to vapord Pool Coordinator, Pooled Accounts, and Lifecycle Plugins",
+    "Vapor architecture showing standalone Terminal, Rex, and Vapor.app entrypoints connecting to vapord Router and Pool Daemon, Pooled Accounts for Claude Code, Codex, and Antigravity, and Lifecycle Plugins",
   width: 960,
-  height: 440,
+  height: 460,
   columns: [
     {
       id: "col-client",
-      flex: 0.95,
+      flex: 0.98,
       cards: [
         {
           id: "pty-client",
-          eyebrow: "01 · FRONTEND",
-          title: "Terminal / Rex",
-          subtitle: "In-place PTY wrapper (vapor run)",
+          eyebrow: "01 · ENTRYPOINTS",
+          title: "Terminal / Rex / Vapor.app",
+          subtitle: "Standalone CLI or ⌘⇧V dispatch",
           icon: "terminal",
           subcards: [
             {
@@ -31,18 +31,18 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
               badge: "PTY",
               title: "Zero-Flicker Handover",
               lines: [
-                "Wraps claude, codex & agents",
-                "Transparent stdin/stdout pipe",
+                "Wraps claude, codex & agy PTY",
+                "Standalone or Rex session/pane",
               ],
             },
             {
               tone: "ok",
               icon: "sync",
               badge: "AUTO",
-              title: "Limit Intercept",
+              title: "Limit Intercept & Status",
               lines: [
-                "Detects 429 / weekly quota cap",
-                "Rotates lease & resumes session",
+                "Rotates lease on 5h / 7d cap",
+                "Emits OSC 7501 live task state",
               ],
             },
           ],
@@ -55,20 +55,20 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
       cards: [
         {
           id: "vapord",
-          eyebrow: "02 · COORDINATOR",
-          title: "vapord Pool Daemon",
-          subtitle: "Local Unix socket & quota orchestrator",
+          eyebrow: "02 · ROUTER & POOL",
+          title: "vapord Router Daemon",
+          subtitle: "Deterministic router & quota ledger",
           icon: "server",
           accent: true,
           subcards: [
             {
               tone: "accent",
               icon: "layers",
-              badge: "LEDGER",
-              title: "Ranked Lease Ledger",
+              badge: "ROUTER",
+              title: "Ranked Lease & Task Router",
               lines: [
                 "Scores headroom, tier & reset ETA",
-                "Exclusive per-session account lease",
+                "Routes tasks to Rex or local PTY",
               ],
             },
             {
@@ -77,18 +77,18 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
               badge: "PROBES",
               title: "Native Quota Probers",
               lines: [
-                "claude -p /usage & OAuth usage API",
+                "Claude /usage, Codex RPC & agy",
                 "Inline Codex reset credit consume",
               ],
             },
             {
               tone: "warn",
               icon: "code",
-              badge: "CODEX",
-              title: "account/rateLimitResetCredit",
+              badge: "EVENTS",
+              title: "WS /v1/events & Control API",
               lines: [
-                "Inline /consume RPC on cap hit",
-                "Immediate re-probe -> Ready state",
+                "Live pool & task diffs to Vapor.app",
+                "Exclusive fenced account leases",
               ],
             },
           ],
@@ -108,6 +108,7 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
           rows: [
             { icon: "verified", tone: "ok", label: "Claude Pro / Max", meta: "isolated dir" },
             { icon: "verified", tone: "ok", label: "Codex / ChatGPT", meta: "OAuth + RPC" },
+            { icon: "verified", tone: "ok", label: "Antigravity (agy)", meta: "local profile" },
           ],
         },
         {
@@ -129,8 +130,8 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
     {
       from: "pty-client",
       to: "vapord",
-      label: "lease RPC",
-      sublabel: "unix sock",
+      label: "route / lease",
+      sublabel: "WS + HTTP",
       tone: "accent",
       bidirectional: true,
     },
@@ -154,7 +155,7 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
     items: [
       { icon: "lock", tone: "ok", label: "Local-First", detail: "Credentials stay on host" },
       { icon: "shield", tone: "accent", label: "Lease Safety", detail: "No double-spend races" },
-      { icon: "plug", tone: "warn", label: "Composable", detail: "Unix stdin/stdout plugins" },
+      { icon: "terminal", tone: "warn", label: "Standalone or Rex", detail: "Any terminal + Rex pairing" },
       { icon: "verified", tone: "ok", label: "vapor.town", detail: "Open ecosystem specs" },
     ],
   },
@@ -620,44 +621,210 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
   },
 };
 
-export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
-  id: "how-vapor-works",
-  eyebrow: "HOW VAPOR WORKS  ·  vapor.town",
-  headerBadge: "SEAMLESS SESSION CONTINUITY",
+export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
+  id: "vapor-mac",
+  eyebrow: "VAPOR-MAC & REX DISPATCH  ·  vapor.town",
+  headerBadge: "QUICK DISPATCH + POOL ROUTER",
   ariaLabel:
-    "How Vapor works: you run an AI coding agent in your terminal; when one account hits a quota limit, Vapor picks the next ready account, hands off your conversation and queued prompts, and resumes in the same pane",
-  width: 960,
-  height: 430,
+    "Vapor.app v0.2 architecture showing Cmd+Shift+V Quick Dispatch and live Tasks and Pool menu bar connecting to vapord deterministic router and account pool, dispatching into Rex sessions, tabs, and panes or running standalone with Sparkle 2 auto-updates",
+  width: 980,
+  height: 465,
   columns: [
     {
-      id: "col-you",
-      flex: 0.95,
+      id: "col-app",
+      flex: 1.12,
       cards: [
         {
-          id: "your-terminal",
-          eyebrow: "01 · YOUR TERMINAL",
-          title: "Run Your Agent",
-          subtitle: "vapor claude · vapor codex · vapor agy",
-          icon: "terminal",
+          id: "vapor-app",
+          eyebrow: "01 · MACOS MENU BAR",
+          title: "Vapor.app",
+          subtitle: "⌘⇧V Quick Dispatch · Live Tasks & Pool",
+          icon: "layers",
+          accent: true,
           subcards: [
             {
-              tone: "ok",
-              icon: "code",
-              badge: "NORMAL",
-              title: "Work As Usual",
+              tone: "accent",
+              icon: "zap",
+              badge: "⌘⇧V",
+              title: "Quick Dispatch",
               lines: [
-                "Type, edit, and queue prompts",
-                "Same pane, same scrollback",
+                "Dispatch task from any macOS app",
+                "1-click jump to live Rex pane",
+              ],
+            },
+            {
+              tone: "ok",
+              icon: "layers",
+              badge: "LIVE",
+              title: "Tasks & Pool Popover",
+              lines: [
+                "OSC 7501 status & quota bars",
+                "Active leases, resets & alerts",
+              ],
+            },
+            {
+              tone: "warn",
+              icon: "rocket",
+              badge: "SPARKLE 2",
+              title: "Signed .dmg Updates",
+              lines: [
+                "Notarized app + EdDSA appcast",
+                "Background in-place upgrades",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "col-daemon",
+      flex: 1.06,
+      cards: [
+        {
+          id: "vapord",
+          eyebrow: "02 · ROUTER & POOL",
+          title: "vapord",
+          subtitle: "127.0.0.1:7845 · Deterministic Router",
+          icon: "server",
+          subcards: [
+            {
+              tone: "accent",
+              icon: "cpu",
+              badge: "ROUTER",
+              title: "Task & Workspace Router",
+              lines: [
+                "Matches repo -> Rex session/tab",
+                "Picks best ready pool account",
+              ],
+            },
+            {
+              tone: "ok",
+              icon: "graph",
+              badge: "POOL",
+              title: "Account Pool & Probes",
+              lines: [
+                "Claude, Codex & Antigravity",
+                "Live /usage & inline reset claims",
               ],
             },
             {
               tone: "warn",
               icon: "zap",
-              badge: "CAP HIT",
-              title: "Quota Wall Reached",
+              badge: "STREAM",
+              title: "WS /v1/events + HTTP",
               lines: [
-                "5-hour or weekly limit hits mid-task",
-                "Vapor steps in automatically",
+                "Pushes live tasks & quota diffs",
+                "LaunchAgent town.vapor.vapord",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "col-targets",
+      flex: 1.12,
+      cards: [
+        {
+          id: "rex-workspace",
+          eyebrow: "03 · PAIRED WORKSPACE",
+          title: "Rex Session / Tab / Pane",
+          subtitle: "Self-organizing multi-session workspace",
+          icon: "terminal",
+          rows: [
+            { icon: "terminal", tone: "accent", label: "vapor claude | codex", meta: "in-place PTY" },
+            { icon: "eye", tone: "ok", label: "OSC 7501 live status", meta: "1-click jump" },
+          ],
+        },
+        {
+          id: "standalone-router",
+          eyebrow: "04 · STANDALONE ROUTER",
+          title: "Any Terminal + Plugins",
+          subtitle: "Use Vapor standalone without Rex",
+          icon: "plug",
+          rows: [
+            { icon: "key", tone: "ok", label: "Ghostty / iTerm / tmux", meta: "vapor run" },
+            { icon: "extensions", tone: "warn", label: "claude-reset & browser", meta: "JSON hooks" },
+          ],
+        },
+      ],
+    },
+  ],
+  arrows: [
+    {
+      from: "vapor-app",
+      to: "vapord",
+      label: "⌘⇧V / WS",
+      sublabel: "HTTP /v1/*",
+      tone: "accent",
+      bidirectional: true,
+    },
+    {
+      from: "vapord",
+      to: "rex-workspace",
+      label: "dispatch",
+      sublabel: "OSC 7501",
+      tone: "ok",
+      bidirectional: true,
+    },
+    {
+      from: "vapord",
+      to: "standalone-router",
+      label: "lease RPC",
+      sublabel: "standalone",
+      tone: "warn",
+      bidirectional: true,
+    },
+  ],
+  footer: {
+    eyebrow: "VAPOR v0.2 HIGHLIGHTS",
+    items: [
+      { icon: "zap", tone: "accent", label: "⌘⇧V Dispatch", detail: "Routes tasks into Rex panes" },
+      { icon: "terminal", tone: "ok", label: "Standalone Ready", detail: "Works in any terminal" },
+      { icon: "rocket", tone: "warn", label: "Signed .dmg", detail: "Sparkle 2 auto-updates" },
+      { icon: "lock", tone: "ok", label: "Local-First", detail: "127.0.0.1:7845 loopback" },
+    ],
+  },
+};
+
+export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
+  id: "how-vapor-works",
+  eyebrow: "HOW VAPOR WORKS  ·  vapor.town",
+  headerBadge: "SUBSCRIPTION & TASK ROUTER",
+  ariaLabel:
+    "How Vapor works: dispatch tasks with Cmd+Shift+V from Vapor.app or run vapor claude, codex, or agy standalone in any terminal; vapord routes accounts and swaps in-place without losing prompts, and pairs with Rex for live OSC 7501 status and 1-click jump",
+  width: 960,
+  height: 435,
+  columns: [
+    {
+      id: "col-you",
+      flex: 0.98,
+      cards: [
+        {
+          id: "your-terminal",
+          eyebrow: "01 · DISPATCH OR CLI",
+          title: "Vapor.app or Terminal",
+          subtitle: "⌘⇧V Quick Dispatch · vapor claude | codex",
+          icon: "terminal",
+          subcards: [
+            {
+              tone: "accent",
+              icon: "zap",
+              badge: "⌘⇧V",
+              title: "Quick Dispatch to Rex",
+              lines: [
+                "Route tasks into Rex tabs & panes",
+                "1-click jump from menu bar",
+              ],
+            },
+            {
+              tone: "ok",
+              icon: "code",
+              badge: "CLI",
+              title: "Standalone In Any Terminal",
+              lines: [
+                "Run in Ghostty, iTerm, tmux or Rex",
+                "Same pane, same scrollback",
               ],
             },
           ],
@@ -670,8 +837,8 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
       cards: [
         {
           id: "in-place-switch",
-          eyebrow: "02 · AUTOMATIC HANDOFF",
-          title: "Vapor Swaps In-Place",
+          eyebrow: "02 · ROUTER & HANDOFF",
+          title: "vapord Routes & Swaps",
           subtitle: "No new tabs · No dropped prompts",
           icon: "sync",
           accent: true,
@@ -680,9 +847,9 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
               tone: "accent",
               icon: "graph",
               badge: "PICK",
-              title: "Choose Ready Account",
+              title: "Choose Best Ready Account",
               lines: [
-                "Checks live headroom across your pool",
+                "Scores live headroom across pool",
                 "Redeems Codex resets before rotating",
               ],
             },
@@ -729,12 +896,12 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
         {
           id: "visibility",
           eyebrow: "04 · LIVE VIEW",
-          title: "Pool TUI & Rex",
-          subtitle: "See headroom & reset timers",
+          title: "Vapor.app, TUI & Rex",
+          subtitle: "OSC 7501 status & quota bars",
           icon: "layers",
           rows: [
-            { icon: "graph", tone: "accent", label: "vapor TUI", meta: "Rex & Ghostty" },
-            { icon: "globe", tone: "ok", label: "Desktop & iOS", meta: "live status" },
+            { icon: "layers", tone: "accent", label: "Vapor.app (.dmg)", meta: "Tasks & Pool" },
+            { icon: "globe", tone: "ok", label: "Rex Desktop & iOS", meta: "1-click jump" },
           ],
         },
       ],
@@ -744,8 +911,8 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
     {
       from: "your-terminal",
       to: "in-place-switch",
-      label: "Limit hit",
-      sublabel: "auto-detect",
+      label: "Dispatch / cap",
+      sublabel: "auto-route",
       tone: "warn",
     },
     {
@@ -759,7 +926,7 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
     {
       from: "in-place-switch",
       to: "visibility",
-      label: "Status",
+      label: "OSC 7501",
       tone: "ok",
     },
   ],
@@ -768,7 +935,7 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
     items: [
       { icon: "verified", tone: "ok", label: "Never kills live work", detail: "Backs off if original recovers" },
       { icon: "key", tone: "accent", label: "Local credentials only", detail: "Never reads or sends tokens" },
-      { icon: "terminal", tone: "ok", label: "Zero lost prompts", detail: "Queued input survives handoff" },
+      { icon: "terminal", tone: "ok", label: "Standalone or Rex", detail: "Works in any terminal + Rex" },
     ],
   },
 };
@@ -776,6 +943,7 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
 export const DIAGRAM_CATALOG = {
   "how-vapor-works": HOW_VAPOR_WORKS_DIAGRAM_SPEC,
   vapor: VAPOR_DIAGRAM_SPEC,
+  "vapor-mac": VAPOR_MAC_DIAGRAM_SPEC,
   "vapor-browser": VAPOR_BROWSER_DIAGRAM_SPEC,
   "claude-reset": CLAUDE_RESET_DIAGRAM_SPEC,
   "vaportown-auth": VAPORTOWN_AUTH_DIAGRAM_SPEC,

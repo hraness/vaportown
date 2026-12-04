@@ -6,7 +6,7 @@ import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
 import { VaporPlume } from "../components/VaporIconLab";
 import { VaporWatermark } from "../components/VaporWatermark";
-import { SITE_META } from "../data/docs";
+import { SITE_META, VAPOR_MAC_DOWNLOAD_URL } from "../data/docs";
 
 const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/notify/plugin.toml
 name = "notify"
@@ -24,10 +24,10 @@ const FAQ_ITEMS = [
   },
   {
     id: "rex-required",
-    title: "Does Vapor require Rex, or does it work in Ghostty and other terminals?",
+    title: "Does Vapor require Rex, or does it work standalone in any terminal?",
     tag: "Terminals",
     content:
-      "Vapor works in any terminal emulator. In Rex and Ghostty you get high-resolution Kitty Graphics charts (and live desktop/iOS status in Rex); everywhere else it falls back automatically to crisp Unicode.",
+      "Vapor works completely standalone in any terminal emulator (Ghostty, iTerm, tmux, SSH) as a multi-account quota and in-place handoff router. Pairing it with Rex and Vapor.app unlocks ⌘⇧V Quick Dispatch into self-organizing Rex sessions, tabs, and panes, live OSC 7501 status, and 1-click jump.",
   },
   {
     id: "recovering-agent",
@@ -38,10 +38,10 @@ const FAQ_ITEMS = [
   },
   {
     id: "platforms",
-    title: "Which platforms are supported?",
+    title: "Which platforms and installers are supported?",
     tag: "Install",
     content:
-      "Prebuilt binaries ship for macOS ARM64, Linux x86_64, and Linux ARM64 via install.sh. You can also build from source on any machine with stable Rust and Cargo.",
+      "On macOS, download the signed & notarized Vapor.app .dmg (with Sparkle 2 auto-updates, ⌘⇧V Quick Dispatch, and live Tasks/Pool menu bar). Prebuilt vapor/vapord CLI binaries also ship for macOS ARM64, Linux x86_64, and Linux ARM64 via curl | sh, or build from source with stable Rust and Cargo.",
   },
 ];
 
@@ -54,24 +54,35 @@ export function HomePage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                hraness/vapor · MIT · macOS ARM64 &amp; Linux
+                hraness/vapor · MIT · Signed macOS .dmg &amp; Linux CLI
               </div>
               <h1 className="hero-claim">
-                Never lose a coding session to a quota wall.
+                The subscription &amp; task router for AI coding agents.
               </h1>
               <p className="hero-sub">
-                <strong>Vapor</strong> pools your local{" "}
+                <strong>Vapor</strong> routes your local{" "}
                 <code>Claude Code</code>, <code>Codex</code>, and{" "}
-                <code>Antigravity</code> accounts behind one terminal wrapper.
-                When an account hits a 5-hour or weekly cap mid-task, Vapor
-                picks the next ready account, hands off your conversation and
-                queued prompts, and resumes in the <strong>same pane</strong>.
+                <code>Antigravity</code> accounts with automatic in-place
+                handoffs in <strong>any terminal</strong>—and pairs tightly with{" "}
+                <strong>Rex</strong> and <code>Vapor.app</code> (
+                <code>⌘⇧V</code> Quick Dispatch) as a self-organizing
+                multi-session workspace with live <code>OSC 7501</code> status
+                and 1-click jump.
               </p>
               <div className="cta-row">
+                <a
+                  href={VAPOR_MAC_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary"
+                >
+                  <span>Download Vapor.app (.dmg)</span>
+                  <NerdGlyph name="external" size="sm" />
+                </a>
                 <Link
                   to="/docs/$slug"
                   params={{ slug: "getting-started" }}
-                  className="btn btn-primary"
+                  className="btn"
                 >
                   <span>Get Started</span>
                   <NerdGlyph name="arrowRight" size="sm" />
@@ -82,7 +93,7 @@ export function HomePage() {
                   rel="noreferrer"
                   className="btn"
                 >
-                  <span>github.com/hraness/vapor</span>
+                  <span>GitHub</span>
                   <NerdGlyph name="external" size="sm" />
                 </a>
               </div>
@@ -94,7 +105,7 @@ export function HomePage() {
                 items={[
                   {
                     id: "curl",
-                    label: "Install Script",
+                    label: "CLI (curl | sh)",
                     content: (
                       <TerminalFrame
                         title="macOS ARM64 & Linux"
@@ -103,6 +114,21 @@ export function HomePage() {
                           "vapor pool import && vapor pool ls",
                           "vapor claude   # or vapor codex / vapor agy",
                           "vapor          # live Pool TUI",
+                        ]}
+                      />
+                    ),
+                  },
+                  {
+                    id: "macos-dmg",
+                    label: "macOS .dmg",
+                    content: (
+                      <TerminalFrame
+                        title="Signed & Notarized Vapor.app · Sparkle 2 Auto-Updates"
+                        commands={[
+                          "# Download latest signed & notarized Vapor.app .dmg:",
+                          "open https://github.com/hraness/vapor-mac/releases/latest",
+                          "# Includes ⌘⇧V Quick Dispatch, live Tasks/Pool & Sparkle 2",
+                          "# Pairs with Rex or runs standalone via vapord (:7845)",
                         ]}
                       />
                     ),
@@ -174,13 +200,14 @@ export function HomePage() {
           </div>
           <div className="section-head">
             <AnchorHeading id="how-it-works-title" as="h2" className="section-title">
-              One command up front. Automatic handoffs behind the scenes.
+              Standalone router in any terminal. Self-organizing workspace with Rex.
             </AnchorHeading>
             <p className="section-lead">
-              Start your agent with <code>vapor claude</code>,{" "}
-              <code>vapor codex</code>, or <code>vapor agy</code>. When a quota
-              limit hits, Vapor handles account selection, context handoff, and
-              resuming in place—without opening a new tab or losing your place.
+              Run <code>vapor claude</code>, <code>vapor codex</code>, or{" "}
+              <code>vapor agy</code> directly in Ghostty, iTerm, or tmux—or hit{" "}
+              <code>⌘⇧V</code> in <strong>Vapor.app</strong> to route tasks
+              through <code>vapord</code> into live <strong>Rex</strong>{" "}
+              sessions, tabs, and panes with automatic in-place handoffs.
             </p>
           </div>
 
@@ -248,41 +275,45 @@ export function HomePage() {
 
           <div className="cols-4">
             <article className="col-card">
-              <h3>In-Place Rotation</h3>
+              <h3>⌘⇧V Dispatch &amp; Rex</h3>
               <p>
-                Swaps the underlying agent process inside the same terminal pane
-                so your scrollback, layout, and mobile view never jump.
+                Press <code>⌘⇧V</code> in <strong>Vapor.app</strong> to route
+                tasks via <code>vapord</code> into self-organizing Rex sessions,
+                tabs, and panes—with live <code>OSC 7501</code> status and
+                1-click jump.
+              </p>
+              <div className="col-meta">Vapor.app · Rex · OSC 7501</div>
+            </article>
+
+            <article className="col-card">
+              <h3>Standalone In-Place Rotation</h3>
+              <p>
+                Works without Rex in Ghostty, iTerm, tmux, or SSH. Swaps the
+                agent process inside the same pane so scrollback, queued
+                prompts, and layout never jump.
               </p>
               <div className="col-meta">vapor claude · codex · agy</div>
             </article>
 
             <article className="col-card">
-              <h3>Live Quotas &amp; Resets</h3>
+              <h3>Live Quotas &amp; Auto-Resets</h3>
               <p>
-                Reads real usage windows from Claude, Codex, and Antigravity—and
-                redeems earned Codex resets inline before rotating away.
+                Reads real usage windows from Claude, Codex, and Antigravity,
+                redeems earned Codex resets inline, and tracks headroom in the
+                menu bar and Pool TUI.
               </p>
               <div className="col-meta">vapor pool claim-reset &lt;id&gt;</div>
             </article>
 
             <article className="col-card">
-              <h3>Interactive Pool TUI</h3>
+              <h3>Signed .dmg &amp; Plugins</h3>
               <p>
-                Run bare <code>vapor</code> to inspect headroom, reset timers,
-                and active leases—with crisp charts in Rex &amp; Ghostty and
-                clean Unicode everywhere else.
+                Signed, notarized <code>Vapor.app</code> ships with{" "}
+                <strong>Sparkle 2</strong> auto-updates, plus drop-in{" "}
+                <code>plugin.toml</code> hooks in{" "}
+                <code>~/.config/vapor/plugins/</code>.
               </p>
-              <div className="col-meta">vapor · vapor tui</div>
-            </article>
-
-            <article className="col-card">
-              <h3>Hooks &amp; Plugins</h3>
-              <p>
-                Drop a tiny <code>plugin.toml</code> into{" "}
-                <code>~/.config/vapor/plugins/</code> to notify your phone, sync
-                usage, or run custom reset handlers.
-              </p>
-              <div className="col-meta">vapor plugin ls · test</div>
+              <div className="col-meta">Sparkle 2 · vapor plugin ls</div>
             </article>
           </div>
         </div>
@@ -308,6 +339,17 @@ export function HomePage() {
           <Tabs
             ariaLabel="Secondary architecture diagrams"
             items={[
+              {
+                id: "vapor-mac",
+                label: "Vapor.app & Rex",
+                content: (
+                  <VaporDiagram
+                    diagram="vapor-mac"
+                    theme="dark"
+                    title="Vapor.app ⌘⇧V Dispatch, vapord Router & Rex Pairing"
+                  />
+                ),
+              },
               {
                 id: "vapor",
                 label: "Pool Daemon",
