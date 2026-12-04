@@ -1,34 +1,22 @@
-import { useEffect } from "react";
 import {
   Link,
   Outlet,
   createRootRoute,
   createRoute,
   createRouter,
-  useRouterState,
 } from "@tanstack/react-router";
-import { Footer } from "./components/Footer";
+import { AppShell } from "./components/AppShell";
 import { Guides } from "./components/Guides";
-import { TopNav } from "./components/TopNav";
-import { trackPageView } from "./lib/analytics";
 import { AuthPage } from "./routes/AuthPage";
 import { DocsPage } from "./routes/DocsPage";
 import { HomePage } from "./routes/HomePage";
+import { LabPage } from "./routes/LabPage";
 
 function RootLayout() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  useEffect(() => {
-    trackPageView(pathname);
-  }, [pathname]);
-
   return (
-    <>
-      <TopNav />
-      <main>
-        <Outlet />
-      </main>
-      <Footer />
-    </>
+    <AppShell>
+      <Outlet />
+    </AppShell>
   );
 }
 
@@ -47,8 +35,8 @@ function NotFoundView() {
           Nothing at this coordinate.
         </h1>
         <p className="docs-desc">
-          Return to the index, browse the documentation, or open the Auth
-          console.
+          Return to the index, browse the documentation, or open the component
+          lab.
         </p>
         <div className="cta-row">
           <Link to="/" className="btn btn-primary">
@@ -60,6 +48,9 @@ function NotFoundView() {
             className="btn"
           >
             Read Docs
+          </Link>
+          <Link to="/lab" className="btn">
+            Component Lab
           </Link>
         </div>
       </div>
@@ -93,6 +84,12 @@ const docsSlugRoute = createRoute({
   },
 });
 
+const labRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/lab",
+  component: LabPage,
+});
+
 const authRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth",
@@ -109,6 +106,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   docsIndexRoute,
   docsSlugRoute,
+  labRoute,
   authRoute,
   authVerifyRoute,
 ]);

@@ -15,6 +15,7 @@
     "@vaportown/contracts": "*",
     "@vaportown/db": "*",
     "@vaportown/domain": "*",
+    "@vaportown/ui": "*",
     "marked": "^18.4.0",
     "pele": "^1.13.0",
     "react": "19.2.4",
