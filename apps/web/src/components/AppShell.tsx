@@ -495,34 +495,22 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         brandContextActions={brandContextActions}
         links={[
           {
-            id: "nav-changelog",
-            label: "Changelog",
-            href: "/changelog",
-            active: pathname === "/changelog",
-          },
-          {
             id: "nav-updates",
             label: "Updates",
             href: "/updates",
             active: pathname === "/updates",
           },
           {
-            id: "nav-vision",
-            label: "Vision",
-            href: "/vision",
-            active: pathname === "/vision",
+            id: "nav-buildlog",
+            label: "Buildlog",
+            href: "/buildlog",
+            active: pathname === "/buildlog",
           },
           {
             id: "nav-lab",
             label: "Lab",
             href: "/lab",
             active: pathname === "/lab",
-          },
-          {
-            id: "nav-buildlog",
-            label: "Buildlog",
-            href: "/buildlog",
-            active: pathname === "/buildlog",
           },
         ]}
         dropdowns={dropdowns}
