@@ -10,7 +10,7 @@
 
 <h1 align="center">vaportown (<code>vapor.town</code>)</h1>
 
-Public source repository for [vapor.town](https://vapor.town) (`hraness/vaportown`), built on TanStack Start and Cloudflare Workers + D1 with a multi-layer formal verification pyramid.
+Public source repository for [vapor.town](https://vapor.town) (`hraness/vaportown`) — the website, docs, and procedural brand/mockup studio for the **Vapor** ecosystem ([`vapor`](https://github.com/hraness/vapor) CLI & `vapord` Rex task dispatcher / subscription router, [`vapor-mac`](https://github.com/hraness/vapor-mac) menu bar companion, [`vapor-browser`](https://github.com/hraness/vapor-browser), and [`vapor-diagrams`](https://github.com/hraness/vapor-diagrams)). Built on TanStack Start and Cloudflare Workers + D1 with a multi-layer formal verification pyramid.
 
 ## Architecture
 

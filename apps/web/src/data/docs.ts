@@ -5,9 +5,9 @@ export const SITE_META: SiteMeta = {
   domain: "vapor.town",
   url: "https://vapor.town",
   repoUrl: "https://github.com/hraness/vapor",
-  tagline: "Keep AI coding agents running past quota walls.",
+  tagline: "Dispatch coding agents. Never stall on a quota wall.",
   description:
-    "Open-source subscription router and in-place terminal wrapper for Claude Code, Codex, and Antigravity across your local accounts.",
+    "Open-source Rex task dispatcher, macOS menu bar companion, and in-place subscription router for Claude Code, Codex, and Antigravity.",
   licenseLabel: "MIT",
 };
 
@@ -40,22 +40,25 @@ export const DOC_PAGES: readonly DocPage[] = [
           title: "How Vapor Works",
           chart: "how-vapor-works",
         },
-        markdown: `Instead of manually switching profile directories or losing scrollback when an account hits a 5-hour or weekly limit, launch your agent with \`vapor claude\`, \`vapor codex\`, or \`vapor agy\`.
+        markdown: `Instead of manually juggling terminal panes or losing scrollback when an account hits a 5-hour or weekly limit, use Vapor with **Rex** (or standalone in any terminal):
 
-- **In-place account rotation**: Checks live remaining quota, stages the conversation handoff and queued prompts, confirms the original session is still blocked, and swaps the agent **in-place**—your pane, scrollback, and mobile view never jump.
-- **Native usage probing & Codex resets**: Reads real quota windows from Claude, Codex, and Antigravity, and redeems earned Codex resets inline (or on demand via \`vapor pool claim-reset <account-id>\`).
-- **Interactive Pool TUI**: Run bare \`vapor\` to inspect readiness, quota windows, and active leases with high-resolution charts in Rex & Ghostty and clean Unicode everywhere else.
-- **Live Rex & Mobile Status**: Emits working/idle/blocked/done status automatically to Rex desktop and iOS.`,
+- **Self-organizing Rex task dispatch**: Run \`vapor dispatch @project "fix flaky CI"\` to deterministically route the prompt into the right Rex session, window bucket (\`ci\`, \`ui\`, \`auth\`, \`main\`), and calm 2-pane split—tracked live via \`vapor tasks\`.
+- **In-place account rotation**: Launch \`vapor claude\`, \`vapor codex\`, or \`vapor agy\` (inside Rex or standalone). On a quota wall, Vapor checks live headroom, stages the handoff and queued prompts, and swaps the agent **in place** without jumping your pane.
+- **Vapor for macOS (\`Vapor.app\`)**: Native menu bar command center showing live quota bars, reset countdowns, one-click reset claims, and handoff notifications.
+- **Native usage probing & Codex resets**: Reads real quota windows from Claude, Codex, and Antigravity, and redeems earned Codex resets inline before rotating.`,
       },
       {
         id: "install",
-        heading: "Installation",
+        heading: "Installation (macOS App & CLI)",
         paragraphs: [
-          "Install prebuilt binaries for macOS ARM64, Linux x86_64, and Linux ARM64 into ~/.local/bin (override with VAPOR_INSTALL_DIR), or build from source with stable Rust.",
+          "On macOS 14+, install the signed, notarized Vapor.app menu bar companion alongside the vapor and vapord binaries—or install the CLI alone on macOS ARM64, Linux x86_64, and Linux ARM64.",
         ],
         terminal: {
-          title: "One-Line Install (macOS ARM64 / Linux x86_64 & ARM64)",
+          title: "macOS App + CLI or Linux CLI",
           commands: [
+            "# macOS 14+ (Vapor.app menu bar companion + vapor/vapord CLI):",
+            "curl -fsSL https://raw.githubusercontent.com/hraness/vapor-mac/main/scripts/install.sh | sh -s -- --with-vapor",
+            "# CLI & daemon only (macOS ARM64 / Linux x86_64 & ARM64):",
             "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
             "# Or build from source with Cargo (stable Rust, edition 2024):",
             "cargo install --git https://github.com/hraness/vapor.git vapor vapord",
@@ -81,18 +84,70 @@ vapor
 vapor tui --no-graphics   # Force Unicode-only mode
 vapor tui --graphics      # Force Kitty Graphics Protocol
 
-# 3. Launch an agent with automatic in-place rotation
+# 3. Dispatch a self-organizing task into Rex (auto-selects session, window, and pane)
+vapor dispatch @vaportown "audit icon contrast on light panels"
+vapor tasks
+
+# 4. Or launch an agent directly with in-place rotation (works in any terminal)
 vapor claude
 vapor codex
 vapor agy
 
-# 4. Inspect pool health and Rex integration
+# 5. Inspect pool health and Rex integration
 vapor pool status
 vapor rex status`,
           },
         ],
         callout:
           "Vapor never reads, logs, or transmits raw auth tokens. Account credentials stay inside their native provider profile directories on your machines.",
+      },
+    ],
+  },
+  {
+    slug: "rex-task-dispatch",
+    path: "/docs/rex-task-dispatch",
+    mdPath: "/docs/rex-task-dispatch.md",
+    navLabel: "Rex Task Dispatch",
+    group: "Architecture",
+    eyebrow: "02 // REX + VAPOR",
+    title: "Self-Organizing Rex Task Dispatch",
+    description:
+      "How Vapor pairs with Rex to route prompts into calm sessions, window buckets, and 2-pane splits—while keeping standalone subscription routing loosely coupled.",
+    sections: [
+      {
+        id: "rex-relationship",
+        heading: "Built for Rex, Loosely Coupled as a Router",
+        paragraphs: [
+          "Vapor is designed as the native agent layer on top of Rex (persistent terminal sessions, split panes, remote forwarding, and desktop/iOS sync). When Rex is installed, vapor dispatch turns prompts into organized, trackable agent panes automatically.",
+          "At the same time, Vapor's subscription router remains loosely coupled: if you prefer Ghostty, Kitty, iTerm2, or a headless Linux shell, vapor claude, vapor codex, vapor agy, vapord, and Vapor.app all work standalone without requiring Rex.",
+        ],
+      },
+      {
+        id: "deterministic-routing",
+        heading: "Deterministic Project, Bucket & Pane Routing",
+        paragraphs: [
+          "Every dispatch runs through a pure, zero-I/O router (route_dispatch in vapor-core) before spawning a Rex pane:",
+        ],
+        bullets: [
+          "Project resolution: explicit --project / --cwd → @project prefix in the prompt → token match against known projects and active Rex sessions → fallback scratch.",
+          "Window bucket classification: automatically groups work into ci (CI/test/build/release), ui (UI/Swift/CSS/SVG), auth (auth/login/account/reset), or main.",
+          "Calm pane density cap: defaults to max_panes_per_window = 2. If a matching window has room, Vapor splits the last pane; otherwise it opens a clean new window (<bucket>-2, <bucket>-3, ...).",
+          "Live task lifecycle: vapord tracks each task through launching → working → waiting → idle → exited/failed via /v1/dispatch, /v1/tasks, /v1/tasks/{id}/attach, and /v1/tasks/{id}/focus.",
+        ],
+        codeBlocks: [
+          {
+            title: "dispatch.sh",
+            lang: "bash",
+            code: `# Dispatch a prompt into Rex (auto-routes project, window bucket, and pane)
+vapor dispatch @vapor "tighten rotation timeout tests"
+
+# Override provider or working directory explicitly
+vapor dispatch --provider codex --cwd ~/src/vapor-mac "polish popover spacing"
+
+# Inspect live tracked tasks and their Rex session / window / pane
+vapor tasks`,
+          },
+        ],
       },
     ],
   },

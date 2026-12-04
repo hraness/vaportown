@@ -24,10 +24,10 @@ const FAQ_ITEMS = [
   },
   {
     id: "rex-required",
-    title: "Does Vapor require Rex, or does it work in Ghostty and other terminals?",
-    tag: "Terminals",
+    title: "How does Vapor work with Rex—and do I need Rex to use it?",
+    tag: "Rex & Terminals",
     content:
-      "Vapor works in any terminal emulator. In Rex and Ghostty you get high-resolution Kitty Graphics charts (and live desktop/iOS status in Rex); everywhere else it falls back automatically to crisp Unicode.",
+      "Vapor is designed first-class around Rex: `vapor dispatch` automatically organizes tasks into Rex sessions, windows, and calm 2-pane splits, while emitting live working/waiting/done status to Rex desktop and iOS. That said, the subscription router is loosely coupled—you can run `vapor claude`, `vapor codex`, `vapor agy`, the Pool TUI (`vapor`), and Vapor for macOS in Ghostty, Kitty, iTerm2, or any POSIX terminal without Rex.",
   },
   {
     id: "recovering-agent",
@@ -41,7 +41,7 @@ const FAQ_ITEMS = [
     title: "Which platforms are supported?",
     tag: "Install",
     content:
-      "Prebuilt binaries ship for macOS ARM64, Linux x86_64, and Linux ARM64 via install.sh. You can also build from source on any machine with stable Rust and Cargo.",
+      "Prebuilt CLI & daemon binaries ship for macOS ARM64, Linux x86_64, and Linux ARM64 via install.sh, plus a signed, notarized Vapor.app menu bar companion for macOS 14+ (with Sparkle 2 auto-updates). You can also build from source with stable Rust and Cargo.",
   },
 ];
 
@@ -54,24 +54,34 @@ export function HomePage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                hraness/vapor · MIT · macOS ARM64 &amp; Linux
+                hraness/vapor · MIT · Built for Rex · macOS &amp; Linux
               </div>
               <h1 className="hero-claim">
-                Never lose a coding session to a quota wall.
+                Dispatch coding agents. Never stall on a quota wall.
               </h1>
               <p className="hero-sub">
-                <strong>Vapor</strong> pools your local{" "}
-                <code>Claude Code</code>, <code>Codex</code>, and{" "}
-                <code>Antigravity</code> accounts behind one terminal wrapper.
-                When an account hits a 5-hour or weekly cap mid-task, Vapor
-                picks the next ready account, hands off your conversation and
-                queued prompts, and resumes in the <strong>same pane</strong>.
+                <strong>Vapor</strong> pairs self-organizing{" "}
+                <strong>Rex</strong> task dispatch with an in-place subscription
+                router for <code>Claude Code</code>, <code>Codex</code>, and{" "}
+                <code>Antigravity</code>. Throw a prompt at{" "}
+                <code>vapor dispatch</code> to route it into the right Rex
+                session and pane—or use Vapor standalone in any terminal to
+                rotate accounts mid-task without losing your place.
               </p>
               <div className="cta-row">
+                <a
+                  href="https://github.com/hraness/vapor-mac/releases/latest"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary"
+                >
+                  <span>Download for macOS</span>
+                  <NerdGlyph name="external" size="sm" />
+                </a>
                 <Link
                   to="/docs/$slug"
                   params={{ slug: "getting-started" }}
-                  className="btn btn-primary"
+                  className="btn"
                 >
                   <span>Get Started</span>
                   <NerdGlyph name="arrowRight" size="sm" />
@@ -82,7 +92,7 @@ export function HomePage() {
                   rel="noreferrer"
                   className="btn"
                 >
-                  <span>github.com/hraness/vapor</span>
+                  <span>GitHub</span>
                   <NerdGlyph name="external" size="sm" />
                 </a>
               </div>
@@ -93,16 +103,31 @@ export function HomePage() {
                 ariaLabel="Install Vapor"
                 items={[
                   {
-                    id: "curl",
-                    label: "Install Script",
+                    id: "macos",
+                    label: "macOS App",
                     content: (
                       <TerminalFrame
-                        title="macOS ARM64 & Linux"
+                        title="Vapor.app (macOS 14+) + CLI"
+                        commands={[
+                          "# Install Vapor.app menu bar companion + vapor/vapord CLI:",
+                          "curl -fsSL https://raw.githubusercontent.com/hraness/vapor-mac/main/scripts/install.sh | sh -s -- --with-vapor",
+                          "vapor pool import && vapor pool ls",
+                          'vapor dispatch @myrepo "fix flaky CI check"',
+                        ]}
+                      />
+                    ),
+                  },
+                  {
+                    id: "curl",
+                    label: "CLI / Linux",
+                    content: (
+                      <TerminalFrame
+                        title="macOS ARM64 & Linux x86_64 / ARM64"
                         commands={[
                           "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
                           "vapor pool import && vapor pool ls",
                           "vapor claude   # or vapor codex / vapor agy",
-                          "vapor          # live Pool TUI",
+                          "vapor tasks    # inspect active dispatched tasks",
                         ]}
                       />
                     ),
@@ -248,41 +273,44 @@ export function HomePage() {
 
           <div className="cols-4">
             <article className="col-card">
-              <h3>In-Place Rotation</h3>
+              <h3>Self-Organizing Rex Dispatch</h3>
               <p>
-                Swaps the underlying agent process inside the same terminal pane
-                so your scrollback, layout, and mobile view never jump.
+                Run <code>vapor dispatch @repo &quot;...&quot;</code> and Vapor
+                routes the task into the right Rex session, window bucket, and a
+                calm 2-pane split—tracking live status in{" "}
+                <code>vapor tasks</code>.
+              </p>
+              <div className="col-meta">vapor dispatch · vapor tasks</div>
+            </article>
+
+            <article className="col-card">
+              <h3>In-Place Subscription Routing</h3>
+              <p>
+                Works inside Rex or standalone in any terminal. Swaps accounts
+                in place when a 5h or weekly cap hits, and claims earned Codex
+                resets inline before rotating.
               </p>
               <div className="col-meta">vapor claude · codex · agy</div>
             </article>
 
             <article className="col-card">
-              <h3>Live Quotas &amp; Resets</h3>
+              <h3>Vapor for macOS</h3>
               <p>
-                Reads real usage windows from Claude, Codex, and Antigravity—and
-                redeems earned Codex resets inline before rotating away.
+                Native menu bar companion with live quota bars, reset
+                countdowns, one-click reset claims, isolated profile enrollment,
+                and Sparkle 2 updates.
               </p>
-              <div className="col-meta">vapor pool claim-reset &lt;id&gt;</div>
+              <div className="col-meta">Vapor.app · macOS 14+</div>
             </article>
 
             <article className="col-card">
-              <h3>Interactive Pool TUI</h3>
+              <h3>Pool TUI &amp; Plugins</h3>
               <p>
-                Run bare <code>vapor</code> to inspect headroom, reset timers,
-                and active leases—with crisp charts in Rex &amp; Ghostty and
-                clean Unicode everywhere else.
+                Run bare <code>vapor</code> for Kitty Graphics / Unicode pool
+                telemetry, or drop a <code>plugin.toml</code> into{" "}
+                <code>~/.config/vapor/plugins/</code> for custom hooks.
               </p>
-              <div className="col-meta">vapor · vapor tui</div>
-            </article>
-
-            <article className="col-card">
-              <h3>Hooks &amp; Plugins</h3>
-              <p>
-                Drop a tiny <code>plugin.toml</code> into{" "}
-                <code>~/.config/vapor/plugins/</code> to notify your phone, sync
-                usage, or run custom reset handlers.
-              </p>
-              <div className="col-meta">vapor plugin ls · test</div>
+              <div className="col-meta">vapor · vapor plugin ls</div>
             </article>
           </div>
         </div>
