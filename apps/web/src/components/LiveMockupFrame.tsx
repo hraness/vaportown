@@ -1,3 +1,4 @@
+import "@vaportown/mockups/styles.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   RexWindow,
