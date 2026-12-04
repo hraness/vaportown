@@ -1,92 +1,48 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Accordion, NerdGlyph, Tabs } from "@vaportown/ui";
 import { CodeBlock } from "../components/CodeBlock";
-import { MarkdownView } from "../components/MarkdownView";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
 import { SITE_META } from "../data/docs";
 
-const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/tokscale/plugin.toml
-name = "tokscale"
-mode = "hook"
-events = ["session_ended", "handoff_committed"]
-command = ["tokscale", "sync"]`;
-
-const RUST_CORE_SAMPLE = `// crates/vapor-core/src/contracts.rs
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RotationPhase {
-    Running,
-    LookingForAccount,
-    StagingReplacement,
-    AwaitingAdmission,
-    ConfirmingOriginal, // enforces NoStaleOriginalStop
-    SwappingInPlace,
-    Withdrawing,        // preserves KeepTypedReplacement
-}`;
-
-const DEFAULT_LAB_MARKDOWN = `# Monospace Markdown Lab
-
-Edit this buffer live to test **OpenMono Nerd** prose, **Shiki** syntax highlighting, and \`vapor-diagram\` SVG embeds.
-
-> Vapor swaps child PTYs **in-place** inside Rex — scrollback, queued prompts, and mobile \`OSC 7501\` status stay intact.
-
-## Safety Invariants
-
-- [x] \`NoStaleOriginalStop\` — never stop a recovering agent
-- [x] \`KeepTypedReplacement\` — preserve operator keystrokes
-- [x] \`NoLostQueuedPrompts\` — zero dropped prompts on swap
-- [x] \`FencingMonotonic\` — stale lease tokens cannot mutate pool state
-
-## Example Plugin Manifest
-
-\`\`\`toml ~/.config/vapor/plugins/notify/plugin.toml
+const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/notify/plugin.toml
 name = "notify"
 mode = "hook"
 events = ["limit_hit", "handoff_committed", "reset_eligible"]
-command = ["vapor-notify", "--rex"]
-\`\`\`
-
-## Embedded Architecture Diagram
-
-\`\`\`vapor-diagram
-vapor
-\`\`\``;
+command = ["vapor-notify", "--rex"]`;
 
 const FAQ_ITEMS = [
   {
     id: "credentials",
-    title: "Does Vapor ever read, store, or transmit OAuth tokens or API keys?",
-    tag: "Security",
+    title: "Does Vapor ever read, store, or transmit my OAuth tokens or API keys?",
+    tag: "Privacy",
     content:
-      "No. Each account remains inside its native provider directory (~/.claude, ~/.codex, ~/.gemini/antigravity-cli, or ~/.config/vapor/profiles/*). Vapor only swaps profile environment paths and coordinates fencing leases.",
+      "No. Your accounts stay inside their native local provider directories (~/.claude, ~/.codex, ~/.gemini/antigravity-cli, or ~/.config/vapor/profiles/*). Vapor only switches environment paths when launching or rotating a session.",
   },
   {
     id: "rex-required",
-    title: "Does Vapor require Rex, or does it work in Ghostty and standard terminals?",
-    tag: "Terminal",
+    title: "Does Vapor require Rex, or does it work in Ghostty and other terminals?",
+    tag: "Terminals",
     content:
-      "Vapor is built natively for Rex (Kitty Graphics Protocol charts and OSC 7501 mobile status), and runs cleanly in Ghostty and any standard terminal emulator with automatic Unicode fallback (--no-graphics).",
+      "Vapor works in any terminal emulator. In Rex and Ghostty you get high-resolution Kitty Graphics charts (and live desktop/iOS status in Rex); everywhere else it falls back automatically to crisp Unicode.",
   },
   {
-    id: "no-stale-stop",
-    title: "What prevents Vapor from killing an agent that recovered right before a swap?",
-    tag: "TLA+",
+    id: "recovering-agent",
+    title: "What happens if an account stops being rate-limited right before a switch?",
+    tag: "Safety",
     content:
-      "Before stopping the original child PTY, vapor-core enters confirming_original and checks NoStaleOriginalStop: if the transcript advanced, the quota window renewed, or the account is no longer rate-limited, Vapor withdraws instead of stopping the original process.",
+      "Right before swapping, Vapor re-checks whether the original session made progress or its quota window renewed. If it did, Vapor cancels the swap and leaves your running agent untouched—while preserving anything you typed.",
   },
   {
     id: "platforms",
-    title: "Which platforms and Rust toolchains are supported?",
-    tag: "Build",
+    title: "Which platforms are supported?",
+    tag: "Install",
     content:
-      "Prebuilt release binaries ship for Linux x86_64, Linux ARM64, and macOS ARM64 via install.sh. Building from source requires only stable Rust (Edition 2024) — no nightly compiler plugins.",
+      "Prebuilt binaries ship for macOS ARM64, Linux x86_64, and Linux ARM64 via install.sh. You can also build from source on any machine with stable Rust and Cargo.",
   },
 ];
 
 export function HomePage() {
-  const [labMarkdown, setLabMarkdown] = useState(DEFAULT_LAB_MARKDOWN);
-
   return (
     <>
       <section className="panel t-dark hero-panel">
@@ -94,19 +50,18 @@ export function HomePage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                hraness/vapor · MIT · Linux &amp; macOS ARM64
+                hraness/vapor · MIT · macOS ARM64 &amp; Linux
               </div>
               <h1 className="hero-claim">
-                Never lose a terminal session to a quota wall.
+                Never lose a coding session to a quota wall.
               </h1>
               <p className="hero-sub">
-                <strong>Vapor</strong> is an open-source subscription router and
-                in-place PTY wrapper for <code>Claude Code</code>,{" "}
-                <code>Codex</code>, and <code>Antigravity</code>, built natively
-                for <strong>Rex</strong>. When an account hits a usage limit,
-                Vapor stages the handoff, verifies{" "}
-                <code>NoStaleOriginalStop</code>, and swaps the child PTY
-                in-place without jumping panes or dropping queued prompts.
+                <strong>Vapor</strong> pools your local{" "}
+                <code>Claude Code</code>, <code>Codex</code>, and{" "}
+                <code>Antigravity</code> accounts behind one terminal wrapper.
+                When an account hits a 5-hour or weekly cap mid-task, Vapor
+                picks the next ready account, hands off your conversation and
+                queued prompts, and resumes in the <strong>same pane</strong>.
               </p>
               <div className="cta-row">
                 <Link
@@ -114,7 +69,7 @@ export function HomePage() {
                   params={{ slug: "getting-started" }}
                   className="btn btn-primary"
                 >
-                  <span>Read Docs</span>
+                  <span>Get Started</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
                 <a
@@ -164,14 +119,14 @@ export function HomePage() {
                   },
                   {
                     id: "daemon",
-                    label: "Rex Home",
+                    label: "Shared Pool",
                     content: (
                       <TerminalFrame
-                        title="Shared Pool Daemon (vapord)"
+                        title="Share One Pool Across Machines"
                         commands={[
-                          "# On your Rex home server:",
+                          "# On your home server:",
                           "vapord",
-                          "# On remote workstations:",
+                          "# On any workstation:",
                           "export VAPOR_DAEMON_URL=http://127.0.0.1:7845",
                           "vapor pool status",
                         ]}
@@ -209,57 +164,115 @@ export function HomePage() {
 
       <section className="panel t-paper">
         <div className="panel-inner">
+          <div className="eyebrow-quiet">How It Works</div>
+          <div className="section-head">
+            <h2 className="section-title">
+              One command up front. Automatic handoffs behind the scenes.
+            </h2>
+            <p className="section-lead">
+              Start your agent with <code>vapor claude</code>,{" "}
+              <code>vapor codex</code>, or <code>vapor agy</code>. When a quota
+              limit hits, Vapor handles account selection, context handoff, and
+              resuming in place—without opening a new tab or losing your place.
+            </p>
+          </div>
+
+          <VaporDiagram
+            diagram="how-vapor-works"
+            theme="light"
+            title="How Vapor Works"
+          />
+
+          <div className="cols-3" style={{ marginTop: 28 }}>
+            <article className="col-card">
+              <h3>Never interrupts live work</h3>
+              <p>
+                If the original account recovers or finishes its turn while a
+                replacement is staging, Vapor backs off instead of killing a
+                working agent.
+              </p>
+            </article>
+
+            <article className="col-card">
+              <h3>Never drops what you typed</h3>
+              <p>
+                Prompts queued during a rotation—and anything you type mid-swap—
+                are carried straight into the active session.
+              </p>
+            </article>
+
+            <article className="col-card">
+              <h3>Credentials stay local</h3>
+              <p>
+                Vapor never reads, logs, or uploads OAuth tokens. Every account
+                lives in its own native profile directory on your machine.
+              </p>
+            </article>
+          </div>
+
+          <div className="cta-row" style={{ marginTop: 20 }}>
+            <Link
+              to="/docs/$slug"
+              params={{ slug: "verification" }}
+              className="btn"
+            >
+              <span>How we verify these guarantees</span>
+              <NerdGlyph name="arrowRight" size="sm" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel t-light">
+        <div className="panel-inner">
           <div className="eyebrow-quiet">Capabilities</div>
           <div className="section-head">
             <h2 className="section-title">
-              Built for continuous multi-account agent runs inside Rex.
+              Built for long, uninterrupted agent runs.
             </h2>
             <p className="section-lead">
-              One daemon coordinates leases across your fleet while each wrapped
-              pane handles PTY handoffs, native quota probing, and mobile status
-              transitions automatically.
+              Whether you work on one laptop or across a fleet of machines,
+              Vapor keeps your subscriptions balanced and your panes calm.
             </p>
           </div>
 
           <div className="cols-4">
             <article className="col-card">
-              <h3>In-Place Swap</h3>
+              <h3>In-Place Rotation</h3>
               <p>
-                Verifies quota exhaustion, stages transcript handoff, checks
-                NoStaleOriginalStop, and swaps child PTYs in-place so scrollback
-                and mobile views never jump.
+                Swaps the underlying agent process inside the same terminal pane
+                so your scrollback, layout, and mobile view never jump.
               </p>
               <div className="col-meta">vapor claude · codex · agy</div>
             </article>
 
             <article className="col-card">
-              <h3>Quotas &amp; Resets</h3>
+              <h3>Live Quotas &amp; Resets</h3>
               <p>
-                Probes live windows via Claude /usage, Codex app-server, and agy
-                usage --json. Redeems earned Codex resets inline or on demand
-                without rotating away.
+                Reads real usage windows from Claude, Codex, and Antigravity—and
+                redeems earned Codex resets inline before rotating away.
               </p>
               <div className="col-meta">vapor pool claim-reset &lt;id&gt;</div>
             </article>
 
             <article className="col-card">
-              <h3>Lifecycle Plugins</h3>
+              <h3>Interactive Pool TUI</h3>
               <p>
-                Drop plugin.toml or plugin.json manifests into
-                ~/.config/vapor/plugins/ to hook session_started, limit_hit,
-                handoff_committed, or custom reset handlers.
+                Run bare <code>vapor</code> to inspect headroom, reset timers,
+                and active leases—with crisp charts in Rex &amp; Ghostty and
+                clean Unicode everywhere else.
               </p>
-              <div className="col-meta">vapor plugin ls · test</div>
+              <div className="col-meta">vapor · vapor tui</div>
             </article>
 
             <article className="col-card">
-              <h3>Kitty TUI &amp; OSC 7501</h3>
+              <h3>Hooks &amp; Plugins</h3>
               <p>
-                High-resolution Ratatui charts via Kitty Graphics Protocol in
-                Rex &amp; Ghostty (Unicode fallback elsewhere) plus live OSC
-                7501 status for Rex desktop &amp; iOS.
+                Drop a tiny <code>plugin.toml</code> into{" "}
+                <code>~/.config/vapor/plugins/</code> to notify your phone, sync
+                usage, or run custom reset handlers.
               </p>
-              <div className="col-meta">vapor tui · vapord :7845</div>
+              <div className="col-meta">vapor plugin ls · test</div>
             </article>
           </div>
         </div>
@@ -267,39 +280,39 @@ export function HomePage() {
 
       <section className="panel t-dark">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Architecture</div>
+          <div className="eyebrow-quiet">Under the Hood</div>
           <div className="section-head">
             <h2 className="section-title">
-              System topology, lease coordination, and plugin boundaries.
+              Architecture &amp; extension boundaries.
             </h2>
             <p className="section-lead">
-              Switch views with arrow keys. Diagrams are rendered as standalone
-              SVGs from shared <code>vapor-diagrams</code> specs.
+              For operators running shared pools across machines or building
+              custom lifecycle plugins.
             </p>
           </div>
 
           <Tabs
-            ariaLabel="Vapor architecture diagrams"
+            ariaLabel="Secondary architecture diagrams"
             items={[
               {
                 id: "vapor",
-                label: "Vapor Pool",
+                label: "Pool Daemon",
                 content: (
                   <VaporDiagram
                     diagram="vapor"
                     theme="dark"
-                    title="Vapor Pool Engine"
+                    title="Pool Daemon & PTY Topology"
                   />
                 ),
               },
               {
                 id: "claude-reset",
-                label: "Claude Reset",
+                label: "Claude Reset Plugin",
                 content: (
                   <VaporDiagram
                     diagram="claude-reset"
                     theme="dark"
-                    title="Claude Reset Plugin"
+                    title="Claude Reset Plugin Flow"
                   />
                 ),
               },
@@ -310,184 +323,30 @@ export function HomePage() {
                   <VaporDiagram
                     diagram="vapor-browser"
                     theme="dark"
-                    title="Vapor Browser WKWebView"
-                  />
-                ),
-              },
-              {
-                id: "vaportown-auth",
-                label: "Auth Machine",
-                content: (
-                  <VaporDiagram
-                    diagram="vaportown-auth"
-                    theme="dark"
-                    title="Vapor Town Auth Pipeline"
+                    title="Isolated Account Browser"
                   />
                 ),
               },
             ]}
           />
 
-          <div className="split-12" style={{ marginTop: 28 }}>
-            <div className="span-6">
-              <CodeBlock
-                title="crates/vapor-core/src/contracts.rs"
-                lang="rust"
-                code={RUST_CORE_SAMPLE}
-              />
-            </div>
-            <div className="span-6">
-              <CodeBlock
-                title="~/.config/vapor/plugins/tokscale/plugin.toml"
-                lang="toml"
-                code={PLUGIN_TOML_SAMPLE}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel t-light">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet">Verification</div>
-          <div className="section-head">
-            <h2 className="section-title">
-              Formally verified where bugs hide. Under 5s local test loop.
-            </h2>
-            <p className="section-lead">
-              vapor-proto, vapor-core, and vapor-vt stay zero-I/O so incremental
-              checks finish in under a second, while TLA+, Lean 4, and Kani run
-              in parallel Linux CI jobs.
-            </p>
-          </div>
-
-          <div className="pyramid-grid">
-            <div className="pyramid-list">
-              <div className="pyramid-row">
-                <span className="pyramid-name">TLA+ Specs</span>
-                <span className="pyramid-desc">
-                  InPlaceRotation.tla &amp; PoolLease.tla exhaustively check
-                  NoStaleOriginalStop, KeepTypedReplacement, NoDoubleLease, and
-                  monotonic fencing tokens, plus JSONL trace validation.
-                </span>
-              </div>
-              <div className="pyramid-row">
-                <span className="pyramid-name">Lean 4 Proofs</span>
-                <span className="pyramid-desc">
-                  Machine-checked proofs in proofs/VaporProofs/ covering pool
-                  ranking total order, 5h-window demotion, frontier cap, and
-                  lease conservation with zero sorry.
-                </span>
-              </div>
-              <div className="pyramid-row">
-                <span className="pyramid-name">Kani CBMC</span>
-                <span className="pyramid-desc">
-                  Bounded memory, index safety, and panic-freedom proofs on
-                  crates/vapor-vt when parsing arbitrary untrusted terminal byte
-                  streams.
-                </span>
-              </div>
-              <div className="pyramid-row">
-                <span className="pyramid-name">vapor-sim DST</span>
-                <span className="pyramid-desc">
-                  Seeded deterministic simulation across simulated networks,
-                  flaky CLIs, and race conditions with single-seed replay.
-                </span>
-              </div>
-              <div className="pyramid-row">
-                <span className="pyramid-name">proptest PBT</span>
-                <span className="pyramid-desc">
-                  Property-based testing on state transitions, arbitrary ANSI
-                  byte chunking, Kitty APC framing, and provider transcript
-                  parsers.
-                </span>
-              </div>
-            </div>
-
-            <div className="pyramid-aside">
-              <TerminalFrame
-                title="Local Inner Loop & Formal Specs"
-                commands={[
-                  "cargo fmt --all -- --check",
-                  "cargo clippy --workspace --all-targets -- -D warnings",
-                  "cargo test --workspace",
-                  "bash specs/check.sh",
-                  "cd proofs && lake build",
-                ]}
-              />
-              <div className="cta-row">
-                <Link
-                  to="/docs/$slug"
-                  params={{ slug: "verification" }}
-                  className="btn btn-primary"
-                >
-                  <span>Read Verification Matrix</span>
-                  <NerdGlyph name="arrowRight" size="sm" />
-                </Link>
-              </div>
-            </div>
+          <div style={{ marginTop: 24 }}>
+            <CodeBlock
+              title="~/.config/vapor/plugins/notify/plugin.toml"
+              lang="toml"
+              code={PLUGIN_TOML_SAMPLE}
+            />
           </div>
         </div>
       </section>
 
       <section className="panel t-paper">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Interactive Renderer</div>
-          <div className="section-head">
-            <h2 className="section-title">
-              Test monospace Markdown &amp; diagrams live.
-            </h2>
-            <p className="section-lead">
-              Every doc page on vapor.town ships as both monospace-rendered HTML
-              and raw <code>/docs/:slug.md</code>. Edit the buffer below to test
-              Shiki highlighting and <code>vapor-diagram</code> embeds.
-            </p>
-          </div>
-
-          <div className="lab-grid">
-            <div className="lab-pane">
-              <div className="lab-pane-head">
-                <span>Markdown Source</span>
-                <button
-                  type="button"
-                  className="frame-btn"
-                  style={{ borderColor: "var(--rule)", color: "inherit" }}
-                  onClick={() => setLabMarkdown(DEFAULT_LAB_MARKDOWN)}
-                >
-                  <span>Reset</span>
-                </button>
-              </div>
-              <textarea
-                aria-label="Live Markdown editor"
-                className="lab-editor"
-                value={labMarkdown}
-                onChange={(e) => setLabMarkdown(e.target.value)}
-                spellCheck={false}
-              />
-            </div>
-
-            <div className="lab-pane">
-              <div className="lab-pane-head">
-                <span>Rendered Preview</span>
-                <span>OpenMono Nerd · Shiki</span>
-              </div>
-              <div className="lab-preview">
-                <MarkdownView markdown={labMarkdown} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel t-light">
-        <div className="panel-inner">
           <div className="eyebrow-quiet">FAQ</div>
           <div className="section-head">
-            <h2 className="section-title">Common operational questions.</h2>
+            <h2 className="section-title">Common questions.</h2>
             <p className="section-lead">
-              Keyboard-navigable disclosures built with{" "}
-              <code>@vaportown/ui</code>. Press <code>?</code> anywhere to
-              inspect global shortcuts.
+              Answers on credentials, terminal support, safety, and platforms.
             </p>
           </div>
 

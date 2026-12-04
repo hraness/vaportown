@@ -620,7 +620,161 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
   },
 };
 
+export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
+  id: "how-vapor-works",
+  eyebrow: "HOW VAPOR WORKS  ·  vapor.town",
+  headerBadge: "SEAMLESS SESSION CONTINUITY",
+  ariaLabel:
+    "How Vapor works: you run an AI coding agent in your terminal; when one account hits a quota limit, Vapor picks the next ready account, hands off your conversation and queued prompts, and resumes in the same pane",
+  width: 960,
+  height: 430,
+  columns: [
+    {
+      id: "col-you",
+      flex: 0.95,
+      cards: [
+        {
+          id: "your-terminal",
+          eyebrow: "01 · YOUR TERMINAL",
+          title: "Run Your Agent",
+          subtitle: "vapor claude · vapor codex · vapor agy",
+          icon: "terminal",
+          subcards: [
+            {
+              tone: "ok",
+              icon: "code",
+              badge: "NORMAL",
+              title: "Work As Usual",
+              lines: [
+                "Type, edit, and queue prompts",
+                "Same pane, same scrollback",
+              ],
+            },
+            {
+              tone: "warn",
+              icon: "zap",
+              badge: "CAP HIT",
+              title: "Quota Wall Reached",
+              lines: [
+                "5-hour or weekly limit hits mid-task",
+                "Vapor steps in automatically",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "col-handoff",
+      flex: 1.15,
+      cards: [
+        {
+          id: "in-place-switch",
+          eyebrow: "02 · AUTOMATIC HANDOFF",
+          title: "Vapor Swaps In-Place",
+          subtitle: "No new tabs · No dropped prompts",
+          icon: "sync",
+          accent: true,
+          subcards: [
+            {
+              tone: "accent",
+              icon: "graph",
+              badge: "PICK",
+              title: "Choose Ready Account",
+              lines: [
+                "Checks live headroom across your pool",
+                "Redeems Codex resets before rotating",
+              ],
+            },
+            {
+              tone: "ok",
+              icon: "verified",
+              badge: "SAFE",
+              title: "Carry Full Context",
+              lines: [
+                "Stages transcript & queued prompts",
+                "Backs off if original resumes work",
+              ],
+            },
+            {
+              tone: "accent",
+              icon: "terminal",
+              badge: "RESUME",
+              title: "Continue In Same Pane",
+              lines: [
+                "Swaps process behind your terminal",
+                "Scrollback & keystrokes stay intact",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "col-pool",
+      flex: 1.0,
+      cards: [
+        {
+          id: "account-pool",
+          eyebrow: "03 · LOCAL POOL",
+          title: "Your Accounts",
+          subtitle: "Native dirs · Tokens never leave disk",
+          icon: "key",
+          rows: [
+            { icon: "verified", tone: "ok", label: "Claude Code", meta: "multi-account" },
+            { icon: "verified", tone: "ok", label: "Codex CLI", meta: "auto-reset" },
+            { icon: "verified", tone: "ok", label: "Antigravity", meta: "isolated profiles" },
+          ],
+        },
+        {
+          id: "visibility",
+          eyebrow: "04 · LIVE VIEW",
+          title: "Pool TUI & Rex",
+          subtitle: "See headroom & reset timers",
+          icon: "layers",
+          rows: [
+            { icon: "graph", tone: "accent", label: "vapor TUI", meta: "Rex & Ghostty" },
+            { icon: "globe", tone: "ok", label: "Desktop & iOS", meta: "live status" },
+          ],
+        },
+      ],
+    },
+  ],
+  arrows: [
+    {
+      from: "your-terminal",
+      to: "in-place-switch",
+      label: "Limit hit",
+      sublabel: "auto-detect",
+      tone: "warn",
+    },
+    {
+      from: "in-place-switch",
+      to: "account-pool",
+      label: "Select",
+      sublabel: "best quota",
+      tone: "accent",
+      bidirectional: true,
+    },
+    {
+      from: "in-place-switch",
+      to: "visibility",
+      label: "Status",
+      tone: "ok",
+    },
+  ],
+  footer: {
+    eyebrow: "BUILT-IN GUARANTEES",
+    items: [
+      { icon: "verified", tone: "ok", label: "Never kills live work", detail: "Backs off if original recovers" },
+      { icon: "key", tone: "accent", label: "Local credentials only", detail: "Never reads or sends tokens" },
+      { icon: "terminal", tone: "ok", label: "Zero lost prompts", detail: "Queued input survives handoff" },
+    ],
+  },
+};
+
 export const DIAGRAM_CATALOG = {
+  "how-vapor-works": HOW_VAPOR_WORKS_DIAGRAM_SPEC,
   vapor: VAPOR_DIAGRAM_SPEC,
   "vapor-browser": VAPOR_BROWSER_DIAGRAM_SPEC,
   "claude-reset": CLAUDE_RESET_DIAGRAM_SPEC,

@@ -5,9 +5,9 @@ export const SITE_META: SiteMeta = {
   domain: "vapor.town",
   url: "https://vapor.town",
   repoUrl: "https://github.com/hraness/vapor",
-  tagline: "Subscription Router & In-Place Terminal Wrapper for AI Coding Agents",
+  tagline: "Keep AI coding agents running past quota walls.",
   description:
-    "Open-source, Linux-first subscription router and in-place terminal session wrapper for Claude Code, Codex, and Antigravity (agy), built natively for Rex.",
+    "Open-source subscription router and in-place terminal wrapper for Claude Code, Codex, and Antigravity across your local accounts.",
   licenseLabel: "MIT",
 };
 
@@ -34,14 +34,18 @@ export const DOC_PAGES: readonly DocPage[] = [
         id: "what-vapor-does",
         heading: "What Vapor Does",
         paragraphs: [
-          "Vapor is an open-source, Linux-first subscription router and terminal session wrapper for AI coding agents (Claude Code, Codex, and Antigravity), designed to run natively inside Rex.",
+          "Vapor pools your local Claude Code, Codex, and Antigravity accounts behind one terminal wrapper so long coding sessions don't stall when a single subscription hits its quota cap.",
         ],
-        markdown: `Instead of manually juggling profile directories or losing scrollback when a subscription hits its 5-hour or 7-day quota cap, wrap your agent with \`vapor claude\`, \`vapor codex\`, or \`vapor agy\`.
+        diagram: {
+          title: "How Vapor Works",
+          chart: "how-vapor-works",
+        },
+        markdown: `Instead of manually switching profile directories or losing scrollback when an account hits a 5-hour or weekly limit, launch your agent with \`vapor claude\`, \`vapor codex\`, or \`vapor agy\`.
 
-- **In-place account rotation**: Verifies quota exhaustion, stages the handoff bundle, boots a replacement on the best available account, checks \`NoStaleOriginalStop\`, and swaps the child PTY **in-place** — your Rex pane, scrollback, and mobile view never jump.
-- **Native usage probing & Codex reset claiming**: \`vapord\` probes live quota windows via Claude \`/usage\`, Codex \`app-server\`, and \`agy usage --json\`, and can redeem earned Codex resets inline or via \`vapor pool claim-reset <account-id>\`.
-- **Interactive Pool TUI**: Run bare \`vapor\` (or \`vapor tui\`) to inspect readiness, quota windows, active leases, and high-resolution charts via the Kitty Graphics Protocol in Rex and Ghostty, with automatic Unicode fallback everywhere else.
-- **Native Rex & Mobile Status (\`OSC 7501\`)**: Emits Program Status Protocol transitions (\`working\`, \`idle\`, \`blocked\`, \`done\`, \`error\`) automatically to Rex desktop, Rex iOS, and Moshi.`,
+- **In-place account rotation**: Checks live remaining quota, stages the conversation handoff and queued prompts, confirms the original session is still blocked, and swaps the agent **in-place**—your pane, scrollback, and mobile view never jump.
+- **Native usage probing & Codex resets**: Reads real quota windows from Claude, Codex, and Antigravity, and redeems earned Codex resets inline (or on demand via \`vapor pool claim-reset <account-id>\`).
+- **Interactive Pool TUI**: Run bare \`vapor\` to inspect readiness, quota windows, and active leases with high-resolution charts in Rex & Ghostty and clean Unicode everywhere else.
+- **Live Rex & Mobile Status**: Emits working/idle/blocked/done status automatically to Rex desktop and iOS.`,
       },
       {
         id: "install",
