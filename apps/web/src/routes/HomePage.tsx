@@ -1,9 +1,99 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { CodeBlock } from "../components/CodeBlock";
 import { Guides } from "../components/Guides";
 import { HatchBar } from "../components/HatchBar";
+import { MarkdownView } from "../components/MarkdownView";
+import { MermaidDiagram } from "../components/MermaidDiagram";
+import { NerdGlyph } from "../components/NerdGlyph";
 import { TerminalFrame } from "../components/TerminalFrame";
+import {
+  CRATE_GRAPH_MERMAID,
+  POOL_TOPOLOGY_MERMAID,
+  ROTATION_MERMAID,
+  SITE_META,
+} from "../data/docs";
+
+const DIAGRAM_TABS = [
+  {
+    id: "rotation",
+    label: "In-Place Rotation",
+    title: "InPlaceRotation.tla — 7-Phase PTY Handoff",
+    chart: ROTATION_MERMAID,
+  },
+  {
+    id: "pool",
+    label: "Pool Topology",
+    title: "vapord Multi-Machine Fencing & Handoff",
+    chart: POOL_TOPOLOGY_MERMAID,
+  },
+  {
+    id: "crates",
+    label: "Rust Workspace",
+    title: "hraness/vapor — 8-Crate Dependency Graph",
+    chart: CRATE_GRAPH_MERMAID,
+  },
+] as const;
+
+const PLUGIN_TOML_SAMPLE = `# ~/.config/vapor/plugins/tokscale/plugin.toml
+name = "tokscale"
+mode = "hook"
+events = ["session_ended", "handoff_committed"]
+command = ["tokscale", "sync"]`;
+
+const RUST_CORE_SAMPLE = `// crates/vapor-core/src/contracts.rs
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RotationPhase {
+    Running,
+    LookingForAccount,
+    StagingReplacement,
+    AwaitingAdmission,
+    ConfirmingOriginal, // enforces NoStaleOriginalStop
+    SwappingInPlace,
+    Withdrawing,        // preserves KeepTypedReplacement
+}`;
+
+const DEFAULT_LAB_MARKDOWN = `# Vapor Monospace Markdown Lab
+
+Edit this Markdown live to feel out **OpenMono Nerd** prose, **Shiki** syntax highlighting, and **Pele** Mermaid rendering.
+
+> Vapor swaps child PTYs **in-place** inside Rex — your scrollback, queued prompts, and mobile \`OSC 7501\` status stay intact.
+
+## Safety Checklist
+
+- [x] \`NoStaleOriginalStop\` — never kill a recovering agent
+- [x] \`KeepTypedReplacement\` — preserve operator keystrokes
+- [x] \`NoLostQueuedPrompts\` — zero dropped prompts on swap
+- [x] \`FencingMonotonic\` — stale lease tokens cannot mutate pool state
+
+## Example Plugin Manifest
+
+\`\`\`toml ~/.config/vapor/plugins/notify/plugin.toml
+name = "notify"
+mode = "hook"
+events = ["limit_hit", "handoff_committed", "reset_eligible"]
+command = ["vapor-notify", "--rex"]
+\`\`\`
+
+## Live Pele Diagram
+
+\`\`\`mermaid Agent Handoff Pipeline
+flowchart LR
+  A[vapor claude] -->|limit_hit| B{vapord pool}
+  B -->|lease token 43| C[stage handoff]
+  C -->|NoStaleOriginalStop| D[swap PTY in-place]
+  D -->|OSC 7501| E[Rex Desktop & iOS]
+\`\`\``;
 
 export function HomePage() {
+  const [activeDiagram, setActiveDiagram] = useState<
+    (typeof DIAGRAM_TABS)[number]["id"]
+  >("rotation");
+  const [labMarkdown, setLabMarkdown] = useState(DEFAULT_LAB_MARKDOWN);
+
+  const selectedDiagram =
+    DIAGRAM_TABS.find((tab) => tab.id === activeDiagram) ?? DIAGRAM_TABS[0];
+
   return (
     <>
       <section className="panel t-dark hero-panel">
@@ -11,26 +101,34 @@ export function HomePage() {
         <div className="panel-inner">
           <div className="meta bottom-rule">
             <span>
-              <strong>00 // VAPOR.TOWN</strong> — EDGE FOUNDATION
+              <NerdGlyph name="terminal" />{" "}
+              <strong>00 // HRANESS/VAPOR</strong> — SUBSCRIPTION ROUTER
             </span>
-            <span>WORKERD + D1 + EMAIL SERVICE</span>
-            <span>TLA+ · LEAN 4 · DST · PBT</span>
+            <span>
+              <NerdGlyph name="linux" /> LINUX-FIRST · REX NATIVE
+            </span>
+            <span>CLAUDE CODE · CODEX · ANTIGRAVITY</span>
           </div>
 
           <div className="hero-grid">
             <div className="hero-claim-col">
               <div className="idx">
-                <span className="idx-num">01</span>
-                <span>SINGLE-WORKER VERIFIED ARCHITECTURE</span>
+                <span className="idx-num">
+                  <NerdGlyph name="sync" /> 01
+                </span>
+                <span>IN-PLACE PTY ACCOUNT ROTATION</span>
               </div>
               <h1 className="hero-claim">
-                Formally verified edge software. Zero Node bloat.
+                Never lose a terminal session to a quota wall.
               </h1>
               <p className="hero-sub">
-                A production Cloudflare Workers monorepo engineered for human
-                operators and autonomous agent swarms: pure functional domain
-                core, TLA+ &amp; Lean 4 auth proofs, deterministic simulation
-                testing, and dual HTML + Markdown documentation.
+                <strong>Vapor</strong> is an open-source, Linux-first
+                subscription router and terminal session wrapper for{" "}
+                <code>Claude Code</code>, <code>Codex</code>, and{" "}
+                <code>Antigravity</code>, built natively for{" "}
+                <strong>Rex</strong>. Hit a usage limit, stage the handoff,
+                verify <code>NoStaleOriginalStop</code>, and swap the child PTY
+                in-place without jumping panes or dropping queued prompts.
               </p>
               <div className="cta-row">
                 <Link
@@ -38,25 +136,34 @@ export function HomePage() {
                   params={{ slug: "getting-started" }}
                   className="btn btn-primary"
                 >
-                  Read Docs →
+                  <NerdGlyph name="book" />
+                  <span>Read Docs</span>
+                  <NerdGlyph name="arrowRight" />
                 </Link>
-                <Link to="/auth" className="btn">
-                  Try Auth Console
-                </Link>
+                <a
+                  href={SITE_META.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn"
+                >
+                  <NerdGlyph name="repo" />
+                  <span>hraness/vapor</span>
+                </a>
                 <a href="/llms.txt" className="btn">
-                  /llms.txt
+                  <NerdGlyph name="markdown" />
+                  <span>/llms.txt</span>
                 </a>
               </div>
             </div>
 
             <div className="hero-term-col">
               <TerminalFrame
-                title="Quickstart // Local Worker"
+                title="Quickstart // Install & Wrap"
                 commands={[
-                  "git clone https://github.com/hraness/vaportown.git",
-                  "cd vaportown && npm ci",
-                  "npm run dev",
-                  "npm run test:all && npm run verify:public",
+                  "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh",
+                  "vapor pool import && vapor pool ls",
+                  "vapor claude   # or vapor codex / vapor agy",
+                  "vapor          # live Pool TUI (Kitty Graphics)",
                 ]}
               />
             </div>
@@ -74,38 +181,44 @@ export function HomePage() {
                 y="168"
                 textAnchor="middle"
                 fill="currentColor"
-                fontFamily="Archivo, Helvetica Neue, sans-serif"
-                fontWeight="900"
-                fontSize="196"
-                letterSpacing="-8"
+                fontFamily="OpenMono Nerd, ui-monospace, monospace"
+                fontWeight="700"
+                fontSize="190"
+                letterSpacing="14"
               >
-                VAPOR.TOWN
+                VAPOR
               </text>
             </svg>
           </div>
         </div>
       </section>
 
-      <HatchBar theme="t-light" label="01 // SWARM-SAFE BOUNDARIES" />
+      <HatchBar
+        theme="t-light"
+        label="01 // CORE CAPABILITIES"
+        leftGlyphs={["sync", "server"]}
+        rightGlyph="zap"
+      />
 
       <section className="panel t-paper">
         <Guides />
         <div className="panel-inner">
           <div className="meta bottom-rule">
             <span>
-              <strong>01 // ARCHITECTURE</strong> — FUNCTIONAL CORE / IMPERATIVE SHELL
+              <NerdGlyph name="layers" />{" "}
+              <strong>01 // WHAT VAPOR DOES</strong> — ZERO-JUMP SESSION WRAPPER
             </span>
-            <span>STRICT PROJECT REFERENCES</span>
+            <span>RUST EDITION 2024 · STABLE ONLY</span>
           </div>
 
           <div className="section-head">
             <h2 className="section-title">
-              Hard package boundaries built for parallel agents.
+              Built for continuous multi-account agent runs inside Rex.
             </h2>
             <p className="section-lead">
-              Every module declares exact ownership. Contracts freeze types,
-              domain stays 100% deterministic, and Cloudflare adapters remain
-              thin swappable shells.
+              One daemon coordinates leases across your fleet while each wrapped
+              pane handles PTY handoffs, native quota probing, and mobile status
+              transitions automatically.
             </p>
           </div>
 
@@ -113,54 +226,130 @@ export function HomePage() {
             <article className="col-card">
               <span className="idx">
                 <span className="idx-num">01.1</span>
-                <span>CORE</span>
+                <span>ROTATION</span>
               </span>
-              <h3>Functional Core</h3>
+              <h3>
+                <NerdGlyph name="sync" className="glyph-accent" />
+                <span>In-Place Swap</span>
+              </h3>
               <p>
-                Pure auth state machine with injectable ClockPort, RngPort, and
-                CryptoPort. Zero hidden globals, zero network calls.
+                Verifies quota exhaustion, stages transcript handoff, checks
+                NoStaleOriginalStop, and swaps child PTYs in-place so scrollback
+                and mobile views never jump.
               </p>
-              <div className="col-meta">packages/contracts → packages/domain</div>
+              <div className="col-meta">vapor claude · vapor codex · vapor agy</div>
             </article>
 
             <article className="col-card">
               <span className="idx">
                 <span className="idx-num">01.2</span>
-                <span>EDGE</span>
+                <span>PROBING</span>
               </span>
-              <h3>Single Worker</h3>
+              <h3>
+                <NerdGlyph name="pulse" className="glyph-accent" />
+                <span>Quotas &amp; Resets</span>
+              </h3>
               <p>
-                Vite + @cloudflare/vite-plugin bundles static React 19 assets
-                and API/Markdown Worker routes into one deployable unit.
+                Probes live windows via Claude /usage, Codex app-server, and agy
+                usage --json. Redeems earned Codex resets inline or via
+                claim-reset without rotating away.
               </p>
-              <div className="col-meta">apps/web/src/worker.ts + ASSETS</div>
+              <div className="col-meta">vapor pool claim-reset &lt;id&gt;</div>
             </article>
 
             <article className="col-card">
               <span className="idx">
                 <span className="idx-num">01.3</span>
-                <span>DATA</span>
+                <span>PLUGINS</span>
               </span>
-              <h3>D1 + Email Service</h3>
+              <h3>
+                <NerdGlyph name="plug" className="glyph-accent" />
+                <span>Lifecycle Seam</span>
+              </h3>
               <p>
-                Additive SQL migrations, 100-parameter safe batching, atomic
-                token consumption, and native Cloudflare Email Service dispatch.
+                Drop plugin.toml or plugin.json manifests into
+                ~/.config/vapor/plugins/ to hook session_started, limit_hit,
+                handoff_committed, or custom reset handlers.
               </p>
-              <div className="col-meta">packages/db + packages/adapters</div>
+              <div className="col-meta">vapor plugin ls · vapor plugin test</div>
             </article>
 
             <article className="col-card">
               <span className="idx">
                 <span className="idx-num">01.4</span>
-                <span>HYGIENE</span>
+                <span>TUI + REX</span>
               </span>
-              <h3>Public By Default</h3>
+              <h3>
+                <NerdGlyph name="cpu" className="glyph-accent" />
+                <span>Kitty &amp; OSC 7501</span>
+              </h3>
               <p>
-                FSL-1.1-MIT license, zero committed Cloudflare IDs, SHA-pinned
-                GitHub Actions, and gated workflow_run production deploys.
+                High-resolution Ratatui charts via Kitty Graphics Protocol in
+                Rex &amp; Ghostty (Unicode fallback elsewhere) plus live OSC
+                7501 agent status for Rex desktop &amp; iOS.
               </p>
-              <div className="col-meta">npm run verify:public</div>
+              <div className="col-meta">vapor tui · vapord :7845</div>
             </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel t-dark">
+        <Guides />
+        <div className="panel-inner">
+          <div className="meta bottom-rule">
+            <span>
+              <NerdGlyph name="graph" />{" "}
+              <strong>02 // ARCHITECTURE &amp; PROTOCOL</strong> — PELE MERMAID +
+              SHIKI
+            </span>
+            <span>ZERO-DEPENDENCY SVG · TEXTMATE HIGHLIGHTING</span>
+          </div>
+
+          <div className="section-head">
+            <h2 className="section-title">
+              Inspect the rotation protocol &amp; pool topology.
+            </h2>
+            <div className="cta-row" style={{ justifyContent: "flex-end" }}>
+              {DIAGRAM_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={
+                    activeDiagram === tab.id ? "btn btn-primary" : "btn"
+                  }
+                  onClick={() => setActiveDiagram(tab.id)}
+                >
+                  <NerdGlyph name="graph" />
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="split-12">
+            <div className="span-7">
+              <MermaidDiagram
+                title={selectedDiagram.title}
+                chart={selectedDiagram.chart}
+              />
+            </div>
+
+            <div
+              className="span-5"
+              style={{ display: "flex", flexDirection: "column", gap: 16 }}
+            >
+              <CodeBlock
+                title="crates/vapor-core/src/contracts.rs"
+                lang="rust"
+                code={RUST_CORE_SAMPLE}
+              />
+              <CodeBlock
+                title="~/.config/vapor/plugins/tokscale/plugin.toml"
+                lang="toml"
+                code={PLUGIN_TOML_SAMPLE}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -170,19 +359,20 @@ export function HomePage() {
         <div className="panel-inner">
           <div className="meta bottom-rule">
             <span>
-              <strong>02 // VERIFICATION</strong> — FIVE-LAYER ASSURANCE PYRAMID
+              <NerdGlyph name="verified" />{" "}
+              <strong>03 // VERIFICATION PYRAMID</strong> — HIGH-ROI RIGOR
             </span>
-            <span>SPECS → ORACLE → SIMULATION → WORKERD</span>
+            <span>TLA+ · LEAN 4 · KANI · VAPOR-SIM DST · PROPTEST</span>
           </div>
 
           <div className="section-head">
             <h2 className="section-title">
-              From TLA+ protocol invariants down to real D1 SQL.
+              Formally verified where bugs hide. Under 5s local test loop.
             </h2>
             <p className="section-lead">
-              The authentication state machine is mirrored 1:1 across TLA+, Lean
-              4 (zero Mathlib), fast-check differential tests, seeded DST, and
-              Miniflare integration.
+              vapor-proto, vapor-core, and vapor-vt stay zero-I/O so incremental
+              checks take under a second, while TLA+, Lean 4, and Kani run in
+              parallel Linux CI jobs.
             </p>
           </div>
 
@@ -190,65 +380,84 @@ export function HomePage() {
             <div className="pyramid-list">
               <div className="pyramid-row">
                 <span className="idx">
-                  <span className="idx-num">02.1</span>
+                  <span className="idx-num">03.1</span>
                 </span>
-                <span className="pyramid-name">TLA+ Model</span>
+                <span className="pyramid-name">
+                  <NerdGlyph name="shield" className="glyph-accent" />
+                  <span>TLA+ Specs</span>
+                </span>
                 <span className="pyramid-desc">
-                  Exhaustively checks single-use magic links, revoked session
-                  isolation, and monotonic passkey counters via TLC.
+                  InPlaceRotation.tla &amp; PoolLease.tla exhaustively check
+                  NoStaleOriginalStop, KeepTypedReplacement, NoDoubleLease, and
+                  monotonic fencing tokens, plus JSONL trace validation.
                 </span>
               </div>
               <div className="pyramid-row">
                 <span className="idx">
-                  <span className="idx-num">02.2</span>
+                  <span className="idx-num">03.2</span>
                 </span>
-                <span className="pyramid-name">Lean 4 Proofs</span>
+                <span className="pyramid-name">
+                  <NerdGlyph name="verified" className="glyph-accent" />
+                  <span>Lean 4 Proofs</span>
+                </span>
                 <span className="pyramid-desc">
-                  Zero-Mathlib algebraic proofs plus an executable JSON oracle
-                  compiled directly in CI.
+                  Machine-checked proofs in proofs/VaporProofs/ covering pool
+                  ranking total order, 5h-window demotion, frontier cap, and
+                  lease conservation with zero sorry.
                 </span>
               </div>
               <div className="pyramid-row">
                 <span className="idx">
-                  <span className="idx-num">02.3</span>
+                  <span className="idx-num">03.3</span>
                 </span>
-                <span className="pyramid-name">Property Tests</span>
+                <span className="pyramid-name">
+                  <NerdGlyph name="rust" className="glyph-accent" />
+                  <span>Kani CBMC</span>
+                </span>
                 <span className="pyramid-desc">
-                  fast-check generates random command sequences and diffs the
-                  TypeScript domain against the Lean 4 reference oracle.
+                  Bounded memory, index safety, and panic-freedom proofs on
+                  crates/vapor-vt when parsing arbitrary untrusted terminal byte
+                  streams.
                 </span>
               </div>
               <div className="pyramid-row">
                 <span className="idx">
-                  <span className="idx-num">02.4</span>
+                  <span className="idx-num">03.4</span>
                 </span>
-                <span className="pyramid-name">Deterministic Sim</span>
+                <span className="pyramid-name">
+                  <NerdGlyph name="beaker" className="glyph-accent" />
+                  <span>vapor-sim DST</span>
+                </span>
                 <span className="pyramid-desc">
-                  Seeded DST injects clock skew, duplicate deliveries, and
-                  retries with exact single-seed replay.
+                  Seeded deterministic simulation across simulated networks,
+                  flaky CLIs, and race conditions with single-seed replay.
                 </span>
               </div>
               <div className="pyramid-row">
                 <span className="idx">
-                  <span className="idx-num">02.5</span>
+                  <span className="idx-num">03.5</span>
                 </span>
-                <span className="pyramid-name">Workerd Integration</span>
+                <span className="pyramid-name">
+                  <NerdGlyph name="code" className="glyph-accent" />
+                  <span>proptest PBT</span>
+                </span>
                 <span className="pyramid-desc">
-                  Tests real Worker routes, D1 SQL atomicity, cookies,
-                  /docs/*.md, and /llms.txt in Miniflare.
+                  Property-based testing on state transitions, arbitrary ANSI
+                  byte chunking, Kitty APC framing, and provider transcript
+                  parsers.
                 </span>
               </div>
             </div>
 
             <div className="pyramid-aside">
               <TerminalFrame
-                title="Verification Pyramid Commands"
+                title="Local Inner Loop & Formal Specs"
                 commands={[
-                  "npm run spec:tla",
-                  "npm run spec:lean",
-                  "npm run test:pbt",
-                  "DST_SEED=20261204 npm run test:dst",
-                  "npm run test:integration",
+                  "cargo fmt --all -- --check",
+                  "cargo clippy --workspace --all-targets -- -D warnings",
+                  "cargo test --workspace",
+                  "bash specs/check.sh",
+                  "cd proofs && lake build",
                 ]}
               />
               <div className="cta-row">
@@ -257,7 +466,9 @@ export function HomePage() {
                   params={{ slug: "verification" }}
                   className="btn btn-primary"
                 >
-                  Inspect Verification Docs →
+                  <NerdGlyph name="verified" />
+                  <span>Read Verification Matrix</span>
+                  <NerdGlyph name="arrowRight" />
                 </Link>
               </div>
             </div>
@@ -265,57 +476,71 @@ export function HomePage() {
         </div>
       </section>
 
-      <HatchBar theme="t-dark" label="03 // HUMAN + MACHINE DOCS & AUTH" />
+      <HatchBar
+        theme="t-dark"
+        label="04 // MONOSPACE MARKDOWN + PELE LAB"
+        leftGlyphs={["markdown", "code"]}
+        rightGlyph="sparkle"
+      />
 
-      <section className="panel t-dark">
+      <section className="panel t-paper">
         <Guides />
         <div className="panel-inner">
           <div className="meta bottom-rule">
             <span>
-              <strong>03 // RUNTIME SURFACES</strong> — DOCS &amp; PASSWORDLESS AUTH
+              <NerdGlyph name="markdown" />{" "}
+              <strong>04 // INTERACTIVE RENDERER</strong> — OPENMONO NERD · SHIKI
+              · PELE
             </span>
-            <span>HTML · MARKDOWN · LLMS.TXT · WEBAUTHN</span>
+            <span>LIVE EDIT · ZERO EXTERNAL ICON PACKS</span>
           </div>
 
-          <div className="hero-grid" style={{ marginBottom: 0 }}>
-            <div className="hero-claim-col">
-              <h2 className="section-title" style={{ marginBottom: 14 }}>
-                Every doc page ships as raw Markdown for agents.
-              </h2>
-              <p className="hero-sub">
-                Browse the editorial docs at <code>/docs/:slug</code>, fetch
-                clean Markdown at <code>/docs/:slug.md</code>, or feed{" "}
-                <code>/llms.txt</code> directly into your coding agent. Test
-                passwordless Magic Links and replay-proof Passkey counters live
-                in the interactive Auth console.
-              </p>
-              <div className="cta-row">
-                <Link
-                  to="/docs/$slug"
-                  params={{ slug: "auth" }}
-                  className="btn btn-primary"
+          <div className="section-head" style={{ marginBottom: 14 }}>
+            <h2 className="section-title">
+              Test monospace Markdown &amp; Mermaid live.
+            </h2>
+            <p className="section-lead">
+              Every doc page on vapor.town ships as both monospace-rendered HTML
+              and raw <code>/docs/:slug.md</code>. Edit the buffer below to test
+              Shiki highlighting and Pele&apos;s synchronous SVG diagrams.
+            </p>
+          </div>
+
+          <div className="lab-grid">
+            <div className="lab-pane">
+              <div className="lab-pane-head">
+                <span>
+                  <NerdGlyph name="fileCode" /> Markdown Source
+                </span>
+                <button
+                  type="button"
+                  className="frame-btn"
+                  style={{ borderColor: "var(--rule)", color: "inherit" }}
+                  onClick={() => setLabMarkdown(DEFAULT_LAB_MARKDOWN)}
                 >
-                  Auth State Machine
-                </Link>
-                <Link to="/auth" className="btn">
-                  Open /auth Console
-                </Link>
-                <a href="/docs/getting-started.md" className="btn">
-                  View Raw .md
-                </a>
+                  <NerdGlyph name="sync" />
+                  <span>Reset</span>
+                </button>
               </div>
+              <textarea
+                aria-label="Live Markdown editor"
+                className="lab-editor"
+                value={labMarkdown}
+                onChange={(e) => setLabMarkdown(e.target.value)}
+                spellCheck={false}
+              />
             </div>
 
-            <div className="hero-term-col">
-              <TerminalFrame
-                title="Agent-Readable Endpoints"
-                commands={[
-                  "curl -s https://vapor.town/llms.txt",
-                  "curl -s https://vapor.town/docs/verification.md",
-                  "curl -s https://vapor.town/sitemap.xml",
-                  "curl -s https://vapor.town/api/health",
-                ]}
-              />
+            <div className="lab-pane">
+              <div className="lab-pane-head">
+                <span>
+                  <NerdGlyph name="preview" /> Rendered Preview (OpenMono Nerd)
+                </span>
+                <span>SHIKI + PELE</span>
+              </div>
+              <div className="lab-preview">
+                <MarkdownView markdown={labMarkdown} />
+              </div>
             </div>
           </div>
         </div>

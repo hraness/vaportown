@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { DOC_PAGES, SITE_META } from "../data/docs";
 import { Guides } from "./Guides";
+import { NerdGlyph } from "./NerdGlyph";
 
 export function Footer() {
   return (
@@ -9,29 +10,38 @@ export function Footer() {
       <div className="panel-inner">
         <div className="meta bottom-rule">
           <span>
+            <NerdGlyph name="terminal" />{" "}
             <strong>{SITE_META.name}</strong> // {SITE_META.domain}
           </span>
-          <span>LICENSE: {SITE_META.licenseLabel}</span>
-          <span>CLOUDFLARE WORKERS + STATIC ASSETS</span>
+          <span>
+            <NerdGlyph name="rust" /> HRANESS/VAPOR ({SITE_META.licenseLabel})
+          </span>
+          <span>OPENMONO NERD · SHIKI · PELE</span>
         </div>
 
         <div className="footer-grid">
           <div className="footer-col-6">
-            <p className="hero-sub" style={{ marginBottom: 12 }}>
+            <p className="hero-sub" style={{ marginBottom: 14 }}>
               {SITE_META.description}
             </p>
             <div className="idx">
-              <span className="idx-num">SWARM-SAFE</span>
-              <span>FUNCTIONAL CORE // IMPERATIVE SHELL</span>
+              <span className="idx-num">
+                <NerdGlyph name="linux" /> LINUX-FIRST
+              </span>
+              <span>CLAUDE CODE · CODEX · ANTIGRAVITY · REX</span>
             </div>
           </div>
 
           <div className="footer-col-3">
-            <div className="idx">Documentation</div>
+            <div className="idx">
+              <NerdGlyph name="book" />
+              <span>Documentation</span>
+            </div>
             <ul className="footer-links">
               {DOC_PAGES.map((doc) => (
                 <li key={doc.slug}>
                   <Link to="/docs/$slug" params={{ slug: doc.slug }}>
+                    <NerdGlyph name="arrowRight" className="footer-arrow" />{" "}
                     {doc.navLabel}
                   </Link>
                 </li>
@@ -40,20 +50,38 @@ export function Footer() {
           </div>
 
           <div className="footer-col-3">
-            <div className="idx">Machine Endpoints</div>
+            <div className="idx">
+              <NerdGlyph name="globe" />
+              <span>Endpoints &amp; Source</span>
+            </div>
             <ul className="footer-links">
               <li>
-                <a href="/llms.txt">/llms.txt</a>
+                <a href="/llms.txt">
+                  <NerdGlyph name="markdown" /> /llms.txt
+                </a>
               </li>
               <li>
-                <a href="/sitemap.xml">/sitemap.xml</a>
+                <a href="/sitemap.xml">
+                  <NerdGlyph name="fileCode" /> /sitemap.xml
+                </a>
               </li>
               <li>
-                <a href="/api/health">/api/health</a>
+                <a href="/api/health">
+                  <NerdGlyph name="pulse" /> /api/health
+                </a>
               </li>
               <li>
                 <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">
-                  github.com/hraness/vaportown
+                  <NerdGlyph name="repo" /> github.com/hraness/vapor
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/hraness/vaportown"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <NerdGlyph name="external" /> github.com/hraness/vaportown
                 </a>
               </li>
             </ul>

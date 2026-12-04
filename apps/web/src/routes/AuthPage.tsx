@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { PasskeyRecord, SessionRecord, UserRecord } from "@vaportown/contracts";
 import { Guides } from "../components/Guides";
+import { NerdGlyph } from "../components/NerdGlyph";
 
 interface SessionPayload {
   readonly authenticated: boolean;
@@ -232,7 +233,8 @@ export function AuthPage() {
       <div className="panel-inner">
         <div className="meta bottom-rule">
           <span>
-            <strong>02 // AUTHENTICATION CONSOLE</strong>
+            <NerdGlyph name="lock" />{" "}
+            <strong>02 // AUTH SANDBOX (PLACEHOLDER)</strong>
           </span>
           <span>MODE: {(sessionState?.authMode ?? "dev").toUpperCase()}</span>
           <span>
@@ -241,11 +243,11 @@ export function AuthPage() {
         </div>
 
         <div className="section-head" style={{ marginBottom: 12 }}>
-          <h1 className="section-title">Magic Links &amp; Passkey State Machine</h1>
+          <h1 className="section-title">Auth Foundation Placeholder</h1>
           <p className="section-lead">
-            Exercise the live Worker endpoints backed by SHA-256 single-use
-            tokens, sliding-window rate limits, and strictly monotonic passkey
-            counters.
+            Account features for vapor.town are still being scoped. Meanwhile,
+            the underlying Magic Link &amp; Passkey state machine is live below
+            for testing SHA-256 single-use tokens and monotonic counters.
           </p>
         </div>
 
@@ -253,7 +255,7 @@ export function AuthPage() {
           <div className="auth-col-12">
             <div className="meta">
               <span>
-                <strong>ACTIVE SESSION</strong>
+                <NerdGlyph name="shield" /> <strong>ACTIVE SESSION</strong>
               </span>
               {sessionState?.authenticated && (
                 <button
@@ -262,7 +264,8 @@ export function AuthPage() {
                   onClick={handleLogout}
                   disabled={busy}
                 >
-                  Revoke &amp; Sign Out
+                  <NerdGlyph name="lock" />
+                  <span>Revoke &amp; Sign Out</span>
                 </button>
               )}
             </div>
@@ -291,8 +294,9 @@ export function AuthPage() {
               </div>
             ) : (
               <div className="status-banner">
-                No active session cookie. Request a magic link or verify a
-                registered passkey below to mint a session.
+                <NerdGlyph name="info" className="glyph-accent" /> No active
+                session cookie. Request a magic link or verify a registered
+                passkey below to mint a sandbox session.
               </div>
             )}
           </div>
@@ -300,6 +304,7 @@ export function AuthPage() {
           <div className="auth-col-6">
             <div className="idx">
               <span className="idx-num">02.1</span>
+              <NerdGlyph name="key" />
               <span>MAGIC LINK SIGN-IN</span>
             </div>
             <form onSubmit={handleRequestMagicLink} className="field" style={{ gap: 14 }}>
@@ -320,7 +325,8 @@ export function AuthPage() {
                 className="btn btn-primary"
                 disabled={busy || !email.trim()}
               >
-                Send Magic Link
+                <NerdGlyph name="rocket" />
+                <span>Send Magic Link</span>
               </button>
             </form>
 
@@ -346,7 +352,8 @@ export function AuthPage() {
                     disabled={busy}
                     onClick={() => void verifyToken(devPreview.token)}
                   >
-                    Verify Magic Link Now
+                    <NerdGlyph name="check" />
+                    <span>Verify Magic Link Now</span>
                   </button>
                 </div>
               </div>
@@ -356,6 +363,7 @@ export function AuthPage() {
           <div className="auth-col-6">
             <div className="idx">
               <span className="idx-num">02.2</span>
+              <NerdGlyph name="octKey" />
               <span>PASSKEY REGISTER &amp; VERIFY</span>
             </div>
 
@@ -375,7 +383,8 @@ export function AuthPage() {
                 className="btn"
                 disabled={busy || !sessionState?.authenticated}
               >
-                Register Passkey
+                <NerdGlyph name="octKey" />
+                <span>Register Passkey</span>
               </button>
             </form>
 
@@ -413,7 +422,8 @@ export function AuthPage() {
                 className="btn btn-primary"
                 disabled={busy || !verifyCredentialId.trim()}
               >
-                Verify Passkey Assertion
+                <NerdGlyph name="verified" />
+                <span>Verify Passkey Assertion</span>
               </button>
             </form>
 
