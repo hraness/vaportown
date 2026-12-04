@@ -14,7 +14,6 @@ export const SITE_META: SiteMeta = {
 export const DOC_GROUPS: readonly DocPage["group"][] = [
   "Overview",
   "Architecture",
-  "Verification",
   "Operations",
 ];
 
@@ -160,13 +159,13 @@ vapor tasks`,
     eyebrow: "02 // ARCHITECTURE",
     title: "In-Place PTY Account Rotation",
     description:
-      "How vapor-core orchestrates a 7-phase formally verified PTY handoff without dropping queued prompts, killing live turns, or jumping your Rex pane.",
+      "How vapor-core orchestrates a safe 7-phase PTY handoff without dropping queued prompts, killing live turns, or jumping your Rex pane.",
     sections: [
       {
         id: "state-machine",
         heading: "Seven-Phase Rotation State Machine",
         paragraphs: [
-          "Every account rotation is driven by a pure, zero-I/O state machine in crates/vapor-core/src/rotation.rs whose transitions mirror specs/InPlaceRotation.tla 1:1.",
+          "Every account rotation is driven by a deterministic, zero-I/O state machine in crates/vapor-core/src/rotation.rs.",
         ],
         diagram: {
           title: "Vapor Architecture — PTY Wrapper, vapord & Pool Engine",
@@ -336,7 +335,7 @@ vapor pool ls --json`,
           "Vapor discovers plugins automatically from ~/.config/vapor/plugins/<name>/plugin.toml (or plugin.json). Hook plugins receive structured JSON event payloads on stdin with zero daemon recompilation.",
         ],
         diagram: {
-          title: "vapor-plugin-claude-reset — TLA+ Verified Reset Claim",
+          title: "vapor-plugin-claude-reset — Claude Reset Claim Flow",
           chart: "claude-reset",
         },
         codeBlocks: [
@@ -386,88 +385,6 @@ command = ["tokscale", "sync"]`,
             "vapor plugin test tokscale",
           ],
         },
-      },
-    ],
-  },
-  {
-    slug: "verification",
-    path: "/docs/verification",
-    mdPath: "/docs/verification.md",
-    navLabel: "Verification Pyramid",
-    group: "Verification",
-    eyebrow: "05 // VERIFICATION",
-    title: "Formally Verified Rust Core & Verification Matrix",
-    description:
-      "How Vapor applies TLA+, Lean 4, Kani, seeded DST, and proptest strictly where each tool delivers the highest bug-catching ROI — keeping local cargo test under 5 seconds.",
-    sections: [
-      {
-        id: "workspace-graph",
-        heading: "Eight-Crate Rust Workspace",
-        paragraphs: [
-          "vapor-proto, vapor-core, and vapor-vt are strictly zero-I/O with minimal dependencies so incremental checks finish in under one second.",
-        ],
-        diagram: {
-          title: "vapor.town — Formally Verified Auth & Verification Layers",
-          chart: "vaportown-auth",
-        },
-      },
-      {
-        id: "verification-matrix",
-        heading: "Verification Matrix by Crate",
-        paragraphs: [
-          "Zero verification theater: heavy formal checks run in parallel GitHub Actions Linux CI jobs, while high-velocity UI crates rely on headless Ratatui snapshots and proptest fuzzing instead of CBMC.",
-        ],
-        table: {
-          headers: ["Crate / Dir", "Required Verification", "What It Proves"],
-          rows: [
-            [
-              "vapor-core",
-              "Newtypes + proptest + vapor-sim DST + TLA+ + Lean 4",
-              "InPlaceRotation & PoolLease safety, ranking total order, 5h demotion, lease conservation",
-            ],
-            [
-              "vapor-vt",
-              "proptest (arbitrary byte-chunk invariance) + Kani",
-              "Bounded memory, index safety, and panic-freedom on untrusted terminal bytes",
-            ],
-            [
-              "vapor-providers",
-              "Unit fixtures + proptest + real-PTY E2E",
-              "Robust parsing of agy, Codex rollout, and Claude transcripts",
-            ],
-            [
-              "vapor-tui",
-              "ratatui::TestBackend snapshots + proptest + DST chaos",
-              "Resize/key-sequence crash freedom, Kitty APC chunking, OSC 8 safety",
-            ],
-            [
-              "vapord & vapor",
-              "Loopback HTTP/WS + Unix socket + portable-pty E2E",
-              "PoolLedger::verify_invariants() and end-to-end PTY swap behavior",
-            ],
-          ],
-        },
-      },
-      {
-        id: "run-locally",
-        heading: "Running the Verification Suite",
-        paragraphs: [
-          "Contributors need only stable Rust for the sub-5s inner loop. Formal TLA+, Lean 4, and Kani checks can be invoked on demand or in CI.",
-        ],
-        terminal: {
-          title: "Verify Workspace & Formal Specs",
-          commands: [
-            "cargo fmt --all -- --check",
-            "cargo clippy --workspace --all-targets -- -D warnings",
-            "cargo test --workspace",
-            "# Formal specs & proofs:",
-            "bash specs/check.sh",
-            "cd proofs && lake build",
-            "cargo kani -p vapor-vt",
-          ],
-        },
-        callout:
-          "Every bug fix in vapor-core, vapor-vt, vapor-providers, vapor-tui, or vapord must add a failing regression test — or a pinned vapor-sim DST seed — before applying the fix.",
       },
     ],
   },
