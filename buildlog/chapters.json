@@ -1,0 +1,756 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "Vapor Buildlog",
+    "subtitle": "Six repositories, 111 commits, one continuous afternoon of parallel agentic engineering.",
+    "thesis": "High-velocity agentic work looks chaotic if you read raw commit logs, yet remarkably deliberate when you zoom out to strategic waves. This chronicle rolls up every commit across the Vapor suite—linking straight to the diffs—to expose the architecture, synchronized fleet sweeps, and machine-enforced ratchets that kept six repos moving in lockstep.",
+    "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
+    "updatedAt": "2026-12-04T19:22:00-04:00"
+  },
+  "chapters": [
+    {
+      "id": "01-laying-the-rails",
+      "index": "01",
+      "title": "Laying the Rails: Core Router, Formal Bounds & Public Web",
+      "strategy": "Freeze contracts and build a fast, tiered verification pyramid first—so parallel agents can ship at full speed without architectural drift.",
+      "narrative": [
+        "The build opens not with UI polish, but with hard boundaries. In under an hour, hraness/vapor moves from an empty workspace through Waves 0–3: frozen contracts, pure state-machine core, a Kani-checked VT emulator, multi-provider adapters for Claude Code, Codex, and Antigravity, TLA+ and Lean 4 proofs, a deterministic simulation harness (vapor-sim), the vapord pool daemon, an in-place PTY router, and a hybrid Ratatui + Kitty Graphics TUI.",
+        "Before the core even cools, two deliberate architectural splits happen. First, hraness/vaportown launches on Cloudflare Workers and D1 using the exact same zero-I/O domain boundary and 5% formal verification policy—proving the template transfers cleanly from Rust to TypeScript. Second, legacy local references are scrubbed and hraness/vapor-plugin-claude-reset breaks out as the first external lifecycle plugin, establishing the seam that keeps provider-specific automation out of the core daemon."
+      ],
+      "highlights": [
+        {
+          "label": "Frozen contracts & Kani/TLA+/Lean 4 core",
+          "detail": "Establishes vapor-core, vapor-vt, multi-provider adapters, and bounded formal models in one foundational wave.",
+          "repo": "vapor",
+          "sha": "65a41845e04e227029c91999a4b7b5d0b4922e31"
+        },
+        {
+          "label": "Deterministic simulation & in-place PTY swap",
+          "detail": "Pairs vapor-sim (DST + TLA+ trace checking) with vapord and live account rotation inside running terminal sessions.",
+          "repo": "vapor",
+          "sha": "55df16dbf27df521f2bb5e7ec7708a40b474f131"
+        },
+        {
+          "label": "Fullstack Cloudflare Worker web surface",
+          "detail": "Brings up vapor.town with Swiss-grid docs, auth state machine, and Lean-vs-TS differential testing.",
+          "repo": "vaportown",
+          "sha": "d8bc9f3c8dfc584490e357cc5c1ffcabd8233eae"
+        },
+        {
+          "label": "Native usage probers & plugin seam",
+          "detail": "Adds native Claude/Codex probers, Codex auto-reset claiming, and the external lifecycle hook boundary.",
+          "repo": "vapor",
+          "sha": "1495d768469c04f8b70c10454158737bd79db1c5",
+          "prNumber": 1
+        }
+      ],
+      "tags": [
+        "architecture",
+        "formal-methods",
+        "rust",
+        "cloudflare",
+        "plugins"
+      ],
+      "commits": [
+        {
+          "repo": "vapor",
+          "sha": "849ebed10b8ba67ddbf7aad361658f989d840691"
+        },
+        {
+          "repo": "vapor",
+          "sha": "65a41845e04e227029c91999a4b7b5d0b4922e31"
+        },
+        {
+          "repo": "vapor",
+          "sha": "55df16dbf27df521f2bb5e7ec7708a40b474f131"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "7db0f52f809c49c282bc397604b220bc281d5c80"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "d8bc9f3c8dfc584490e357cc5c1ffcabd8233eae"
+        },
+        {
+          "repo": "vapor",
+          "sha": "296cadc23d1f30592dcad78edf08570113536785"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "1be64304abfffba310951fcf8f9cf3f66f875581"
+        },
+        {
+          "repo": "vapor",
+          "sha": "657ef1245e75571fc3467087f475000567b40e4c"
+        },
+        {
+          "repo": "vapor",
+          "sha": "45ae6cc8607d0825bb4bf8fbfcf3c0be127d4f17"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "ace46f0e60bd9cd6f4978c52ad9157556dad7011"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "f8f9a563fc817aa19c2b9c0046e6840c833b8099"
+        },
+        {
+          "repo": "vapor",
+          "sha": "1495d768469c04f8b70c10454158737bd79db1c5"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:22:00-04:00"
+    },
+    {
+      "id": "02-carving-the-perimeter",
+      "index": "02",
+      "title": "Carving the Perimeter: WebKit Browser, Shared Diagrams & Tufte Clarity",
+      "strategy": "Extract cross-cutting infrastructure into single-purpose repos, then run a synchronized design-clarity sweep across the entire fleet.",
+      "narrative": [
+        "Once the core router and plugin seam exist, the suite fans outward to solve the next bottleneck: giving coding agents a fast, isolated browser and giving humans legible architecture diagrams. hraness/vapor-browser lands as a standalone macOS WKWebView daemon and MCP server—immediately backed by its own TLA+ spec and 100-seed DST suite—while vapor-plugin-claude-reset gets matching formal verification and MIT hygiene.",
+        "A classic agentic pattern shows up at 14:44 and repeats at 15:16 and 15:44: synchronized fleet sweeps. First, editorial READMEs and architecture SVGs land across three repos in the same minute. Thirty minutes later, those ad-hoc diagram generators are extracted into hraness/vapor-diagrams (a zero-dependency OpenMono Nerd inline SVG engine) and rolled back out to every repo, replacing Mermaid on vapor.town. Finally, after @vaportown/ui introduces the React Aria design system, a Tufte/Alexander clarity pass sweeps all five repos in fifteen minutes—stripping chartjunk, tightening optical glyph scale, and rewriting vapor.town in plain English."
+      ],
+      "highlights": [
+        {
+          "label": "Standalone WKWebView browser daemon",
+          "detail": "Launches vapor-browser with an MCP server, 9-agent config, TLA+ protocol model, and deterministic simulation.",
+          "repo": "vapor-browser",
+          "sha": "65d2d1c5d15086014e2b37d7154e72ea79b4173e"
+        },
+        {
+          "label": "Zero-dependency inline SVG engine",
+          "detail": "Extracts vapor-diagrams with OpenMono Nerd dual-mode icons and replaces Mermaid across the suite.",
+          "repo": "vapor-diagrams",
+          "sha": "3c76ca8ee66dd570f6f9972a5364ed510542b763"
+        },
+        {
+          "label": "Shared @vaportown/ui design system",
+          "detail": "Ships React Aria primitives, sticky navigation, Cmd+K command palette, keyboard chords, and /lab.",
+          "repo": "vaportown",
+          "sha": "24cfcd4f4b0ce335b29f6ee82d3a7e504f714534",
+          "prNumber": 6
+        },
+        {
+          "label": "Fleet-wide Tufte/Alexander clarity pass",
+          "detail": "Drops decorative grid/box chartjunk, standardizes sparse semantic icons, and simplifies homepage copy.",
+          "repo": "vaportown",
+          "sha": "8bb4c34e009e28f77f01889192244ba44f0658b7",
+          "prNumber": 8
+        }
+      ],
+      "tags": [
+        "extraction",
+        "vapor-browser",
+        "vapor-diagrams",
+        "design-system",
+        "clarity"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "ed1c325ddf300e45d33520a0e8705191775fed55"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "65d2d1c5d15086014e2b37d7154e72ea79b4173e"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "2125cd6e0035d991ec04fe74f2c2537c99b1ffb8"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a2014676ed1a5ef0f6edde466eabd7a3d22f0b0c"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "0c31a154ea6d676e72c4342efa4762ddc1cfdf4f"
+        },
+        {
+          "repo": "vapor",
+          "sha": "03f8c1656e2c06c437fb349801ffcf66e4d4a1e7"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "cc92a0de439715cc346485054eab5af1ea72227e"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "1ffdfa91442ab3b48b97d957b107364f1427607e"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "3c76ca8ee66dd570f6f9972a5364ed510542b763"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "24cfcd4f4b0ce335b29f6ee82d3a7e504f714534"
+        },
+        {
+          "repo": "vapor",
+          "sha": "fe4eb43dd026f9f9e1af9365c8ddcb7bd2d08dd6"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "84c1787224aa18323d5f7bdca031af1533101ad2"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "84a0fe2d32b137e31148809730e5f1d59e54e1f6"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "8df095a2e956f7041a3c672c2d63666f9e6e3649"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a442a537fa8b0c0013f6652039a5f1d3c2848420"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "091a797640aa91ef6223617707e74576039a5474"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "9a6d409d104d0cc28832b25e98a52e9592529140"
+        },
+        {
+          "repo": "vapor",
+          "sha": "dc555cabec1c20bb20f6a0320d246d948c7e55bb"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "fe3ad65989ff34f8e7f0cdf38b527d32487f6ab2"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "17ad4da276177618eea9023196f59b58f0cc14cd"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "8bb4c34e009e28f77f01889192244ba44f0658b7"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "22eb6dbedce08bebafcc395a84ab7955b827b662"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:22:00-04:00"
+    },
+    {
+      "id": "03-native-distribution-and-identity",
+      "index": "03",
+      "title": "Native Distribution & Procedural Identity",
+      "strategy": "Graduate from developer binaries to signed, notarized, auto-updating macOS apps—while forging a mathematical brand mark and 3D mockup studio in parallel.",
+      "narrative": [
+        "This 66-minute window is the highest-concurrency surge of the day: 29 commits across all six repositories running on three parallel tracks. On the native macOS track, vapor-browser v1.2 adds an idle tab reaper, memory pressure monitoring, and .app packaging; both vapor-browser and vapor-plugin-claude-reset gain Apple-notarized GitHub Releases, zero-Xcode curl installers, and Sparkle 2 auto-updates via a shared macos-swiftpm-release workflow. At 16:48, hraness/vapor-mac (Vapor.app) is born as the native macOS 14+ menu bar companion with Linux-first Swift CI.",
+        "In parallel, vapor.town turns /lab into a generative workshop. A procedural calligraphy icon studio iterates through C-infinity wisps and Fresnel Clothoids before converging on the canonical Euler Spiral mark—which is then rolled out across all five repos in a single 60-second sweep at 17:02–17:03. Meanwhile, @vaportown/mockups lands a deterministic 2D and WebGL 3D studio rendering Liquid Glass Rex windows and exact character-cell TUIs, and a 4-repo CI caching sweep cuts PR turnaround times at 16:35."
+      ],
+      "highlights": [
+        {
+          "label": "Signed, notarized macOS releases & Sparkle 2",
+          "detail": "Migrates native Swift apps to zero-Xcode curl installers, Apple notarization, and shared Sparkle 2 auto-updates.",
+          "repo": "vapor-browser",
+          "sha": "c7f250008f9bb4d3630583e9682eb26d126ec427",
+          "prNumber": 10
+        },
+        {
+          "label": "Birth of Vapor.app (vapor-mac)",
+          "detail": "Ships the initial macOS 14+ menu bar companion, .app bundler, installer, and Linux-first Swift CI.",
+          "repo": "vapor-mac",
+          "sha": "eb57a437e4147086f5a395d3c7942d263c5f9b4a",
+          "prNumber": 1
+        },
+        {
+          "label": "Canonical Euler Spiral brand adoption",
+          "detail": "Locks in the Fresnel Clothoid Euler Spiral mark and propagates it to headers, favicons, and all repo READMEs.",
+          "repo": "vaportown",
+          "sha": "1062fe03e4fbcfdd417f36669102090ecfe44ba2",
+          "prNumber": 18
+        },
+        {
+          "label": "Deterministic 2D & WebGL mockup engine",
+          "detail": "Introduces @vaportown/mockups with CAD MacBook geometry, glass caustics, and exact TUI parity.",
+          "repo": "vaportown",
+          "sha": "db51ab1a9070c791dad1e7295046d24e01439f71",
+          "prNumber": 11
+        }
+      ],
+      "tags": [
+        "macos",
+        "notarization",
+        "sparkle",
+        "brand",
+        "webgl"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-browser",
+          "sha": "8f29d7d8cb5c01252b76f2c5dda1bbc1cb6a0328"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a01a26093d3016b7c63b9c7d01ee9950cd18403b"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "db51ab1a9070c791dad1e7295046d24e01439f71"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "a159cb3ba8428cfd395ab6a45b6ece024a08c03a"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "6535e2d0ba7f6daff2010c606f7420ae87cd8111"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "22a23156d5cd5d0114ab69a88d3888614a19307e"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "411b985f0d015b768a5631fa97826c215a3d1504"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "e3c625d1835d6fcf7f5f9911f4e8df970f2b7077"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a08cd033fc59c3aba2d5f90dc87f88cc4509a1cc"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "d2ea38d369d2d01f3da448ba1b55b09b1da96cb9"
+        },
+        {
+          "repo": "vapor",
+          "sha": "061cca165332cc000533cb79625dd27f2ffdb215"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "7fb28e34e3e2bf83eccae948642b0998cbcf771c"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "57307a6008b69733fa16f5f6b2c42da7db02f8cf"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "5a2547591d6658a2278426c2b2c7147dcf947707"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "9c9553441d93c31a0ba36897139471911190a047"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "8b4da0fd7bfafbc3ffc7c3917d8e2603e2e4747d"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "f1df721f2fb8cc4927b68bf3256de2d4556664a8"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "dd9a16f07ac517da1e415f23ebe900dbf0aecdaf"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "b9d05586ae6bfc72c1baf77b76e14a850c9631ed"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "8526571d2ff6b181a7a0d535b9c504d3ea3f6a13"
+        },
+        {
+          "repo": "vapor",
+          "sha": "dfb89018e74006e47f6b73e6c4d7edf184a59021"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "1062fe03e4fbcfdd417f36669102090ecfe44ba2"
+        },
+        {
+          "repo": "vapor",
+          "sha": "f4fa0a2860de7c19f8ea3436b42f62e887ace387"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "6d0a064c3f3081a4ff7183e873186cf2bc790f9d"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "0929e48b4ba4d1ae3e4dc55f125e8aa2b5974d03"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "60ab54bcdfb254348049438da4b3da31865c62d1"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "3404a2598051c06520b36b780ed23a4c35b70075"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "eb57a437e4147086f5a395d3c7942d263c5f9b4a"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "c7f250008f9bb4d3630583e9682eb26d126ec427"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:22:00-04:00"
+    },
+    {
+      "id": "04-the-v02-rex-dispatch-pivot",
+      "index": "04",
+      "title": "The v0.2 Pivot: Self-Organizing Rex Dispatch & Surface Restraint",
+      "strategy": "Elevate Vapor from a passive quota router into a self-organizing Rex task dispatcher—and strip internal engineering machinery off the public product surface.",
+      "narrative": [
+        "Every ambitious build hits a moment where the product thesis sharpens. Here, Vapor stops describing itself merely as a subscription failover wrapper and claims its v0.2 identity: self-organizing Rex task dispatch paired with an in-place router that still works standalone in any terminal. Within twelve minutes (17:51–18:03), vapor, vapor-mac, vapor-diagrams, and vaportown all pivot together—shipping vapor dispatch, the Cmd+Shift+V quick-dispatch hotkey, TaskReducer, updated architecture diagrams, and aligned homepage copy.",
+        "Equally telling is what gets deleted. At 18:01, vaportown strips internal verification docs and formal-method marketing copy off the public site—keeping TLA+ and Lean 4 as engineering discipline rather than sales pitch. Iconography is audited and codified in AGENTS.md, adjacent watermarks are pruned down to a quiet single-plume fleuron, and the WebGL mockup studio evolves from an enclosed cabin into an open California coastal sunset pavilion."
+      ],
+      "highlights": [
+        {
+          "label": "v0.2 self-organizing Rex task dispatch",
+          "detail": "Routes prompts into Rex sessions, windows, and calm 2-pane splits while emitting live working/waiting/done state.",
+          "repo": "vapor",
+          "sha": "65517266af9f85e6493d320ac76b2774dfea1cdd",
+          "prNumber": 8
+        },
+        {
+          "label": "Vapor.app v0.2.0 quick dispatch & TaskReducer",
+          "detail": "Adds native Cmd+Shift+V task dispatch UI and a pure TaskReducer to the macOS menu bar app.",
+          "repo": "vapor-mac",
+          "sha": "38b8ddbce717b94b57baca822ccd70bfe8154220",
+          "prNumber": 4
+        },
+        {
+          "label": "Public surface restraint",
+          "detail": "Removes internal formal-method and verification prose from vapor.town so the site stays strictly product-first.",
+          "repo": "vaportown",
+          "sha": "2950d3590debf5d08c4128048206b0d52e139359",
+          "prNumber": 27
+        },
+        {
+          "label": "Codified iconography & contrast contract",
+          "detail": "Audits optical glyph scale, fixes light-mode badge contrast, and locks semantic icon rules into AGENTS.md.",
+          "repo": "vaportown",
+          "sha": "a189abc33bbddd4ed413ed77c120f5047b746e29",
+          "prNumber": 23
+        }
+      ],
+      "tags": [
+        "rex-dispatch",
+        "product-pivot",
+        "vapor-mac",
+        "editorial-restraint"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-mac",
+          "sha": "0d3327e1c83776d4d3e4ada968763879fddec169"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "c9e950546673f389a40457334b760eef0d99a334"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "fd9f904e4cd3cedb66839c4134e25372cd6dadc5"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "af96cf76bcd42028cf1b160e276d2848cf143280"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a189abc33bbddd4ed413ed77c120f5047b746e29"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "0f2698493125dd9d179a48cde1f9fc93e769cf03"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "c376afeb95032cf7d994f1cd66e58838fb5d0029"
+        },
+        {
+          "repo": "vapor",
+          "sha": "489c63786e34d653b2086dc14625c863ab0b1c6f"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "fd7dd74422e62f7e0d7fd2cfe72666264af371d5"
+        },
+        {
+          "repo": "vapor",
+          "sha": "65517266af9f85e6493d320ac76b2774dfea1cdd"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "2950d3590debf5d08c4128048206b0d52e139359"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "38b8ddbce717b94b57baca822ccd70bfe8154220"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "db9cba749059a046d594c647a8e46e9b0c3943ec"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:22:00-04:00"
+    },
+    {
+      "id": "05-fleet-wide-ratchets",
+      "index": "05",
+      "title": "Fleet-Wide Ratchets: Budgets, Supply-Chain Gates & CI Speed",
+      "strategy": "Make performance, bundle size, compiler strictness, and supply-chain hygiene permanent machine-enforced ratchets across every single repository.",
+      "narrative": [
+        "Between 18:10 and 18:17, the clearest signature of parallel agentic operations appears on the swimlane: a vertical column cutting cleanly through all six repositories in seven minutes. Every repo receives SHA-pinned GitHub Actions, Dependabot cooldowns, strict compiler or zero-I/O dependency-boundary checks, and a code-enforced budgets.json that fails CI on regression and prompts maintainers to tighten caps whenever headroom exceeds 20%.",
+        "With the ratchet installed, the next 27 minutes become a relentless optimization loop. vaportown lazy-splits routes, Shiki grammars (-43% main client bundle gzip), doc-nav metadata, and modals; vapor, vapor-browser, and vapor-plugin-claude-reset path-gate heavy Kani/TLA+/Lean/macOS CI jobs so PRs stay under a minute; vapor-mac ships v0.3.0 (Vapor Browser companion UX and an editorial Activity log) and puts a CI latency budget on PoolReducer; and vapor adds route_dispatch property tests plus cargo-deny enforcement."
+      ],
+      "highlights": [
+        {
+          "label": "Six-repo budgets & supply-chain sweep",
+          "detail": "Installs budgets.json, SHA-pinned Actions, zero-I/O boundary gates, and Dependabot cooldowns fleet-wide.",
+          "repo": "vapor",
+          "sha": "1f734b17880010cb84b2e0562cd03eb54c219495",
+          "prNumber": 10
+        },
+        {
+          "label": "43% main web bundle reduction",
+          "detail": "Lazy-splits routes, Shiki grammars, doc-nav metadata, and modals on vapor.town and ratchets budgets.json.",
+          "repo": "vaportown",
+          "sha": "ec8b678c1ea615d21384b45296ba789f13f24b8d",
+          "prNumber": 40
+        },
+        {
+          "label": "Scope-gated formal & macOS CI",
+          "detail": "Deduplicates cargo test, path-gates Kani/TLA+/Lean/macOS jobs, and adds hot-path runtime budgets.",
+          "repo": "vapor",
+          "sha": "b0be31a5b94c6c5af4f860c9d2db4f1956910b96",
+          "prNumber": 22
+        },
+        {
+          "label": "Vapor.app v0.3.0 & PoolReducer latency gate",
+          "detail": "Adds 1-click Vapor Browser companion UX, editorial Activity log, and CI-enforced reducer microsecond budgets.",
+          "repo": "vapor-mac",
+          "sha": "be88d342f9c318f50ed8a7d640b9d103b9e74363",
+          "prNumber": 10
+        }
+      ],
+      "tags": [
+        "budgets",
+        "ci-speed",
+        "supply-chain",
+        "performance",
+        "ratchet"
+      ],
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "caf58402057dc926a570003b72587fe6f2862697"
+        },
+        {
+          "repo": "vapor",
+          "sha": "1f734b17880010cb84b2e0562cd03eb54c219495"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "7afc2c64825ead9b1724e65aa1946c2570bdd2e5"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "b54f59cb8cc344e5262d85262d6a457036bbde11"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "5dcef580053e3501f1affae31e4d62b931690fe5"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "944d22e5fad931e8e340cebbc4370169e25ff1c0"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "45bce1f5649b287ec480ccff820abf32d034380a"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "00e55d47d533a33b004926c83135d79dd284d063"
+        },
+        {
+          "repo": "vapor",
+          "sha": "91a57d7cde810e44bfa65d5fbe90a204e66526e3"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "ec8b678c1ea615d21384b45296ba789f13f24b8d"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b0be31a5b94c6c5af4f860c9d2db4f1956910b96"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "9d6102d10d76a86b92fabe536c50ca3152281c80"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "4da2f7ea7d9058b44d3ad18d18edf64b93df9452"
+        },
+        {
+          "repo": "vapor",
+          "sha": "f3ae198b1943dec1bd413c47642ec8689ef97636"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "be88d342f9c318f50ed8a7d640b9d103b9e74363"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "80db28588dfb44e7a2389be4ec4eeeda56c8d059"
+        },
+        {
+          "repo": "vapor",
+          "sha": "1187132ed7527dde16f624f5fdbe34f67a066119"
+        },
+        {
+          "repo": "vapor",
+          "sha": "51877dec592ca9f2704fada08abe7e8480f3be47"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "05be6e0da86aa8ae3c29ed17004a14377cd93d5b"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a031c231ddc186eba51a68b4f3106bf747c58302"
+        },
+        {
+          "repo": "vapor",
+          "sha": "966e2924c9dfae3e4cd11b05315c5eca3661d2b2"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:22:00-04:00"
+    },
+    {
+      "id": "06-observability-and-edge-hardening",
+      "index": "06",
+      "title": "Observability, Dogfooding & Hardening the Edge",
+      "strategy": "Close the loop with full-stack self-diagnostics and tighten every remaining security, binary-size, and hygiene invariant until additions and deletions reach equilibrium.",
+      "narrative": [
+        "Notice the diff ratio in the closing wave: +4,445 / -3,945—nearly 1:1 after starting the afternoon at 49:1. The system turns inward to inspect and harden itself. vapor ships vapor doctor [--json] for full-stack diagnostics across daemon, pool, and plugins, prunes unused dependencies, enables thin LTO with symbol stripping, and denies yanked crates. vapor-mac ships v0.3.1 with live observability, a deterministic scenario driver, and an agent-desktop dogfood harness while ratcheting PoolReducer p99 latency down to 50 microseconds.",
+        "Every remaining edge gets a guard rail before the day closes. vapor-diagrams locks in SVG XSS safety invariants; vaportown splits VaporMark and UI subpath lazy chunks and lands zero-jank incremental WebGL loading; and at 19:18, vapor, vapor-mac, and vapor-browser finish in unison with release hardening and verify-repo hygiene gates."
+      ],
+      "highlights": [
+        {
+          "label": "Full-stack vapor doctor [--json]",
+          "detail": "Gives both humans and coding agents a single machine-readable health check across daemon, pool, and plugins.",
+          "repo": "vapor",
+          "sha": "c075f5c0b75ccca877a7d966cda2763d105842eb",
+          "prNumber": 28
+        },
+        {
+          "label": "Vapor.app v0.3.1 dogfood harness",
+          "detail": "Adds live observability, a scenario driver, and an agent-desktop dogfood harness alongside a 50us reducer budget.",
+          "repo": "vapor-mac",
+          "sha": "c540614f5ed7d567da78522bf82fb76533d0dd94",
+          "prNumber": 13
+        },
+        {
+          "label": "SVG XSS safety invariants",
+          "detail": "Proves vapor-diagrams escapes untrusted labels and enforces strict TypeScript hygiene in CI.",
+          "repo": "vapor-diagrams",
+          "sha": "a55537ce21492fe2a5f834de18377f311bedb004",
+          "prNumber": 8
+        },
+        {
+          "label": "Thin LTO & fleet verify-repo gates",
+          "detail": "Enables LTO + symbol stripping, denies yanked crates, and adds workflow-pinning/purity gates to native repos.",
+          "repo": "vapor",
+          "sha": "e45226ae20364ff973b7ae1b2c7166e8306273fc",
+          "prNumber": 31
+        }
+      ],
+      "tags": [
+        "observability",
+        "dogfooding",
+        "security",
+        "lto",
+        "hardening"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-mac",
+          "sha": "1b10790ceb0bdf63e191780f8d6431e2d6561bfe"
+        },
+        {
+          "repo": "vapor",
+          "sha": "51b1bde89e9bc5fed318b52dddbe1d8a18b9f3e4"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "490b3f4c597f1a31dd7970c798385766294d60cf"
+        },
+        {
+          "repo": "vapor",
+          "sha": "c075f5c0b75ccca877a7d966cda2763d105842eb"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "c540614f5ed7d567da78522bf82fb76533d0dd94"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "c1c883885deb914bc315e786b4b10ea861dd8d0c"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "a55537ce21492fe2a5f834de18377f311bedb004"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b09d170e35fd812bfcdf491b32b5c92285eea3f6"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "31705f3c40b5afdc0879e1111d16865f5ab628b7"
+        },
+        {
+          "repo": "vapor",
+          "sha": "024b88ad5498369e38ecaa8c827b8247e93ed212"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "35e21b4b184ea55c02f010a370baf6263f86fca0"
+        },
+        {
+          "repo": "vapor",
+          "sha": "e45226ae20364ff973b7ae1b2c7166e8306273fc"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "2fc846769d7a69f321737716b8e20523f93ccafa"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "153a5824bdd4b3bdf715361243f6ef78999f8c73"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:22:00-04:00"
+    }
+  ]
+}

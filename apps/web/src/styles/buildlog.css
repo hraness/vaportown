@@ -1,0 +1,634 @@
+/* ==========================================================================
+   /buildlog — Lazy-loaded stylesheet (zero impact on main index CSS budget)
+   Inherits all surface-safe semantic tokens from vapor.css
+   ========================================================================== */
+
+.bl-hero-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 78ch;
+}
+
+.bl-title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.bl-subtitle {
+  margin: 0;
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.5;
+  color: var(--ink-light);
+}
+
+.bl-thesis {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.bl-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.bl-stat-card {
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bl-stat-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bl-stat-value {
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.bl-stat-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.bl-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* Swimlane & Velocity Matrix */
+.bl-viz-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bl-viz-title {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.bl-viz-caption {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  max-width: 72ch;
+}
+
+.bl-svg-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-sub);
+  padding: 12px 10px 10px;
+}
+
+.bl-svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+}
+
+.bl-commit-dot {
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bl-commit-dot:hover,
+.bl-commit-dot:focus-visible {
+  transform: scale(1.45);
+  outline: none;
+}
+
+.bl-chapter-band-btn {
+  cursor: pointer;
+}
+
+.bl-lane-label {
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.bl-inspector {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-sub);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  min-height: 44px;
+}
+
+.bl-inspector-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bl-inspector-subject {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.bl-inspector-empty {
+  color: var(--muted);
+}
+
+/* Filter Toolbar */
+.bl-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.bl-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.bl-repo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.bl-repo-pill:hover {
+  background: var(--surface-hover);
+}
+
+.bl-repo-pill[data-active="true"] {
+  background: var(--ink-dark);
+  color: var(--ink-light);
+  border-color: var(--ink-dark);
+}
+
+.bl-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.bl-pill-count {
+  font-weight: 400;
+  opacity: 0.72;
+}
+
+.bl-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bl-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.bl-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.bl-search-input {
+  width: 100%;
+  padding: 8px 34px 8px 36px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--surface-sub);
+  color: inherit;
+  font-size: 12.5px;
+}
+
+.bl-search-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.bl-search-clear {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+}
+
+.bl-wave-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bl-jump-chip {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.bl-jump-chip:hover {
+  color: inherit;
+  border-color: currentColor;
+  background: var(--surface-hover);
+}
+
+/* Chapter Cards */
+.bl-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.bl-chapter {
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bl-chapter:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.bl-chapter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.bl-chapter-meta-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.bl-wave-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--ink-dark);
+  color: var(--ink-light);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.bl-repo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bl-repo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  font-size: 11px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.bl-chapter-title {
+  margin: 0 0 12px;
+  font-size: clamp(20px, 2.4vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.bl-strategy-bar {
+  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  margin: 0 0 16px;
+  background: var(--surface-sub);
+  border-radius: 0 6px 6px 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.bl-strategy-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 3px;
+}
+
+.bl-narrative {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 76ch;
+  margin-bottom: 18px;
+}
+
+.bl-narrative p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.72;
+}
+
+.bl-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.bl-highlight-card {
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bl-highlight-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bl-highlight-label {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.bl-highlight-link {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bl-highlight-link:hover {
+  text-decoration: underline;
+}
+
+.bl-highlight-detail {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Collapsible Commit Ledger */
+.bl-ledger-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bl-ledger-toggle:hover {
+  background: var(--surface-hover);
+}
+
+.bl-commit-table {
+  margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-sub);
+}
+
+.bl-commit-row {
+  display: grid;
+  grid-template-columns: 54px 168px 74px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.bl-commit-row:last-child {
+  border-bottom: none;
+}
+
+.bl-commit-row:hover {
+  background: var(--surface-hover);
+}
+
+.bl-commit-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bl-commit-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bl-commit-sha {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.bl-commit-sha:hover {
+  text-decoration: underline;
+}
+
+.bl-commit-subject {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bl-commit-pr {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bl-commit-pr:hover {
+  color: inherit;
+  border-color: currentColor;
+}
+
+.bl-commit-diff {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.bl-diff-ins {
+  color: var(--ok);
+}
+
+.bl-diff-del {
+  color: var(--err);
+}
+
+/* Protocol / How It Works Panel */
+.bl-protocol-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.bl-protocol-card {
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bl-protocol-card h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.bl-protocol-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.bl-protocol-card code {
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  border: 1px solid var(--code-border);
+}
+
+.bl-empty-state {
+  padding: 28px 18px;
+  border: 1px dashed var(--rule);
+  border-radius: 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .bl-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bl-highlights-grid,
+  .bl-protocol-grid {
+    grid-template-columns: 1fr;
+  }
+  .bl-commit-row {
+    grid-template-columns: 48px 128px 66px minmax(0, 1fr);
+  }
+  .bl-commit-diff {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .bl-commit-row {
+    grid-template-columns: 46px 64px minmax(0, 1fr);
+  }
+  .bl-commit-repo {
+    display: none;
+  }
+}
