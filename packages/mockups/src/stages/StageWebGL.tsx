@@ -11,6 +11,11 @@ import {
   CANVAS_WIDTH,
   renderSceneToCanvas,
 } from "../webgl/canvas-renderer.js";
+import {
+  buildGlassWithCaustics,
+  createOakDeskTexture,
+} from "../webgl/glass-caustics.js";
+import { buildMacBookPro } from "../webgl/macbook-geometry.js";
 
 export interface StageWebGLProps {
   readonly scene: EvaluatedScene;
@@ -26,70 +31,16 @@ interface OrbitState {
   distance: number;
 }
 
+const STUDIO_BG_HEX = "#e9e4da";
+
+const CAMERA_TARGET = new THREE.Vector3(0.14, 0.86, -0.22);
+
 const CAMERA_PRESETS: Record<CameraPreset, OrbitState> = {
-  hero: { azimuth: -0.34, elevation: 0.14, distance: 6.15 },
-  isometric: { azimuth: -0.62, elevation: 0.36, distance: 6.75 },
-  front: { azimuth: 0.0, elevation: 0.03, distance: 5.75 },
-  side: { azimuth: 0.58, elevation: 0.12, distance: 6.35 },
+  hero: { azimuth: -0.18, elevation: 0.24, distance: 5.65 },
+  isometric: { azimuth: -0.52, elevation: 0.44, distance: 6.35 },
+  front: { azimuth: 0.0, elevation: 0.11, distance: 5.05 },
+  side: { azimuth: 0.56, elevation: 0.22, distance: 5.85 },
 };
-
-const SCREEN_W = 4.8;
-const SCREEN_H = SCREEN_W * (CANVAS_HEIGHT / CANVAS_WIDTH);
-const GLASS_W = SCREEN_W + 0.24;
-const GLASS_H = SCREEN_H + 0.24;
-const CHASSIS_W = GLASS_W + 0.2;
-const CHASSIS_H = GLASS_H + 0.2;
-const CHASSIS_DEPTH = 0.13;
-
-function createRoundedRectShape(
-  width: number,
-  height: number,
-  radius: number,
-): THREE.Shape {
-  const shape = new THREE.Shape();
-  const hw = width / 2;
-  const hh = height / 2;
-  const r = Math.min(radius, hw, hh);
-
-  shape.moveTo(-hw + r, -hh);
-  shape.lineTo(hw - r, -hh);
-  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
-  shape.lineTo(hw, hh - r);
-  shape.quadraticCurveTo(hw, hh, hw - r, hh);
-  shape.lineTo(-hw + r, hh);
-  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
-  shape.lineTo(-hw, -hh + r);
-  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
-  return shape;
-}
-
-function createShadowTexture(): THREE.CanvasTexture {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.clearRect(0, 0, size, size);
-    ctx.save();
-    ctx.translate(size / 2, size / 2);
-    ctx.scale(1.0, 0.62);
-    const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, size * 0.48);
-    grad.addColorStop(0.0, "rgba(0, 0, 0, 0.56)");
-    grad.addColorStop(0.32, "rgba(0, 0, 0, 0.34)");
-    grad.addColorStop(0.66, "rgba(0, 0, 0, 0.11)");
-    grad.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, size * 0.48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -144,7 +95,7 @@ export function StageWebGL({
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Mount Three.js engine once
+  // Mount Three.js Daytime Architectural Studio Scene once
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -155,7 +106,7 @@ export function StageWebGL({
       renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
-        alpha: true,
+        alpha: false,
         powerPreference: "high-performance",
       });
       if (!renderer.getContext()) {
@@ -171,13 +122,22 @@ export function StageWebGL({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure =
-      latestThemeRef.current.mode === "dark" ? 1.08 : 1.02;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-    const threeScene = new THREE.Scene();
+    const maxAnisotropy = Math.min(
+      16,
+      renderer.capabilities.getMaxAnisotropy(),
+    );
 
-    // Procedural Studio Environment Map (zero external HDRI requests)
+    const threeScene = new THREE.Scene();
+    const bgColor = new THREE.Color(STUDIO_BG_HEX);
+    threeScene.background = bgColor;
+    threeScene.fog = new THREE.Fog(bgColor, 12.5, 25.0);
+
+    // Procedural Studio Environment Map for crisp aluminum & glass reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
     const roomEnv = new RoomEnvironment();
@@ -186,26 +146,66 @@ export function StageWebGL({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Subtle studio lighting to sculpt aluminum chamfers
-    const hemiLight = new THREE.HemisphereLight(0xf4f7ff, 0x1b2030, 0.55);
+    // Daytime Architectural Lighting Rig
+    const sunPos = new THREE.Vector3(-4.8, 5.4, 3.2);
+    const sunDir = sunPos.clone().normalize();
+
+    const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.8);
+    sunLight.position.copy(sunPos);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1.0;
+    sunLight.shadow.camera.far = 18.0;
+    sunLight.shadow.camera.left = -4.2;
+    sunLight.shadow.camera.right = 4.6;
+    sunLight.shadow.camera.top = 3.8;
+    sunLight.shadow.camera.bottom = -3.2;
+    sunLight.shadow.bias = -0.0003;
+    sunLight.shadow.normalBias = 0.018;
+    sunLight.shadow.radius = 2.4;
+    threeScene.add(sunLight);
+
+    // Cool sky / warm oak desk hemisphere bounce
+    const hemiLight = new THREE.HemisphereLight(0xd9e8ff, 0xb89c7a, 0.9);
     threeScene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
-    keyLight.position.set(4.5, 6.2, 5.8);
-    threeScene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0x88b4ff, 0.5);
-    rimLight.position.set(-5.2, 2.8, -3.6);
-    threeScene.add(rimLight);
+    // Subtle warm fill light to sculpt shadow-side aluminum chamfers
+    const fillLight = new THREE.DirectionalLight(0xfff3de, 0.36);
+    fillLight.position.set(4.8, 3.2, -2.6);
+    threeScene.add(fillLight);
 
     // Camera
     const initialRect = container.getBoundingClientRect();
     const initW = Math.max(1, initialRect.width);
     const initH = Math.max(1, initialRect.height);
-    const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(32, initW / initH, 0.1, 60);
     renderer.setSize(initW, initH, false);
 
-    // Offscreen 2D canvas + WebGL CanvasTexture
+    // Sunlit Oak Wood Desk Plane
+    const oakTextures = createOakDeskTexture();
+    oakTextures.map.anisotropy = maxAnisotropy;
+    oakTextures.roughnessMap.anisotropy = maxAnisotropy;
+    oakTextures.bumpMap.anisotropy = maxAnisotropy;
+
+    const deskGeo = new THREE.PlaneGeometry(24, 18);
+    deskGeo.rotateX(-Math.PI / 2);
+    const deskMat = new THREE.MeshPhysicalMaterial({
+      map: oakTextures.map,
+      roughnessMap: oakTextures.roughnessMap,
+      bumpMap: oakTextures.bumpMap,
+      bumpScale: 0.009,
+      roughness: 0.58,
+      metalness: 0.03,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.36,
+      envMapIntensity: 0.72,
+    });
+    const deskMesh = new THREE.Mesh(deskGeo, deskMat);
+    deskMesh.receiveShadow = true;
+    deskMesh.position.y = 0;
+    threeScene.add(deskMesh);
+
+    // Offscreen 2D terminal canvas + high-anisotropy WebGL CanvasTexture
     const offscreenCanvas = document.createElement("canvas");
     offscreenCanvas.width = CANVAS_WIDTH;
     offscreenCanvas.height = CANVAS_HEIGHT;
@@ -215,84 +215,19 @@ export function StageWebGL({
     canvasTexture.minFilter = THREE.LinearMipmapLinearFilter;
     canvasTexture.magFilter = THREE.LinearFilter;
     canvasTexture.generateMipmaps = true;
-    canvasTexture.anisotropy = Math.min(
-      16,
-      renderer.capabilities.getMaxAnisotropy(),
-    );
+    canvasTexture.anisotropy = maxAnisotropy;
 
-    // Hardware Display Assembly
-    const displayGroup = new THREE.Group();
-    displayGroup.position.set(0, 0.12, 0);
-    threeScene.add(displayGroup);
+    // 1. MacBook Pro 14" centered slightly left on the oak desk
+    const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
+    macbook.group.position.set(-0.35, 0, 0.05);
+    threeScene.add(macbook.group);
 
-    // 1. Machined-aluminum beveled chassis
-    const chassisShape = createRoundedRectShape(CHASSIS_W, CHASSIS_H, 0.18);
-    const chassisGeo = new THREE.ExtrudeGeometry(chassisShape, {
-      depth: CHASSIS_DEPTH,
-      bevelEnabled: true,
-      bevelThickness: 0.032,
-      bevelSize: 0.032,
-      bevelSegments: 5,
-      curveSegments: 16,
-    });
-    chassisGeo.translate(0, 0, -CHASSIS_DEPTH);
+    // 2. Glass of Water with real-time dispersive caustics placed to the right
+    const glass = buildGlassWithCaustics(sunDir);
+    glass.group.position.set(2.08, 0, 0.52);
+    threeScene.add(glass.group);
 
-    const chassisMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(latestThemeRef.current.bezel),
-      metalness: 0.72,
-      roughness: 0.28,
-      envMapIntensity: 1.15,
-    });
-    const chassisMesh = new THREE.Mesh(chassisGeo, chassisMat);
-    displayGroup.add(chassisMesh);
-
-    // 2. Dark inner glass bezel
-    const glassShape = createRoundedRectShape(GLASS_W, GLASS_H, 0.11);
-    const glassGeo = new THREE.ShapeGeometry(glassShape, 14);
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x090b10),
-      roughness: 0.14,
-      metalness: 0.08,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 0.9,
-    });
-    const glassMesh = new THREE.Mesh(glassGeo, glassMat);
-    glassMesh.position.z = 0.033;
-    displayGroup.add(glassMesh);
-
-    // 3. Recessed physical display plane
-    const screenGeo = new THREE.PlaneGeometry(SCREEN_W, SCREEN_H);
-    const screenMat = new THREE.MeshPhysicalMaterial({
-      map: canvasTexture,
-      emissiveMap: canvasTexture,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: latestThemeRef.current.mode === "dark" ? 0.22 : 0.08,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.09,
-      roughness: 0.18,
-      metalness: 0.02,
-      envMapIntensity: 0.65,
-    });
-    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
-    screenMesh.position.z = 0.036;
-    displayGroup.add(screenMesh);
-
-    // 4. Soft procedural radial-gradient ground shadow plane
-    const shadowTexture = createShadowTexture();
-    const shadowGeo = new THREE.PlaneGeometry(7.2, 4.4);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      map: shadowTexture,
-      transparent: true,
-      depthWrite: false,
-      opacity: latestThemeRef.current.mode === "dark" ? 0.78 : 0.42,
-    });
-    const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-    shadowMesh.rotation.x = -Math.PI / 2;
-    shadowMesh.position.set(0, -CHASSIS_H / 2 - 0.34, 0.05);
-    threeScene.add(shadowMesh);
-
-    // Orbit & demand-driven animation state
+    // Orbit & live animation state
     const initialOrbit = CAMERA_PRESETS[latestPresetRef.current];
     const currentOrbit: OrbitState = { ...initialOrbit };
     const targetOrbit: OrbitState = { ...initialOrbit };
@@ -308,24 +243,24 @@ export function StageWebGL({
     let lastPointerY = 0;
 
     let isVisible = true;
-    let dirty = true;
     let rafId: number | null = null;
     let lastTimeMs = 0;
+    let elapsedSec = 0;
     let disposed = false;
     let lastUploadedKey = "";
 
     const applyCameraTransform = (): void => {
       const az = currentOrbit.azimuth + currentParallaxX;
-      const el = clamp(currentOrbit.elevation + currentParallaxY, -0.55, 0.85);
+      const el = clamp(currentOrbit.elevation + currentParallaxY, 0.05, 0.95);
       const dist = currentOrbit.distance;
 
       const cosEl = Math.cos(el);
       camera.position.set(
-        Math.sin(az) * cosEl * dist,
-        Math.sin(el) * dist + 0.08,
-        Math.cos(az) * cosEl * dist,
+        CAMERA_TARGET.x + Math.sin(az) * cosEl * dist,
+        CAMERA_TARGET.y + Math.sin(el) * dist,
+        CAMERA_TARGET.z + Math.cos(az) * cosEl * dist,
       );
-      camera.lookAt(0, 0.06, 0);
+      camera.lookAt(CAMERA_TARGET);
     };
 
     const stopLoop = (): void => {
@@ -345,50 +280,29 @@ export function StageWebGL({
           ? 1 / 60
           : clamp((nowMs - lastTimeMs) / 1000, 0.001, 0.05);
       lastTimeMs = nowMs;
+      elapsedSec += dt;
 
-      // Exponential spring damping
-      const damping = 1 - Math.exp(-9.0 * dt);
-      const dAz = targetOrbit.azimuth - currentOrbit.azimuth;
-      const dEl = targetOrbit.elevation - currentOrbit.elevation;
-      const dDist = targetOrbit.distance - currentOrbit.distance;
-      const dPx = targetParallaxX - currentParallaxX;
-      const dPy = targetParallaxY - currentParallaxY;
+      // Exponential spring damping for orbit & hover parallax
+      const damping = 1 - Math.exp(-8.5 * dt);
+      currentOrbit.azimuth += (targetOrbit.azimuth - currentOrbit.azimuth) * damping;
+      currentOrbit.elevation +=
+        (targetOrbit.elevation - currentOrbit.elevation) * damping;
+      currentOrbit.distance +=
+        (targetOrbit.distance - currentOrbit.distance) * damping;
+      currentParallaxX += (targetParallaxX - currentParallaxX) * damping;
+      currentParallaxY += (targetParallaxY - currentParallaxY) * damping;
 
-      currentOrbit.azimuth += dAz * damping;
-      currentOrbit.elevation += dEl * damping;
-      currentOrbit.distance += dDist * damping;
-      currentParallaxX += dPx * damping;
-      currentParallaxY += dPy * damping;
-
-      const settled =
-        Math.abs(dAz) < 0.00025 &&
-        Math.abs(dEl) < 0.00025 &&
-        Math.abs(dDist) < 0.0005 &&
-        Math.abs(dPx) < 0.0002 &&
-        Math.abs(dPy) < 0.0002;
-
-      if (settled) {
-        currentOrbit.azimuth = targetOrbit.azimuth;
-        currentOrbit.elevation = targetOrbit.elevation;
-        currentOrbit.distance = targetOrbit.distance;
-        currentParallaxX = targetParallaxX;
-        currentParallaxY = targetParallaxY;
-      }
+      // Animate water meniscus ripples & GPU-traced dispersive caustics
+      glass.update(elapsedSec);
 
       applyCameraTransform();
       renderer.render(threeScene, camera);
-      dirty = false;
 
-      if (!settled || dragging) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        lastTimeMs = 0;
-      }
+      rafId = requestAnimationFrame(tick);
     };
 
-    const scheduleFrame = (): void => {
+    const startLoop = (): void => {
       if (disposed || !isVisible) return;
-      dirty = true;
       if (rafId === null) {
         rafId = requestAnimationFrame(tick);
       }
@@ -404,15 +318,10 @@ export function StageWebGL({
       lastUploadedKey = nextKey;
       renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme);
       canvasTexture.needsUpdate = true;
-      scheduleFrame();
     };
 
     const applyTheme = (nextTheme: TerminalTheme): void => {
-      chassisMat.color.set(nextTheme.bezel);
-      screenMat.emissiveIntensity = nextTheme.mode === "dark" ? 0.22 : 0.08;
-      shadowMat.opacity = nextTheme.mode === "dark" ? 0.78 : 0.42;
-      renderer.toneMappingExposure = nextTheme.mode === "dark" ? 1.08 : 1.02;
-      scheduleFrame();
+      macbook.setThemeMode(nextTheme.mode);
     };
 
     const setPreset = (preset: CameraPreset): void => {
@@ -420,15 +329,16 @@ export function StageWebGL({
       targetOrbit.azimuth = target.azimuth;
       targetOrbit.elevation = target.elevation;
       targetOrbit.distance = target.distance;
-      scheduleFrame();
     };
 
-    // Initial texture upload & render
+    // Initial texture upload & start animation loop
     updateTextureIfNeeded(
       latestSceneRef.current,
       latestThemeRef.current,
       true,
     );
+    applyCameraTransform();
+    startLoop();
 
     // Re-draw once custom web fonts finish loading
     let fontCancelled = false;
@@ -455,7 +365,6 @@ export function StageWebGL({
       targetParallaxY = 0;
       canvas.setPointerCapture(e.pointerId);
       setIsDragging(true);
-      scheduleFrame();
     };
 
     const onPointerMove = (e: PointerEvent): void => {
@@ -467,15 +376,14 @@ export function StageWebGL({
 
         targetOrbit.azimuth = clamp(
           targetOrbit.azimuth - dx * 0.0055,
-          -1.15,
-          1.15,
+          -1.2,
+          1.2,
         );
         targetOrbit.elevation = clamp(
           targetOrbit.elevation + dy * 0.0045,
-          -0.42,
-          0.72,
+          0.07,
+          0.88,
         );
-        scheduleFrame();
         return;
       }
 
@@ -483,9 +391,8 @@ export function StageWebGL({
       if (rect.width > 0 && rect.height > 0) {
         const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        targetParallaxX = clamp(nx * 0.055, -0.055, 0.055);
-        targetParallaxY = clamp(-ny * 0.032, -0.032, 0.032);
-        scheduleFrame();
+        targetParallaxX = clamp(nx * 0.048, -0.048, 0.048);
+        targetParallaxY = clamp(-ny * 0.028, -0.028, 0.028);
       }
     };
 
@@ -497,7 +404,6 @@ export function StageWebGL({
           canvas.releasePointerCapture(e.pointerId);
         }
         setIsDragging(false);
-        scheduleFrame();
       }
     };
 
@@ -505,7 +411,6 @@ export function StageWebGL({
       if (!dragging) {
         targetParallaxX = 0;
         targetParallaxY = 0;
-        scheduleFrame();
       }
     };
 
@@ -531,7 +436,7 @@ export function StageWebGL({
     canvas.addEventListener("dblclick", onDoubleClick);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
-    // ResizeObserver with capped DPR
+    // ResizeObserver with capped DPR (<= 2)
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry || disposed) return;
@@ -541,11 +446,10 @@ export function StageWebGL({
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
-      scheduleFrame();
     });
     resizeObserver.observe(container);
 
-    // IntersectionObserver to pause rendering when scrolled offscreen
+    // IntersectionObserver to automatically pause rendering when offscreen
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -555,8 +459,8 @@ export function StageWebGL({
         isVisible = nextVisible;
         if (!isVisible) {
           stopLoop();
-        } else if (dirty || rafId === null) {
-          scheduleFrame();
+        } else {
+          startLoop();
         }
       },
       { threshold: 0.01 },
@@ -578,17 +482,12 @@ export function StageWebGL({
       canvas.removeEventListener("dblclick", onDoubleClick);
       canvas.removeEventListener("webglcontextlost", onContextLost);
 
-      chassisGeo.dispose();
-      chassisMat.dispose();
-      glassGeo.dispose();
-      glassMat.dispose();
-      screenGeo.dispose();
-      screenMat.dispose();
-      shadowGeo.dispose();
-      shadowMat.dispose();
-
+      macbook.dispose();
+      glass.dispose();
+      oakTextures.dispose();
+      deskGeo.dispose();
+      deskMat.dispose();
       canvasTexture.dispose();
-      shadowTexture.dispose();
       envRenderTarget.dispose();
       renderer.dispose();
     };
@@ -611,7 +510,7 @@ export function StageWebGL({
     controllerRef.current?.updateTextureIfNeeded(scene, theme);
   }, [scene, scene.revisionKey, theme, theme.id]);
 
-  // Update physical materials & lighting exposure when theme changes
+  // Update MacBook anodized aluminum finish when theme changes
   useEffect(() => {
     controllerRef.current?.applyTheme(theme);
   }, [theme]);
@@ -635,7 +534,7 @@ export function StageWebGL({
         height: "100%",
         minHeight: "360px",
         overflow: "hidden",
-        background: theme.stageBg,
+        background: STUDIO_BG_HEX,
         userSelect: "none",
       }}
     >
@@ -652,7 +551,7 @@ export function StageWebGL({
             gap: "8px",
             padding: "24px",
             textAlign: "center",
-            color: theme.fg,
+            color: "#2c2822",
             fontFamily: "'OpenMono Nerd', ui-monospace, monospace",
           }}
         >
@@ -660,7 +559,7 @@ export function StageWebGL({
             style={{
               fontSize: "13px",
               fontWeight: 600,
-              color: theme.warn,
+              color: "#9a5b13",
             }}
           >
             3D WebGL stage unavailable
@@ -668,7 +567,7 @@ export function StageWebGL({
           <div
             style={{
               fontSize: "12px",
-              color: theme.muted,
+              color: "#6b6459",
               maxWidth: "360px",
             }}
           >
@@ -678,7 +577,7 @@ export function StageWebGL({
       ) : (
         <canvas
           ref={canvasRef}
-          aria-label={`3D Rex terminal mockup — ${scene.phaseLabel}`}
+          aria-label={`3D MacBook Pro terminal mockup — ${scene.phaseLabel}`}
           style={{
             display: "block",
             width: "100%",
