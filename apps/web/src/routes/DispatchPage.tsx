@@ -382,7 +382,7 @@ export function DispatchPage() {
             <div>
               <PanelShot
                 name="first-run"
-                alt="Vapor before any account is added: Sync Local Logins and Add Account buttons, and a line for Vapor Browser showing its version and no open tabs."
+                alt="Vapor before any account is added: Sync Local Logins and Add Account buttons, and Vapor Browser shown as stopped with a button to start it."
               />
             </div>
           </div>

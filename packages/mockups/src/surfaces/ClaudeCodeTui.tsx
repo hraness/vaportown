@@ -194,7 +194,7 @@ export function ClaudeCodeTui({ state }: ClaudeCodeTuiProps) {
             <span className="mk-cc-perm-glyph" aria-hidden="true">
               ⏵⏵
             </span>{" "}
-            bypass permissions on · shift+tab to cycle
+            accept edits on · shift+tab to cycle
           </span>
           <span className="mk-cc-footer-right mk-num" data-tone={ctxTone}>
             {state.model} · {ctxPct}%

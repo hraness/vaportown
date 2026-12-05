@@ -258,7 +258,7 @@ export function HomePage() {
             figure={
               <PanelShot
                 name="accounts"
-                alt="Four accounts in the Vapor menu, one line each. One Claude account is at its 5-hour limit and comes back in 44 minutes; the others show green meters."
+                alt="Four accounts in the Vapor menu, one line each. One Claude account is at its 5-hour limit and comes back in 44 minutes, two show green meters, and the Codex account has a Claim Reset button."
               />
             }
           >

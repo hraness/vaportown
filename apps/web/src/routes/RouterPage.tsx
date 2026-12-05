@@ -22,7 +22,7 @@ const COMMANDS = [
   ["vapor dispatch", "Send a task into a Rex pane, like the menu bar app does. Needs Rex."],
   ["vapor tasks", "List tasks and their state, including sessions you started by hand."],
   ["vapor plugin ls · test", "See installed plugins and try one."],
-  ["vapor daemon install · start · stop · status", "Manage the local service on a Mac. On Linux, run vapord under your own service manager."],
+  ["vapor daemon install · start · stop · status", "Manage the local service on a Mac. On Linux, run vapord --state ~/.config/vapor/pool.json under your own service manager."],
   ["vapor doctor", "Check the service, Rex, Vapor Browser and your sign-ins. Add --json for scripts."],
 ] as const;
 
@@ -235,8 +235,9 @@ idle on something small. The first two stop the moment you type,
               <h3>The folder question</h3>
               <p>
                 When the agent asks whether to work in the folder you started
-                it in, Vapor says yes. It never answers for another folder and
-                never approves anything wider. Off with{" "}
+                it in, Vapor says yes. It answers only for that folder (for
+                Codex, its repository) and never approves anything wider. Off
+                with{" "}
                 <code>--no-auto-approve</code>.
               </p>
             </article>
@@ -253,8 +254,9 @@ idle on something small. The first two stop the moment you type,
               <h3>Waiting on you</h3>
               <p>
                 When the agent needs a permission, an answer or a sign-in, the
-                session is marked as waiting. <code>vapor tasks</code> and the
-                menu bar app show it first, in any terminal.
+                session is marked as waiting, in any terminal.{" "}
+                <code>vapor tasks</code> shows the state, and the menu bar app
+                lists it first.
               </p>
             </article>
           </div>
