@@ -4,13 +4,14 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { prepareMusic } from "./music/build.mjs";
 
 /**
- * Strips pure comment lines and leading indentation inside @vaportown/mockups
+ * Strips comments (whole-line and trailing) and leading indentation inside @vaportown/mockups
  * GLSL shader template strings while preserving preprocessor directives intact.
  */
 function compactGlslShaders(): Plugin {
   const cleanGlslBody = (glsl: string): string =>
     glsl
       .replace(/^[ \t]*\/\/.*$/gm, "")
+      .replace(/[ \t]+\/\/ .*$/gm, "")
       .replace(/^[ \t]+/gm, "")
       .replace(/[ \t]+$/gm, "")
       .replace(/\n{2,}/g, "\n");

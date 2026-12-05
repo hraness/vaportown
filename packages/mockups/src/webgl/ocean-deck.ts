@@ -1,9 +1,20 @@
 import * as THREE from "three";
-import type { SeascapeState } from "./seascape-sim.js";
+import { seaLifeAt } from "./habitat.js";
+import { sailboatPose, type SailboatPose } from "./sailboat-course.js";
+import { NORTH_HORIZON_XZ, type SeascapeState } from "./seascape-sim.js";
+import {
+  SKY_DOME_FRAG,
+  SKY_DOME_VERT,
+  STAR_FRAG,
+  STAR_VERT,
+} from "./sky-shaders.js";
+import { buildStarField, starColor } from "./star-catalog.js";
 
 export interface OceanDeckAssembly {
   readonly group: THREE.Group;
   readonly update: (elapsedSec: number, seascape?: SeascapeState) => void;
+  /** Tells the sea whether the sloop is in the scene, so it draws a wake only behind a boat. */
+  readonly setSailboatPresent: (present: boolean) => void;
   readonly dispose: () => void;
 }
 
@@ -14,9 +25,9 @@ const OCEAN_Y = -28.0;
 const HERO_ISLAND_CENTER_X = 6.0;
 const HERO_ISLAND_CENTER_Z = -2.0;
 
-// Distant Point Sur-inspired headland lighthouse perched on western promontory of MidLeftDistantSunsetIsland
-const LIGHTHOUSE_WORLD_X = -194.0;
-const LIGHTHOUSE_WORLD_Z = -234.0;
+// Lighthouse on the seaward tip of the far-left headland, inside the left window.
+const LIGHTHOUSE_WORLD_X = -190.0;
+const LIGHTHOUSE_WORLD_Z = -284.0;
 
 // ---------------------------------------------------------------------------
 // Deterministic PRNG & Resource Registry
@@ -88,79 +99,85 @@ interface IslandSpec {
   readonly pineCountLow: number;
 }
 
+// Composition, seen from the desk (bearing θ measured right of straight ahead):
+//   θ −36°…−18°  left window: open water to the horizon, where the sun and moon
+//                set; the lighthouse headland closes the far left.
+//   θ +18°…+36°  right window: Pine Island, where the islander lives, with the
+//                sailboat's mooring in the channel in front of it.
+// Everything else is distance: low far islands that only read as silhouettes.
 const ARCHIPELAGO_ISLANDS: ReadonlyArray<IslandSpec> = [
   {
-    name: "LeftVistaPineIsland",
-    centerX: -48,
-    centerZ: -148,
-    spanX: 140,
-    spanZ: 140,
-    peakHeight: 38,
-    hazeStrength: 0.24,
-    seedOffset: 1.45,
-    rotationY: 0.18,
-    lodTier: "primary",
-    surfRadius: 64,
-    pineCountHigh: 150,
-    pineCountLow: 65,
-  },
-  {
-    name: "RightVistaPineIsland",
-    centerX: 54,
-    centerZ: -152,
-    spanX: 132,
-    spanZ: 132,
-    peakHeight: 36,
-    hazeStrength: 0.25,
+    name: "PineIsland",
+    centerX: 150,
+    centerZ: -300,
+    spanX: 212,
+    spanZ: 186,
+    peakHeight: 46,
+    hazeStrength: 0.22,
     seedOffset: 6.25,
     rotationY: 0.36,
     lodTier: "primary",
-    surfRadius: 60,
-    pineCountHigh: 130,
-    pineCountLow: 55,
+    surfRadius: 82,
+    pineCountHigh: 190,
+    pineCountLow: 80,
   },
   {
-    name: "MidLeftDistantSunsetIsland",
-    centerX: -145,
-    centerZ: -245,
-    spanX: 168,
-    spanZ: 168,
-    peakHeight: 46,
-    hazeStrength: 0.36,
+    name: "WestPineIslet",
+    centerX: -150,
+    centerZ: -128,
+    spanX: 92,
+    spanZ: 92,
+    peakHeight: 25,
+    hazeStrength: 0.22,
+    seedOffset: 1.45,
+    rotationY: 0.18,
+    lodTier: "primary",
+    surfRadius: 40,
+    pineCountHigh: 60,
+    pineCountLow: 26,
+  },
+  {
+    name: "LighthouseHeadland",
+    centerX: -224,
+    centerZ: -292,
+    spanX: 136,
+    spanZ: 110,
+    peakHeight: 30,
+    hazeStrength: 0.34,
     seedOffset: 3.9,
     rotationY: -0.24,
     lodTier: "secondary",
-    surfRadius: 76,
-    pineCountHigh: 80,
-    pineCountLow: 35,
+    surfRadius: 54,
+    pineCountHigh: 34,
+    pineCountLow: 14,
   },
   {
-    name: "FarWestHorizonIsland",
-    centerX: -240,
-    centerZ: -380,
-    spanX: 230,
-    spanZ: 205,
-    peakHeight: 74,
-    hazeStrength: 0.64,
+    name: "FarNorthHorizonIsland",
+    centerX: 30,
+    centerZ: -640,
+    spanX: 300,
+    spanZ: 190,
+    peakHeight: 62,
+    hazeStrength: 0.72,
     seedOffset: 8.85,
     rotationY: -0.16,
     lodTier: "far",
-    surfRadius: 92,
+    surfRadius: 110,
     pineCountHigh: 0,
     pineCountLow: 0,
   },
   {
     name: "FarEastHorizonIsland",
-    centerX: 185,
-    centerZ: -360,
-    spanX: 215,
-    spanZ: 195,
-    peakHeight: 68,
-    hazeStrength: 0.66,
+    centerX: 330,
+    centerZ: -430,
+    spanX: 230,
+    spanZ: 200,
+    peakHeight: 70,
+    hazeStrength: 0.62,
     seedOffset: 11.35,
     rotationY: 0.48,
     lodTier: "far",
-    surfRadius: 86,
+    surfRadius: 90,
     pineCountHigh: 0,
     pineCountLow: 0,
   },
@@ -176,11 +193,11 @@ interface SeaStackSpec {
 }
 
 const SEA_STACK_SPIRES: ReadonlyArray<SeaStackSpec> = [
-  { cx: -122, cz: -136, baseRadius: 9.5, height: 26.0, hazeStrength: 0.24, seed: 1.4 },
-  { cx: 124, cz: -140, baseRadius: 8.8, height: 24.0, hazeStrength: 0.25, seed: 2.9 },
-  { cx: -86, cz: -216, baseRadius: 10.6, height: 30.0, hazeStrength: 0.32, seed: 4.7 },
-  { cx: -214, cz: -192, baseRadius: 11.5, height: 33.0, hazeStrength: 0.38, seed: 6.2 },
-  { cx: 108, cz: -226, baseRadius: 9.2, height: 26.0, hazeStrength: 0.31, seed: 8.1 },
+  { cx: -118, cz: -172, baseRadius: 7.5, height: 21.0, hazeStrength: 0.24, seed: 1.4 },
+  { cx: -129, cz: -186, baseRadius: 5.2, height: 13.0, hazeStrength: 0.25, seed: 2.9 },
+  { cx: -196, cz: -300, baseRadius: 8.6, height: 22.0, hazeStrength: 0.36, seed: 4.7 },
+  { cx: 116, cz: -226, baseRadius: 5.6, height: 15.0, hazeStrength: 0.28, seed: 6.2 },
+  { cx: 178, cz: -168, baseRadius: 9.2, height: 24.0, hazeStrength: 0.26, seed: 8.1 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -188,564 +205,6 @@ const SEA_STACK_SPIRES: ReadonlyArray<SeaStackSpec> = [
 //    -> Lunar Mare/Terminator/Earthshine -> Milky Way Core & Great Rift ->
 //    Spectral Twinkling Stars -> Sporadic Shooting Stars -> LEO Satellites
 // ---------------------------------------------------------------------------
-
-const SKY_DOME_VERT = /* glsl */ `
-varying vec3 vWorldDir;
-
-void main() {
-  vWorldDir = normalize(position);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-const SKY_DOME_FRAG = /* glsl */ `
-uniform vec3 uSunDir;
-uniform vec3 uMoonDir;
-uniform vec2 uWindDir;
-uniform float uWindSpeed;
-uniform float uSidereal;
-uniform float uDaylight;
-uniform float uGolden;
-uniform float uTwilight;
-uniform float uNight;
-uniform float uDarkClarity;
-uniform float uGreenFlash;
-uniform float uTime;
-
-varying vec3 vWorldDir;
-
-const float PI = 3.14159265359;
-
-float hash21(vec2 p) {
-  p = fract(p * vec2(234.34, 435.345));
-  p += dot(p, p + 34.23);
-  return fract(p.x * p.y);
-}
-
-vec2 hash22(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.xx + p3.yz) * p3.zy);
-}
-
-float hash31(vec3 p) {
-  p = fract(p * 0.1031);
-  p += dot(p, p.yzx + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-
-vec3 hash33(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.xxy + p.yxx) * p.zyx);
-}
-
-float valueNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  float a = hash21(i);
-  float b = hash21(i + vec2(1.0, 0.0));
-  float c = hash21(i + vec2(0.0, 1.0));
-  float d = hash21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-float noise3D(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  vec3 u = f * f * (3.0 - 2.0 * f);
-  float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
-  float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
-  float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
-  float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
-  float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
-  float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
-  float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
-  float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-  return mix(
-    mix(mix(n000, n100, u.x), mix(n010, n110, u.x), u.y),
-    mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y),
-    u.z
-  );
-}
-
-float fbmClouds(vec2 p) {
-  float value = 0.0;
-  float amp = 0.5;
-  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-  for (int i = 0; i < 4; i++) {
-    value += amp * valueNoise(p);
-    p = rot * p * 2.04 + vec2(13.7, 5.9);
-    amp *= 0.5;
-  }
-  return value;
-}
-
-float fbmCirrus(vec2 p) {
-  float value = 0.0;
-  float amp = 0.5;
-  mat2 rot = mat2(0.84, 0.54, -0.54, 0.84);
-  for (int i = 0; i < 3; i++) {
-    value += amp * valueNoise(p);
-    p = rot * p * 2.09 + vec2(9.1, 4.3);
-    amp *= 0.5;
-  }
-  return value;
-}
-
-float hgPhase(float cosTheta, float g) {
-  float g2 = g * g;
-  float denom = max(1.0 + g2 - 2.0 * g * cosTheta, 0.0005);
-  return (1.0 - g2) / (4.0 * PI * pow(denom, 1.5));
-}
-
-// Rotate sky direction around North Celestial Pole (36.24° N along camera bearing 325°)
-vec3 rotateCelestial(vec3 d, float angle) {
-  // True North is +35° clockwise (+X) from -Z forward, elevated at 36.24°
-  const vec3 poleAxis = normalize(vec3(0.463, 0.591, -0.661));
-  float c = cos(angle);
-  float s = sin(angle);
-  return d * c + cross(poleAxis, d) * s + poleAxis * dot(poleAxis, d) * (1.0 - c);
-}
-
-// Planckian stellar blackbody tint (0=K/M orange-amber, 0.5=F/G warm-white, 1.0=O/B blue-white)
-vec3 starBlackbody(float tempNorm) {
-  vec3 kmGiant = vec3(1.00, 0.66, 0.38);
-  vec3 fgSolar = vec3(1.00, 0.96, 0.90);
-  vec3 obBlue = vec3(0.68, 0.82, 1.00);
-  return tempNorm < 0.5
-    ? mix(kmGiant, fgSolar, tempNorm * 2.0)
-    : mix(fgSolar, obBlue, (tempNorm - 0.5) * 2.0);
-}
-
-// Crisp anti-aliased 3D grid star layer with spectral colors & airmass scintillation
-vec3 sampleStarLayer(vec3 cDir, float cellScale, float densityThresh, float magScale, float airmass, float time) {
-  vec3 p = cDir * cellScale;
-  vec3 cell = floor(p);
-  vec3 fracP = fract(p) - 0.5;
-  vec3 rnd = hash33(cell);
-  if (rnd.x < densityThresh) return vec3(0.0);
-
-  vec3 starOffset = (rnd - 0.5) * 0.68;
-  float dist = length(fracP - starOffset);
-
-  // Power-law brightness distribution (few brilliant beacons, many delicate faint stars)
-  float lum = pow((rnd.x - densityThresh) / max(1.0 - densityThresh, 1e-4), 2.45) * magScale;
-
-  // Resolution-independent crisp angular core + soft optical diffraction airy skirt
-  float core = smoothstep(0.14, 0.022, dist);
-  float halo = exp(-dist * 14.0) * 0.22;
-  if (core + halo < 0.002) return vec3(0.0);
-
-  // Kolmogorov atmospheric scintillation: gentle overhead, lively low near the marine horizon
-  float scintStrength = clamp(airmass * 0.11, 0.06, 0.52);
-  float twinkle = 1.0 + scintStrength * sin(time * (2.4 + rnd.y * 5.2) + rnd.z * 42.0)
-                      * cos(time * (1.7 + rnd.z * 3.1) - rnd.x * 19.0);
-
-  return starBlackbody(rnd.y) * lum * (core + halo) * max(twinkle, 0.25);
-}
-
-vec3 acesFilm(vec3 x) {
-  const float a = 2.51;
-  const float b = 0.03;
-  const float c = 2.43;
-  const float d = 0.59;
-  const float e = 0.14;
-  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
-}
-
-void main() {
-  vec3 dir = normalize(vWorldDir);
-  vec3 sunDir = normalize(uSunDir);
-  vec3 moonDir = normalize(uMoonDir);
-
-  float elev = clamp(dir.y, -0.35, 1.0);
-  float upT = clamp(dir.y, 0.0, 1.0);
-
-  vec2 horizDir = normalize(dir.xz + vec2(1e-5, 0.0));
-  vec2 sunHoriz = normalize(sunDir.xz + vec2(1e-5, 0.0));
-  float sunAzimuth = 0.5 + 0.5 * dot(horizDir, sunHoriz);
-  float sunCos = dot(dir, sunDir);
-  float sunCosPos = max(sunCos, 0.0);
-
-  float airmass = 1.0 / (upT + 0.095);
-  float horizonDensity = clamp(1.0 - exp(-airmass * 0.24), 0.0, 1.0);
-
-  // --- 1. Full-Diurnal Atmospheric Sky Palette (Noon -> Golden Hour -> Twilight -> Night) ---
-  // A) Crisp California Midday / Morning Rayleigh Sky
-  vec3 dayZenith = vec3(0.044, 0.185, 0.545);
-  vec3 dayMid = vec3(0.165, 0.425, 0.785);
-  vec3 dayHorizon = mix(vec3(0.48, 0.68, 0.88), vec3(0.66, 0.80, 0.94), pow(sunAzimuth, 1.4));
-  vec3 skyDay = mix(dayHorizon, dayMid, smoothstep(0.015, 0.30, upT));
-  skyDay = mix(skyDay, dayZenith, smoothstep(0.24, 0.86, upT));
-
-  // B) Molten California Sunset / Dawn Golden-Hour Sky
-  vec3 zenithCerulean = vec3(0.064, 0.144, 0.312);
-  vec3 antiSolarIndigo = vec3(0.112, 0.152, 0.285);
-  vec3 midLavender = vec3(0.405, 0.305, 0.460);
-  vec3 dustyRose = vec3(0.710, 0.365, 0.388);
-  vec3 warmApricot = vec3(1.22, 0.53, 0.25);
-  vec3 moltenGold = vec3(1.62, 0.75, 0.29);
-
-  vec3 eastHorizon = vec3(0.39, 0.33, 0.47);
-  vec3 sunSideHorizon = mix(warmApricot, moltenGold, pow(sunAzimuth, 2.1));
-  vec3 goldHorizon = mix(eastHorizon, sunSideHorizon, pow(sunAzimuth, 1.15));
-  vec3 goldZenith = mix(antiSolarIndigo, zenithCerulean, 0.45 + 0.55 * sunAzimuth);
-  vec3 goldMid = mix(vec3(0.24, 0.25, 0.42), mix(midLavender, dustyRose, pow(sunAzimuth, 1.35)), 0.68);
-  vec3 skyGold = mix(goldHorizon, goldMid, smoothstep(0.015, 0.28, upT));
-  skyGold = mix(skyGold, goldZenith, smoothstep(0.22, 0.85, upT));
-
-  // C) Civil & Nautical Twilight (Belt of Venus anti-solar rose arch + Earth's cobalt shadow wedge!)
-  vec3 twiZenith = vec3(0.014, 0.032, 0.095);
-  vec3 twiWestAfterglow = mix(vec3(0.22, 0.15, 0.28), vec3(0.92, 0.34, 0.18), pow(sunAzimuth, 2.4));
-  vec3 skyTwi = mix(twiWestAfterglow, vec3(0.055, 0.082, 0.195), smoothstep(0.01, 0.26, upT));
-  skyTwi = mix(skyTwi, twiZenith, smoothstep(0.22, 0.78, upT));
-
-  // Authentic anti-solar Belt of Venus & Earth's rising dark shadow band
-  float antiSolar = 1.0 - sunAzimuth;
-  float earthShadowTop = clamp(-sunDir.y * 1.65 + 0.03, 0.0, 0.24);
-  float beltBand = exp(-pow((upT - (earthShadowTop + 0.055)) / 0.055, 2.0)) * pow(antiSolar, 1.4);
-  float earthShadowMask = (1.0 - smoothstep(earthShadowTop - 0.02, earthShadowTop + 0.035, upT)) * pow(antiSolar, 1.2);
-  skyTwi = mix(skyTwi, vec3(0.038, 0.052, 0.115), earthShadowMask * 0.65);
-  skyTwi += vec3(0.36, 0.16, 0.24) * beltBand * (uGolden * 0.45 + uTwilight * 0.95);
-
-  // D) Deep Bortle-1 Pacific Night Sky with subtle natural marine airglow
-  vec3 nightZenith = vec3(0.0038, 0.0068, 0.0175);
-  vec3 nightHorizon = vec3(0.0105, 0.0175, 0.036);
-  vec3 skyNight = mix(nightHorizon, nightZenith, smoothstep(0.0, 0.58, upT));
-
-  // Blend smoothly across all 4 radiometric regimes
-  float sunEl = sunDir.y;
-  vec3 sky = mix(skyNight, skyTwi, smoothstep(-0.26, -0.06, sunEl));
-  sky = mix(sky, skyGold, smoothstep(-0.065, 0.08, sunEl));
-  sky = mix(sky, skyDay, smoothstep(0.15, 0.44, sunEl));
-
-  // Rayleigh & Multi-lobe Henyey-Greenstein Mie Solar Forward Scattering (active down to civil twilight)
-  float solarScatterVis = smoothstep(-0.14, 0.06, sunEl);
-  if (solarScatterVis > 0.002) {
-    float rayleighPhase = 0.75 * (1.0 + sunCos * sunCos);
-    vec3 rayleighTint = mix(
-      vec3(0.14, 0.28, 0.56),
-      mix(vec3(0.98, 0.49, 0.26), vec3(0.45, 0.66, 0.95), uDaylight),
-      horizonDensity * (0.35 + 0.65 * sunAzimuth)
-    );
-    sky += rayleighTint * rayleighPhase * (0.08 + 0.12 * horizonDensity) * smoothstep(-0.08, 0.05, dir.y) * solarScatterVis;
-
-    float mieBroad = hgPhase(sunCos, 0.52);
-    float mieMid = hgPhase(sunCos, 0.82);
-    float mieAureole = hgPhase(sunCos, 0.948);
-    float aboveHorizonMask = smoothstep(-0.07, 0.04, dir.y) * solarScatterVis;
-
-    vec3 mieCoral = mix(vec3(1.28, 0.46, 0.22), vec3(0.62, 0.76, 0.96), uDaylight * 0.85);
-    vec3 mieGold = mix(vec3(1.92, 0.95, 0.42), vec3(1.45, 1.42, 1.32), uDaylight * 0.85);
-    vec3 mieCoreHalo = mix(vec3(2.95, 1.92, 0.98), vec3(3.4, 3.3, 3.0), uDaylight * 0.85);
-
-    sky += mieCoral * mieBroad * (1.18 - 0.55 * uDaylight) * aboveHorizonMask;
-    sky += mieGold * mieMid * 0.62 * aboveHorizonMask;
-    sky += mieCoreHalo * mieAureole * 0.32 * aboveHorizonMask;
-  }
-
-  // --- 2. Limb-Darkened Solar Disk + Fleeting Coastal Green Flash at Horizon ---
-  float sunAngle = acos(clamp(sunCos, -1.0, 1.0));
-  float sunRadius = 0.0245;
-  float diskHorizonClip = smoothstep(-0.004, 0.012, dir.y);
-  if (sunDir.y > -0.04 && diskHorizonClip > 0.001) {
-    float diskEdge = 1.0 - smoothstep(sunRadius * 0.88, sunRadius * 1.05, sunAngle);
-    float rNorm = clamp(sunAngle / sunRadius, 0.0, 1.0);
-    float mu = sqrt(max(1.0 - rNorm * rNorm, 0.0));
-    vec3 lowLimb = mix(vec3(0.96, 0.34, 0.09), vec3(1.0, 0.97, 0.88), pow(mu, 0.46));
-    vec3 highLimb = mix(vec3(1.0, 0.92, 0.78), vec3(1.0, 0.99, 0.96), pow(mu, 0.32));
-    vec3 solarRadiance = mix(vec3(6.8, 4.4, 2.3) * lowLimb, vec3(9.5, 9.1, 8.4) * highLimb, uDaylight);
-
-    // Atmospheric refraction green flash on the uppermost solar rim right at 0° sunset/sunrise
-    float upperRim = smoothstep(0.62, 0.98, (dir.y - sunDir.y) / sunRadius) * smoothstep(0.72, 0.98, rNorm);
-    solarRadiance += vec3(0.20, 3.8, 2.1) * upperRim * uGreenFlash * 1.8;
-
-    float tightCorona = exp(-sunAngle * 34.0) * 1.85 + exp(-sunAngle * 11.0) * 0.54;
-    vec3 coronaTint = mix(vec3(3.3, 1.80, 0.74), vec3(2.4, 2.35, 2.2), uDaylight);
-    sky += coronaTint * tightCorona * diskHorizonClip * smoothstep(-0.035, 0.02, sunDir.y);
-    sky += solarRadiance * diskEdge * diskHorizonClip;
-  }
-
-  // --- 3. Deep Night Sky: Milky Way, Spectral Stars, Meteors, Satellites & Moon ---
-  float moonCos = dot(dir, moonDir);
-  float moonAngle = acos(clamp(moonCos, -1.0, 1.0));
-  float moonRadius = 0.0215;
-  float moonDiskMask = (moonDir.y > -0.03)
-    ? (1.0 - smoothstep(moonRadius * 0.90, moonRadius * 1.04, moonAngle)) * smoothstep(-0.004, 0.012, dir.y)
-    : 0.0;
-
-  if (uNight > 0.015 && dir.y > 0.002) {
-    float horizonExtinction = smoothstep(0.002, 0.052, dir.y);
-    float starVis = uNight * horizonExtinction * (1.0 - moonDiskMask);
-    // Lunar Mie glare gently washes out the faintest stars right next to the Moon
-    float moonGlareDim = 1.0 - clamp(exp(-moonAngle * 7.5) * smoothstep(-0.02, 0.15, moonDir.y) * 0.65, 0.0, 0.65);
-
-    vec3 celDir = rotateCelestial(dir, uSidereal);
-
-    // A) Tilted Milky Way Galactic Plane, Sagittarius Core Bulge & Great Rift Dark Dust Lanes
-    //    Sampled in isotropic 3D celestial sphere space (zero stretched banding artifacts!)
-    const vec3 galNormal = normalize(vec3(0.32, 0.87, 0.37));
-    const vec3 galCoreDir = normalize(vec3(-0.56, 0.08, -0.825));
-    vec3 galLonAxis = normalize(galCoreDir - galNormal * dot(galCoreDir, galNormal));
-    vec3 galBinorm = cross(galNormal, galLonAxis);
-
-    vec3 mwDir = rotateCelestial(dir, (uSidereal - 2.25) * 0.22);
-    float galLat = dot(mwDir, galNormal);
-    float galLon = atan(dot(mwDir, galBinorm), dot(mwDir, galLonAxis));
-
-    float bandProfile = exp(-pow(galLat / 0.19, 2.0));
-    float coreBulge = exp(-pow(galLon / 0.78, 2.0)) * exp(-pow(galLat / 0.25, 2.0));
-
-    if ((bandProfile > 0.01 || coreBulge > 0.01) && uDarkClarity > 0.02) {
-      // Isotropic 3D curl-warped star-clouds on the unit sphere
-      vec3 pSphere = mwDir * 4.2;
-      vec3 mwWarp = vec3(
-        noise3D(pSphere + vec3(1.7, 4.3, 2.9)),
-        noise3D(pSphere + vec3(6.2, 1.4, 8.1)),
-        noise3D(pSphere + vec3(3.8, 7.6, 0.5))
-      ) - 0.5;
-      vec3 qMw = pSphere + mwWarp * 1.15;
-
-      float cloudMacro = noise3D(qMw * 1.65);
-      float cloudMid = noise3D(qMw * 3.8 + vec3(2.4, -3.1, 5.2));
-      float cloudFine = noise3D(pSphere * 9.5 + mwWarp * 2.2);
-      float starCloud = cloudMacro * 0.50 + cloudMid * 0.32 + cloudFine * 0.18;
-
-      // Bifurcated Great Rift dark molecular dust filaments along the galactic equator
-      float riftMeander = (noise3D(qMw * 2.1 + vec3(5.1, 2.7, -1.9)) - 0.5) * 0.095;
-      float riftSpine = exp(-pow((galLat - riftMeander) / 0.058, 2.0));
-      float dustFilaments = smoothstep(0.30, 0.72, noise3D(qMw * 4.4 + vec3(-3.2, 6.4, 1.8)) * 0.65 + cloudFine * 0.35);
-      float dustTrans = 1.0 - clamp(riftSpine * dustFilaments * 0.88, 0.0, 0.86);
-
-      vec3 outerArmCol = vec3(0.082, 0.128, 0.225);
-      vec3 coreWarmCol = vec3(0.32, 0.245, 0.175);
-      // Subtle compact H-II emission nebulae (Lagoon / North America nebula knots, never stripes!)
-      float nebulaCluster = smoothstep(0.76, 0.92, noise3D(qMw * 6.8 + vec3(4.1, -2.3, 3.7)))
-                          * exp(-pow(galLat / 0.11, 2.0));
-      vec3 nebulaTint = vec3(0.28, 0.095, 0.155);
-
-      vec3 mwLight = mix(outerArmCol, coreWarmCol, clamp(coreBulge * 1.3, 0.0, 1.0));
-      mwLight += nebulaTint * nebulaCluster * (0.4 + 0.6 * coreBulge);
-      float mwIntensity = (bandProfile * 0.68 + coreBulge * 1.15)
-                        * smoothstep(0.22, 0.82, starCloud) * 1.55 * dustTrans;
-
-      sky += mwLight * mwIntensity * uDarkClarity * horizonExtinction * moonGlareDim * (1.0 - moonDiskMask);
-    }
-
-    // B) 3-Layer Planckian Starfield (denser inside the Milky Way plane!)
-    float mwBoost = 1.0 - 0.032 * bandProfile;
-    vec3 stars = vec3(0.0);
-    stars += sampleStarLayer(celDir, 72.0, 0.972 * mwBoost, 3.25, airmass, uTime);
-    stars += sampleStarLayer(celDir * 1.07 + vec3(4.2, -1.9, 2.7), 156.0, 0.962 * mwBoost, 1.55, airmass, uTime) * moonGlareDim;
-    if (uDarkClarity > 0.12) {
-      stars += sampleStarLayer(celDir * 0.93 - vec3(2.1, 6.3, 1.1), 275.0, 0.948 * mwBoost, 0.82, airmass, uTime) * uDarkClarity * moonGlareDim;
-    }
-    sky += stars * starVis;
-
-    // C) Sporadic High-Altitude Shooting Stars (Magnesium-Emerald Head + Sodium Trail)
-    float meteorSlot = floor(uTime / 9.5);
-    float slotFrac = fract(uTime / 9.5);
-    // Active during first ~0.075 of slot (~0.71 seconds swift atmospheric entry!)
-    if (slotFrac < 0.085 && uNight > 0.35) {
-      vec2 mSeed = hash22(vec2(meteorSlot * 1.73 + 3.1, meteorSlot * 2.91 + 7.4));
-      // Alternate smoothly between left & right sky windows so meteors surprise across the vista!
-      float azCenter = mix(-0.56, 0.56, fract(meteorSlot * 0.61803 + mSeed.x * 0.28));
-      float elStart = 0.16 + mSeed.y * 0.16;
-      vec3 pStart = normalize(vec3(sin(azCenter), elStart, -cos(azCenter)));
-      vec3 tangent = normalize(cross(pStart, normalize(vec3(0.35 - mSeed.x * 0.7, 0.85, 0.1))));
-      // Downward-angled entry chord
-      tangent = normalize(tangent - vec3(0.0, 0.36, 0.0));
-
-      float uProg = slotFrac / 0.085;
-      float headDist = uProg * 0.24;
-      float trailLen = 0.095 * sin(uProg * PI);
-      vec3 pHead = normalize(pStart + tangent * headDist);
-
-      // Project view ray onto great-circle meteor segment [headDist - trailLen, headDist]
-      vec3 rel = dir - pStart;
-      float along = dot(rel, tangent);
-      float segLo = max(0.0, headDist - trailLen);
-      float clampedAlong = clamp(along, segLo, headDist);
-      vec3 closest = normalize(pStart + tangent * clampedAlong);
-      float perpDist = length(dir - closest);
-
-      float wakeT = clamp((along - segLo) / max(trailLen, 1e-4), 0.0, 1.0);
-      float streakWidth = mix(0.0005, 0.0016, wakeT);
-      float streakCore = smoothstep(streakWidth, 0.0, perpDist) * step(segLo, along) * step(along, headDist + 0.002);
-      float headSpark = exp(-length(dir - pHead) * 950.0) * sin(uProg * PI);
-
-      vec3 meteorCol = mix(vec3(1.1, 0.65, 0.28), vec3(0.65, 1.85, 1.55), pow(wakeT, 1.6));
-      sky += (meteorCol * streakCore * pow(wakeT, 1.5) * sin(uProg * PI) * 2.1 + vec3(2.2, 2.5, 2.4) * headSpark * 1.8)
-           * uNight * horizonExtinction * (1.0 - moonDiskMask);
-    }
-
-    // D) Sunlit LEO Satellites Gliding Steady Orbits & Fading into Earth's Umbra Shadow Cone!
-    for (int sat = 0; sat < 2; sat++) {
-      float fSat = float(sat);
-      float inc = sat == 0 ? 0.92 : -1.12;
-      float nodeAz = sat == 0 ? -0.42 : 0.38;
-      // Realistic steady angular velocity (~0.026 rad/s across the dome)
-      float orbAng = mod(uTime * (0.024 + fSat * 0.007) + fSat * 2.4, PI) - PI * 0.5;
-      vec3 satLocal = vec3(sin(orbAng), cos(orbAng) * cos(inc) * 0.42, -cos(orbAng));
-      float ca = cos(nodeAz);
-      float sa = sin(nodeAz);
-      vec3 satDir = normalize(vec3(satLocal.x * ca + satLocal.z * sa, abs(satLocal.y) + 0.05, -satLocal.x * sa + satLocal.z * ca));
-
-      float satAngDist = length(dir - satDir);
-      if (satAngDist < 0.006 && satDir.y > 0.04) {
-        // Earth umbra shadow check at 550 km LEO altitude (R_earth / (R_earth + 550) ≈ 0.9206 -> horizon dip -23°)
-        // Satellite is sunlit when its 3D orbital point p_sat = (0, R_e, 0) + t * satDir lies outside Earth's shadow cylinder!
-        const float RE = 6371.0;
-        const float R_ORB = 6921.0;
-        float bDot = RE * satDir.y;
-        float distOrb = -bDot + sqrt(bDot * bDot + (R_ORB * R_ORB - RE * RE));
-        vec3 satEarthPos = vec3(0.0, RE, 0.0) + satDir * distOrb;
-        float projSun = dot(satEarthPos, sunDir);
-        float perpSunSq = dot(satEarthPos, satEarthPos) - projSun * projSun;
-        float inSunlight = projSun > 0.0 ? 1.0 : smoothstep(RE * RE * 0.985, RE * RE * 1.025, perpSunSq);
-
-        float pinpoint = smoothstep(0.0022, 0.00045, satAngDist);
-        sky += vec3(0.82, 0.89, 1.0) * pinpoint * inSunlight * uNight * horizonExtinction * (1.0 - moonDiskMask) * 1.35;
-      }
-    }
-  }
-
-  // --- 4. Physical Lunar Disk: Lunar Maria, Sun-Aligned Phase Terminator, Earthshine & Corona ---
-  if (moonDir.y > -0.04 && diskHorizonClip > 0.001) {
-    // Soft atmospheric lunar corona & aureole through coastal marine haze
-    float moonVis = smoothstep(-0.02, 0.05, moonDir.y) * (0.22 + 0.78 * (1.0 - uDaylight));
-    float moonCorona = exp(-moonAngle * 38.0) * 0.52 + exp(-moonAngle * 11.0) * 0.14;
-    sky += vec3(0.55, 0.68, 0.92) * moonCorona * moonVis * diskHorizonClip;
-
-    if (moonDiskMask > 0.001) {
-      vec3 moonRight = normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
-      vec3 moonUp = cross(moonDir, moonRight);
-      vec2 diskXY = vec2(dot(dir, moonRight), dot(dir, moonUp)) / moonRadius;
-      float rSq = clamp(dot(diskXY, diskXY), 0.0, 1.0);
-      float zSphere = sqrt(max(1.0 - rSq, 0.0));
-
-      // True 3D lunar surface normal in world space
-      vec3 lunarWorldN = normalize(moonRight * diskXY.x + moonUp * diskXY.y + moonDir * zSphere);
-
-      // Procedural selenographic albedo: dark basaltic Maria (Imbrium/Serenitatis/Tranquillitatis) + highland craters
-      vec2 selenoUV = diskXY * 2.15;
-      float mareMacro = valueNoise(selenoUV * 1.35 + vec2(1.8, 3.4)) * 0.62
-                      + valueNoise(selenoUV * 2.9 - vec2(0.7, 2.1)) * 0.38;
-      float mareMask = smoothstep(0.47, 0.68, mareMacro) * smoothstep(1.0, 0.35, rSq);
-      float craterDetail = (valueNoise(selenoUV * 7.8 + vec2(4.2, 1.9)) - 0.5) * 0.22;
-      float craterMicro = (valueNoise(selenoUV * 18.0 - vec2(2.3, 5.1)) - 0.5) * 0.12;
-
-      // Perturb terminator normal slightly by crater relief for realistic ragged cratered terminator!
-      vec3 regolithN = normalize(lunarWorldN + (moonRight * craterDetail + moonUp * craterMicro) * 0.32);
-      float sunDot = dot(regolithN, sunDir);
-
-      // Lommel-Seeliger lunar regolith reflectance (flat bright limb + crisp cratered phase terminator)
-      float viewDot = max(zSphere, 0.08);
-      float lommel = max(sunDot, 0.0) / (max(sunDot, 0.0) + viewDot * 0.55);
-      float terminator = smoothstep(-0.04, 0.09, sunDot);
-      float sunlitRegolith = mix(lommel, 1.0, 0.32) * terminator;
-
-      vec3 highlandAlbedo = vec3(0.86, 0.84, 0.80) * (1.0 + craterDetail * 0.35 + craterMicro * 0.25);
-      vec3 mareAlbedo = vec3(0.42, 0.44, 0.48) * (1.0 + craterMicro * 0.22);
-      vec3 lunarAlbedo = mix(highlandAlbedo, mareAlbedo, mareMask * 0.85);
-
-      // Horizon reddening when the Moon is low over the Pacific (< 8°)
-      vec3 moonSunTint = mix(vec3(1.55, 1.12, 0.72), vec3(1.85, 1.88, 1.96), smoothstep(0.02, 0.16, moonDir.y));
-      // Subtle cool oceanic Earthshine illuminating the dark lunar hemisphere at night!
-      vec3 earthshine = vec3(0.036, 0.052, 0.088) * (1.0 - terminator) * uNight;
-
-      vec3 moonSurface = lunarAlbedo * (moonSunTint * sunlitRegolith + earthshine);
-      // In daytime sky, sunlit crescent blends additively over blue Rayleigh foreground scattering
-      vec3 finalMoon = mix(moonSurface + sky * uDaylight * 0.85, moonSurface, uNight * 0.92 + 0.08);
-      sky = mix(sky, finalMoon, moonDiskMask);
-    }
-  }
-
-  // --- 5. Two-Layer Wind-Advected Coastal Clouds (Delicate Cirrus + Alto-Cumulus) ---
-  if (dir.y > 0.012) {
-    float horizonFade = smoothstep(0.015, 0.16, dir.y);
-    float zenithFade = 1.0 - smoothstep(0.58, 0.98, dir.y) * 0.42;
-    vec2 windVec = normalize(uWindDir + vec2(1e-5, 0.0)) * (0.0008 + uWindSpeed * 0.00075);
-
-    // Layer 1: High-altitude cirrus wisps
-    vec2 cirrusUV = dir.xz / (dir.y + 0.13);
-    vec2 cirrusWind = windVec * uTime * 0.75;
-    vec2 stretched = vec2(cirrusUV.x * 0.52, cirrusUV.y * 1.55) + cirrusWind;
-    float cWarp = fbmCirrus(stretched * 0.68 + vec2(3.1, 7.4));
-    float cWisp = fbmCirrus(stretched * 1.38 + vec2(cWarp * 1.25, -cWarp * 0.7));
-    float cirrusMask = smoothstep(0.52, 0.83, cWisp);
-    // Clouds thin gracefully at deep dark-sky hours so stars & Milky Way shine through
-    float cloudNightThin = 1.0 - uDarkClarity * 0.58;
-    float cirrusAlpha = cirrusMask * horizonFade * zenithFade * 0.44 * cloudNightThin;
-
-    vec3 cirrusDay = vec3(0.95, 0.97, 1.02);
-    vec3 cirrusGold = mix(vec3(0.46, 0.36, 0.48), vec3(1.58, 0.86, 0.49), clamp(pow(sunCosPos, 2.2) * 0.85 + sunAzimuth * 0.32, 0.0, 1.0));
-    vec3 cirrusNight = vec3(0.022, 0.032, 0.062) + vec3(0.09, 0.12, 0.18) * pow(max(moonCos, 0.0), 4.0) * step(0.0, moonDir.y);
-    vec3 cirrusCol = mix(cirrusNight, cirrusGold, smoothstep(-0.14, 0.04, sunDir.y));
-    cirrusCol = mix(cirrusCol, cirrusDay, uDaylight);
-    sky = mix(sky, cirrusCol, cirrusAlpha);
-
-    // Layer 2: Mid-altitude alto-cumulus banks with directional solar/lunar silver linings
-    vec2 altoUV = dir.xz / (dir.y + 0.22) * 0.62;
-    vec2 pCloud = altoUV + windVec * uTime * 1.15;
-    float w1 = fbmClouds(pCloud * 0.85 + vec2(1.7, 9.2));
-    float density = fbmClouds(pCloud * 1.45 + vec2(w1 * 0.85, -w1 * 0.65));
-
-    float sunClear = smoothstep(0.055, 0.22, sunAngle) * smoothstep(0.045, 0.18, moonAngle);
-    float cloudShape = smoothstep(0.52, 0.80, density) * (0.30 + 0.70 * sunClear);
-    float altoHorizonFade = smoothstep(0.028, 0.15, dir.y) * (1.0 - smoothstep(0.38, 0.82, dir.y));
-    float cloudAlpha = clamp(cloudShape * altoHorizonFade * 0.76 * cloudNightThin, 0.0, 0.86);
-
-    if (cloudAlpha > 0.005) {
-      vec2 lightHoriz = sunDir.y > -0.05 ? sunHoriz : normalize(moonDir.xz + vec2(1e-5, 0.0));
-      float densityLit = fbmClouds((pCloud + lightHoriz * 0.11) * 1.45 + vec2(w1 * 0.85, -w1 * 0.65));
-      float litEdge = clamp((density - densityLit) * 3.8 + 0.42, 0.0, 1.0);
-
-      // Sunset / Golden Hour cloud shading
-      float silverLining = pow(sunCosPos, 5.0) * (1.0 - cloudShape * 0.55) * 1.45;
-      float underGlow = smoothstep(0.45, 0.06, dir.y) * (0.35 + 0.65 * sunAzimuth);
-      vec3 goldCloud = mix(vec3(0.16, 0.17, 0.29), vec3(0.52, 0.31, 0.39), litEdge * 0.75 + 0.15);
-      goldCloud = mix(goldCloud, vec3(1.72, 0.76, 0.34), clamp(litEdge * underGlow * 0.95 + pow(sunAzimuth, 2.0) * 0.28, 0.0, 1.0));
-      goldCloud += vec3(2.65, 1.58, 0.80) * silverLining * (0.45 + 0.55 * litEdge);
-
-      // Daytime crisp sunlit cumulus shading
-      vec3 dayCloud = mix(vec3(0.52, 0.62, 0.76), vec3(1.12, 1.12, 1.10), litEdge * 0.82 + 0.18);
-      dayCloud += vec3(0.85, 0.85, 0.80) * pow(sunCosPos, 6.0) * 0.45;
-
-      // Night moonlit dark marine cloud banks
-      float moonLining = pow(max(moonCos, 0.0), 6.0) * step(0.0, moonDir.y);
-      vec3 nightCloud = mix(vec3(0.008, 0.013, 0.028), vec3(0.038, 0.055, 0.098), litEdge * 0.75);
-      nightCloud += vec3(0.28, 0.36, 0.52) * moonLining * (0.35 + 0.65 * litEdge);
-
-      vec3 cloudCol = mix(nightCloud, goldCloud, smoothstep(-0.12, 0.04, sunDir.y));
-      cloudCol = mix(cloudCol, dayCloud, uDaylight);
-      sky = mix(sky, cloudCol, cloudAlpha);
-    }
-  }
-
-  // Smooth transition below horizon & coherent atmospheric horizon band
-  vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
-  vec3 hazeGold = mix(vec3(0.48, 0.36, 0.44), vec3(1.34, 0.65, 0.32), clamp(pow(sunAzimuth, 1.2) * 0.78 + pow(sunCosPos, 3.0) * 0.35, 0.0, 1.0));
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), pow(sunAzimuth, 2.0));
-  vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.028, 0.042, 0.072) * pow(max(moonCos, 0.0), 3.0) * step(0.0, moonDir.y);
-
-  vec3 hazeCol = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunEl));
-  hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunEl));
-  hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunEl));
-
-  if (elev < 0.0) {
-    sky = mix(hazeCol, hazeCol * 0.58, smoothstep(0.0, -0.22, elev));
-  }
-
-  float atmHaze = exp(-abs(dir.y) * 15.0);
-  sky = mix(sky, hazeCol, atmHaze * 0.48);
-
-  vec3 finalCol = acesFilm(sky * 0.96);
-  gl_FragColor = vec4(finalCol, 1.0);
-}
-`;
 
 // ---------------------------------------------------------------------------
 // 2. 360° Pacific Ocean: Coupled Tides, Wind-Vector Swell Spectrum,
@@ -774,17 +233,25 @@ uniform float uTideOffset;
 uniform float uDaylight;
 uniform float uGolden;
 uniform float uNight;
+uniform float uFog;
+uniform float uMoonLight;
 uniform float uBioLum;
 uniform float uBeaconIntensity;
 uniform float uLighthouseAngle;
 uniform vec3 uIslandSurf[5];
 uniform vec3 uStackSurf[5];
+uniform vec4 uBoat; // xz position, xz heading of the sailboat
+uniform float uFlash; // sheet lightning, 0..1
 
 varying vec3 vWorldPos;
 
 const vec2 HERO_CENTER = vec2(${HERO_ISLAND_CENTER_X.toFixed(1)}, ${HERO_ISLAND_CENTER_Z.toFixed(1)});
 const vec2 LIGHTHOUSE_XZ = vec2(${LIGHTHOUSE_WORLD_X.toFixed(1)}, ${LIGHTHOUSE_WORLD_Z.toFixed(1)});
 const vec2 DOCK_LANTERN_XZ = vec2(-84.5, -2.0);
+
+float sq(float x) {
+  return x * x;
+}
 
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -867,7 +334,7 @@ vec3 sampleDiurnalSky(vec3 dir, vec3 sunDir, vec3 moonDir, float daylight, float
   float upT = clamp(dir.y, 0.0, 1.0);
   vec2 horizDir = normalize(dir.xz + vec2(1e-5, 0.0));
   vec2 sunHoriz = normalize(sunDir.xz + vec2(1e-5, 0.0));
-  float sunAzimuth = 0.5 + 0.5 * dot(horizDir, sunHoriz);
+  float sunAzimuth = clamp(0.5 + 0.5 * dot(horizDir, sunHoriz), 0.0, 1.0);
   float sunCos = max(dot(dir, sunDir), 0.0);
   float moonCos = max(dot(dir, moonDir), 0.0);
 
@@ -892,7 +359,7 @@ vec3 sampleDiurnalSky(vec3 dir, vec3 sunDir, vec3 moonDir, float daylight, float
     smoothstep(0.02, 0.55, upT)
   );
   vec3 nightCol = mix(vec3(0.011, 0.018, 0.038), vec3(0.004, 0.008, 0.019), smoothstep(0.0, 0.55, upT));
-  nightCol += vec3(0.18, 0.24, 0.38) * pow(moonCos, 8.0) * step(0.0, moonDir.y);
+  nightCol += vec3(0.07, 0.095, 0.15) * pow(moonCos, 8.0) * step(0.0, moonDir.y) * uMoonLight;
 
   float sunEl = sunDir.y;
   vec3 col = mix(nightCol, twiCol, smoothstep(-0.24, -0.06, sunEl));
@@ -902,8 +369,7 @@ vec3 sampleDiurnalSky(vec3 dir, vec3 sunDir, vec3 moonDir, float daylight, float
   if (sunEl > -0.06) {
     float vis = smoothstep(-0.06, 0.04, sunEl);
     vec3 haloTint = mix(vec3(1.68, 0.80, 0.34), vec3(1.35, 1.32, 1.22), daylight);
-    col += haloTint * pow(sunCos, 6.0) * 0.44 * vis;
-    col += mix(vec3(2.9, 1.70, 0.76), vec3(2.6, 2.55, 2.4), daylight) * pow(sunCos, 38.0) * 0.82 * vis;
+    col += haloTint * pow(sunCos, 6.0) * 0.16 * vis;
   }
   return col;
 }
@@ -915,7 +381,7 @@ void main() {
   vec2 windDir = normalize(uWindDir + vec2(1e-5, 0.0));
   float dist = length(cameraPosition - vWorldPos);
 
-  float detailAtten = smoothstep(760.0, 65.0, dist);
+  float detailAtten = (1.0 - smoothstep(65.0, 760.0, dist));
   float eps = mix(0.28, 2.6, smoothstep(48.0, 640.0, dist));
 
   float hC = oceanWaveHeight(vWorldPos.xz, uTime, detailAtten, windDir, uSwellScale, uTurbulence);
@@ -956,46 +422,53 @@ void main() {
   vec3 shallowTint = mix(vec3(0.015, 0.048, 0.072), vec3(0.095, 0.365, 0.415), smoothstep(-0.12, 0.22, sunDir.y));
   waterBody = mix(waterBody, shallowTint, coastalShallow * 0.46);
 
-  // Physical Schlick Fresnel reflecting the full-diurnal sky dome
+  // Rough-sea Fresnel: a wind-ruffled surface never reaches mirror reflectance at
+  // grazing angles, and its mean reflected ray tilts up toward brighter sky.
+  float sigma2 = mix(0.012, 0.050, clamp(uTurbulence / 1.3, 0.0, 1.0));
+  float sigma = sqrt(sigma2);
   float NdotV = max(dot(N, V), 0.001);
-  float fresnel = 0.022 + 0.978 * pow(1.0 - NdotV, 5.0);
+  float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0 * exp(-2.69 * sigma)) / (1.0 + 22.7 * pow(sigma, 1.5));
   vec3 R = reflect(-V, N);
-  R.y = max(R.y, 0.003);
+  R.y = max(R.y, 0.0) + sigma * 0.55;
   vec3 skyRefl = sampleDiurnalSky(normalize(R), sunDir, moonDir, uDaylight, uNight);
 
-  vec3 color = mix(waterBody, skyRefl, clamp(fresnel * 0.94, 0.0, 0.96));
+  vec3 color = mix(waterBody, skyRefl, clamp(fresnel, 0.0, 0.96));
 
-  float sparkle = 0.70 + 0.58 * noise2D(vWorldPos.xz * 0.65 - windDir * (uTime * 1.15));
+  // Glitter: the sun and moon reflected by a sea of tilted facets (Cox-Munk slope
+  // statistics as a Beckmann lobe about the mean surface). At low sun this draws
+  // the long narrow column toward the viewer; individual glints break it up nearby.
+  vec3 meanN = normalize(mix(vec3(0.0, 1.0, 0.0), N, 0.42));
+  float glintNoise = noise2D(vWorldPos.xz * 0.65 - windDir * (uTime * 0.42));
+  float sparkle = mix(1.0, 0.35 + 1.5 * glintNoise * glintNoise, detailAtten);
+  float clearAir = 1.0 - uFog * 0.85;
 
-  // A) Solar Glitter Path (white-diamond noon -> molten amber sunset)
-  if (sunDir.y > -0.025) {
-    float sunVis = smoothstep(-0.025, 0.025, sunDir.y);
+  if (sunDir.y > -0.02) {
+    float sunVis = smoothstep(-0.02, 0.03, sunDir.y) * clearAir;
     vec3 Hsun = normalize(sunDir + V);
-    float NdotH = max(dot(N, Hsun), 0.0);
-    float sunSpecCore = pow(NdotH, 420.0);
-    float sunSpecTight = pow(NdotH, 92.0);
-    float sunSpecBroad = pow(NdotH, 18.0);
-
-    vec3 coreCol = mix(vec3(4.9, 3.25, 1.55), vec3(5.8, 5.6, 5.2), uDaylight);
-    vec3 tightCol = mix(vec3(2.35, 1.18, 0.42), vec3(2.1, 2.15, 2.2), uDaylight);
-    vec3 broadCol = mix(vec3(1.18, 0.49, 0.20), vec3(0.55, 0.68, 0.85), uDaylight);
-
-    color += coreCol * sunSpecCore * sparkle * sunVis;
-    color += tightCol * sunSpecTight * (0.85 + 0.35 * sparkle) * sunVis;
-    color += broadCol * sunSpecBroad * 0.24 * sunVis;
+    float c = max(dot(meanN, Hsun), 0.05);
+    float c2 = c * c;
+    float lobe = exp(-(1.0 - c2) / (c2 * sigma2)) / (3.14159 * sigma2 * c2 * c2);
+    float sheen = exp(-(1.0 - c2) / (c2 * sigma2 * 7.0));
+    // The low sun is reddened by its long path through the air.
+    vec3 sunRadiance = mix(
+      mix(vec3(5.2, 1.55, 0.40), vec3(6.4, 3.3, 1.25), smoothstep(0.0, 0.14, sunDir.y)),
+      vec3(6.0, 5.8, 5.4),
+      uDaylight
+    );
+    color += sunRadiance * min(lobe, 30.0) * 0.040 * sparkle * sunVis;
+    color += sunRadiance * sheen * 0.022 * sunVis;
   }
 
-  // B) Shimmering Silver-Blue Lunar Glitter Path across Night Swells!
   if (moonDir.y > 0.0 && uNight > 0.05) {
-    float moonVis = smoothstep(0.0, 0.06, moonDir.y) * uNight;
+    float moonVis = smoothstep(0.0, 0.06, moonDir.y) * uNight * clearAir * (0.25 + 0.75 * uMoonLight);
     vec3 Hmoon = normalize(moonDir + V);
-    float mNdotH = max(dot(N, Hmoon), 0.0);
-    float moonCore = pow(mNdotH, 360.0);
-    float moonTight = pow(mNdotH, 76.0);
-    float moonBroad = pow(mNdotH, 16.0);
-    color += vec3(1.85, 2.15, 2.75) * moonCore * sparkle * moonVis;
-    color += vec3(0.58, 0.76, 1.12) * moonTight * (0.8 + 0.4 * sparkle) * moonVis;
-    color += vec3(0.14, 0.21, 0.36) * moonBroad * moonVis;
+    float c = max(dot(meanN, Hmoon), 0.05);
+    float c2 = c * c;
+    float lobe = exp(-(1.0 - c2) / (c2 * sigma2)) / (3.14159 * sigma2 * c2 * c2);
+    float sheen = exp(-(1.0 - c2) / (c2 * sigma2 * 7.0));
+    vec3 moonRadiance = mix(vec3(1.25, 1.05, 0.72), vec3(0.95, 1.12, 1.45), smoothstep(0.02, 0.22, moonDir.y));
+    color += moonRadiance * min(lobe, 30.0) * 0.034 * sparkle * moonVis;
+    color += moonRadiance * sheen * 0.016 * moonVis;
   }
 
   // Diurnal Foam Albedo + Electric-Cyan Noctiluca Bioluminescence at Night!
@@ -1077,11 +550,27 @@ void main() {
     totalBioFoam = max(totalBioFoam, whitecap * 0.85);
   }
 
+  // --- 3b) The sailboat's wake: churned water astern and two thin bow waves ---
+  vec2 fromBoat = vWorldPos.xz - uBoat.xy;
+  float astern = -dot(fromBoat, uBoat.zw);
+  float abeam = dot(fromBoat, vec2(-uBoat.w, uBoat.z));
+  if (astern > -6.0 && astern < 64.0 && abs(abeam) < 13.0) {
+    float spread = 0.8 + max(astern, 0.0) * 0.12;
+    float wakeNoise = fbm2(vWorldPos.xz * 0.9 - windDir * (uTime * 0.2));
+    float core = (1.0 - smoothstep(spread * 0.35, spread, abs(abeam)))
+               * exp(-max(astern, 0.0) / 26.0) * smoothstep(-6.0, -2.5, astern);
+    float arms = exp(-sq((abs(abeam) - spread * 1.4) / 0.5))
+               * exp(-max(astern, 0.0) / 38.0) * smoothstep(-4.0, 1.0, astern);
+    float wake = clamp(core * (0.35 + 0.8 * wakeNoise) + arms * 0.42, 0.0, 1.0);
+    color = mix(color, foamCol, wake * 0.72);
+    totalBioFoam = max(totalBioFoam, wake);
+  }
+
   // --- 4) Noctiluca Bioluminescent Surf Glow at Night! ---
   if (uBioLum > 0.01 && totalBioFoam > 0.02) {
     float bioSparkle = 0.65 + 0.65 * noise2D(vWorldPos.xz * 0.78 + vec2(uTime * 0.45, -uTime * 0.32));
-    vec3 bioCyan = vec3(0.05, 0.82, 1.48);
-    color += bioCyan * pow(totalBioFoam, 1.35) * bioSparkle * uBioLum * smoothstep(520.0, 45.0, dist) * 0.92;
+    vec3 bioCyan = vec3(0.04, 0.62, 1.05);
+    color += bioCyan * pow(totalBioFoam, 1.6) * bioSparkle * uBioLum * (1.0 - smoothstep(45.0, 520.0, dist)) * 0.55;
   }
 
   // --- 5) Warm Cove Dock Lantern Shimmer & Rotating Headland Lighthouse Sweep ---
@@ -1110,22 +599,27 @@ void main() {
   vec3 viewDir = normalize(vWorldPos - cameraPosition);
   vec2 horizView = normalize(viewDir.xz + vec2(1e-5, 0.0));
   vec2 sunHoriz = normalize(sunDir.xz + vec2(1e-5, 0.0));
-  float sunAzimuth = 0.5 + 0.5 * dot(horizView, sunHoriz);
+  float sunAzimuth = clamp(0.5 + 0.5 * dot(horizView, sunHoriz), 0.0, 1.0);
   float moonCosH = max(dot(viewDir, moonDir), 0.0);
 
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.46, 0.35, 0.45), vec3(1.34, 0.65, 0.32), pow(sunAzimuth, 1.2));
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.028, 0.042, 0.072) * pow(moonCosH, 3.0) * step(0.0, moonDir.y);
 
   vec3 horizonHaze = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunDir.y));
   horizonHaze = mix(horizonHaze, hazeGold, smoothstep(-0.06, 0.08, sunDir.y));
   horizonHaze = mix(horizonHaze, hazeDay, smoothstep(0.15, 0.44, sunDir.y));
 
+  float hazeLuma = dot(horizonHaze, vec3(0.3, 0.55, 0.15));
+  horizonHaze = mix(horizonHaze, vec3(hazeLuma) * vec3(0.90, 0.94, 1.0), uFog * 0.7);
   float distFade = smoothstep(320.0, 1080.0, dist);
   float edgeFade = smoothstep(960.0, 1180.0, max(abs(vWorldPos.x), abs(vWorldPos.z)));
-  float totalHaze = clamp(max(distFade, edgeFade), 0.0, 1.0);
-  color = mix(color, horizonHaze, pow(totalHaze, 1.22));
+  float fogFade = uFog * smoothstep(40.0, 330.0, dist) * 0.94;
+  float totalHaze = clamp(max(max(distFade, edgeFade), 0.0), 0.0, 1.0);
+  color = mix(color, horizonHaze, max(pow(totalHaze, 1.22), fogFade));
+  // Lightning in the squall: the sea throws the lit cloud back, most toward the horizon.
+  color += vec3(0.20, 0.25, 0.38) * uFlash * (0.30 + 0.70 * smoothstep(110.0, 620.0, dist));
 
   gl_FragColor = vec4(acesFilm(color * 0.96), 1.0);
 }
@@ -1160,10 +654,16 @@ uniform float uTideOffset;
 uniform float uDaylight;
 uniform float uGolden;
 uniform float uNight;
+uniform float uFog;
+uniform float uMoonLight;
 uniform float uBioLum;
 
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
+
+float sq(float x) {
+  return x * x;
+}
 
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -1302,7 +802,10 @@ void main() {
   float geomUp = clamp(Ngeom.y, 0.0, 1.0);
   float steepCliffMask = 1.0 - smoothstep(0.46, 0.72, geomUp);
   float upperSlopeMask = smoothstep(0.48, 0.70, geomUp);
-  float vegHeightMask = smoothstep(4.2, 14.5, vWorldPos.y - (${OCEAN_Y.toFixed(2)}));
+  float vegHeightMask = smoothstep(2.4, 6.4, vWorldPos.y - (${OCEAN_Y.toFixed(2)}));
+  // World units one pixel covers: detail finer than a pixel is faded to its
+  // mean, or it shimmers and the derivative bump turns it into checkers.
+  float footprint = length(fwidth(vWorldPos));
 
   // Single-evaluation rock relief + hardware screen-space Mikkelsen bump gradient (4x faster ALU!)
   vec3 warp = vec3(
@@ -1314,17 +817,18 @@ void main() {
   vec2 vCell = voronoiCrag3D(q * 0.075);
   float rockFbm = fbm3D(q * 0.068);
   float cragRidges = ridged3D(q * 0.095);
-  float fineGrain = noise3D(vWorldPos * 0.46);
+  float fineGrain = mix(0.5, noise3D(vWorldPos * 0.46), 1.0 - smoothstep(0.20, 0.50, footprint * 0.46));
 
   float cliffWeight = mix(0.48, 1.15, steepCliffMask);
   float hC = (smoothstep(0.03, 0.36, vCell.y) * 0.85 + cragRidges * 1.22 + (fineGrain - 0.5) * 0.38) * cliffWeight;
 
   float canopyMacro = fbmRock(vWorldPos.xz * 0.048 + warp.xz * 2.2);
-  float canopyStipple = noise2D(vWorldPos.xz * 0.36 + vec2(2.1, 5.7)) * 0.60
-                      + noise2D(vWorldPos.xz * 0.86 - vec2(4.4, 1.3)) * 0.40;
+  float canopyStipple = mix(0.5, noise2D(vWorldPos.xz * 0.36 + vec2(2.1, 5.7)), 1.0 - smoothstep(0.20, 0.50, footprint * 0.36)) * 0.60
+                      + mix(0.5, noise2D(vWorldPos.xz * 0.86 - vec2(4.4, 1.3)), 1.0 - smoothstep(0.20, 0.50, footprint * 0.86)) * 0.40;
+  float grassGrain = mix(0.5, noise2D(vWorldPos.xz * 2.7 + warp.xz * 3.0), 1.0 - smoothstep(0.20, 0.50, footprint * 2.7));
   float forestCoverage = upperSlopeMask * vegHeightMask * smoothstep(0.26, 0.66, canopyMacro + 0.14);
 
-  float combinedRelief = mix(hC * 1.45, canopyStipple * 0.68 + hC * 0.42, forestCoverage * 0.80);
+  float combinedRelief = mix(hC * 1.45, canopyStipple * 0.26 + grassGrain * 0.10 + hC * 0.30, forestCoverage * 0.80);
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
   float dhdx = dFdx(combinedRelief);
@@ -1333,18 +837,22 @@ void main() {
   vec3 r2 = cross(Ngeom, dpdx);
   float det = dot(dpdx, r1);
   vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2) / max(abs(det), 1e-4);
-  float detailAtten = smoothstep(740.0, 95.0, dist);
+  float detailAtten = (1.0 - smoothstep(95.0, 740.0, dist));
   vec3 N = normalize(Ngeom - surfGrad * (0.88 * (0.35 + 0.65 * detailAtten)));
 
   // Granite, basalt, talus & coastal chaparral albedo
   vec3 darkBasalt = vec3(0.095, 0.102, 0.125);
-  vec3 coastalGranite = vec3(0.245, 0.232, 0.222);
-  vec3 weatheredGranite = vec3(0.395, 0.345, 0.285);
-  vec3 warmCliffOchre = vec3(0.485, 0.370, 0.265);
+  vec3 coastalGranite = vec3(0.165, 0.156, 0.150);
+  vec3 weatheredGranite = vec3(0.250, 0.218, 0.180);
+  vec3 warmCliffOchre = vec3(0.300, 0.226, 0.160);
 
   vec3 rockAlbedo = mix(darkBasalt, coastalGranite, smoothstep(0.22, 0.72, rockFbm));
-  rockAlbedo = mix(rockAlbedo, weatheredGranite, smoothstep(0.42, 0.82, vCell.x * 0.55 + rockFbm * 0.55) * 0.78);
+  rockAlbedo = mix(rockAlbedo, weatheredGranite, smoothstep(0.42, 0.82, vCell.x * 0.55 + rockFbm * 0.55) * 0.60);
   rockAlbedo = mix(rockAlbedo, warmCliffOchre, smoothstep(0.56, 0.88, fineGrain * 0.45 + rockFbm * 0.65) * 0.42);
+
+  // Bedding planes: the cliffs are layered, darker and lighter beds a few units thick.
+  float strata = noise3D(vec3(q.x * 0.022, vWorldPos.y * 0.80 + warp.y * 5.0, q.z * 0.022));
+  rockAlbedo *= mix(0.56, 0.84, smoothstep(0.25, 0.75, strata));
 
   float fractureCrack = 1.0 - smoothstep(0.015, 0.16, vCell.y);
   rockAlbedo *= 1.0 - fractureCrack * 0.46;
@@ -1354,23 +862,31 @@ void main() {
   vec3 sunlitChaparral = vec3(0.185, 0.215, 0.110);
   vec3 goldenScrub = vec3(0.315, 0.255, 0.135);
 
-  vec3 mossCanopy = mix(deepPineMoss, coastalOlive, smoothstep(0.22, 0.70, canopyStipple));
-  mossCanopy = mix(mossCanopy, sunlitChaparral, smoothstep(0.64, 0.92, canopyStipple) * 0.75);
-  vec3 vegAlbedo = mix(mossCanopy, goldenScrub, smoothstep(0.52, 0.84, canopyMacro) * 0.52);
+  // Meadow grass with a fine grain, shaded toward moss where the ground dips,
+  // drying to scrub on the open shoulders.
+  vec3 mossCanopy = mix(coastalOlive, sunlitChaparral, smoothstep(0.30, 0.80, canopyMacro * 0.55 + canopyStipple * 0.45));
+  mossCanopy = mix(mossCanopy, deepPineMoss, (1.0 - smoothstep(0.18, 0.52, canopyStipple)) * 0.42);
+  mossCanopy *= 0.86 + 0.28 * grassGrain;
+  vec3 vegAlbedo = mix(mossCanopy, goldenScrub, smoothstep(0.52, 0.84, canopyMacro) * 0.40);
 
   float perturbedForestMask = forestCoverage * smoothstep(0.32, 0.60, clamp(N.y, 0.0, 1.0));
   vec3 albedo = mix(rockAlbedo, vegAlbedo, perturbedForestMask * 0.90);
 
+  // Shingle and sand where the shore lies flat enough to hold it.
+  float beach = smoothstep(0.80, 0.93, geomUp) * (1.0 - smoothstep(2.8, 5.4, heightAboveSea));
+  albedo = mix(albedo, vec3(0.245, 0.212, 0.160) * (0.80 + 0.40 * fineGrain), beach * 0.85);
+
   // Dynamic intertidal wet basalt zone extending up to high-water mark (-23.8) so low tide gleams!
-  float highWaterHeight = (${(OCEAN_Y + 4.8).toFixed(2)}) - vWorldPos.y;
-  float wetMask = clamp(max(1.0 - smoothstep(0.0, 4.8, heightAboveSea), smoothstep(-0.5, 2.2, highWaterHeight) * 0.85), 0.0, 1.0);
-  albedo = mix(albedo, vec3(0.048, 0.056, 0.076), wetMask * 0.82);
+  // Wet rock just above the water, and the darker weed-stained band the high tide leaves.
+  float highWaterHeight = (${(OCEAN_Y + 2.6).toFixed(2)}) - vWorldPos.y;
+  float wetMask = clamp(max(1.0 - smoothstep(0.0, 2.4, heightAboveSea), smoothstep(-0.3, 1.2, highWaterHeight) * 0.62), 0.0, 1.0);
+  albedo = mix(albedo, vec3(0.046, 0.048, 0.046), wetMask * 0.82);
 
   // Full-diurnal lighting (Daylight -> Golden Hour -> Moonlit Night)
   float rawNdotL = dot(N, L);
   float sunLit = smoothstep(-0.10, 0.68, rawNdotL);
   float rockCreviceAO = mix(0.46, 1.12, clamp(hC * 0.42 + 0.34, 0.0, 1.0)) * (1.0 - fractureCrack * 0.24);
-  float microAO = mix(rockCreviceAO, mix(0.48, 1.12, smoothstep(0.18, 0.82, canopyStipple)), perturbedForestMask);
+  float microAO = mix(rockCreviceAO, mix(0.76, 1.08, smoothstep(0.18, 0.82, canopyStipple)), perturbedForestMask);
 
   vec3 directRadiance = uKeyColor * (0.42 + 1.95 * smoothstep(-0.08, 0.25, sunDir.y) + 0.45 * uGolden);
   vec3 shadowFill = uSkyAmbient * (0.38 + 0.48 * clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
@@ -1392,7 +908,7 @@ void main() {
   // Tide-coupled surf collar + Noctiluca bioluminescence lapping island base
   float surfNoise = fbmRock(vWorldPos.xz * 0.12 + vec2(uTime * 0.16, -uTime * 0.10));
   float surfWave = 0.5 + 0.5 * sin(uTime * 1.42 + surfNoise * 5.4);
-  float surfBand = (1.0 - smoothstep(0.0, 3.2 + surfWave * 1.6, heightAboveSea)) * smoothstep(-1.0, 0.35, heightAboveSea);
+  float surfBand = (1.0 - smoothstep(0.0, 1.5 + surfWave * 0.9, heightAboveSea)) * smoothstep(-1.0, 0.35, heightAboveSea);
   float surfAlpha = surfBand * smoothstep(0.28, 0.74, surfNoise + 0.12) * 0.86;
   vec3 surfCol = mix(vec3(0.08, 0.12, 0.18), mix(vec3(1.14, 0.86, 0.66), vec3(0.94, 0.96, 0.99), uDaylight), smoothstep(-0.10, 0.05, sunDir.y));
   litColor = mix(litColor, surfCol, surfAlpha);
@@ -1402,21 +918,24 @@ void main() {
   vec3 viewDir = normalize(vWorldPos - cameraPosition);
   vec2 horizView = normalize(viewDir.xz + vec2(1e-5, 0.0));
   vec2 sunHoriz = normalize(sunDir.xz + vec2(1e-5, 0.0));
-  float sunAzimuth = 0.5 + 0.5 * dot(horizView, sunHoriz);
+  float sunAzimuth = clamp(0.5 + 0.5 * dot(horizView, sunHoriz), 0.0, 1.0);
   float moonCosH = max(dot(viewDir, moonDir), 0.0);
 
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.40, 0.33, 0.48), vec3(1.28, 0.64, 0.35), pow(sunAzimuth, 1.25) * 0.82);
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.026, 0.040, 0.068) * pow(moonCosH, 3.0) * step(0.0, moonDir.y);
 
   vec3 hazeCol = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunDir.y));
   hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunDir.y));
   hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunDir.y));
 
-  float distHaze = smoothstep(135.0, 660.0, dist);
+  float distHaze = smoothstep(170.0, 820.0, dist);
   float lowMist = 1.0 - smoothstep(0.0, 34.0, heightAboveSea);
   float hazeFactor = clamp(distHaze * uHazeStrength + lowMist * 0.11, 0.0, 0.82);
+  float hazeLuma = dot(hazeCol, vec3(0.3, 0.55, 0.15));
+  hazeCol = mix(hazeCol, vec3(hazeLuma) * vec3(0.90, 0.94, 1.0), uFog * 0.7);
+  hazeFactor = max(hazeFactor, uFog * smoothstep(40.0, 330.0, dist) * 0.94);
 
   gl_FragColor = vec4(acesFilm(mix(litColor, hazeCol, hazeFactor) * 0.96), 1.0);
 }
@@ -1468,6 +987,7 @@ uniform vec3 uKeyDir;
 uniform vec3 uKeyColor;
 uniform vec3 uSkyAmbient;
 uniform float uDaylight;
+uniform float uFog;
 uniform float uGolden;
 
 varying vec3 vWorldPos;
@@ -1475,6 +995,10 @@ varying vec3 vWorldNormal;
 varying float vCrownT;
 varying float vIsFoliage;
 varying float vTierShade;
+
+float sq(float x) {
+  return x * x;
+}
 
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -1526,8 +1050,11 @@ void main() {
   float foliageMask = smoothstep(0.25, 0.75, vIsFoliage);
 
   // Single-pass 3D needle-clump relief + fast screen-space derivative normal perturbation
-  float boughClump = noise3D(vWorldPos * 0.58) * 0.62 + noise3D(vWorldPos * 1.45) * 0.38;
-  float fineSpeckle = noise3D(vWorldPos * 3.4 + vec3(7.1, 1.4, -3.8));
+  // Detail finer than a pixel fades to its mean, so far trees do not shimmer.
+  float footprint = length(fwidth(vWorldPos));
+  float boughClump = noise3D(vWorldPos * 0.58) * 0.62
+                   + mix(0.5, noise3D(vWorldPos * 1.45), 1.0 - smoothstep(0.20, 0.50, footprint * 1.45)) * 0.38;
+  float fineSpeckle = mix(0.5, noise3D(vWorldPos * 3.4 + vec3(7.1, 1.4, -3.8)), 1.0 - smoothstep(0.20, 0.50, footprint * 3.4));
   float tuftDensity = clamp(boughClump * 0.70 + fineSpeckle * 0.30, 0.0, 1.0);
 
   vec3 dpdx = dFdx(vWorldPos);
@@ -1538,7 +1065,7 @@ void main() {
   vec3 r2 = cross(Ngeom, dpdx);
   float det = dot(dpdx, r1);
   vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2) / max(abs(det), 1e-4);
-  float detailAtten = smoothstep(520.0, 85.0, dist);
+  float detailAtten = (1.0 - smoothstep(85.0, 520.0, dist));
   vec3 N = normalize(Ngeom - surfGrad * (0.62 * foliageMask * (0.35 + 0.65 * detailAtten)));
 
   float treeVar = hash21(floor(vWorldPos.xz * 0.22));
@@ -1582,20 +1109,23 @@ void main() {
   vec3 viewDir = normalize(vWorldPos - cameraPosition);
   vec2 horizView = normalize(viewDir.xz + vec2(1e-5, 0.0));
   vec2 sunHoriz = normalize(sunDir.xz + vec2(1e-5, 0.0));
-  float sunAzimuth = 0.5 + 0.5 * dot(horizView, sunHoriz);
+  float sunAzimuth = clamp(0.5 + 0.5 * dot(horizView, sunHoriz), 0.0, 1.0);
   float moonCosH = max(dot(viewDir, moonDir), 0.0);
 
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.42, 0.34, 0.48), vec3(1.28, 0.64, 0.35), pow(sunAzimuth, 1.25) * 0.80);
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.026, 0.040, 0.068) * pow(moonCosH, 3.0) * step(0.0, moonDir.y);
 
   vec3 hazeCol = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunDir.y));
   hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunDir.y));
   hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunDir.y));
 
-  float distHaze = smoothstep(135.0, 640.0, dist);
-  gl_FragColor = vec4(acesFilm(mix(litColor, hazeCol, clamp(distHaze * 0.38, 0.0, 0.74)) * 0.96), 1.0);
+  float distHaze = smoothstep(170.0, 820.0, dist);
+  float coniferLuma = dot(hazeCol, vec3(0.3, 0.55, 0.15));
+  hazeCol = mix(hazeCol, vec3(coniferLuma) * vec3(0.90, 0.94, 1.0), uFog * 0.7);
+  float coniferHaze = max(clamp(distHaze * 0.38, 0.0, 0.74), uFog * smoothstep(40.0, 330.0, dist) * 0.94);
+  gl_FragColor = vec4(acesFilm(mix(litColor, hazeCol, coniferHaze) * 0.96), 1.0);
 }
 `;
 
@@ -1690,6 +1220,23 @@ function evaluateIslandElevation(spec: IslandSpec, lx: number, lz: number): numb
     gullyCarve;
 
   return OCEAN_Y - 5.2 + rawElev;
+}
+
+/** Sea level at mean tide, and the centre of Pine Island, for things that live there. */
+export const SEA_LEVEL_Y = OCEAN_Y;
+export const PINE_ISLAND_CENTER: readonly [number, number] = [
+  ARCHIPELAGO_ISLANDS[0]!.centerX,
+  ARCHIPELAGO_ISLANDS[0]!.centerZ,
+];
+
+/** Ground height of Pine Island under a world position. */
+export function pineIslandGroundY(worldX: number, worldZ: number): number {
+  const spec = ARCHIPELAGO_ISLANDS[0]!;
+  const cosR = Math.cos(spec.rotationY);
+  const sinR = Math.sin(spec.rotationY);
+  const dx = worldX - spec.centerX;
+  const dz = worldZ - spec.centerZ;
+  return evaluateIslandElevation(spec, dx * cosR - dz * sinR, dx * sinR + dz * cosR);
 }
 
 function createConiferSilhouetteGeometry(): THREE.BufferGeometry {
@@ -1874,6 +1421,10 @@ interface SharedDiurnalUniforms {
   readonly uBioLum: { value: number };
   readonly uBeaconIntensity: { value: number };
   readonly uLighthouseAngle: { value: number };
+  readonly uCelToWorld: { value: THREE.Matrix3 };
+  readonly uCloudCover: { value: number };
+  readonly uFog: { value: number };
+  readonly uMoonLight: { value: number };
 }
 
 function buildArchipelagoAndLighthouse(
@@ -1902,6 +1453,8 @@ function buildArchipelagoAndLighthouse(
           uDaylight: shared.uDaylight,
           uGolden: shared.uGolden,
           uNight: shared.uNight,
+        uFog: shared.uFog,
+        uMoonLight: shared.uMoonLight,
           uBioLum: shared.uBioLum,
         },
         fog: false,
@@ -2010,6 +1563,7 @@ function buildArchipelagoAndLighthouse(
           uKeyColor: shared.uKeyColor,
           uSkyAmbient: shared.uSkyAmbient,
           uDaylight: shared.uDaylight,
+          uFog: shared.uFog,
           uGolden: shared.uGolden,
         },
         fog: false,
@@ -2097,7 +1651,7 @@ function buildArchipelagoAndLighthouse(
   }
 
   // Point Sur-Inspired Coastal Lighthouse + Volumetric Rotating Fresnel Light Cone
-  const lhSpec = ARCHIPELAGO_ISLANDS[2]!; // MidLeftDistantSunsetIsland
+  const lhSpec = ARCHIPELAGO_ISLANDS[2]!; // LighthouseHeadland
   const cosR = Math.cos(lhSpec.rotationY);
   const sinR = Math.sin(lhSpec.rotationY);
   const dxW = LIGHTHOUSE_WORLD_X - lhSpec.centerX;
@@ -2250,7 +1804,16 @@ export function buildOceanDeck(
     uBioLum: { value: 0.0 },
     uBeaconIntensity: { value: 0.0 },
     uLighthouseAngle: { value: 0.0 },
+    uCelToWorld: { value: new THREE.Matrix3() },
+    uCloudCover: { value: 0.2 },
+    uFog: { value: 0 },
+    uMoonLight: { value: 0.5 },
   };
+
+  const oceanFlashUniform = { value: 0 };
+  const cloudDriftUniform = { value: new THREE.Vector2() };
+  let lastCloudDriftSec = 0;
+  let sailboatPresent = false;
 
   // 1. 360° Full-Diurnal Sky Dome
   const skyGeo = reg.trackGeo(new THREE.SphereGeometry(1400, 48, 32));
@@ -2263,11 +1826,21 @@ export function buildOceanDeck(
         uMoonDir: shared.uMoonDir,
         uWindDir: shared.uWindDir,
         uWindSpeed: shared.uWindSpeed,
-        uSidereal: { value: 1.2 },
+        uCloudDrift: cloudDriftUniform,
+        uCelToWorld: shared.uCelToWorld,
+        uPoleDir: { value: new THREE.Vector3(0, 1, 0) },
+        uNorthXZ: { value: new THREE.Vector2(NORTH_HORIZON_XZ[0], NORTH_HORIZON_XZ[1]) },
+        uCloudCover: shared.uCloudCover,
+        uStorm: { value: 0 },
+        uAurora: { value: 0 },
+        uLightning: { value: new THREE.Vector2(0, 0) },
+        uMeteorChance: { value: 0.3 },
         uDaylight: shared.uDaylight,
         uGolden: shared.uGolden,
         uTwilight: shared.uTwilight,
         uNight: shared.uNight,
+        uFog: shared.uFog,
+        uMoonLight: shared.uMoonLight,
         uDarkClarity: shared.uDarkClarity,
         uGreenFlash: shared.uGreenFlash,
         uTime: shared.uTime,
@@ -2278,12 +1851,72 @@ export function buildOceanDeck(
       toneMapped: false,
     }),
   );
-  const skySiderealUniform = skyMat.uniforms["uSidereal"] as { value: number };
+  const skyPoleUniform = skyMat.uniforms["uPoleDir"] as { value: THREE.Vector3 };
+  const skyStormUniform = skyMat.uniforms["uStorm"] as { value: number };
+  const skyAuroraUniform = skyMat.uniforms["uAurora"] as { value: number };
+  const skyLightningUniform = skyMat.uniforms["uLightning"] as { value: THREE.Vector2 };
+  const skyMeteorUniform = skyMat.uniforms["uMeteorChance"] as { value: number };
 
   const skyMesh = new THREE.Mesh(skyGeo, skyMat);
   skyMesh.name = "DiurnalSkyDome";
   skyMesh.renderOrder = -10;
   group.add(skyMesh);
+
+  // 1b. Star field: real bright stars plus a seeded faint field, one point each.
+  const starRecords = buildStarField(qualityTier === "high" ? 26000 : 7000, qualityTier === "high" ? 8.8 : 7.4);
+  const starPositions = new Float32Array(starRecords.length * 3);
+  const starMeta = new Float32Array(starRecords.length * 3);
+  const starTints = new Float32Array(starRecords.length * 3);
+  const starRand = mulberry32(7741);
+  for (let i = 0; i < starRecords.length; i++) {
+    const star = starRecords[i]!;
+    starPositions[i * 3] = star.x;
+    starPositions[i * 3 + 1] = star.y;
+    starPositions[i * 3 + 2] = star.z;
+    starMeta[i * 3] = star.magnitude;
+    starMeta[i * 3 + 1] = starRand() * 62.8;
+    starMeta[i * 3 + 2] = 3.5 + starRand() * 6.5;
+    const [r, g, b] = starColor(star.colorIndex);
+    starTints[i * 3] = r;
+    starTints[i * 3 + 1] = g;
+    starTints[i * 3 + 2] = b;
+  }
+  const starGeo = reg.trackGeo(new THREE.BufferGeometry());
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+  starGeo.setAttribute("aStar", new THREE.BufferAttribute(starMeta, 3));
+  starGeo.setAttribute("aTint", new THREE.BufferAttribute(starTints, 3));
+  const starPixelScale = { value: 1 };
+  const starMat = reg.trackMat(
+    new THREE.ShaderMaterial({
+      vertexShader: STAR_VERT,
+      fragmentShader: STAR_FRAG,
+      uniforms: {
+        uCelToWorld: shared.uCelToWorld,
+        uMoonDir: shared.uMoonDir,
+        uCloudDrift: cloudDriftUniform,
+        uCloudCover: shared.uCloudCover,
+        uNight: shared.uNight,
+        uFog: shared.uFog,
+        uDarkClarity: shared.uDarkClarity,
+        uTime: shared.uTime,
+        uPixelScale: starPixelScale,
+        uMagLimit: { value: qualityTier === "high" ? 8.8 : 7.4 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      toneMapped: false,
+    }),
+  );
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.name = "CelestialStarField";
+  starPoints.frustumCulled = false;
+  starPoints.renderOrder = -9;
+  starPoints.onBeforeRender = (renderer) => {
+    starPixelScale.value = renderer.getPixelRatio();
+  };
+  group.add(starPoints);
 
   // 2. 360° Tide- & Wind-Coupled Pacific Ocean
   const islandSurfVecs = ARCHIPELAGO_ISLANDS.map(
@@ -2299,6 +1932,8 @@ export function buildOceanDeck(
 
   const oceanGeo = reg.trackGeo(new THREE.PlaneGeometry(2400, 2400, 1, 1));
   oceanGeo.rotateX(-Math.PI * 0.5);
+  const boatUniform = new THREE.Vector4(0, 0, 1, 0);
+  const boatPose: SailboatPose = { x: 0, z: 0, headingX: 1, headingZ: 0 };
   const oceanMat = reg.trackMat(
     new THREE.ShaderMaterial({
       vertexShader: PACIFIC_OCEAN_VERT,
@@ -2315,11 +1950,15 @@ export function buildOceanDeck(
         uDaylight: shared.uDaylight,
         uGolden: shared.uGolden,
         uNight: shared.uNight,
+        uFog: shared.uFog,
+        uMoonLight: shared.uMoonLight,
         uBioLum: shared.uBioLum,
         uBeaconIntensity: shared.uBeaconIntensity,
         uLighthouseAngle: shared.uLighthouseAngle,
         uIslandSurf: { value: islandSurfVecs },
         uStackSurf: { value: stackSurfVecs },
+        uBoat: { value: boatUniform },
+        uFlash: oceanFlashUniform,
       },
       fog: false,
       toneMapped: false,
@@ -2354,14 +1993,24 @@ export function buildOceanDeck(
       seascape.keyLightColor[1],
       seascape.keyLightColor[2],
     );
+    // A lightning stroke lights the islands and trees for the frames it lasts.
+    const flash = seascape.lightningFlash;
     shared.uSkyAmbient.value.setRGB(
-      seascape.hemiSkyColor[0],
-      seascape.hemiSkyColor[1],
-      seascape.hemiSkyColor[2],
+      seascape.hemiSkyColor[0] + flash * 0.9,
+      seascape.hemiSkyColor[1] + flash * 1.0,
+      seascape.hemiSkyColor[2] + flash * 1.4,
     );
+    oceanFlashUniform.value = flash;
 
     shared.uWindDir.value.set(seascape.windDirXZ[0], seascape.windDirXZ[1]);
     shared.uWindSpeed.value = seascape.windSpeedMps;
+    // Clouds are carried a little further each frame; see uCloudDrift in the sky shader.
+    const driftStep = Math.min(1, Math.max(0, elapsedSec - lastCloudDriftSec));
+    lastCloudDriftSec = elapsedSec;
+    const windLength = Math.hypot(seascape.windDirXZ[0], seascape.windDirXZ[1]) || 1;
+    const cloudSpeed = (0.0008 + seascape.windSpeedMps * 0.00075) * driftStep;
+    cloudDriftUniform.value.x += (seascape.windDirXZ[0] / windLength) * cloudSpeed;
+    cloudDriftUniform.value.y += (seascape.windDirXZ[1] / windLength) * cloudSpeed;
     shared.uGust.value = seascape.gustStrength;
     shared.uTideOffset.value = seascape.tideOffsetUnits;
     shared.uDaylight.value = seascape.daylightFactor;
@@ -2374,7 +2023,30 @@ export function buildOceanDeck(
     shared.uBeaconIntensity.value = seascape.beaconIntensity;
     shared.uLighthouseAngle.value = seascape.lighthouseSweepAngleRad;
 
-    skySiderealUniform.value = seascape.siderealAngleRad;
+    const m = seascape.celestialToWorld;
+    shared.uCelToWorld.value.set(
+      m[0] ?? 1, m[1] ?? 0, m[2] ?? 0,
+      m[3] ?? 0, m[4] ?? 1, m[5] ?? 0,
+      m[6] ?? 0, m[7] ?? 0, m[8] ?? 1,
+    );
+    // The celestial pole is the image of the equatorial +Z axis.
+    skyPoleUniform.value.set(m[2] ?? 0, m[5] ?? 1, m[8] ?? 0);
+    shared.uCloudCover.value = seascape.cloudCover;
+    shared.uFog.value = seascape.fogAmount;
+    shared.uMoonLight.value = seascape.moonIllumination;
+    skyStormUniform.value = seascape.stormActivity;
+    skyAuroraUniform.value = seascape.auroraActivity;
+    skyLightningUniform.value.set(seascape.lightningBearing, seascape.lightningFlash);
+    // The sky offers a meteor every 23 s slot; shower nights fill most of them.
+    skyMeteorUniform.value = Math.min(0.95, (seaLifeAt(seascape.worldMs).meteorRate * 23) / 60);
+    starPoints.visible = seascape.nightFactor > 0.01;
+    if (sailboatPresent) {
+      sailboatPose(elapsedSec, boatPose);
+      boatUniform.set(boatPose.x, boatPose.z, boatPose.headingX, boatPose.headingZ);
+    } else {
+      // No sloop in the scene (not loaded yet, or it failed to load): no wake.
+      boatUniform.set(1e6, 1e6, 1, 0);
+    }
     uTurbulence.value = seascape.waterTurbulence;
     uSwellScale.value = seascape.swellAmplitudeScale;
     uWhitecap.value = seascape.whitecapCoverage;
@@ -2396,6 +2068,9 @@ export function buildOceanDeck(
   return {
     group,
     update,
+    setSailboatPresent: (present: boolean): void => {
+      sailboatPresent = present;
+    },
     dispose,
   };
 }
