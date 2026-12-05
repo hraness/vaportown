@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#232323" />
+    <meta name="description" content="How to write music as a link: the Vapor Music score language, every instrument and effect, and a skill that lets any AI agent compose a piece that plays in the browser." />
+    <title>Vapor Music docs · Vapor Town</title>
+    <link rel="stylesheet" href="/styles/vapor-foundation.css" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="canonical" href="https://vapor.town/music/docs" />
+    <link rel="stylesheet" href="__MUSIC_BASE__/open/docs.css" />
+  </head>
+  <body>
+    <nav class="product-bar" aria-label="Vapor Town">
+      <a class="brand" href="/"><img src="/brand/vapor-mark-dark.svg" width="23" height="23" alt="" />Vapor Town</a>
+      <a href="/music">Music</a>
+      <span aria-current="page">Docs</span>
+      <a class="source" href="https://github.com/hraness/vapor-music">Source</a>
+    </nav>
+    <main>
+      <nav id="contents" aria-label="Contents"></nav>
+      <article id="doc">
+        <header class="lede">
+          <h1>Music as a link</h1>
+          <p>A Vapor Music piece is a line of text. Put it after <code>vapor.town/music/</code> and it plays. Anyone can write one, and so can any AI: there is nothing to upload and nothing to install.</p>
+          <div class="try">
+            <label for="try-text">Try it. Change anything and press Play.</label>
+            <textarea id="try-text" spellcheck="false" autocapitalize="off" rows="7"></textarea>
+            <ul id="try-warnings" aria-live="polite"></ul>
+            <p class="row">
+              <button id="try-play" type="button" class="primary">Play</button>
+              <a id="try-open" href="/music">Open in the player</a>
+              <select id="try-example" aria-label="Load an example"></select>
+            </p>
+          </div>
+        </header>
+        <section id="agents">
+          <h2>For AI agents</h2>
+          <p>Give an agent the skill and ask it for a song. It answers with a link. The skill is the whole language and a compact guide to composing well in it, small enough for a small model.</p>
+          <p>The shortest way, with any agent that can read a web page:</p>
+          <pre><code>Read https://vapor.town/music/skill.md and write me a song about the last warm day of autumn.</code></pre>
+          <p class="row">
+            <button id="copy-skill" type="button" class="primary">Copy the skill</button>
+            <a id="skill-link" href="/music/skill.md" download="SKILL.md">Download SKILL.md</a>
+          </p>
+          <p>With Claude Code: save it as <code>~/.claude/skills/vapor-music/SKILL.md</code>. With any other agent or chat: paste it in, then say what you want to hear. To check a link from a shell: <code id="check-command">npx -y __MUSIC_PACKAGE__ check "&lt;link&gt;"</code>.</p>
+        </section>
+        <div id="pages"><p role="status">Loading the guide…</p></div>
+      </article>
+    </main>
+    <script type="module" src="__MUSIC_BASE__/open/docs.mjs" data-base="__MUSIC_BASE__"></script>
+  </body>
+</html>

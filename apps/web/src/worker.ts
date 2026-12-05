@@ -22,6 +22,7 @@ import {
   renderSitemapXml,
 } from "@vaportown/domain";
 import { DOC_PAGES, SITE_META, getDocBySlug } from "./data/docs";
+import { musicDocument, musicLlmsSection } from "./music-route";
 import {
   createD1BillingStore,
   createInMemoryBillingStore,
@@ -278,11 +279,10 @@ export default {
       if (method !== "GET" && method !== "HEAD") {
         return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
       }
-      const route = pathname.replace(/\/$/, "");
-      if (route !== "/music" && !/^\/music\/[^/]+$/.test(route)) return new Response("Not found", { status: 404 });
+      const documentPath = musicDocument(pathname);
+      if (!documentPath) return new Response("Not found", { status: 404 });
       if (!env.ASSETS) return new Response("Music assets unavailable", { status: 503 });
-      const transfer = route === "/music/transfer";
-      const documentPath = transfer ? "/music/transfer/" : "/music/";
+      const transfer = documentPath === "/music/transfer/";
       const page = await env.ASSETS.fetch(new URL(documentPath, url.origin));
       const headers = new Headers(page.headers);
       headers.set("cache-control", transfer ? "no-cache, no-transform" : "no-cache");
@@ -290,7 +290,13 @@ export default {
         // A history file is verified and saved on this device, even on a CDN that injects analytics.
         headers.set("content-security-policy", "script-src 'self'; connect-src 'none'; form-action 'none'");
       }
-      if (route !== "/music") headers.set("x-robots-tag", "noindex");
+      // The front door, its guide and the skill are indexed; a score is somebody's link, not a page of the site.
+      const route = pathname.replace(/\/$/, "");
+      if (route !== "/music" && route !== "/music/docs" && documentPath !== "/music/skill.md") headers.set("x-robots-tag", "noindex");
+      if (documentPath === "/music/skill.md") {
+        headers.set("content-type", "text/markdown; charset=utf-8");
+        headers.set("access-control-allow-origin", "*");
+      }
       return new Response(method === "HEAD" ? null : page.body, { status: page.status, headers });
     }
 
@@ -337,7 +343,7 @@ export default {
 
     // 2. Machine-Readable Docs & Discovery
     if (pathname === "/llms.txt" && method === "GET") {
-      return new Response(renderLlmsTxt(DOC_PAGES, siteForOrigin), {
+      return new Response(renderLlmsTxt(DOC_PAGES, siteForOrigin) + "\n" + musicLlmsSection(siteForOrigin.url), {
         status: 200,
         headers: {
           "content-type": "text/plain; charset=utf-8",
@@ -354,6 +360,8 @@ export default {
           "/router",
           "/app",
           "/music",
+          "/music/docs",
+          "/music/skill.md",
           "/browser",
           "/compare",
           "/download",

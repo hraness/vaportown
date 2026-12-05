@@ -10,9 +10,11 @@ const $ = (id) => document.getElementById(id),
   canvas = $('field');
 // Canonicalize links read from the original on-device archive.
 const viewURL = (path) => path.replace(/^\/musicbox(?=\/|$)/, '/music');
+// Signed scores from editions 1 to 18 keep this desk. A new one starts at /music/legacy; /music is the text-score player.
+const desk = '/music/legacy', desks = ['/music', '/music/index.html', desk, desk + '/index.html'];
 async function openTake() {
   const path = location.pathname.replace(/\/$/, '');
-  if (path !== '/music' && path !== '/music/index.html') {
+  if (!desks.includes(path)) {
     const take = await readAddress(path);
     if (location.pathname !== path || location.search) history.replaceState(history.state, '', viewURL(path));
     return take;
@@ -63,7 +65,7 @@ let field,
   noticeTimer,
   drag,
   inspect;
-const fresh = ['/music', '/music/index.html'].includes(location.pathname.replace(/\/$/, ''));
+const fresh = desks.includes(location.pathname.replace(/\/$/, ''));
 let previousTargets,
   library,
   drawerOpen = false,
@@ -661,7 +663,7 @@ async function act(id, entryId = previousTargets?.find(t => t.id === id)?.entryI
     await capture(stage(take, take.entries.length, player.frame().bar), false);
     const next = new URLSearchParams(player.guideSelection());
     release();
-    location.assign('/music?' + next);
+    location.assign(desk + '?' + next);
   } else if (id.startsWith('entry') && library) {
     const row = library.rows[Number(id.slice(5))];
     if (row) {
@@ -873,7 +875,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 function invalidTake() {
   const link = document.createElement('a');
-  link.href = viewURL('/music');
+  link.href = desk;
   link.textContent = 'Open a new score';
   $('loading-score')?.remove();
   $('unavailable').replaceChildren('This score link could not be verified. ', link);

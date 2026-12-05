@@ -30,6 +30,11 @@ export async function prepareMusic() {
   for (const name of ['score.mjs', 'sound.mjs', 'LICENSE', 'THIRD_PARTY.md'])
     files.set(name, await readFile(path.join(root, name)));
   await addTree(files, path.join(root, 'licenses'), 'licenses');
+  // The open score (edition 19 on): the language, the synthesizer and the composer, with the player that draws them.
+  for (const tree of ['track', 'audio', 'compose']) await addTree(files, path.join(root, tree), tree);
+  for (const name of ['index.mjs', 'check.mjs', 'examples/tracks.mjs', 'skill/SKILL.md', 'docs/language.md', 'docs/composing.md', 'docs/reference.md'])
+    files.set(name, await readFile(path.join(root, name)));
+  await addTree(files, path.join(source, 'open'), 'open');
   await addTree(files, path.join(source, 'musicbox'), 'runtime/musicbox');
   await addTree(files, path.join(source, 'vendor'), 'runtime');
   await addTree(files, path.join(source, 'transfer'), 'runtime/transfer');
@@ -57,12 +62,16 @@ export async function prepareMusic() {
     await mkdir(path.dirname(target), {recursive: true});
     await writeFile(target, bytes);
   }
-  for (const [from, to] of [['player.html', 'music'], ['transfer/index.html', 'music/transfer']]) {
+  // The player for text scores is the front door; signed scores from editions 1 to 18 keep the desk they were made on.
+  for (const [from, to] of [['player.html', 'music'], ['legacy.html', 'music/legacy'], ['docs.html', 'music/docs'], ['transfer/index.html', 'music/transfer']]) {
     const template = await readFile(path.join(source, from), 'utf8');
     const directory = path.join(publicRoot, to);
     await mkdir(directory, {recursive: true});
-    await writeFile(path.join(directory, 'index.html'), template.replaceAll('__MUSIC_ASSETS__', base + '/runtime'));
+    await writeFile(path.join(directory, 'index.html'), template.replaceAll('__MUSIC_ASSETS__', base + '/runtime').replaceAll('__MUSIC_BASE__', base)
+      .replaceAll('__MUSIC_PACKAGE__', `https://github.com/hraness/vapor-music/releases/download/v${version}/vapor-music-${version}.tgz`));
   }
+  // The skill has one address that never changes, so a person can hand it to any agent.
+  await writeFile(path.join(publicRoot, 'music', 'skill.md'), files.get('skill/SKILL.md'));
   // Keep builds from accumulating stale copies when an app, dependency or model changes.
   const assets = path.join(publicRoot, 'music-assets');
   for (const old of await readdir(assets)) {

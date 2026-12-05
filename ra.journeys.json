@@ -110,11 +110,74 @@
       ]
     },
     "listen-to-vapor-music": {
-      "title": "Play, shape and reopen a Vapor Music score",
-      "start": "Serve the app on a loopback origin with npm run dev or npm run build and npm --workspace @vaportown/web run preview. Set VAPOR_URL to that origin. A headless WebGL 2 browser, Playwright and a writable browser profile are required.",
+      "title": "Open a Vapor Music link, hear it grow, edit it and recover",
+      "start": "Run npm run build, then serve the app on a loopback origin with npm --workspace @vaportown/web run preview, outside any browser lease. Set VAPOR_URL to that origin. The project's pinned Playwright Chromium with WebGL 2 is required; output is muted and the audio is measured at the master.",
       "steps": [
         {
-          "action": "Open Music from Vapor Town, check its arrangement, set Club, and press Play.",
+          "action": "Open Music from Vapor Town and press Play.",
+          "expect": "A new piece is written on the spot and its text becomes the address. The roll draws every part in its own colour with scene, chord and drum-lane names; the legend names each part and the effects on it; the master produces audio. Selecting a part dims the others. Pause holds the clock.",
+          "image": "01-playing.png"
+        },
+        {
+          "action": "Open a twelve-second link with Autoplay on and press Play.",
+          "expect": "Autoplay writes the next scene before the music runs out. The address grows to include it, the timeline marks it, its notes are drawn on the road ahead, and playback carries on past the old ending without a gap.",
+          "image": "02-autoplay.png"
+        },
+        {
+          "action": "Turn Autoplay off, reopen the link, jump to its last scene and listen to the end.",
+          "expect": "The choice is remembered. The caption says the piece ends here, playback stops at the written end, and the address is unchanged. Switched back on with five seconds left, Autoplay still writes a scene that starts on its downbeat and the clock does not jump. In a browser that has its own language model, the model is asked which way the piece goes and its answer is the scene that is written.",
+          "image": "03-ends.png"
+        },
+        {
+          "action": "Open Score, misspell an instrument, then correct it, change the tempo and press Play this. Save MIDI, copy the link, and go Back.",
+          "expect": "Each scene is shown one part to a line. The slip is named as it is typed. The corrected text plays at once and becomes the address; the MIDI file downloads; the clipboard holds the address; Back restores the earlier link.",
+          "image": "04-editor.png"
+        },
+        {
+          "action": "Follow Docs, play the example, copy the skill, and open the example in the player.",
+          "expect": "Leaving the player releases its audio context, worker and graphics. The guide shows the language, composing advice and the generated reference; the example sounds; the clipboard holds the agent skill; the example opens as a playing link.",
+          "image": "05-docs.png"
+        },
+        {
+          "action": "On a phone, open a link that has a part but no scene.",
+          "expect": "The link is left as written. The score opens as text with the reasons nothing plays.",
+          "image": "06-recovery.png"
+        },
+        {
+          "action": "Add a scene and press Play this, then New. Reload with the player temporarily unreachable and press Reload score.",
+          "expect": "The repaired text plays. New writes another piece that fits a 390 px screen. When the player cannot load the page says so, and Reload score returns to the same link.",
+          "image": "07-phone.png"
+        },
+        {
+          "action": "Open a signed link from edition one.",
+          "expect": "It opens the desk it was made on, at its own address.",
+          "image": "08-signed.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/music-journey.cjs"
+      ],
+      "sources": [
+        "apps/web/music/player.html",
+        "apps/web/music/open/app.mjs",
+        "apps/web/music/open/roll.mjs",
+        "apps/web/music/open/text.mjs",
+        "apps/web/music/open/style.css",
+        "apps/web/music/docs.html",
+        "apps/web/music/open/docs.mjs",
+        "apps/web/music/build.mjs",
+        "apps/web/src/music-route.ts",
+        "apps/web/src/worker.ts",
+        "apps/web/public/music-loader.mjs"
+      ]
+    },
+    "replay-signed-vapor-music": {
+      "title": "Play, shape and reopen a signed Vapor Music score on the earlier desk",
+      "start": "Serve the app on a loopback origin with npm run build and npm --workspace @vaportown/web run preview. Set VAPOR_URL to that origin. A headless WebGL 2 browser, Playwright and a writable browser profile are required.",
+      "steps": [
+        {
+          "action": "Open the earlier desk at /music/legacy, check its arrangement, set Club, and press Play.",
           "expect": "The current edition opens with a named arrangement and the four default guides. The local conductor becomes ready, the sampler worker prepares tones and the master produces audio.",
           "image": "01-playing.png"
         },
@@ -171,10 +234,10 @@
       ],
       "run": [
         "node",
-        "scripts/music-journey.cjs"
+        "scripts/music-legacy-journey.cjs"
       ],
       "sources": [
-        "apps/web/music/player.html",
+        "apps/web/music/legacy.html",
         "apps/web/music/musicbox/app.mjs",
         "apps/web/music/musicbox/player.mjs",
         "apps/web/music/build.mjs",

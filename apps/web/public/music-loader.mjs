@@ -5,7 +5,7 @@ try {
 } catch {
   document.getElementById('loading-score')?.remove();
   document.getElementById('field').hidden = true;
-  document.querySelector('.semantics').hidden = true;
+  for (const element of document.querySelectorAll('.semantics, .hud, .panel')) element.hidden = true;
   const notice = document.getElementById('unavailable');
   const retry = document.createElement('button');
   retry.type = 'button';
