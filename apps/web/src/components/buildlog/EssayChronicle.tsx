@@ -39,17 +39,20 @@ export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onS
           <button type="button" aria-label="Previous strategic wave" disabled={currentIndex <= 0} onClick={() => onSelect(filtered[currentIndex - 1]!.chapter.id)}>←</button>
           <button type="button" aria-label="Next strategic wave" disabled={currentIndex >= filtered.length - 1} onClick={() => onSelect(filtered[currentIndex + 1]!.chapter.id)}>→</button>
         </div></div>
+        <dl className="be-wave-numbers"><div><dd>{chapter.commitCount}</dd><dt>commits</dt></div><div><dd>{new Set(chapter.commits.map(c => c.repo)).size}</dd><dt>repositories</dt></div><div><dd>{compact(chapter.insertions + chapter.deletions)}</dd><dt>changed lines</dt></div></dl>
         <h3>{chapter.title}</h3><p className="be-strategy">{chapter.strategy}</p>
-        <div className="be-chapter-copy">{chapter.narrative.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+
+        {prompt && <div className="be-prompt-example">
+          {prompts.length > 1 ? <div role="group" aria-label="Prompts in this wave">{prompts.map(item => <button type="button" key={item.id} aria-pressed={item.id === prompt.id} onClick={() => onSelectPrompt(item.id)}>{item.habit}</button>)}</div> : <span className="be-kicker">THE INSTRUCTION</span>}
+          <blockquote><p>“{prompt.quote}”</p><cite>{clock(Date.parse(prompt.timestamp), offset)} · {prompt.sourceKind === "conversation" ? "curated conversation excerpt" : `excerpt from a ${prompt.words}-word prompt`}</cite></blockquote>
+
+        </div>}
         {chapter.highlights.length > 0 && <ul className="be-wave-receipts" aria-label={`Highlights in Wave ${chapter.index}`}>{chapter.highlights.slice(0, 3).map(highlight => {
           const receipt = chapter.commits.find(commit => commit.repo === highlight.repo && commit.sha === highlight.sha);
           return receipt && <li key={`${highlight.repo}:${highlight.sha}`}><a href={receipt.prUrl ?? receipt.commitUrl} target="_blank" rel="noreferrer">{highlight.label} <span>{highlight.repo}{highlight.prNumber ? ` #${highlight.prNumber}` : ` ${highlight.sha.slice(0, 7)}`} ↗</span></a></li>;
         })}</ul>}
-        {prompt && <div className="be-prompt-example">
-          {prompts.length > 1 ? <div role="group" aria-label="Prompts in this wave">{prompts.map(item => <button type="button" key={item.id} aria-pressed={item.id === prompt.id} onClick={() => onSelectPrompt(item.id)}>{item.habit}</button>)}</div> : <span className="be-kicker">THE INSTRUCTION</span>}
-          <blockquote><p>“{prompt.quote}”</p><cite>{clock(Date.parse(prompt.timestamp), offset)} · {prompt.sourceKind === "conversation" ? "curated conversation excerpt" : `excerpt from a ${prompt.words}-word prompt`}</cite></blockquote>
-          <p className="be-prompt-outcome">{prompt.outcome}</p>
-        </div>}
+        <details className="be-wave-notes" key={chapter.id}><summary>Read the wave notes</summary>
+          <div className="be-chapter-copy">{chapter.narrative.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div></details>
         <button className="be-ledger-toggle" type="button" aria-expanded={ledgerOpen} onClick={toggleLedger}>{ledgerOpen ? "Hide" : "Inspect"} {current.matchingCommits.length} commits in Wave {chapter.index}</button>
         {ledgerOpen && <div role="region" aria-label={`Commits in Wave ${chapter.index}`} className="be-ledger">{current.matchingCommits.map(commit => <a key={`${commit.repo}:${commit.sha}`} className="be-commit-link" href={commit.commitUrl} target="_blank" rel="noreferrer"><time>{clock(commit.timestampMs, offset)}</time><span>{commit.repo}</span><strong>{commit.subject}</strong><small>+{number(commit.insertions)} / −{number(commit.deletions)}</small></a>)}</div>}
       </div>

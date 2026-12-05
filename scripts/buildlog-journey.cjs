@@ -132,6 +132,86 @@ function privacy(feed) {
     for (const field of ['text', 'content', 'prompt', 'raw', 'transcript', 'path']) assert.equal(field in event, false);
   }
 }
+async function opening(page, image) {
+  const visible = await page.locator('.be-atlas [data-commit-sha]').evaluateAll(marks =>
+    window.scrollY === 0 && marks.some(mark => {
+      const bounds = mark.getBoundingClientRect();
+      return bounds.top >= 0 && bounds.bottom <= window.innerHeight && bounds.left >= 0 && bounds.right <= window.innerWidth;
+    }));
+  await screenshot(page, image);
+  assert.ok(visible, 'The first viewport shows recorded work before the reader scrolls.');
+}
+async function inspectAtlas(page, feed, checkpoint = false) {
+  const atlas = page.locator('figure.be-atlas');
+  const commits = feed.chapters.flatMap(chapter => chapter.commits);
+  const marks = atlas.locator('[data-commit-sha]');
+  const plotted = async () => (await marks.evaluateAll(elements => elements.map(mark => mark.getAttribute('data-commit-sha')))).sort();
+  const all = commits.map(commit => commit.sha).sort();
+  assert.deepEqual(await plotted(), all, 'Each atlas mark maps to an indexed commit.');
+  const start = Math.min(...commits.map(commit => commit.timestampMs));
+  const end = Math.max(...commits.map(commit => commit.timestampMs));
+  for (const { repo, commitCount } of feed.repos.filter(row => row.commitCount)) {
+    const lane = atlas.getByRole('img', { name: `${repo.id}, ${commitCount} commits`, exact: true });
+    const positions = await lane.locator('[data-commit-sha]').evaluateAll(lines =>
+      Object.fromEntries(lines.map(line => [line.getAttribute('data-commit-sha'), Number(line.getAttribute('x1'))])));
+    for (const commit of commits.filter(item => item.repo === repo.id)) {
+      const expected = (commit.timestampMs - start) * 100 / Math.max(1, end - start);
+      assert.ok(Math.abs(positions[commit.sha] - expected) < 0.001, 'Repository marks share one linear clock.');
+    }
+  }
+  const selector = atlas.getByRole('combobox', { name: 'Strategic wave on the timeline', exact: true });
+  const wave = atlas.locator('a[href="#chronicle-detail"][data-chapter-id]');
+  assert.equal(await selector.inputValue(), '');
+  assert.equal(await wave.count(), 0);
+  const options = await selector.locator('option').evaluateAll(items => items.map(item => item.value));
+  assert.deepEqual(options, ['', ...feed.chapters.map(chapter => chapter.id)]);
+  const chapter = feed.chapters.findLast(chapter => chapter.prompts?.length) ?? feed.chapters.at(-1);
+  const coordinates = () => marks.evaluateAll(lines => Object.fromEntries(
+    lines.map(line => [line.getAttribute('data-commit-sha'), line.getAttribute('x1')])));
+  const fullDay = await coordinates();
+  async function selectWave() {
+    await selector.selectOption(chapter.id);
+    assert.deepEqual(await coordinates(), fullDay, 'A wave keeps all commits on their full-day coordinates.');
+    const highlighted = await atlas.locator('[data-in-wave="true"][data-commit-sha]')
+      .evaluateAll(lines => lines.map(line => line.getAttribute('data-commit-sha')).sort());
+    assert.deepEqual(highlighted, chapter.commits.map(commit => commit.sha).sort());
+    assert.equal(await atlas.locator('[data-in-wave="false"][data-commit-sha]').count(), commits.length - highlighted.length);
+    const rows = await atlas.locator('.be-atlas-row').evaluateAll(items => items.map(item => [
+      item.querySelector('span[title]').title, Number(item.querySelector('strong').textContent),
+    ]));
+    for (const [repo, count] of rows) assert.equal(count, chapter.commits.filter(commit => commit.repo === repo).length);
+    assert.equal(await wave.getAttribute('data-chapter-id'), chapter.id);
+  }
+  await selectWave();
+  if (checkpoint) await screenshot(page, '01e-selected-wave-atlas.png', '.be-atlas');
+  const busiest = atlas.getByRole('button', { name: 'Busiest hour', exact: true });
+  const restore = atlas.getByRole('button', { name: 'Show whole day', exact: true });
+  await busiest.focus();
+  await busiest.press('Enter');
+  assert.equal(await restore.getAttribute('aria-pressed'), 'true');
+  assert.equal(await selector.inputValue(), '', 'Focusing an hour clears the wave selection.');
+  assert.equal(await wave.count(), 0);
+  const windows = commits.map(start => commits.filter(item =>
+    item.timestampMs >= start.timestampMs && item.timestampMs < start.timestampMs + 3600000));
+  const peak = Math.max(...windows.map(items => items.length));
+  const peakMarks = await plotted();
+  assert.equal(peakMarks.length, peak);
+  assert.ok(windows.some(items => items.length === peak && items.every(item => peakMarks.includes(item.sha))),
+    'Zoom keeps exactly the commits from one densest rolling hour.');
+  assert.match(normalizedText(await atlas.innerText()), new RegExp(`\\b${peak} commits?\\b`, 'i'), 'Peak matches the densest rolling hour.');
+  if (checkpoint) await screenshot(page, '01a-busiest-hour.png', '.be-atlas');
+  await restore.press('Enter');
+  assert.equal(await busiest.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(await plotted(), all, 'Leaving the busiest hour restores the full day.');
+  await busiest.press('Enter');
+  await selectWave();
+  assert.equal(await busiest.getAttribute('aria-pressed'), 'false', 'Selecting a wave exits the zoomed hour.');
+  const chapterId = chapter.id;
+  await wave.focus();
+  await wave.press('Enter');
+  await page.locator(`#chronicle-detail[data-chapter-id="${chapterId}"]`).waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === 'chronicle-detail');
+}
 async function chooseWave(page, chapter, keyboard = false) {
   const button = page.getByRole('group', { name: 'Choose a strategic wave', exact: true })
     .locator(`button[data-chapter-id="${chapter.id}"]`);
@@ -146,7 +226,16 @@ async function waveEvidence(page, chapter) {
   const copy = normalizedText(await detail.innerText());
   assert.ok(copy.includes(normalizedText(chapter.title)), `${chapter.id}: selected title`);
   assert.ok(copy.includes(normalizedText(chapter.strategy)), `${chapter.id}: selected strategy`);
-  for (const paragraph of chapter.narrative) assert.ok(copy.includes(normalizedText(paragraph)), `${chapter.id}: selected narrative`);
+  const readings = await detail.locator('.be-wave-numbers dd').allTextContents();
+  assert.equal(readings[0], formatNumber(chapter.commits.length));
+  assert.equal(readings[1], formatNumber(new Set(chapter.commits.map(commit => commit.repo)).size));
+  reportedNumber(readings[2], chapter.insertions + chapter.deletions, 'Selected wave shows its measured change volume.');
+  const notes = detail.locator('details.be-wave-notes');
+  assert.equal(await notes.getAttribute('open'), null, 'The selected instruction stays ahead of the full narrative.');
+  await notes.locator('summary').click();
+  const narrative = normalizedText(await notes.locator('.be-chapter-copy').innerText());
+  for (const paragraph of chapter.narrative) assert.ok(narrative.includes(normalizedText(paragraph)), `${chapter.id}: selected narrative`);
+  await notes.locator('summary').click();
   for (const highlight of chapter.highlights.slice(0, 3)) {
     const receipt = chapter.commits.find(commit => commit.repo === highlight.repo && commit.sha === highlight.sha);
     assert.ok(receipt, 'A displayed strategic highlight has an indexed commit receipt.');
@@ -209,22 +298,61 @@ async function patternFilterRecovery(page, feed, link) {
 }
 async function tokenLedger(page, feed, checkpoint) {
   const ledger = page.locator('details.be-token-ledger');
+  const analysis = analysisOf(feed);
+  const parents = feed.operator.tokenUsage ?? [];
+  const workers = feed.operator.workerTokenUsage ?? [];
+  const measured = [...parents, ...workers].filter(row => row.inputTokens !== null || row.outputTokens !== null);
+  const complete = measured.length && measured.every(row => row.inputTokens !== null && row.outputTokens !== null);
+  const sum = key => measured.reduce((total, row) => total + row[key], 0);
+  const headline = await page.locator('.be-topline [data-metric="tokens"] dd').innerText();
+  reportedNumber(headline, complete ? sum('inputTokens') + sum('outputTokens') : null, 'Headline sums the two token directions once.');
+  const flow = page.locator('.be-token-flow');
+  if (complete) {
+    const parts = measured.every(row => row.cachedInputTokens !== null)
+      ? { cached: sum('cachedInputTokens'), other: sum('inputTokens') - sum('cachedInputTokens') }
+      : { input: sum('inputTokens') };
+    parts.output = sum('outputTokens');
+    for (const [key, expected] of Object.entries(parts)) {
+      const reading = flow.locator(`[data-token-part="${key}"] dd`);
+      reportedNumber(await reading.innerText(), expected, `Token composition: ${key}`);
+      assert.equal(await reading.getAttribute('title'), formatNumber(expected));
+    }
+    assert.equal(await flow.locator('[data-token-part]').count(), Object.keys(parts).length);
+    if (checkpoint) await screenshot(page, '09a-token-composition.png', '.be-token-flow');
+  } else {
+    assert.equal(await flow.count(), 0);
+    await page.getByText('Token traffic is unavailable for this capture.', { exact: true }).waitFor();
+  }
+
   if (await ledger.getAttribute('open') === null) await ledger.locator('summary').click();
   try {
-    const analysis = analysisOf(feed);
-    assert.equal(await ledger.locator('tbody tr').count(), 3);
-    for (const source of analysis.providers) {
-      const usage = feed.operator.tokenUsage?.find(row => row.provider === source.provider);
-      const row = ledger.locator(`tbody tr[data-provider="${source.provider}"]`);
-      assert.equal(await row.locator('th').innerText(), providerNames[source.provider]);
+    const parentRows = ledger.locator('.be-token-table:not(.be-worker-table) tbody tr');
+    const workerRows = ledger.locator('.be-worker-table tbody tr');
+    assert.equal(await parentRows.count(), analysis.providers.length);
+    assert.equal(await workerRows.count(), workers.length);
+    async function checkRow(row, provider, usage, coverage) {
+      assert.equal(await row.locator('th').innerText(), providerNames[provider]);
       const cells = (await row.locator('td').allTextContents()).map(value => value.trim());
       for (const [index, key] of ['inputTokens', 'cachedInputTokens', 'outputTokens'].entries()) {
-        reportedNumber(cells[index], usage?.[key] ?? null, `${source.provider} ${key} follows reported coverage`);
+        reportedNumber(cells[index], usage?.[key] ?? null, `${provider} ${key} follows reported coverage`);
       }
-      assert.equal(cells[3], `${usage?.coveredPrompts ?? 0}/${source.prompts}`);
+      assert.equal(cells[3], coverage);
     }
-    const sessions = (feed.operator.tokenUsage ?? []).reduce((sum, row) => sum + row.coveredSessions, 0);
-    assert.ok((await ledger.locator('summary').innerText()).includes(`${sessions}/${analysis.totals.sessions} parent sessions`));
+    for (const source of analysis.providers) {
+      const usage = parents.find(row => row.provider === source.provider);
+      await checkRow(ledger.locator(`.be-token-table:not(.be-worker-table) tr[data-provider="${source.provider}"]`),
+        source.provider, usage, `${usage?.coveredPrompts ?? 0}/${source.prompts}`);
+    }
+    for (const worker of workers) {
+      await checkRow(ledger.locator(`.be-worker-table tr[data-provider="${worker.provider}"]`),
+        worker.provider, worker, `${worker.coveredSessions}/${worker.discoveredSessions}`);
+    }
+    const sessions = parents.reduce((total, row) => total + row.coveredSessions, 0);
+    const covered = workers.reduce((total, row) => total + row.coveredSessions, 0);
+    const discovered = workers.reduce((total, row) => total + row.discoveredSessions, 0);
+    const coverage = await ledger.locator('summary').innerText();
+    assert.ok(coverage.includes(`${sessions}/${analysis.totals.sessions} parent sessions`));
+    assert.ok(coverage.includes(`${covered}/${discovered} linked workers`));
     if (checkpoint) await screenshot(page, '09-token-ledger.png', '.be-token-ledger');
     await noOverflow(page);
   } finally {
@@ -251,13 +379,6 @@ async function strategyFlow(page, feed, checkpoint = false) {
   const changed = feed.stats.totalInsertions + feed.stats.totalDeletions;
   const compactChanged = changed >= 1000 ? `${Number((changed / 1000).toFixed(1))}k` : formatNumber(changed);
   assert.equal(await metric('changed-lines').innerText(), compactChanged);
-  const outputTokens = feed.operator.tokenUsage?.map(source => source.outputTokens).filter(Number.isFinite) ?? [];
-  if (!outputTokens.length) {
-    assert.equal(await metric('tokens').innerText(), '—', 'Unavailable token counts are not inferred from words or calls.');
-  } else {
-    reportedNumber(await metric('tokens').innerText(), outputTokens.reduce((sum, value) => sum + value, 0),
-      'The headline uses reported output tokens with only display rounding');
-  }
   assert.doesNotMatch(await topline.innerText(), /NaN|Infinity|undefined/);
   const picker = page.getByRole('group', { name: 'Choose a strategic wave', exact: true });
   assert.equal(await picker.getByRole('button').count(), feed.chapters.length);
@@ -425,7 +546,7 @@ async function volumeControls(page, feed, checkpoint = true) {
   assert.ok(detail.includes(`+${formatNumber(dayCommits.reduce((sum, commit) => sum + commit.insertions, 0))} added`));
   assert.ok(detail.includes(`−${formatNumber(dayCommits.reduce((sum, commit) => sum + commit.deletions, 0))} deleted`));
 
-  await page.getByRole('button', { name: 'Busiest hour', exact: true }).click();
+  await page.locator('.be-volume').getByRole('button', { name: 'Busiest hour', exact: true }).click();
   const full = computeMultiMetricSeries(commits, [], 15, offset);
   const busy = busiestBuildlogWindow(full, 60, 'changed');
   assert.ok(busy);
@@ -576,7 +697,8 @@ async function run() {
     privacy(feed);
     await open(page);
     await noOverflow(page);
-    await screenshot(page, '01-desktop-essay.png');
+    await opening(page, '01-desktop-essay.png');
+    await inspectAtlas(page, feed, true);
     await strategyFlow(page, feed, true);
     await exploreMetrics(page);
     const analysis = await providerCoverage(page, feed, true);
@@ -591,7 +713,8 @@ async function run() {
     const mobile = await phone.newPage();
     await open(mobile);
     await noOverflow(mobile);
-    await screenshot(mobile, '06a-phone-opening.png');
+    await opening(mobile, '06a-phone-opening.png');
+    await inspectAtlas(mobile, feed);
     await strategyFlow(mobile, feed);
     await chooseWave(mobile, feed.chapters[0], true);
     await screenshot(mobile, '06b-phone-chronicle.png', '#chronicle-detail');
@@ -616,6 +739,7 @@ async function run() {
     await fixturePage.getByRole('button', { name: 'Try the capture again', exact: true }).click();
     await ready(fixturePage);
     assert.equal(captures.get(synthetic).attempts, 2);
+    await inspectAtlas(fixturePage, fixture.dataset);
     await strategyFlow(fixturePage, fixture.dataset);
     await exploreMetrics(fixturePage);
     const syntheticAnalysis = await providerCoverage(fixturePage, fixture.dataset);

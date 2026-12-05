@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "meta": {
-    "title": "One person. Six repositories. One working day.",
-    "subtitle": "A chronicle of 146 commits and 108 human prompts: setting boundaries, directing parallel work, and preserving each improvement.",
-    "thesis": "One person steers the Vapor suite across six repositories. The chronicle follows the method beneath the pace: define interfaces, delegate bounded work, inspect what returns, and turn useful changes into reusable components and checked constraints.",
+    "title": "A day building Vapor",
+    "subtitle": "146 commits across six repositories in 9 hours and 28 minutes.",
+    "thesis": "The first indexed commit belongs to the terminal router. By 16:48 all six repositories appear in the log. The operator’s prompts show how the work spread and which decisions became checks that a later change would have to pass.",
     "editorialVoice": "Write compactly and concretely. Connect each decision to what shipped and what later work can reuse. Keep measurements and public receipts beside the claim.",
-    "updatedAt": "2026-12-05T03:25:59Z"
+    "updatedAt": "2026-12-05T03:58:10Z"
   },
   "chapters": [
     {
       "id": "01-laying-the-rails",
       "index": "01",
-      "title": "Define the boundaries first",
-      "strategy": "Give parallel work stable interfaces and checks proportionate to the risk.",
+      "title": "Start with a session that survives a swap",
+      "strategy": "The router had to switch subscriptions while the terminal session stayed open.",
       "narrative": [
-        "The router begins with frozen provider contracts, a terminal state machine, and an in-place subscription swap. Model checks and fault tests cover the shared core; the web adopts a pure-domain boundary. Moving provider lifecycle automation into a plugin keeps it independently changeable. These interfaces give later agents concrete responsibilities and a system their work can be checked against."
+        "The first commits fixed the contract between the terminal and its providers. Simulations could then test a lost connection or an account swap while other work proceeded on the website and the provider plugin."
       ],
       "highlights": [
         {
@@ -126,10 +126,10 @@
     {
       "id": "02-carving-the-perimeter",
       "index": "02",
-      "title": "Extract what repeats",
-      "strategy": "Build shared tools once, with explicit jobs and independent maintenance.",
+      "title": "Give the browser its own home",
+      "strategy": "Any agent could use the browser through the same interface.",
       "narrative": [
-        "A standalone browser gives agents a shared way to inspect pages. Repeated diagram work becomes a small SVG library; the website gains shared interface components. Each extraction starts from a concrete need. Keeping these tools in separate repositories lets later improvements serve several surfaces without requiring the router to absorb every concern."
+        "The WebKit browser became a standalone tool. Two more extractions followed. Diagrams moved to a small SVG library, and recurring website elements moved into shared components."
       ],
       "highlights": [
         {
@@ -282,10 +282,10 @@
     {
       "id": "03-native-distribution-and-identity",
       "index": "03",
-      "title": "Make it installable",
-      "strategy": "Treat distribution and shared visual references as part of the product.",
+      "title": "Make the native tools installable",
+      "strategy": "Signing, notarization and updates gave the Mac tools a path onto someone else’s machine.",
       "narrative": [
-        "Packaging, signing, notarization, installers, and updates turn the native tools into software someone can keep using. The menu-bar companion brings pool and task state onto the desktop. In parallel, the operator chooses the Euler Spiral from visual studies. Shared marks and deterministic mockups give subsequent web, native, and documentation work a common reference."
+        "The Mac companion first appears in this wave. While release work ran, the operator asked for a CI audit and chose the Euler spiral that later appeared in the site header, favicon and repository guides."
       ],
       "highlights": [
         {
@@ -468,10 +468,10 @@
     {
       "id": "04-the-v02-rex-dispatch-pivot",
       "index": "04",
-      "title": "Clarify what the product does",
-      "strategy": "Separate dispatch from routing, then explain the distinction on every surface.",
+      "title": "Put task dispatch on the Mac",
+      "strategy": "The Mac app gained a way to choose where a task runs.",
       "narrative": [
-        "Dispatch chooses where a task runs; routing keeps an interactive session moving across subscriptions. Making that distinction explicit brings the CLI, native companion, diagrams, and website into alignment. The public pages then shed internal verification detail and decorative clutter. Technical evidence stays in the repositories, while the product explains the work a person can do."
+        "A person could now dispatch a task from the menu bar. The CLI, diagrams and site adopted the same distinction: dispatch selects the machine, while routing keeps an interactive session alive as its subscription changes."
       ],
       "highlights": [
         {
@@ -589,10 +589,10 @@
     {
       "id": "05-fleet-wide-ratchets",
       "index": "05",
-      "title": "Make each gain harder to lose",
-      "strategy": "Pair an optimization with a measured ceiling and a check that enforces it.",
+      "title": "Lower the ceilings",
+      "strategy": "Once an audit found spare capacity, the next pass wrote smaller limits into CI.",
       "narrative": [
-        "A broad audit leads to budgets, dependency checks, and pinned CI actions across the suite. The next pass splits web routes and syntax grammars, removes redundant CI work, and adds runtime limits. Measured headroom then becomes a tighter ceiling. The improvement leaves behind an executable constraint, so later changes are checked against the new baseline."
+        "The website split its routes and syntax grammars. Native projects measured test time and reducer latency. With an upper limit in the repository, the next contributor would see a failing check if a change crossed it."
       ],
       "highlights": [
         {
@@ -744,10 +744,10 @@
     {
       "id": "06-observability-and-edge-hardening",
       "index": "06",
-      "title": "Inspect the system in use",
-      "strategy": "Make problems reproducible and visible before asking for the next improvement.",
+      "title": "Make failures reproducible",
+      "strategy": "A doctor command exposed daemon, pool and plugin state in one place.",
       "narrative": [
-        "The operator asks whether the products have been exercised thoroughly enough. A doctor command makes daemon, pool, and plugin state inspectable; native scenario drivers and a dogfood harness make selected states reproducible. SVG safety checks, dependency pruning, and release-size gates address specific failure modes. The next review can use running evidence alongside source and test results."
+        "The operator wanted a quick route from a symptom on screen to a reproducible case. Native scenario drivers and a test harness captured the states reviewers needed to replay."
       ],
       "highlights": [
         {
@@ -871,10 +871,10 @@
     {
       "id": "07-superlogical-convergence-and-buildlog",
       "index": "07",
-      "title": "Keep the useful parts of a correction",
-      "strategy": "State what to keep as clearly as what to change.",
+      "title": "Keep the palette, cut the dependency",
+      "strategy": "The operator asked for the old visual style back and named what to preserve.",
       "narrative": [
-        "Visual feedback asks for a return to Vapor’s established palette while retaining useful experiments. The website keeps shared surfaces, replaces a large interface dependency with smaller accessible primitives, and adds visual journeys. The buildlog starts recording decisions beside commits. Taste becomes a specific correction that later work can inspect, reuse, and replay."
+        "The site kept its shared surfaces, replaced a large UI dependency with smaller accessible controls and gained replayable visual checks. The first buildlog linked those decisions to commits."
       ],
       "prompts": [
         {
@@ -1001,10 +1001,10 @@
     {
       "id": "08-public-surfaces-and-operating-feedback",
       "index": "08",
-      "title": "Explain the growing suite",
-      "strategy": "Give each product a clear entrance, then measure the work behind it.",
+      "title": "Give each product a front door",
+      "strategy": "Browser, Router and Dispatch each got a page explaining what a visitor could do.",
       "narrative": [
-        "Browser, Router, and Dispatch gain dedicated pages, linked from the homepage. Music adds a playable surface. Alongside the new features, the work tightens performance ceilings, brings active projects forward, and repairs narrow layouts and comment contrast. Prompt telemetry enters the buildlog, followed by a more useful question: how quickly do requests return as merged work?"
+        "Music added a playable surface. As the suite spread across product pages, the operator asked a new question about the build itself: how long did a request take to show up as a merged change?"
       ],
       "prompts": [
         {
@@ -1106,10 +1106,10 @@
     {
       "id": "09-observation-and-operational-repair",
       "index": "09",
-      "title": "Apply the same scrutiny to the tools",
-      "strategy": "Review the measuring tools and operating feedback as part of the product.",
+      "title": "Check the measuring tools",
+      "strategy": "The buildlog began pairing requests with merge receipts. Its own reader then needed a repair.",
       "narrative": [
-        "Delivery metrics pair observed requests with public merge receipts and expose missing or ambiguous links. Security analysis then catches an expensive extraction pattern in the transcript reader; a bounded scan replaces it. Native quotas and usage connections also become more visible. The tools used to observe the work are themselves subject to focused repair and verification."
+        "Security analysis caught a slow extraction pattern in the transcript reader. A bounded scan replaced it. The same pass brought native quota and usage information into view."
       ],
       "prompts": [],
       "highlights": [
@@ -1194,20 +1194,22 @@
   "habits": [
     {
       "id": "principles-before-ceremony",
-      "title": "Set boundaries before delegating",
+      "title": "Choose the checks",
       "metric": "Reusable constraints",
-      "summary": "Specify the behavior that must hold, the interfaces that must stay stable, and how changes will be checked. That groundwork lets later requests focus on a bounded job.",
+      "summary": "Fault tests exercised session swaps. Formal checks covered a small set of core behaviors.",
       "quotes": [
+        "where to use each tool... goal is to maintain velocity",
         "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
         "yes that's always what i want and that should be clear to you that you should always do this in vapor repos"
       ]
     },
     {
       "id": "two-word-ratchet",
-      "title": "Audit, choose, implement, repeat",
+      "title": "Ask for another pass",
       "metric": "A repeatable review loop",
-      "summary": "Ask for a ranked audit, choose a batch, and authorize implementation. Then ask what remains. Short follow-ups work because the conversation retains the plan and the checks.",
+      "summary": "The second audit found room to lower the web client’s gzip ceiling. Later changes had to fit inside it.",
       "quotes": [
+        "do all of them and then audit again",
         "let's do all 5 of these, do all of them and then audit again and propose mroe",
         "yes do all of wave 2",
         "propose more",
@@ -1216,30 +1218,33 @@
     },
     {
       "id": "ten-second-conducting",
-      "title": "Use the waiting",
+      "title": "Spend the wait",
       "metric": "Parallel work",
-      "summary": "While one repository waits for checks, direct another bounded task. The prompt sequence shows the operator revisiting active threads as results arrive.",
+      "summary": "While releases ran, the operator asked agents to inspect CI across the repositories. Cache and job-scope changes followed.",
       "quotes": [
+        "while we wait can we audit ci",
         "while we wait can we audit ci and make sure it's as efficient as possible",
         "ok yes do this with excellent parallelism like we've been doing like really swarming on it"
       ]
     },
     {
       "id": "high-leverage-taste",
-      "title": "Make taste actionable",
+      "title": "Pick one reference",
       "metric": "Specific direction",
-      "summary": "Point to a concrete mismatch, choose a reference, and say what to preserve. Shared marks, components, and visual rules carry that decision into the next change.",
+      "summary": "One choice settled the mark for the website header, favicon and repository guides.",
       "quotes": [
+        "ok lets use the euler spiral one",
         "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place",
         "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes"
       ]
     },
     {
       "id": "adversarial-dogfooding",
-      "title": "Ask for running evidence",
+      "title": "Ask how failure looks",
       "metric": "Reproducible checks",
-      "summary": "Ask how the product behaves during use and how failures can be diagnosed. Doctor commands, scenario drivers, and visual journeys make the next review more concrete.",
+      "summary": "The resulting doctor command reported daemon, pool and plugin state. Native scenarios gave reviewers failures they could replay.",
       "quotes": [
+        "make sure we have amazing observability",
         "ok make sure you dogfood super thoroughly so i don't run into any bugs you should catch all of them ahead of me",
         "are you sure we have dogfooded sufficiently, also make sure we have amazing observability"
       ]
