@@ -1,7 +1,7 @@
 import {environmentHeight} from './environment-lane.mjs';
 import {editsFor} from './score-edits.mjs';
 import {editLifetime, glyphLift, recentRollEdits, trackInk} from './roll-edits.mjs';
-import {effectReader, parameters, lanes} from './effect-moves.mjs';
+import {effectReader, parameters, lanes, tomNames} from './effect-moves.mjs';
 import {rackBounds, rackName} from './effect-rack.mjs';
 import {vowels} from './choir.mjs';
 import * as T from '../three.mjs';
@@ -39,10 +39,12 @@ function keyboardGeometry(edition) {
     const hi = Math.min(high, lo + 1);
     return pianoX(lo) + (pianoX(hi) - pianoX(lo)) * Math.max(0, Math.min(1, p - lo));
   };
-  return {high, whites, laneWidth, pianoX, pitchCenter, kitKey: high - low + 1};
+  const kitCount = edition >= 18 ? 6 : 5;
+  const kitWidth = .295 / kitCount;
+  const kitX = row => .7 + (row + .5) * kitWidth;
+  return {high, whites, laneWidth, pianoX, pitchCenter, kitKey: high - low + 1, kitCount, kitWidth, kitX};
 }
 
-const kitX = (r) => 0.7 + (r + 0.5) * 0.059;
 const rgba = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 // Each scored part has its own height even when two plucks use the same timbre.
 const partHeight = [1.13, 2.30, 1.54, .46, 1.87, 2.78, .30, .80, 2.54, 3.12, 3.50, 3.90, 4.22, .08, .65];
@@ -158,6 +160,7 @@ if(mode>2.5){
     else if(mat==2.){edge=d;inkLine=.6*exp(-abs(d-.77)*15.)+.26*(.5+.5*cos(p.x*26.));}
     else if(mat==3.){edge=max(abs(p.x),abs(p.y)*1.4);inkLine=exp(-abs(abs(p.y)-.32)*13.);}
     else if(mat==4.){edge=d;inkLine=.46*exp(-abs(d-.25)*16.)+.34*(.5+.5*cos(d*24.));}
+    else if(mat==5.){edge=d;inkLine=.65*exp(-abs(d-.68)*14.)+.22*exp(-abs(d-.91)*18.);}
     else {inkLine=.68*exp(-abs(d-.76)*12.)+.22*exp(-d*d*6.);}
   }else if(group==3.){
     if(mat<=1. || mat==4. || mat==6.){edge=max(abs(p.x),abs(p.y));inkLine=.48*exp(-abs(abs(p.x)-.55)*10.)+.20*(.5+.5*cos(p.x*(mat<=1.?20.:8.)));}
@@ -263,17 +266,17 @@ function points(n) {
   while (v.length < 4) v.push([1, v.at(-1)[1]]);
   return [v.map((x) => x[1]), v.map((x) => x[0])];
 }
-function typeOf(n) {
+function typeOf(n, kitCount) {
   const g = groupOf(n);
   return g === 4
-    ? drumRow(n.pitch)
+    ? (kitCount === 6 && tomNames[n.pitch] ? 5 : drumRow(n.pitch))
     : g === 3
       ? ['wood', 'bamboo', 'glass', 'ceramic', 'steel', 'bronze', 'aluminium', 'slit', 'crotales'].indexOf(
           timbres[n.tone].family
         )
       : 0;
 }
-function windowData(records, {laneWidth, pianoX, pitchCenter, kitKey}) {
+function windowData(records, {laneWidth, pianoX, pitchCenter, kitKey, kitX, kitCount, kitWidth}) {
   const notes = [],
     stems = [],
     beats = [],
@@ -282,20 +285,24 @@ function windowData(records, {laneWidth, pianoX, pitchCenter, kitKey}) {
   // sends. Echoes already in the tape and the room continue on their own.
   const nextAttack = new Map(),
     cutoffs = new Map();
-  const nextDrone = new Map(), tiedFrom = new Set(), tiedInto = new Set();
+  const nextHeld = new Map(), tiedFrom = new Set(), tiedInto = new Set();
   for (let j = records.length - 1; j >= 0; j--) {
     const {bar, start} = records[j];
     for (let i = bar.notes.length - 1; i >= 0; i--) {
       const n = bar.notes[i],
         group = chokeGroup(n);
-      if (n.droneRole) {
+      const bassChair = bar.edition >= 18 && n.voice === 3;
+      const chair = n.droneRole || (bassChair ? 'bass' : undefined);
+      if (chair) {
         const when = start + n.at * 60 / bar.qpm;
-        const next = nextDrone.get(n.droneRole);
-        if (next?.n.pitch === n.pitch && Math.abs(when + n.length * 60 / bar.qpm - next.when) < .001) {
+        const next = nextHeld.get(chair);
+        const joins = n.droneRole || (next?.n.bassTie && next.n.tone === n.tone &&
+          timbres[n.tone].id === 'contour-bass');
+        if (joins && next?.n.pitch === n.pitch && Math.abs(when + n.length * 60 / bar.qpm - next.when) < .001) {
           tiedInto.add(n);
           tiedFrom.add(next.n);
         }
-        nextDrone.set(n.droneRole, {n, when});
+        nextHeld.set(chair, {n, when});
       }
       if (group === null) continue;
       if (nextAttack.has(group)) cutoffs.set(n, nextAttack.get(group) + chokeTime);
@@ -313,7 +320,7 @@ function windowData(records, {laneWidth, pianoX, pitchCenter, kitKey}) {
       ]);
     for (const n of edits?.removed.length ? [...bar.notes, ...edits.removed] : bar.notes) {
       const g = groupOf(n),
-        mat = typeOf(n),
+        mat = typeOf(n, kitCount),
         kit = g === 4;
       const center = kit ? kitX(mat) : pianoX(n.pitch);
       if (!Number.isFinite(center)) continue;
@@ -323,7 +330,7 @@ function windowData(records, {laneWidth, pianoX, pitchCenter, kitKey}) {
         dur = Math.min(length, until),
         ringing = Math.min(length + (n.ringBeats ?? 0) * sec, until),
         width = kit
-          ? 0.045
+          ? kitWidth * .76
           : laneWidth * (g === 5 ? 0.94 : g === 6 ? 0.96 : g === 0 ? 0.5 : g === 2 ? 0.67 : 0.78);
       const [cents, phases] = points(n),
         shifts = cents.map((c) => (kit ? c / 100 : pitchCenter(n.pitch + c / 100) - center)),
@@ -440,7 +447,7 @@ function instrumentCaption(e) {
           51: 'Ride',
           39: 'Handclap',
           70: 'Shaker'
-        }[n.pitch]
+        }[n.pitch] ?? tomNames[n.pitch] ?? 'Percussion'
       : timbres[n.tone].name;
   const techniques = {
     pluck: 'Pluck',
@@ -496,11 +503,15 @@ function instrumentCaption(e) {
   return [
     e.edit ? (e.removed ? 'Removed' : e.edit.kind === 'added' ? 'Added' : e.edit.kind === 'effect' ? 'Effect edit' : e.edit.kind === 'performance' ? 'Edited touch' : 'Edited') : null,
     name,
+    n.voice === 6 && timbres[n.tone].id === 'circuit-kit' ? timbres[n.tone].name : null,
     g === 4 ? null : pitch,
     n.kitShell?.startsWith('circuit-')
       ? n.pitch === 36 ? 'Swept sine and membrane' : n.pitch === 38 ? 'Compressed head and wires' : 'Metal oscillators and plate'
       : null,
-    e.edit?.detail && !['added','removed'].includes(e.edit.kind) ? e.edit.detail : action,
+    e.edit?.detail && !['added','removed'].includes(e.edit.kind) ? e.edit.detail :
+      ({'bass anticipation': 'Anticipated bass', bass: n.bassTie ? 'Tied bass' : 'Held synth bass',
+        pad: 'Held synth chord', comp: 'Offbeat chord', clock: 'Sequencer pulse',
+        hocket: 'Alternating synth answer', 'kit answer': 'Tom fill'})[n.popRole] ?? action,
     n.pedalDepth !== undefined ? pedalName(n.pedalDepth) + ' at key release' : null,
     n.voice === 3 ? n.bassStyle : null,
     n.guitarMode === 'swell' ? 'Volume swell' : n.guitarMode === 'fuzz' ? 'Fuzz and cabinet' : null,
@@ -512,7 +523,7 @@ function instrumentCaption(e) {
 }
 export async function createField(canvas, edition = 1) {
   const keyboard = keyboardGeometry(edition);
-  const {high, whites, laneWidth, pianoX, pitchCenter, kitKey} = keyboard;
+  const {high, whites, laneWidth, pianoX, pitchCenter, kitKey, kitCount, kitWidth, kitX} = keyboard;
   const octavePositions = [];
   for (let p = 36; p <= high; p += 12) octavePositions.push(pianoX(p));
   const renderer = new T.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'low-power'});
@@ -573,7 +584,7 @@ export async function createField(canvas, edition = 1) {
       0
     ]);
   }
-  for (let i = 0; i < 5; i++) board.push([kitX(i), 0.054, 0.06, 2.57, 2, kitKey + i, 0.025, 0]);
+  for (let i = 0; i < kitCount; i++) board.push([kitX(i), kitWidth - .005, 0.06, 2.57, 2, kitKey + i, 0.025, 0]);
   keys(board);
   function releaseGraphics() {
     for (const scene of [bg, world, hud]) {
@@ -672,7 +683,7 @@ export async function createField(canvas, edition = 1) {
       sx * horizontal, 0, 0, sx - 1 + offset * sx, 0, sy, 0, 1 - sy - 2 * scoreTop / h, 0, 0, 1, 0, 0, 0, 0, 1
     ));
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    const positions = octavePositions.concat([0, 1, 2, 3, 4].map(kitX));
+    const positions = octavePositions.concat(Array.from({length: kitCount}, (_, i) => kitX(i)));
     axes = positions.map((x) => {
       const p = new T.Vector3(x * U.scaleX.value, 0.035, 2.13).project(cam);
       return {x: ((p.x + 1) * w) / 2, y: ((1 - p.y) * h) / 2};
@@ -706,7 +717,7 @@ export async function createField(canvas, edition = 1) {
       layoutKey = key;
       w = nw;
       h = nh;
-      rackGeometry = rackBounds(w, h, state.rackOpen, frame.bar.palette, state.blend !== undefined, state.harmony !== undefined, !!frame.environment);
+      rackGeometry = rackBounds(w, h, state.rackOpen, frame.bar.palette, state.blend !== undefined, state.harmony !== undefined, !!frame.environment, frame.bar.edition);
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.65));
       renderer.setSize(w, h, false);
       canvas.dataset.viewport = w + 'x' + h;

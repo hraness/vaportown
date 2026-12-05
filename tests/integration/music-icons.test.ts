@@ -36,4 +36,7 @@ it("labels each drum with its own sound and distinguishes a sounding field from 
   assert.deepEqual(instrumentIcon(undefined, { id: "environment", kind: "brook" }),
     { id: "noise", label: "Environment · Brook", shortLabel: "Brook" });
   assert.equal(instrumentIcon(undefined, { id: "environment", kind: null }).label, "Environment");
+  const circuit = instruments.find(patch => patch.id === "circuit-kit");
+  assert.deepEqual(instrumentIcon(circuit, { id: 45, name: "Toms", voice: 6 }),
+    { id: "tom", label: "Toms · Circuit kit", shortLabel: "Toms" });
 });

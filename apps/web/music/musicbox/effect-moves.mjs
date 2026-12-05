@@ -19,6 +19,8 @@ export const parameters = [
   ['Granular delay', 'Grain']
 ];
 export const parameterCount = edition => edition >= 16 ? parameters.length : parameters.length - 1;
+export const tomNames = {41: 'Low floor tom', 43: 'High floor tom', 45: 'Low tom',
+  47: 'Low-mid tom', 48: 'High-mid tom', 50: 'High tom'};
 export const lanes = [
   [0, 'Melody'],
   [1, 'Reply'],
@@ -37,6 +39,7 @@ export const lanes = [
   [38, 'Snare'],
   [37, 'Rim'],
   [39, 'Clap'],
+  [45, 'Toms'],
   [42, 'Closed hat'],
   [46, 'Open hat'],
   [70, 'Shaker'],
@@ -45,6 +48,8 @@ export const lanes = [
   [14, 'Drone']
 ].map(([id, name], row) => ({id, name, row, voice: id >= 36 ? 6 : id}));
 const rows = new Map(lanes.map((lane) => [lane.id, lane.row]));
+export const visibleLanes = (palette, edition) => lanes.filter(lane => (lane.id !== 45 || edition >= 18) &&
+  (typeof palette === 'number' ? lane.voice < palette : palette[lane.voice] != null));
 
 // Values follow the note's performed routing. Several parameters can change on
 // one attack, including different settings on simultaneous hits in the kit.
@@ -92,11 +97,11 @@ export function barEffects(bar, start, memory) {
   for (const n of [...bar.notes].sort((a, b) => a.at - b.at)) {
     // The shared row follows the lowest sounding layer through exchanges.
     if (n.droneRole && n !== drone) continue;
-    const id = n.voice === 6 ? n.pitch : n.voice,
+    const id = n.voice === 6 ? (bar.edition >= 18 && tomNames[n.pitch] ? 45 : n.pitch) : n.voice,
       row = rows.get(id);
     if (row === undefined) continue;
     const time = start + (n.at * 60) / bar.qpm;
-    const instrument = n.voice === 6 ? lanes[row].name : timbres[n.tone].name;
+    const instrument = n.voice === 6 ? (tomNames[n.pitch] ?? lanes[row].name) : timbres[n.tone].name;
     settings(n, bar.qpm).forEach((setting, column) => {
       if (column >= columns) return;
       const slot = row * parameters.length + column;

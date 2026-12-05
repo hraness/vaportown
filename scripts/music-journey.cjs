@@ -7,6 +7,8 @@ const engine = process.env.VAPOR_BROWSER || 'chromium';
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
 const output = process.env.RA_WALK_DIR;
 const oldTake = '/music/v1.ATEAAAAEAAAEJMhyzgAgfgx0AiDeaJkB.yoWSDc52dZLK_QUbVQRQQWyUMT8a7WnWC7CzYXX2Tkk';
+// Seed 8 with the recorded conductor decisions that resolve the minor ii–V to G.
+const minorTake = '/music/v18.EggAAAAEBCsAAAAAAAAABAQrJAQrx_wcAAECASQEK1mJEQAfAAIkBCuz3zMAEQAMJAQrKCJXAAUAAyQEK6IdKAADAws.tNzNfl0s9zcvSxYgKGF1bH4mbxeKv_1CLvXLUhWa1j0';
 
 async function observe(context) {
   await context.addInitScript(() => {
@@ -221,6 +223,62 @@ async function walkMotif(desktop, signedPage) {
   await tap(desktop, 'play');
 }
 
+async function walkPop(desktop) {
+  const fixtures = await desktop.evaluate(async () => {
+    const entry = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
+    const {createScore, addressOf} = await import(new URL('../../score.mjs', entry));
+    const {barEffects} = await import(new URL('effect-moves.mjs', entry));
+    const make = async seed => {
+      const score = createScore({edition: 18, seed});
+      const bars = Array.from({length: 4}, () => score.nextPair()).flat();
+      const fill = bars.find(bar => bar.notes.some(note => note.popRole === 'kit answer'));
+      const toms = fill ? [...new Set(barEffects(fill, 0, new Map()).events
+        .map(move => move.instrument).filter(name => /tom/i.test(name)))] : [];
+      return {path: await addressOf(score.take()), family: bars[0].writing, toms};
+    };
+    return [await make(4), await make(16)];
+  });
+  for (const fixture of fixtures) {
+    await desktop.goto(base + fixture.path);
+    await ready(desktop);
+    await desktop.waitForSelector('#field[data-arrangement="' + fixture.family + '"]');
+    const roster = await desktop.locator('#mixer-roster').textContent();
+    assert.match(roster, /Contour bass/);
+    assert.ok(await play(desktop) > .001);
+    if (fixture.family === 'city-pop') {
+      assert.match(roster, /Bell electric piano/);
+      await tap(desktop, 'direction');
+      await desktop.waitForFunction(() => document.getElementById('conductor').textContent.includes('Tonic colour'));
+      await image(desktop, '09-city-pop.png');
+    } else {
+      assert.match(roster, /Toms · Circuit kit/);
+      assert.deepEqual(fixture.toms, ['Low tom', 'Low-mid tom']);
+      await desktop.waitForFunction(() => document.getElementById('field').dataset.bar === '6',
+        undefined, {timeout: 35000});
+      await image(desktop, '10-electronic-kit.png');
+    }
+    await tap(desktop, 'play');
+  }
+  await desktop.goto(base + minorTake);
+  await ready(desktop);
+  const cadenceSymbols = await desktop.evaluate(async () => {
+    const entry = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
+    const faces = await (await fetch(new URL('type.json', entry))).json();
+    return faces.every(({glyphs}) => glyphs['ø'] && glyphs['♭']);
+  });
+  assert.ok(cadenceSymbols, 'The served score atlas must draw the half-diminished and flat signs');
+  await tap(desktop, 'direction');
+  await play(desktop);
+  for (const [number, chord] of [[6, 'Aø7'], [7, 'D7♭9'], [8, 'Gm6/9']]) {
+    await desktop.waitForFunction(([number, chord]) =>
+      Number(document.getElementById('field').dataset.bar) + 1 === number &&
+      document.getElementById('conductor').textContent.endsWith('. ' + chord),
+      [number, chord], {timeout: 25000});
+    if (number === 6) await image(desktop, '11-minor-cadence.png');
+  }
+  await tap(desktop, 'play');
+}
+
 async function run() {
   const browser = await pw[engine].launch(engine === 'chromium' ? {
     executablePath: process.env.VAPOR_CHROMIUM || pw.chromium.executablePath(),
@@ -245,10 +303,10 @@ async function run() {
     assert.equal(urls.filter(u => u.pathname.startsWith('/music-assets/')).length, 0);
     await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).click();
     await ready(page);
-    assert.match(page.url(), /\/music\/v17\./);
+    assert.match(page.url(), /\/music\/v18\./);
     assert.equal(await page.title(), 'Vapor Music · Vapor Town');
     assert.match(await page.locator('#field').getAttribute('data-arrangement'),
-      /^(phase|nocturne|breakbeat|dialogue|chorale|counterpoint)$/);
+      /^(phase|nocturne|breakbeat|dialogue|chorale|counterpoint|city-pop|electro-pop)$/);
     const grain = await page.evaluate(async () => {
       const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
       const {barEffects, effectReader, parameterCount} = await import(new URL('effect-moves.mjs', app));
@@ -304,7 +362,7 @@ async function run() {
     assert.equal(new URL(page.url()).pathname, signed);
     assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
     await tap(page, 'newscore');
-    await page.waitForURL(url => url.pathname.startsWith('/music/v17.') && url.pathname !== signed);
+    await page.waitForURL(url => url.pathname.startsWith('/music/v18.') && url.pathname !== signed);
     await ready(page);
     assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
     await page.getByRole('link', {name: 'Vapor Town', exact: true}).click();
@@ -344,6 +402,7 @@ async function run() {
     assert.equal(new URL(mobile.url()).pathname, restoredScore);
     const field = await walkField(mobile);
     await walkMotif(page, mobile);
+    await walkPop(page);
     assert.deepEqual(urls.filter(u => u.hostname.endsWith('portal.toys')), []);
     assert.deepEqual(exceptions, []);
     assert.ok(urls.some(u => u.pathname.endsWith('/three.mjs')));

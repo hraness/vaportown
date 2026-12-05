@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 
 web = Path(__file__).resolve().parents[1] / "apps/web"
 destination = web / "music/musicbox"
-alphabet = sorted(set(" " + ascii_letters + digits + punctuation + "♯♭·–éÉèÈœ"))
+alphabet = sorted(set(" " + ascii_letters + digits + punctuation + "♯♭ø·–éÉèÈœ"))
 atlas = Image.new("RGBA", (1024, 1024))
 draw = ImageDraw.Draw(atlas)
 faces = []

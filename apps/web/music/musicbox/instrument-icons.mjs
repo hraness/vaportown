@@ -31,7 +31,9 @@ const patches = {
   'pulse-pluck': ['pluck', 'Pulse'], 'sine-pluck': ['pluck', 'Sine'],
   'analog-drone': ['pad', 'Drone'], 'celestial-harp': ['harp', 'Harp'],
   'muted-synth-bass': ['bass-synth', 'Muted'], 'acoustic-strum': ['guitar', 'Acoust'],
-  'electric-strum': ['guitar', 'Elec'], 'glide-synth': ['lead-synth', 'Ribbon']
+  'electric-strum': ['guitar', 'Elec'], 'glide-synth': ['lead-synth', 'Ribbon'],
+  'contour-bass': ['bass-synth', 'Contour'], 'chorus-poly': ['pad', 'Poly'],
+  'fm-bell-keys': ['electric-piano', 'FM bell'], 'circuit-kit': ['drum-kit', 'Circuit']
 };
 const roles = {bass: 'bass-synth', keys: 'piano', chords: 'pad', pad: 'pad', lead: 'lead-synth',
   pluck: 'pluck', voice: 'lead-vocal', texture: 'noise', guitar: 'guitar'};
@@ -49,7 +51,8 @@ export function instrumentIcon(patch, lane) {
   }
   if (lane.voice === 6) {
     const pitch = lane.pitch ?? lane.id;
-    return {id: drumIcons[pitch] ?? 'percussion', label: lane.name, shortLabel: drumLabels[pitch] ?? lane.name};
+    const label = patch?.id === 'circuit-kit' ? lane.name + ' · ' + patch.name : lane.name;
+    return {id: drumIcons[pitch] ?? 'percussion', label, shortLabel: drumLabels[pitch] ?? lane.name};
   }
   const label = patch?.name || lane.name;
   const known = patches[patch?.id] ?? patches[label];
