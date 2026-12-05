@@ -1,6 +1,20 @@
 {
   "version": 1,
   "journeys": {
+    "inspect-buildlog": {
+      "title": "Inspect build velocity and recover an empty chronicle filter",
+      "start": "Serve a fresh web build on a loopback origin and set VAPOR_URL. Provision this lockfile's browser with npx --no-install playwright-core install chromium. Run the walk under host-run --mode=shared --lane=browser; it uses a disposable headless profile and the compiled public buildlog snapshot.",
+      "steps": [
+        {"action": "Open /buildlog and read the six headline metrics.", "expect": "Prompt length agrees with the public data feed, timing and volume values are finite, and metric definitions and coverage are available.", "image": "01-desktop-overview.png"},
+        {"action": "Select a repository and lines changed; switch between 5m, 1h and 1d and inspect buckets with the keyboard.", "expect": "The chart changes scale, keeps the selected repository, and conserves the recorded day's additions and deletions.", "image": "02-code-volume.png"},
+        {"action": "Inspect fastest and largest linked PRs, then search the chronicle for an absent phrase.", "expect": "Delivery links agree with the recorded evidence and the empty result offers Show all work.", "image": "03-empty-filter.png"},
+        {"action": "Choose Show all work and expand the first wave's commit ledger.", "expect": "Search and repository filters reset, every wave returns, and the ledger links match the public commit records.", "image": "04-restored-chronicle.png"},
+        {"action": "Open the dashboard on a 320 px phone and inspect its code-volume controls.", "expect": "The metrics, selectors and hourly deletion chart fit the viewport without horizontal page overflow or runtime errors.", "image": "05-phone-overview.png"},
+        {"action": "Choose one repository and hourly deletions on the phone.", "expect": "The same chart remains readable and reports the selected measure without overflow.", "image": "06-phone-chart.png"}
+      ],
+      "run": ["node", "scripts/buildlog-journey.cjs"],
+      "sources": ["apps/web/src/routes/BuildlogPage.tsx", "apps/web/src/styles/buildlog.css", "packages/domain/src/buildlog.ts", "apps/web/src/data/buildlog.generated.json", "scripts/buildlog-journey.cjs"]
+    },
     "listen-to-vapor-music": {
       "title": "Play, shape and reopen a Vapor Music score",
       "start": "Serve the app on a loopback origin with npm run dev or npm run build and npm --workspace @vaportown/web run preview. Set VAPOR_URL to that origin. A headless WebGL 2 browser, Playwright and a writable browser profile are required.",

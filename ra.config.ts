@@ -32,6 +32,7 @@ export default {
     home: "/",
     router: "/router",
     dispatch: "/dispatch",
+    buildlog: "/buildlog",
     music: "/music",
     "docs-getting-started": "/docs/getting-started",
     "docs-rex-dispatch": "/docs/rex-task-dispatch",
