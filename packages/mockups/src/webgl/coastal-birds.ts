@@ -1,4 +1,10 @@
 import * as THREE from "three";
+import {
+  circuitParamAt,
+  circuitPoint,
+  createCircuit,
+  type Circuit,
+} from "./circuit.js";
 import type { SeascapeState } from "./seascape-sim.js";
 
 export interface CoastalBirdsAssembly {
@@ -14,12 +20,12 @@ const OCEAN_BASE_Y = -28.0;
 interface BirdAgent {
   readonly species: "pelican" | "gull";
   readonly echelonIndex: number;
-  readonly orbitCenterX: number;
-  readonly orbitCenterZ: number;
-  readonly radiusX: number;
-  readonly radiusZ: number;
+  readonly circuit: Circuit;
+  /** Signed airspeed along the circuit in scene units per second. */
+  readonly speed: number;
+  readonly arcOffset: number;
   readonly baseAltAboveSea: number;
-  readonly angularSpeed: number;
+  readonly altSwing: number;
   readonly phaseOffset: number;
   readonly flapCycleSec: number;
   readonly flapBurstRatio: number;
@@ -437,60 +443,61 @@ export function buildCoastalBirds(
   const group = new THREE.Group();
   group.name = "CaliforniaCoastalSeabirds";
 
-  // 5 Brown Pelicans in a staggered wave-skimming echelon + 7 Western Gulls wheeling in cliff thermals (low tier: 3 + 4 = 7)
+  // Brown pelicans cross the whole bay low over the water in single file, each
+  // well over a wingspan behind the last. Gulls each keep their own circuit:
+  // different places, sizes, heights and directions, so no two share a heading.
   const agents: BirdAgent[] = [];
 
+  const pelicanCircuit = createCircuit(4, -214, 222, 40, 0.05, 0.03);
   const pelicanCount = qualityTier === "low" ? 3 : 5;
   for (let i = 0; i < pelicanCount; i++) {
-    // Wide scenic figure-ellipse skimming just 1.6..2.4m (16..24 units) above the Pacific bay swells
     agents.push({
       species: "pelican",
       echelonIndex: i,
-      orbitCenterX: -12,
-      orbitCenterZ: -108,
-      radiusX: 96,
-      radiusZ: 28,
-      baseAltAboveSea: 24.5 + i * 1.15,
-      angularSpeed: 0.072, // ~87s coastal patrol circuit (~10.5 m/s realistic pelican airspeed)
-      phaseOffset: -i * 0.036, // Tight staggered diagonal V-echelon spacing!
+      circuit: pelicanCircuit,
+      speed: 8.6,
+      arcOffset: -i * 17.5,
+      baseAltAboveSea: 8.4 + (i % 2) * 1.1,
+      altSwing: 0.9,
+      phaseOffset: i * 0.9,
       flapCycleSec: 9.2,
-      flapBurstRatio: 0.28, // ~2.5s slow wingbeats -> ~6.7s motionless ground-effect glide!
+      flapBurstRatio: 0.28,
       flapFreqHz: 2.35,
-      scale: 9.6 - i * 0.18, // ~1.9m wingspan in 1u=10cm scale
+      scale: 5.3 - i * 0.12,
       tintSeed: (i * 0.37) % 1,
     });
   }
 
-  const gullCount = qualityTier === "low" ? 4 : 7;
-  const gullCenters: ReadonlyArray<readonly [number, number, number, number, number]> = [
-    // [cx, cz, rx, rz, altAboveSea]
-    [-58, -124, 34, 24, 42], // Wheeling above Left Vista Pine Island cliff updraft
-    [-42, -138, 42, 28, 49],
-    [48, -132, 36, 25, 40], // Soaring off Right Vista Pine Island headland
-    [62, -146, 44, 30, 52],
-    [-112, -132, 28, 22, 33], // Banking around West Sea Stack spire
-    [12, -168, 56, 32, 46], // High bay thermal crossing
-    [-82, -96, 30, 20, 29], // Gliding near the cove entrance
+  // [centerX, centerZ, radiusA, radiusB, tilt, altAboveSea, speed, scale]
+  const gullCircuits: ReadonlyArray<readonly number[]> = [
+    [-86, -152, 46, 18, 0.5, 45, 6.4, 3.9], // wheeling in the open left window
+    [92, -196, 46, 18, -0.6, 43, -5.8, 3.8], // over the channel off Pine Island
+    [0, -192, 152, 30, 0.08, 52, 7.4, 3.4], // long crossing behind the desk
+    [-152, -252, 60, 24, -0.3, 57, -6.2, 3.2], // round the lighthouse headland
+    [150, -290, 70, 28, 0.2, 78, 5.4, 3.3], // high over Pine Island
+    [10, -244, 172, 40, -0.1, 74, -6.8, 3.0], // high crossing, the other way
+    [-62, -122, 26, 14, 1.0, 34, -5.2, 4.2], // low and close over the cove mouth
   ];
-
+  const gullCount = qualityTier === "low" ? 4 : 7;
   for (let i = 0; i < gullCount; i++) {
-    const [cx, cz, rx, rz, alt] = gullCenters[i % gullCenters.length]!;
-    const dirSign = i % 2 === 0 ? 1 : -1;
+    const [cx, cz, ra, rb, tilt, alt, speed, scale] = gullCircuits[i]! as [
+      number, number, number, number, number, number, number, number,
+    ];
+    const circuit = createCircuit(cx, cz, ra, rb, tilt, 0.08);
     agents.push({
       species: "gull",
       echelonIndex: i,
-      orbitCenterX: cx,
-      orbitCenterZ: cz,
-      radiusX: rx,
-      radiusZ: rz,
+      circuit,
+      speed,
+      arcOffset: circuit.length * ((i * 0.381966) % 1),
       baseAltAboveSea: alt,
-      angularSpeed: dirSign * (0.145 + (i % 3) * 0.022),
+      altSwing: 3.6 + (i % 3) * 1.2,
       phaseOffset: i * 1.37,
       flapCycleSec: 7.4 + (i % 4) * 1.3,
-      flapBurstRatio: 0.22, // 78% effortless banked thermal soaring, 22% crisp trim strokes
+      flapBurstRatio: 0.22,
       flapFreqHz: 3.25,
-      scale: 6.4 + (i % 3) * 0.35, // ~1.32m Western Gull wingspan
-      tintSeed: ((i * 0.618) % 1),
+      scale,
+      tintSeed: (i * 0.618) % 1,
     });
   }
 
@@ -544,6 +551,7 @@ export function buildCoastalBirds(
   const basisMat = new THREE.Matrix4();
   const scaleVec = new THREE.Vector3();
 
+  const planar = { x: 0, z: 0 };
   const sampleTrajectory = (
     agent: BirdAgent,
     t: number,
@@ -552,37 +560,24 @@ export function buildCoastalBirds(
     windZ: number,
     out: THREE.Vector3,
   ): void => {
-    const u = t * agent.angularSpeed + agent.phaseOffset;
-    if (agent.species === "pelican") {
-      // Smooth coastal figure-loop with staggered lateral V-echelon offset
-      const latOffset = agent.echelonIndex * 4.2;
-      const x =
-        agent.orbitCenterX +
-        Math.sin(u) * agent.radiusX +
-        windX * 3.5 +
-        latOffset * Math.cos(u);
-      const z =
-        agent.orbitCenterZ +
-        Math.sin(u * 2.0) * agent.radiusZ * 0.55 +
-        Math.cos(u) * agent.radiusZ * 0.45 +
-        windZ * 3.5 -
-        latOffset * 0.85;
-      // Subtle contour-following over long Pacific swells
-      const swellFollow =
-        Math.sin(x * 0.055 - t * 1.05) * 0.85 + Math.cos(z * 0.07 + t * 0.6) * 0.45;
-      const y = seaY + agent.baseAltAboveSea + swellFollow;
-      out.set(x, y, z);
-    } else {
-      // Rising/drifting coastal cliff thermal spirals with subtle harmonic drift
-      const driftX = Math.sin(t * 0.045 + agent.phaseOffset) * 9.5 + windX * 4.0;
-      const driftZ = Math.cos(t * 0.038 - agent.phaseOffset) * 7.5 + windZ * 4.0;
-      const x = agent.orbitCenterX + Math.cos(u) * agent.radiusX + driftX;
-      const z = agent.orbitCenterZ + Math.sin(u) * agent.radiusZ + driftZ;
-      const thermalClimb = Math.sin(u * 0.5 + agent.phaseOffset) * 5.2;
-      const y = seaY + agent.baseAltAboveSea + thermalClimb;
-      out.set(x, y, z);
-    }
+    const arcPos = t * agent.speed + agent.arcOffset;
+    circuitPoint(agent.circuit, circuitParamAt(agent.circuit, arcPos), planar);
+    // The whole circuit leans a little downwind and breathes over a few minutes.
+    const drift = agent.species === "pelican" ? 2.0 : 5.0;
+    const x = planar.x + windX * drift + Math.sin(t * 0.021 + agent.phaseOffset) * drift;
+    const z = planar.z + windZ * drift + Math.cos(t * 0.017 - agent.phaseOffset) * drift;
+    const lift =
+      agent.species === "pelican"
+        ? Math.sin(x * 0.055 - t * 0.5) * agent.altSwing
+        : Math.sin((arcPos / agent.circuit.length) * Math.PI * 2 + agent.phaseOffset) * agent.altSwing;
+    out.set(x, seaY + agent.baseAltAboveSea + lift, z);
   };
+
+  // Last line of defence against two birds drawn through each other where
+  // circuits cross: each pair nearer than their combined reach is eased apart,
+  // one up and one down, by an amount that falls smoothly to zero at that reach.
+  const separation = new Float32Array(totalBirds);
+  const positions = new Float32Array(totalBirds * 3);
 
   const pPrev = new THREE.Vector3();
   const pNext = new THREE.Vector3();
@@ -621,6 +616,29 @@ export function buildCoastalBirds(
     const dtSample = 0.08;
 
     for (let i = 0; i < totalBirds; i++) {
+      sampleTrajectory(agents[i]!, elapsedSec, seaY, wx, wz, pos);
+      positions[i * 3] = pos.x;
+      positions[i * 3 + 1] = pos.y;
+      positions[i * 3 + 2] = pos.z;
+      separation[i] = 0;
+    }
+    for (let i = 0; i < totalBirds; i++) {
+      for (let j = i + 1; j < totalBirds; j++) {
+        const reach = (agents[i]!.scale + agents[j]!.scale) * 1.45;
+        const dx = positions[i * 3]! - positions[j * 3]!;
+        const dy = positions[i * 3 + 1]! - positions[j * 3 + 1]!;
+        const dz = positions[i * 3 + 2]! - positions[j * 3 + 2]!;
+        const gap = Math.hypot(dx, dy * 1.6, dz);
+        if (gap < reach) {
+          const k = 1 - gap / reach;
+          const push = k * k * (3 - 2 * k) * reach * 0.42;
+          separation[i] = separation[i]! + push;
+          separation[j] = separation[j]! - push;
+        }
+      }
+    }
+
+    for (let i = 0; i < totalBirds; i++) {
       const agent = agents[i]!;
       sampleTrajectory(agent, elapsedSec, seaY, wx, wz, pos);
       sampleTrajectory(agent, elapsedSec - dtSample, seaY, wx, wz, pPrev);
@@ -648,7 +666,7 @@ export function buildCoastalBirds(
       const maxBank = agent.species === "pelican" ? 0.36 : 0.58;
       const bankAngle = Math.max(
         -maxBank,
-        Math.min(maxBank, Math.atan2(latAccel, 26.0)),
+        Math.min(maxBank, Math.atan2(latAccel, 7.5)),
       );
 
       // Banked local basis: Up tilts inward toward turn center!
@@ -684,6 +702,7 @@ export function buildCoastalBirds(
         pos.z -= retreat;
       }
 
+      pos.y += separation[i]!;
       basisMat.makeBasis(rightVec, upVec, forward);
       basisMat.setPosition(pos);
       scaleVec.set(duskRoostScale, duskRoostScale, duskRoostScale);

@@ -19,20 +19,44 @@ import {
   renderSceneToCanvas,
 } from "../webgl/canvas-renderer.js";
 import { buildCoastalBirds } from "../webgl/coastal-birds.js";
+import {
+  DOLPHIN_SLOT_MS,
+  HABITAT_STORAGE_KEY,
+  SHIP_SLOT_MS,
+  WHALE_SLOT_MS,
+  describeHabitat,
+  habitatGrowth,
+  newHabitat,
+  parseHabitat,
+  recordSighting,
+  recordVisit,
+  seaLifeAt,
+  serializeHabitat,
+  setTrait,
+  type HabitatJournal,
+  type HabitatState,
+} from "../webgl/habitat.js";
+import type { IslandLifeAssembly } from "../webgl/island-life.js";
 import { buildDappledStudioEnvironment } from "../webgl/dappled-light.js";
 import { buildCozyDeskProps } from "../webgl/desk-props.js";
 import { buildGlassWithCaustics } from "../webgl/glass-caustics.js";
 import { buildMacBookPro } from "../webgl/macbook-geometry.js";
 import { buildOceanDeck } from "../webgl/ocean-deck.js";
 import {
-  AUTO_HOURS_PER_SEC,
-  DEFAULT_START_CLOCK_HOUR,
+  MS_PER_HOUR,
+  REFERENCE_WORLD_DAY_MS,
   SEA_STATE_PRESETS,
+  SKY_PRESETS,
   TIME_OF_DAY_PRESETS,
-  evaluateSeascapeState,
+  TIME_SPEEDS,
+  evaluateSeascapeAt,
+  findNextOccurrence,
+  worldWeekday,
   wrapClockHour,
   type SeaStatePreset,
   type SeascapeState,
+  type SkyPreset,
+  type TimePresetId,
 } from "../webgl/seascape-sim.js";
 import { buildVolumetricVapor } from "../webgl/volumetric-vapor.js";
 import { buildWindTree } from "../webgl/wind-tree.js";
@@ -65,9 +89,15 @@ interface SeascapeTelemetry {
   readonly programs: number;
   readonly geometries: number;
   readonly textures: number;
+  readonly worldMs: number;
+  readonly live: boolean;
+  readonly speed: number;
   readonly clockHour: number;
   readonly formattedClock: string;
   readonly phaseLabel: string;
+  readonly weatherLabel: string;
+  readonly moonPhaseLabel: string;
+  readonly fogAmount: number;
   readonly sunElevationDeg: number;
   readonly moonElevationDeg: number;
   readonly moonIllumination: number;
@@ -84,7 +114,16 @@ interface SeascapeTelemetry {
 declare global {
   interface Window {
     __VAPOR_SEASCAPE_TELEMETRY__?: SeascapeTelemetry;
-    __VAPOR_SEASCAPE_SET__?: (hour: number, seaPreset?: SeaStatePreset) => void;
+    __VAPOR_SEASCAPE_SET__?: (
+      hour: number,
+      seaPreset?: SeaStatePreset,
+      skyPreset?: SkyPreset,
+    ) => void;
+    __VAPOR_SEASCAPE_DEBUG__?: {
+      readonly setWorldMs: (worldMs: number, frozen?: boolean) => void;
+      readonly setSpeed: (multiplier: number) => void;
+      readonly goLive: () => void;
+    };
   }
 }
 
@@ -174,6 +213,18 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+const HUD_PILL = {
+  appearance: "none",
+  fontFamily: "inherit",
+  fontSize: "11px",
+  fontWeight: 500,
+  padding: "3px 7px",
+  borderRadius: "9999px",
+  cursor: "pointer",
+  lineHeight: 1.3,
+  whiteSpace: "nowrap",
+} as const;
+
 function calloutToneColor(
   tone: "accent" | "ok" | "warn",
   theme: TerminalTheme,
@@ -189,10 +240,31 @@ function calloutToneColor(
 }
 
 interface HudReadout {
+  readonly weekday: string;
   readonly formattedClock: string;
   readonly phaseLabel: string;
   readonly tideLabel: string;
+  readonly weatherLabel: string;
+  readonly moonPhaseLabel: string;
   readonly backdropCssHex: string;
+}
+
+/** Island wall-clock milliseconds: the visitor's local time read as if it were UTC. */
+function localWorldMs(): number {
+  const now = new Date();
+  return now.getTime() - now.getTimezoneOffset() * 60_000;
+}
+
+function hudFromState(s: SeascapeState, worldMs: number): HudReadout {
+  return {
+    weekday: worldWeekday(worldMs),
+    formattedClock: s.formattedClock,
+    phaseLabel: s.phaseLabel,
+    tideLabel: s.tideLabel,
+    weatherLabel: s.weatherLabel,
+    moonPhaseLabel: s.moonPhaseLabel,
+    backdropCssHex: s.backdropCssHex,
+  };
 }
 
 interface WebGLController {
@@ -204,9 +276,11 @@ interface WebGLController {
   readonly applyTheme: (theme: TerminalTheme) => void;
   readonly setPreset: (preset: CameraPreset) => void;
   readonly setDragEnabled: (enabled: boolean) => void;
-  readonly jumpToHour: (hour: number) => void;
-  readonly setAutoDiurnal: (auto: boolean) => void;
+  readonly jumpToPreset: (id: TimePresetId) => void;
+  readonly goLive: () => void;
+  readonly setSpeed: (multiplier: number) => void;
   readonly setSeaPreset: (sea: SeaStatePreset) => void;
+  readonly setSkyPreset: (sky: SkyPreset) => void;
   readonly dispose: () => void;
 }
 
@@ -253,35 +327,30 @@ export function StageWebGL({
   const dragEnabledRef = useRef<boolean>(dragEnabled);
   dragEnabledRef.current = dragEnabled;
 
-  // Respect prefers-reduced-motion on initial load (keeps automated journeys deterministic too)
-  const [autoDiurnal, setAutoDiurnalState] = useState<boolean>(
-    () =>
-      typeof window === "undefined" ||
-      !(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false),
-  );
-  const [activeTimePresetId, setActiveTimePresetId] = useState<string | null>(
-    () => (autoDiurnal ? null : "sunset"),
-  );
+  // The island keeps the visitor's own wall-clock time, at real speed, until a
+  // preset or a faster rate is chosen. "Live" returns to the present.
+  const [live, setLive] = useState<boolean>(true);
+  const [speedIndex, setSpeedIndex] = useState<number>(0);
+  const [activeTimePresetId, setActiveTimePresetId] =
+    useState<TimePresetId | null>(null);
   const [seaPreset, setSeaPresetState] = useState<SeaStatePreset>("auto");
+  const [skyPreset, setSkyPresetState] = useState<SkyPreset>("auto");
   const [compactHud, setCompactHud] = useState<boolean>(
     () =>
       typeof window !== "undefined" &&
       (window.matchMedia?.(COMPACT_HUD_QUERY).matches ?? false),
   );
+  const [journal, setJournal] = useState<HabitatJournal | null>(null);
+  const [journalOpen, setJournalOpen] = useState(false);
   const [hud, setHud] = useState<HudReadout>(() => {
-    const init = evaluateSeascapeState(DEFAULT_START_CLOCK_HOUR, 0, "auto");
-    return {
-      formattedClock: init.formattedClock,
-      phaseLabel: init.phaseLabel,
-      tideLabel: init.tideLabel,
-      backdropCssHex: init.backdropCssHex,
-    };
+    const ms = typeof window === "undefined" ? REFERENCE_WORLD_DAY_MS : localWorldMs();
+    return hudFromState(evaluateSeascapeAt(ms, 0, "auto", "auto"), ms);
   });
 
-  const autoDiurnalRef = useRef(autoDiurnal);
-  autoDiurnalRef.current = autoDiurnal;
   const seaPresetRef = useRef<SeaStatePreset>(seaPreset);
   seaPresetRef.current = seaPreset;
+  const skyPresetRef = useRef<SkyPreset>(skyPreset);
+  skyPresetRef.current = skyPreset;
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -404,23 +473,86 @@ export function StageWebGL({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Support URL parameter override for deterministic visual inspections (?seascapeHour=4.15)
-    let currentClockHour = DEFAULT_START_CLOCK_HOUR;
+    // World clock. Live mode re-reads the wall clock every frame; otherwise the
+    // world advances by rendered time times the chosen rate. ?seascapeHour=4.15
+    // holds a fixed hour of the reference day for deterministic inspection.
+    let worldMs = localWorldMs();
+    let isLive = true;
+    let isFrozen = false;
+    let speedMultiplier = 1;
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const qHour = params.get("seascapeHour");
       if (qHour !== null && Number.isFinite(Number(qHour))) {
-        currentClockHour = wrapClockHour(Number(qHour));
-        autoDiurnalRef.current = false;
-        setAutoDiurnalState(false);
+        worldMs = REFERENCE_WORLD_DAY_MS + wrapClockHour(Number(qHour)) * MS_PER_HOUR;
+        isLive = false;
+        isFrozen = true;
+        setLive(false);
       }
     }
 
-    let latestSeascape: SeascapeState = evaluateSeascapeState(
-      currentClockHour,
-      0,
-      seaPresetRef.current,
-    );
+    // The visitor's habitat record: read once, counted as a visit, and added to
+    // whenever something rare happens while they are watching. Held hours used
+    // for inspection never write to it.
+    const readHabitat = (): HabitatState => {
+      try {
+        return parseHabitat(window.localStorage.getItem(HABITAT_STORAGE_KEY), localWorldMs());
+      } catch {
+        return newHabitat(localWorldMs());
+      }
+    };
+    const writeHabitat = (next: HabitatState): void => {
+      try {
+        window.localStorage.setItem(HABITAT_STORAGE_KEY, serializeHabitat(next));
+      } catch {
+        // Storage can be unavailable (private mode, quota): the island still runs.
+      }
+    };
+    let habitat = readHabitat();
+    if (!isFrozen) {
+      habitat = recordVisit(habitat, localWorldMs());
+      writeHabitat(habitat);
+    }
+    setJournal(describeHabitat(habitat));
+    let sightingClock = 0;
+    const noteSightings = (dt: number, state: SeascapeState): void => {
+      sightingClock += dt;
+      if (sightingClock < 1.5 || isFrozen || document.hidden) return;
+      sightingClock = 0;
+      const light = Math.max(state.daylightFactor, state.goldenHourFactor, state.twilightFactor * 0.6);
+      const life = seaLifeAt(worldMs, light);
+      const day = Math.floor(worldMs / (24 * MS_PER_HOUR));
+      const seenNow: Array<readonly [string, number]> = [];
+      if (life.whale) seenNow.push(["whale", Math.floor(worldMs / WHALE_SLOT_MS)]);
+      if (life.dolphins) seenNow.push(["dolphins", Math.floor(worldMs / DOLPHIN_SLOT_MS)]);
+      if (life.ship && life.ship.progress > 0.42 && life.ship.progress < 0.92) {
+        seenNow.push(["ship", Math.floor(worldMs / SHIP_SLOT_MS)]);
+      }
+      if (state.auroraActivity > 0.25) seenNow.push(["aurora", day]);
+      if (state.stormActivity > 0.5) seenNow.push(["storm", day]);
+      if (life.meteorShower && state.nightFactor > 0.6) seenNow.push(["meteors", day]);
+      let changed = false;
+      for (const [kind, occurrence] of seenNow) {
+        if (habitat.traits[`seen.${kind}`] === occurrence) continue;
+        habitat = setTrait(recordSighting(habitat, kind, worldMs), `seen.${kind}`, occurrence);
+        changed = true;
+      }
+      if (changed) {
+        writeHabitat(habitat);
+        setJournal(describeHabitat(habitat));
+      }
+    };
+
+    const evaluateNow = (): SeascapeState =>
+      evaluateSeascapeAt(
+        worldMs,
+        elapsedSec,
+        seaPresetRef.current,
+        skyPresetRef.current,
+      );
+
+    let elapsedSec = 0;
+    let latestSeascape: SeascapeState = evaluateNow();
 
     const keyDirVec = new THREE.Vector3(
       latestSeascape.keyLightDir[0],
@@ -494,6 +626,7 @@ export function StageWebGL({
     let glass: ReturnType<typeof buildGlassWithCaustics> | null = null;
     let oceanDeck: ReturnType<typeof buildOceanDeck> | null = null;
     let coastalBirds: ReturnType<typeof buildCoastalBirds> | null = null;
+    let islandLife: IslandLifeAssembly | null = null;
     let volumetricVapor: ReturnType<typeof buildVolumetricVapor> | null = null;
     let studioEnv: ReturnType<typeof buildDappledStudioEnvironment> | null =
       null;
@@ -506,7 +639,6 @@ export function StageWebGL({
     let rafId: number | null = null;
     let stageRafId: number | null = null;
     let lastTimeMs = 0;
-    let elapsedSec = 0;
     let shadowElapsed = 0;
     let emaFrameMs = 16.6;
     let dprEvalElapsed = 0;
@@ -553,15 +685,10 @@ export function StageWebGL({
         latestThemeRef.current.accent,
       );
 
-      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}`;
+      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}|${s.weatherLabel}`;
       if (forceHud || nextHudKey !== lastHudKey) {
         lastHudKey = nextHudKey;
-        setHud({
-          formattedClock: s.formattedClock,
-          phaseLabel: s.phaseLabel,
-          tideLabel: s.tideLabel,
-          backdropCssHex: s.backdropCssHex,
-        });
+        setHud(hudFromState(s, worldMs));
       }
     };
 
@@ -577,9 +704,15 @@ export function StageWebGL({
         programs: renderer.info.programs?.length ?? 0,
         geometries: renderer.info.memory.geometries,
         textures: renderer.info.memory.textures,
+        worldMs,
+        live: isLive,
+        speed: isFrozen ? 0 : speedMultiplier,
         clockHour: +s.clockHour.toFixed(3),
         formattedClock: s.formattedClock,
         phaseLabel: s.phaseLabel,
+        weatherLabel: s.weatherLabel,
+        moonPhaseLabel: s.moonPhaseLabel,
+        fogAmount: s.fogAmount,
         sunElevationDeg: s.sunElevationDeg,
         moonElevationDeg: s.moonElevationDeg,
         moonIllumination: s.moonIllumination,
@@ -624,17 +757,13 @@ export function StageWebGL({
       lastTimeMs = nowMs;
       elapsedSec += dt;
 
-      if (autoDiurnalRef.current) {
-        currentClockHour = wrapClockHour(
-          currentClockHour + dt * AUTO_HOURS_PER_SEC,
-        );
+      if (isLive) {
+        worldMs = localWorldMs();
+      } else if (!isFrozen) {
+        worldMs += dt * 1000 * speedMultiplier;
       }
 
-      latestSeascape = evaluateSeascapeState(
-        currentClockHour,
-        elapsedSec,
-        seaPresetRef.current,
-      );
+      latestSeascape = evaluateNow();
       applySeascapeToLights(latestSeascape);
 
       // Dynamic frame-time governor (adaptive DPR scaler)
@@ -668,6 +797,8 @@ export function StageWebGL({
       studioEnv?.update(elapsedSec, latestSeascape);
       oceanDeck?.update(elapsedSec, latestSeascape);
       coastalBirds?.update(elapsedSec, latestSeascape);
+      islandLife?.update(elapsedSec, latestSeascape);
+      noteSightings(dt, latestSeascape);
       windTree?.update(elapsedSec, latestSeascape);
       volumetricVapor?.update(elapsedSec, latestSeascape);
       deskProps.update(elapsedSec, latestSeascape);
@@ -731,47 +862,85 @@ export function StageWebGL({
       needsImmediateRender = true;
     };
 
-    const jumpToHour = (hour: number): void => {
-      currentClockHour = wrapClockHour(hour);
-      autoDiurnalRef.current = false;
-      latestSeascape = evaluateSeascapeState(
-        currentClockHour,
-        elapsedSec,
-        seaPresetRef.current,
-      );
+    const refreshNow = (): void => {
+      latestSeascape = evaluateNow();
       applySeascapeToLights(latestSeascape, true);
       renderer.shadowMap.needsUpdate = true;
       needsImmediateRender = true;
       startLoop();
     };
 
-    const setAutoDiurnalControl = (auto: boolean): void => {
-      autoDiurnalRef.current = auto;
+    const setWorldMs = (nextMs: number, frozen: boolean): void => {
+      worldMs = nextMs;
+      isLive = false;
+      isFrozen = frozen;
+      refreshNow();
+    };
+
+    // A preset travels to the next time its scene really occurs on the island.
+    const jumpToPreset = (id: TimePresetId): void => {
+      const from = isFrozen ? worldMs : isLive ? localWorldMs() : worldMs;
+      setWorldMs(findNextOccurrence(id, from), isFrozen);
+    };
+
+    const goLive = (): void => {
+      isLive = true;
+      isFrozen = false;
+      speedMultiplier = 1;
+      worldMs = localWorldMs();
+      refreshNow();
+    };
+
+    const setSpeedControl = (multiplier: number): void => {
+      speedMultiplier = Math.max(0, multiplier);
+      isFrozen = false;
+      if (speedMultiplier !== 1) isLive = false;
       needsImmediateRender = true;
       startLoop();
     };
 
     const setSeaPresetControl = (nextSea: SeaStatePreset): void => {
       seaPresetRef.current = nextSea;
-      latestSeascape = evaluateSeascapeState(
-        currentClockHour,
-        elapsedSec,
-        nextSea,
-      );
-      applySeascapeToLights(latestSeascape, true);
-      needsImmediateRender = true;
-      startLoop();
+      refreshNow();
+    };
+
+    const setSkyPresetControl = (nextSky: SkyPreset): void => {
+      skyPresetRef.current = nextSky;
+      refreshNow();
     };
 
     if (typeof window !== "undefined") {
-      window.__VAPOR_SEASCAPE_SET__ = (hour: number, nextSea?: SeaStatePreset) => {
+      window.__VAPOR_SEASCAPE_SET__ = (
+        hour: number,
+        nextSea?: SeaStatePreset,
+        nextSky: SkyPreset = "clear",
+      ) => {
         if (nextSea) {
           seaPresetRef.current = nextSea;
           setSeaPresetState(nextSea);
         }
-        setAutoDiurnalState(false);
+        skyPresetRef.current = nextSky;
+        setSkyPresetState(nextSky);
+        setLive(false);
         setActiveTimePresetId(null);
-        jumpToHour(hour);
+        setWorldMs(REFERENCE_WORLD_DAY_MS + wrapClockHour(hour) * MS_PER_HOUR, true);
+      };
+      window.__VAPOR_SEASCAPE_DEBUG__ = {
+        setWorldMs: (nextMs: number, frozen = true) => {
+          setLive(false);
+          setActiveTimePresetId(null);
+          setWorldMs(nextMs, frozen);
+        },
+        setSpeed: (multiplier: number) => {
+          if (multiplier !== 1) setLive(false);
+          setSpeedControl(multiplier);
+        },
+        goLive: () => {
+          setLive(true);
+          setSpeedIndex(0);
+          setActiveTimePresetId(null);
+          goLive();
+        },
       };
     }
 
@@ -801,6 +970,21 @@ export function StageWebGL({
 
       coastalBirds = buildCoastalBirds(qualityTier);
       threeScene.add(coastalBirds.group);
+      // The sailboat, the islander and sea life are not needed for the first
+      // frame: they load as their own chunk and join the scene when it arrives.
+      void import("../webgl/island-life.js")
+        .then(({ buildIslandLife }) => {
+          if (disposed) return;
+          islandLife = buildIslandLife(qualityTier);
+          threeScene.add(islandLife.group);
+          islandLife.setGrowth(habitatGrowth(habitat));
+          islandLife.update(elapsedSec, latestSeascape);
+          needsImmediateRender = true;
+          startLoop();
+        })
+        .catch((error: unknown) => {
+          console.warn("Island life did not load; the seascape continues without it.", error);
+        });
 
       studioEnv.update(elapsedSec, latestSeascape);
       windTree.update(elapsedSec, latestSeascape);
@@ -969,6 +1153,7 @@ export function StageWebGL({
       fontCancelled = true;
       if (typeof window !== "undefined") {
         delete window.__VAPOR_SEASCAPE_SET__;
+        delete window.__VAPOR_SEASCAPE_DEBUG__;
       }
       if (stageRafId !== null) {
         cancelAnimationFrame(stageRafId);
@@ -994,6 +1179,7 @@ export function StageWebGL({
       studioEnv?.dispose();
       oceanDeck?.dispose();
       coastalBirds?.dispose();
+      islandLife?.dispose();
       windTree?.dispose();
       volumetricVapor?.dispose();
       deskProps.dispose();
@@ -1018,9 +1204,11 @@ export function StageWebGL({
       applyTheme,
       setPreset,
       setDragEnabled: setDragEnabledControl,
-      jumpToHour,
-      setAutoDiurnal: setAutoDiurnalControl,
+      jumpToPreset,
+      goLive,
+      setSpeed: setSpeedControl,
       setSeaPreset: setSeaPresetControl,
+      setSkyPreset: setSkyPresetControl,
       dispose,
     };
 
@@ -1046,19 +1234,36 @@ export function StageWebGL({
     controllerRef.current?.setDragEnabled(dragEnabled);
   }, [dragEnabled]);
 
-  const handleToggleAutoDiurnal = (): void => {
-    const next = !autoDiurnal;
-    setAutoDiurnalState(next);
-    if (next) {
-      setActiveTimePresetId(null);
-    }
-    controllerRef.current?.setAutoDiurnal(next);
+  const handleGoLive = (): void => {
+    setLive(true);
+    setSpeedIndex(0);
+    setActiveTimePresetId(null);
+    controllerRef.current?.goLive();
   };
 
-  const handleSelectTimePreset = (id: string, clockHour: number): void => {
-    setAutoDiurnalState(false);
+  const handleSelectTimePreset = (id: TimePresetId): void => {
+    setLive(false);
     setActiveTimePresetId(id);
-    controllerRef.current?.jumpToHour(clockHour);
+    controllerRef.current?.jumpToPreset(id);
+  };
+
+  const handleCycleSpeed = (): void => {
+    const nextIndex = (speedIndex + 1) % TIME_SPEEDS.length;
+    const next = TIME_SPEEDS[nextIndex] ?? TIME_SPEEDS[0]!;
+    setSpeedIndex(nextIndex);
+    if (next.multiplier !== 1) {
+      setLive(false);
+      setActiveTimePresetId(null);
+    }
+    controllerRef.current?.setSpeed(next.multiplier);
+  };
+
+  const handleCycleSkyPreset = (): void => {
+    const idx = SKY_PRESETS.findIndex((s) => s.id === skyPreset);
+    const nextSpec =
+      SKY_PRESETS[(idx + 1) % SKY_PRESETS.length] ?? SKY_PRESETS[0]!;
+    setSkyPresetState(nextSpec.id);
+    controllerRef.current?.setSkyPreset(nextSpec.id);
   };
 
   const handleCycleSeaPreset = (): void => {
@@ -1077,11 +1282,15 @@ export function StageWebGL({
     const nextPreset =
       TIME_OF_DAY_PRESETS[(curIdx + 1) % TIME_OF_DAY_PRESETS.length] ??
       TIME_OF_DAY_PRESETS[0]!;
-    handleSelectTimePreset(nextPreset.id, nextPreset.clockHour);
+    handleSelectTimePreset(nextPreset.id);
   };
 
   const activeSeaLabel =
     SEA_STATE_PRESETS.find((s) => s.id === seaPreset)?.label ?? "Auto Sea";
+  const activeSkyLabel =
+    SKY_PRESETS.find((s) => s.id === skyPreset)?.label ?? "Auto Sky";
+  const activeSpeed = TIME_SPEEDS[speedIndex] ?? TIME_SPEEDS[0]!;
+  const clockReadout = `${hud.weekday} ${hud.formattedClock}`;
 
   const calloutAccent = scene.callout
     ? calloutToneColor(scene.callout.tone, theme)
@@ -1155,7 +1364,7 @@ export function StageWebGL({
         />
       )}
 
-      {/* Bottom-Left Coastal Diurnal & Sea-State Controls (leaves 100% of sky vista unobstructed; WCAG AAA matte glass capsule) */}
+      {/* Bottom-left island controls: time, rate, sea and sky. Opaque capsule, so text contrast never depends on the scene behind it. */}
       {!webglError ? (
         <div
           role="group"
@@ -1183,41 +1392,33 @@ export function StageWebGL({
         >
           <button
             type="button"
-            aria-pressed={autoDiurnal}
+            aria-pressed={live}
             aria-label={
-              autoDiurnal
-                ? `Pause automatic day cycle (${hud.formattedClock} ${hud.phaseLabel})`
-                : `Resume automatic day cycle (${hud.formattedClock} ${hud.phaseLabel})`
+              live
+                ? `Island time is live (${clockReadout} ${hud.phaseLabel})`
+                : `Return to live island time (${clockReadout} ${hud.phaseLabel})`
             }
             title={
-              autoDiurnal
-                ? "Automatic 24h coastal cycle active — click to hold current time"
-                : "Click to resume continuous 24h coastal cycle"
+              live
+                ? `Live: the island keeps your local time · ${hud.moonPhaseLabel} · ${hud.weatherLabel}`
+                : `${hud.moonPhaseLabel} · ${hud.weatherLabel} — click to return to the present`
             }
-            onClick={handleToggleAutoDiurnal}
+            onClick={handleGoLive}
             style={{
-              appearance: "none",
-              border: autoDiurnal
+              ...HUD_PILL,
+              border: live
                 ? "1px solid rgba(255, 204, 136, 0.65)"
                 : "1px solid rgba(255, 255, 255, 0.16)",
-              backgroundColor: autoDiurnal
+              backgroundColor: live
                 ? "rgba(42, 33, 24, 0.94)"
                 : "rgba(22, 26, 36, 0.92)",
-              color: autoDiurnal ? "#ffe4ba" : "#f1f4f9",
-              fontFamily: "inherit",
-              fontSize: "11px",
+              color: live ? "#ffe4ba" : "#f1f4f9",
               fontWeight: 600,
               fontVariantNumeric: "tabular-nums",
               padding: "3px 9px",
-              borderRadius: "9999px",
-              cursor: "pointer",
-              lineHeight: 1.3,
-              whiteSpace: "nowrap",
             }}
           >
-            {compactHud
-              ? hud.formattedClock
-              : `${hud.formattedClock} · ${hud.phaseLabel}`}
+            {compactHud ? clockReadout : `${clockReadout} · ${hud.phaseLabel}`}
           </button>
 
           {compactHud ? (
@@ -1226,82 +1427,153 @@ export function StageWebGL({
               onClick={handleCycleCompactTime}
               aria-label="Cycle time of day preset"
               style={{
-                appearance: "none",
+                ...HUD_PILL,
                 border: "1px solid rgba(255, 255, 255, 0.14)",
                 backgroundColor: "rgba(22, 26, 36, 0.92)",
                 color: "#f1f4f9",
-                fontFamily: "inherit",
-                fontSize: "11px",
-                fontWeight: 500,
                 padding: "3px 8px",
-                borderRadius: "9999px",
-                cursor: "pointer",
-                lineHeight: 1.3,
-                whiteSpace: "nowrap",
               }}
             >
               {hud.phaseLabel}
             </button>
           ) : (
-            <>
-              {TIME_OF_DAY_PRESETS.map((preset) => {
-                const active = !autoDiurnal && activeTimePresetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      handleSelectTimePreset(preset.id, preset.clockHour)
-                    }
-                    style={{
-                      appearance: "none",
-                      border: active
-                        ? "1px solid rgba(164, 202, 255, 0.72)"
-                        : "1px solid transparent",
-                      backgroundColor: active
-                        ? "rgba(32, 46, 74, 0.95)"
-                        : "transparent",
-                      color: active ? "#f4f8ff" : "#d8dee9",
-                      fontFamily: "inherit",
-                      fontSize: "11px",
-                      fontWeight: active ? 600 : 500,
-                      padding: "3px 7px",
-                      borderRadius: "9999px",
-                      cursor: "pointer",
-                      lineHeight: 1.3,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
+            TIME_OF_DAY_PRESETS.map((preset) => {
+              const active = activeTimePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={active}
+                  title={`Go to the next ${preset.label.toLowerCase()} on the island`}
+                  onClick={() => handleSelectTimePreset(preset.id)}
+                  style={{
+                    ...HUD_PILL,
+                    border: active
+                      ? "1px solid rgba(164, 202, 255, 0.72)"
+                      : "1px solid transparent",
+                    backgroundColor: active
+                      ? "rgba(32, 46, 74, 0.95)"
+                      : "transparent",
+                    color: active ? "#f4f8ff" : "#d8dee9",
+                    fontWeight: active ? 600 : 500,
+                  }}
+                >
+                  {preset.label}
+                </button>
+              );
+            })
+          )}
 
+          <button
+            type="button"
+            onClick={handleCycleSpeed}
+            aria-label={`Change time rate (${activeSpeed.label}, ${activeSpeed.description})`}
+            title={`Time rate: ${activeSpeed.description} (click to change)`}
+            style={{
+              ...HUD_PILL,
+              border:
+                activeSpeed.multiplier === 1
+                  ? "1px solid rgba(255, 255, 255, 0.16)"
+                  : "1px solid rgba(255, 204, 136, 0.65)",
+              backgroundColor: "rgba(22, 28, 38, 0.92)",
+              color: activeSpeed.multiplier === 1 ? "#dbeafe" : "#ffe4ba",
+              fontVariantNumeric: "tabular-nums",
+              padding: "3px 8px",
+            }}
+          >
+            {activeSpeed.label}
+          </button>
+
+          {compactHud ? null : (
+            <>
               <button
                 type="button"
                 onClick={handleCycleSeaPreset}
                 aria-label={`Cycle sea and wind turbulence (${activeSeaLabel}, ${hud.tideLabel})`}
                 title={`Wind & wave state: ${activeSeaLabel} · ${hud.tideLabel} (click to cycle)`}
                 style={{
-                  appearance: "none",
+                  ...HUD_PILL,
                   border: "1px solid rgba(255, 255, 255, 0.16)",
                   backgroundColor: "rgba(22, 28, 38, 0.92)",
                   color: "#dbeafe",
-                  fontFamily: "inherit",
-                  fontSize: "11px",
-                  fontWeight: 500,
                   padding: "3px 8px",
-                  borderRadius: "9999px",
-                  cursor: "pointer",
-                  lineHeight: 1.3,
-                  whiteSpace: "nowrap",
                 }}
               >
                 {`${activeSeaLabel} · ${hud.tideLabel}`}
               </button>
+              <button
+                type="button"
+                onClick={handleCycleSkyPreset}
+                aria-label={`Cycle sky and weather (${activeSkyLabel}, ${hud.weatherLabel})`}
+                title={`Weather: ${activeSkyLabel} · ${hud.weatherLabel} (click to cycle)`}
+                style={{
+                  ...HUD_PILL,
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  backgroundColor: "rgba(22, 28, 38, 0.92)",
+                  color: "#dbeafe",
+                  padding: "3px 8px",
+                }}
+              >
+                {skyPreset === "auto" ? hud.weatherLabel : activeSkyLabel}
+              </button>
+              {journal ? (
+                <button
+                  type="button"
+                  onClick={() => setJournalOpen((open) => !open)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setJournalOpen(false);
+                  }}
+                  aria-expanded={journalOpen}
+                  aria-controls="island-journal"
+                  aria-label={`Island journal (day ${journal.day}, ${journal.sightingCount} sightings)`}
+                  title="What has changed on the island since you first came, and what you have seen"
+                  style={{
+                    ...HUD_PILL,
+                    border: journalOpen
+                      ? "1px solid rgba(255, 204, 136, 0.65)"
+                      : "1px solid rgba(255, 255, 255, 0.16)",
+                    backgroundColor: "rgba(22, 28, 38, 0.92)",
+                    color: journalOpen ? "#ffe4ba" : "#dbeafe",
+                    fontVariantNumeric: "tabular-nums",
+                    padding: "3px 8px",
+                  }}
+                >
+                  {`Day ${journal.day}`}
+                </button>
+              ) : null}
             </>
           )}
+          {journal && journalOpen && !compactHud ? (
+            <div
+              id="island-journal"
+              role="region"
+              aria-label="Island journal"
+              style={{
+                position: "absolute",
+                left: 0,
+                bottom: "calc(100% + 8px)",
+                width: "min(340px, calc(100vw - 28px))",
+                padding: "10px 12px",
+                borderRadius: "12px",
+                border: "1px solid rgba(255, 255, 255, 0.20)",
+                backgroundColor: "rgba(13, 16, 23, 0.94)",
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
+                color: "#dbeafe",
+                fontSize: "11px",
+                lineHeight: 1.5,
+                whiteSpace: "normal",
+              }}
+            >
+              {journal.lines.map((line, index) => (
+                <p key={line} style={{ margin: index === 0 ? 0 : "4px 0 0", fontWeight: index === 0 ? 700 : 400 }}>
+                  {line}
+                </p>
+              ))}
+              <p style={{ margin: "4px 0 0", color: "#b8c4d6" }}>
+                {`Tonight: ${hud.moonPhaseLabel.toLowerCase()} moon. Kept in this browser only.`}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

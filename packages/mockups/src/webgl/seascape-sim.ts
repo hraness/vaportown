@@ -12,6 +12,9 @@
 
 export type SeaStatePreset = "auto" | "calm" | "moderate" | "fresh";
 
+/** Sky and weather override. "auto" follows the island's own deterministic weather. */
+export type SkyPreset = "auto" | "clear" | "mist" | "fog" | "storm";
+
 export type DiurnalPhaseId =
   | "midnight"
   | "predawn"
@@ -24,19 +27,28 @@ export type DiurnalPhaseId =
   | "twilight"
   | "moonlit";
 
+export type TimePresetId =
+  | "dawn"
+  | "noon"
+  | "sunset"
+  | "dusk"
+  | "night"
+  | "milkyway";
+
 export interface TimePresetSpec {
-  readonly id: string;
+  readonly id: TimePresetId;
   readonly label: string;
+  /** Clock hour on the reference day; live presets resolve through findNextOccurrence. */
   readonly clockHour: number;
 }
 
 export const TIME_OF_DAY_PRESETS: readonly TimePresetSpec[] = [
-  { id: "dawn", label: "Dawn", clockHour: 5.95 },
+  { id: "dawn", label: "Dawn", clockHour: 6.02 },
   { id: "noon", label: "Noon", clockHour: 13.15 },
-  { id: "sunset", label: "Sunset", clockHour: 19.68 },
+  { id: "sunset", label: "Sunset", clockHour: 19.95 },
   { id: "dusk", label: "Dusk", clockHour: 20.68 },
   { id: "night", label: "Moon", clockHour: 2.33 },
-  { id: "milkyway", label: "Stars", clockHour: 4.22 },
+  { id: "milkyway", label: "Stars", clockHour: 1.4 },
 ] as const;
 
 export const SEA_STATE_PRESETS: readonly {
@@ -50,10 +62,43 @@ export const SEA_STATE_PRESETS: readonly {
 ] as const;
 
 /** Default golden-hour start (19:41 PDT — ~6.5° low Pacific sunset framed in the left sky window) */
-export const DEFAULT_START_CLOCK_HOUR = 19.68;
+export const DEFAULT_START_CLOCK_HOUR = 19.95;
 
-/** Automatic diurnal cycle rate: 1 full 24h day every 160 seconds (0.15 hr/s) */
-export const AUTO_HOURS_PER_SEC = 24 / 160;
+export const SKY_PRESETS: readonly {
+  readonly id: SkyPreset;
+  readonly label: string;
+}[] = [
+  { id: "auto", label: "Auto Sky" },
+  { id: "clear", label: "Clear" },
+  { id: "mist", label: "Mist" },
+  { id: "fog", label: "Fog" },
+  { id: "storm", label: "Storm" },
+] as const;
+
+/**
+ * World-clock rates. The island keeps real time by default; the faster rates
+ * are for watching a tide turn or a whole day pass.
+ */
+export const TIME_SPEEDS: readonly {
+  readonly multiplier: number;
+  readonly label: string;
+  readonly description: string;
+}[] = [
+  { multiplier: 1, label: "1×", description: "real time" },
+  { multiplier: 60, label: "60×", description: "one minute per second" },
+  { multiplier: 600, label: "600×", description: "ten minutes per second" },
+] as const;
+
+export const MS_PER_HOUR = 3_600_000;
+export const MS_PER_DAY = 86_400_000;
+export const SYNODIC_MONTH_DAYS = 29.530588853;
+/** New moon of 2000-01-06 18:14, the usual reference lunation. */
+export const NEW_MOON_REFERENCE_MS = Date.UTC(2000, 0, 6, 18, 14);
+/**
+ * Fixed world day (2026-07-23 00:00 island time, moon just past first quarter)
+ * used by deterministic captures, tests and the ?seascapeHour parameter.
+ */
+export const REFERENCE_WORLD_DAY_MS = Date.UTC(2026, 6, 23);
 
 export interface Vec3Tuple {
   readonly 0: number;
@@ -62,6 +107,8 @@ export interface Vec3Tuple {
 }
 
 export interface SeascapeState {
+  /** Island wall-clock time in ms that this state was evaluated for. */
+  readonly worldMs: number;
   readonly clockHour: number;
   readonly formattedClock: string;
   readonly phaseId: DiurnalPhaseId;
@@ -75,7 +122,14 @@ export interface SeascapeState {
   readonly moonDir: Vec3Tuple;
   readonly moonElevationDeg: number;
   readonly moonIllumination: number;
+  readonly lunarAgeDays: number;
+  readonly moonPhaseLabel: string;
   readonly siderealAngleRad: number;
+  /**
+   * Row-major 3×3 rotation taking an equatorial unit vector
+   * (cosδ·cosα, cosδ·sinα, sinδ) to Three.js world space for this instant.
+   */
+  readonly celestialToWorld: readonly number[];
 
   // Normalized radiometric regime weights [0..1]
   readonly daylightFactor: number;
@@ -113,6 +167,16 @@ export interface SeascapeState {
   readonly vaporDensityScale: number;
   readonly bioluminescence: number;
 
+  // Weather (the island's own deterministic weather, or a Sky preset)
+  readonly skyPreset: SkyPreset;
+  readonly weatherLabel: string;
+  readonly fogAmount: number; // [0, 1] marine-layer fog bank over the bay
+  readonly cloudCover: number; // [0, 1] alto-cumulus coverage
+  readonly stormActivity: number; // [0, 1] distant squall line with lightning
+  readonly auroraActivity: number; // [0, 1] rare low northern aurora
+  readonly lightningFlash: number; // [0, 1] instantaneous sheet-lightning brightness
+  readonly lightningBearing: number; // [-1, 1] where along the horizon the cell flashes
+
   // Coupled scene props, wildlife & hardware illumination
   readonly keyboardBacklight: number; // [0, 1] MacBook Air ALS curve
   readonly screenGlowIntensity: number; // [0.16, 1.0]
@@ -128,13 +192,20 @@ const RAD_TO_DEG = 180 / Math.PI;
 const LAT_RAD = 36.24 * DEG_TO_RAD;
 const SIN_LAT = Math.sin(LAT_RAD);
 const COS_LAT = Math.cos(LAT_RAD);
-const CAMERA_BEARING_RAD = 325.0 * DEG_TO_RAD;
+// 320° puts the setting sun and moon in the open water between the west islands
+// and the laptop, about a third of the way in from the left edge on a wide stage.
+const CAMERA_BEARING_RAD = 320.0 * DEG_TO_RAD;
 
-// Early summer coastal solar declination (+21.5°) & ecliptic waxing gibbous moon (+21.5°)
+// The island keeps one composed sky: an early-summer sun (+21.5°) that always sets
+// into the open-water window left of the laptop, and a moon on a similar track
+// (+20°) whose phase follows the real synodic month.
 const SOLAR_DECLINATION_RAD = 21.5 * DEG_TO_RAD;
-const LUNAR_DECLINATION_RAD = 21.5 * DEG_TO_RAD;
+const LUNAR_DECLINATION_RAD = 20.0 * DEG_TO_RAD;
 // Civil clock offset vs local apparent solar time (PDT coastal California ~ +1.15h)
 const SOLAR_NOON_CLOCK_HOUR = 13.15;
+// Right ascension of the sun on the star sphere. Chosen so that the deep-night
+// hours stand the Cygnus–Aquila Milky Way upright on the north-west horizon.
+const SOLAR_RIGHT_ASCENSION_RAD = (13.4 / 24) * Math.PI * 2;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -276,26 +347,170 @@ function classifyPhase(
     : { id: "midnight", label: "Starlit Night" };
 }
 
-export function evaluateSeascapeState(
-  rawClockHour: number,
-  elapsedSec = 0,
-  seaStatePreset: SeaStatePreset = "auto",
-): SeascapeState {
-  const safeElapsed = Number.isFinite(elapsedSec) ? Math.max(0, elapsedSec) : 0;
-  const clockHour = wrapClockHour(rawClockHour);
+export interface SeascapeEnv {
+  /** Age of the moon in days since new; defaults to the reference lunation. */
+  readonly lunarAgeDays?: number;
+  /** World time the weather is sampled at; defaults to the reference day. */
+  readonly worldMs?: number;
+  readonly skyPreset?: SkyPreset;
+  /** Explicit weather, bypassing both the preset and the island's own weather. */
+  readonly weather?: WeatherState;
+}
 
-  // 1. Solar & Lunar Spherical Astronomy
+export function clockHourAt(worldMs: number): number {
+  if (!Number.isFinite(worldMs)) return DEFAULT_START_CLOCK_HOUR;
+  const inDay = ((worldMs % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY;
+  return wrapClockHour(inDay / MS_PER_HOUR);
+}
+
+export function lunarAgeDaysAt(worldMs: number): number {
+  if (!Number.isFinite(worldMs)) return 0;
+  const synodicMs = SYNODIC_MONTH_DAYS * MS_PER_DAY;
+  const phase =
+    (((worldMs - NEW_MOON_REFERENCE_MS) % synodicMs) + synodicMs) % synodicMs;
+  return phase / MS_PER_DAY;
+}
+
+export function moonPhaseLabel(lunarAgeDays: number): string {
+  const f = (((lunarAgeDays / SYNODIC_MONTH_DAYS) % 1) + 1) % 1;
+  if (f < 0.034 || f >= 0.966) return "New Moon";
+  if (f < 0.216) return "Waxing Crescent";
+  if (f < 0.284) return "First Quarter";
+  if (f < 0.466) return "Waxing Gibbous";
+  if (f < 0.534) return "Full Moon";
+  if (f < 0.716) return "Waning Gibbous";
+  if (f < 0.784) return "Last Quarter";
+  return "Waning Crescent";
+}
+
+// ---------------------------------------------------------------------------
+// Weather: one deterministic history shared by every visitor, so the island has
+// the same fog this morning for everyone and keeps changing while nobody looks.
+// ---------------------------------------------------------------------------
+
+export interface WeatherState {
+  readonly fogAmount: number;
+  readonly cloudCover: number;
+  readonly stormActivity: number;
+  readonly auroraActivity: number;
+  readonly label: string;
+}
+
+function hash1(n: number): number {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function smoothNoise1(x: number): number {
+  const i = Math.floor(x);
+  const f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return lerp(hash1(i), hash1(i + 1), u);
+}
+
+function weatherLabel(fog: number, cloud: number, storm: number): string {
+  if (storm > 0.4) return "Squall Offshore";
+  if (fog > 0.62) return "Fog Bank";
+  if (fog > 0.24) return "Sea Mist";
+  if (cloud > 0.68) return "Overcast";
+  if (cloud > 0.36) return "Scattered Cloud";
+  return "Clear";
+}
+
+export function evaluateWeather(
+  worldMs: number,
+  skyPreset: SkyPreset = "auto",
+): WeatherState {
+  const safeMs = Number.isFinite(worldMs) ? worldMs : REFERENCE_WORLD_DAY_MS;
+  const hours = safeMs / MS_PER_HOUR;
+  const clockHour = clockHourAt(safeMs);
+
+  // A geomagnetic storm reaches this latitude on roughly one night in fifteen.
+  const nightIndex = Math.floor((safeMs - 12 * MS_PER_HOUR) / MS_PER_DAY);
+  const nightHour = clockHour < 12 ? clockHour + 24 : clockHour;
+  const auroraNight = hash1(nightIndex * 1.618 + 4.2) < 0.07 ? 1 : 0;
+  const auroraWindow =
+    smoothstep(22.4, 23.6, nightHour) * (1 - smoothstep(26.4, 27.6, nightHour));
+  const auroraActivity = auroraNight * auroraWindow;
+
+  let fogAmount: number;
+  let cloudCover: number;
+  let stormActivity: number;
+  switch (skyPreset) {
+    case "clear":
+      fogAmount = 0;
+      cloudCover = 0.14;
+      stormActivity = 0;
+      break;
+    case "mist":
+      fogAmount = 0.42;
+      cloudCover = 0.4;
+      stormActivity = 0;
+      break;
+    case "fog":
+      fogAmount = 1;
+      cloudCover = 0.62;
+      stormActivity = 0;
+      break;
+    case "storm":
+      fogAmount = 0.18;
+      cloudCover = 0.96;
+      stormActivity = 1;
+      break;
+    case "auto":
+    default: {
+      // The marine layer favours the hours around dawn and burns off by noon.
+      const marineBias =
+        smoothstep(2.5, 6.0, clockHour) * (1 - smoothstep(8.0, 12.0, clockHour));
+      const fogRaw =
+        smoothNoise1(hours / 5.5 + 11.3) * 0.7 +
+        smoothNoise1(hours / 1.9 + 47.9) * 0.3;
+      // By day the sun thins whatever bank there is to a mist, and the island's
+      // own fog never closes in completely: the far shore stays a silhouette.
+      // (The Fog preset is the full bank.)
+      const burnOff =
+        smoothstep(8.5, 11.5, clockHour) * (1 - smoothstep(17.5, 20.5, clockHour));
+      fogAmount =
+        smoothstep(0.6, 0.86, fogRaw + 0.17 * marineBias) * (1 - 0.7 * burnOff) * 0.84;
+      const cloudRaw =
+        smoothNoise1(hours / 7.3 + 3.7) * 0.72 +
+        smoothNoise1(hours / 2.6 + 91.1) * 0.28;
+      cloudCover = clamp(0.1 + 0.9 * smoothstep(0.22, 0.82, cloudRaw), 0, 1);
+      stormActivity =
+        smoothstep(0.8, 0.93, smoothNoise1(hours / 19.0 + 50.1)) *
+        smoothstep(0.35, 0.7, cloudCover);
+      break;
+    }
+  }
+
+  return {
+    fogAmount: +fogAmount.toFixed(4),
+    cloudCover: +cloudCover.toFixed(4),
+    stormActivity: +stormActivity.toFixed(4),
+    auroraActivity: +auroraActivity.toFixed(4),
+    label: weatherLabel(fogAmount, cloudCover, stormActivity),
+  };
+}
+
+interface CelestialSample {
+  readonly sun: ReturnType<typeof equatorialToWorld>;
+  readonly moon: ReturnType<typeof equatorialToWorld>;
+  readonly solarHourAngleRad: number;
+  readonly moonIllumination: number;
+}
+
+function computeCelestial(clockHour: number, lunarAgeDays: number): CelestialSample {
   const solarHourAngleRad =
     ((clockHour - SOLAR_NOON_CLOCK_HOUR) / 24) * Math.PI * 2;
   const sun = equatorialToWorld(SOLAR_DECLINATION_RAD, solarHourAngleRad);
 
-  // Lunar transit at 19.80 (~58% Waxing Gibbous) follows the ecliptic corridor through the
-  // unobstructed -33° NW Pacific sky window around 02:20 AM and sets before 04:05 AM!
-  // Wrapped on the 24h cycle so crossing 23:59 -> 00:00 is 100% C-infinity continuous.
-  const lunarTransitHour = 19.8;
-  const lunarDeltaHours = (((clockHour - lunarTransitHour) % 24) + 36) % 24 - 12;
-  const lunarHourAngleRad = (lunarDeltaHours / 24) * Math.PI * 2;
-  const moon = equatorialToWorld(LUNAR_DECLINATION_RAD, lunarHourAngleRad);
+  // The moon trails the sun eastward by its elongation, so it transits later each
+  // day and its phase and its place in the sky stay consistent.
+  const elongationRad = (lunarAgeDays / SYNODIC_MONTH_DAYS) * Math.PI * 2;
+  const moon = equatorialToWorld(
+    LUNAR_DECLINATION_RAD,
+    solarHourAngleRad - elongationRad,
+  );
 
   // True 3D elongation cos(psi) = dot(sunDir, moonDir) -> illuminated fraction = (1 - cos(psi)) / 2
   const sunDotMoon = clamp(
@@ -305,11 +520,66 @@ export function evaluateSeascapeState(
     -1,
     1,
   );
-  const moonIllumination = clamp(0.5 * (1 - sunDotMoon), 0.02, 1.0);
+  const moonIllumination = clamp(0.5 * (1 - sunDotMoon), 0.0, 1.0);
+  return { sun, moon, solarHourAngleRad, moonIllumination };
+}
 
-  // Continuous 1-revolution sidereal sweep across the 24h cycle so stars never jump at 00:00
+/** Rotation from the equatorial star sphere to world space at a local sidereal angle. */
+/** World-space XZ unit vector pointing at true north along the horizon. */
+export const NORTH_HORIZON_XZ: readonly [number, number] = [
+  -Math.sin(CAMERA_BEARING_RAD),
+  -Math.cos(CAMERA_BEARING_RAD),
+];
+
+function celestialToWorldMatrix(siderealRad: number): number[] {
+  const cL = Math.cos(siderealRad);
+  const sL = Math.sin(siderealRad);
+  const cB = Math.cos(CAMERA_BEARING_RAD);
+  const sB = Math.sin(CAMERA_BEARING_RAD);
+  return [
+    -sL * cB + cL * SIN_LAT * sB,
+    cL * cB + sL * SIN_LAT * sB,
+    -COS_LAT * sB,
+    cL * COS_LAT,
+    sL * COS_LAT,
+    SIN_LAT,
+    cL * SIN_LAT * cB + sL * sB,
+    sL * SIN_LAT * cB - cL * sB,
+    -COS_LAT * cB,
+  ];
+}
+
+export function evaluateSeascapeState(
+  rawClockHour: number,
+  elapsedSec = 0,
+  seaStatePreset: SeaStatePreset = "auto",
+  env: SeascapeEnv = {},
+): SeascapeState {
+  const safeElapsed = Number.isFinite(elapsedSec) ? Math.max(0, elapsedSec) : 0;
+  const clockHour = wrapClockHour(rawClockHour);
+  const worldMs =
+    env.worldMs !== undefined && Number.isFinite(env.worldMs)
+      ? env.worldMs
+      : REFERENCE_WORLD_DAY_MS + clockHour * MS_PER_HOUR;
+  const lunarAgeDays =
+    env.lunarAgeDays !== undefined && Number.isFinite(env.lunarAgeDays)
+      ? ((env.lunarAgeDays % SYNODIC_MONTH_DAYS) + SYNODIC_MONTH_DAYS) %
+        SYNODIC_MONTH_DAYS
+      : lunarAgeDaysAt(worldMs);
+  const skyPreset: SkyPreset = env.skyPreset ?? "clear";
+  const weather = env.weather ?? evaluateWeather(worldMs, skyPreset);
+
+  // 1. Solar & Lunar Spherical Astronomy
+  const { sun, moon, solarHourAngleRad, moonIllumination } = computeCelestial(
+    clockHour,
+    lunarAgeDays,
+  );
+
+  // Local sidereal angle: one turn of the star sphere per day, continuous at 00:00.
+  const twoPi = Math.PI * 2;
   const siderealAngleRad =
-    ((clockHour / 24) * Math.PI * 2 + 1.18) % (Math.PI * 2);
+    (((solarHourAngleRad + SOLAR_RIGHT_ASCENSION_RAD) % twoPi) + twoPi) % twoPi;
+  const celestialToWorld = celestialToWorldMatrix(siderealAngleRad);
 
   // 2. Radiometric Regime Weights
   const sunEl = sun.elevationDeg;
@@ -326,7 +596,9 @@ export function evaluateSeascapeState(
   const moonUpFactor = smoothstep(-1.5, 10.0, moon.elevationDeg);
   const moonSkyGlow = moonUpFactor * moonIllumination * 0.28;
   const darkSkyClarity = clamp(
-    smoothstep(-7.5, -18.0, sunEl) * (1 - moonSkyGlow * 0.55),
+    smoothstep(-7.5, -18.0, sunEl) *
+      (1 - moonSkyGlow * 0.55) *
+      (1 - weather.fogAmount * 0.35),
     0,
     1,
   );
@@ -392,11 +664,18 @@ export function evaluateSeascapeState(
     case "auto":
     default:
       windSpeedMps =
-        2.6 + thermalCurve * 5.8 + gustStrength * (0.8 + thermalCurve * 1.4);
+        2.6 +
+        thermalCurve * 5.8 +
+        gustStrength * (0.8 + thermalCurve * 1.4) +
+        weather.stormActivity * 4.2;
       waterTurbulence = clamp(
-        0.32 + thermalCurve * 0.58 + gustStrength * 0.14,
+        0.32 +
+          thermalCurve * 0.58 +
+          gustStrength * 0.14 +
+          weather.stormActivity * 0.4 -
+          weather.fogAmount * 0.12,
         0.22,
-        1.25,
+        1.3,
       );
       break;
   }
@@ -412,11 +691,37 @@ export function evaluateSeascapeState(
   const noonBurnOff = smoothstep(32, 68, sunEl) * 0.36;
   const dawnMistBoost =
     smoothstep(3.5, 8.0, clockHour) * (1 - smoothstep(8.0, 11.5, clockHour)) * 0.28;
+  // In fair weather only thin wisps drift over the water, so the sea stays in
+  // view; a fog bank is weather, and rolls in on its own schedule.
   const vaporDensityScale = clamp(
-    1.0 - noonBurnOff + dawnMistBoost + twilightFactor * 0.16,
-    0.55,
-    1.35,
+    0.34 -
+      noonBurnOff * 0.4 +
+      dawnMistBoost * 0.9 +
+      twilightFactor * 0.1 +
+      weather.fogAmount * 1.25,
+    0.16,
+    1.75,
   );
+
+  // Sheet lightning inside the offshore squall: irregular, with a double-stroke flicker.
+  let lightningFlash = 0;
+  let lightningBearing = 0;
+  if (weather.stormActivity > 0.05) {
+    const slotSec = 5.5;
+    const slot = Math.floor(safeElapsed / slotSec);
+    const strikes = hash1(slot * 3.17 + 9.4) < 0.42 + 0.3 * weather.stormActivity;
+    const sinceStrike = safeElapsed - slot * slotSec - hash1(slot * 1.31 + 2.2) * slotSec * 0.7;
+    if (strikes && sinceStrike >= 0 && sinceStrike < 0.9) {
+      const flicker = 0.62 + 0.38 * Math.sin(sinceStrike * 46.0);
+      const restrike = sinceStrike > 0.28 ? Math.exp(-(sinceStrike - 0.28) * 7.0) * 0.7 : 0;
+      lightningFlash = clamp(
+        (Math.exp(-sinceStrike * 11.0) + restrike) * flicker * weather.stormActivity,
+        0,
+        1,
+      );
+      lightningBearing = hash1(slot * 7.77 + 0.6) * 2 - 1;
+    }
+  }
 
   // Bioluminescent Noctiluca dinoflagellates in breaking surf during dark night hours
   const bioluminescence = clamp(
@@ -547,7 +852,11 @@ export function evaluateSeascapeState(
     moonDir: moon.dir,
     moonElevationDeg: +moon.elevationDeg.toFixed(3),
     moonIllumination: +moonIllumination.toFixed(3),
+    worldMs,
+    lunarAgeDays: +lunarAgeDays.toFixed(3),
+    moonPhaseLabel: moonPhaseLabel(lunarAgeDays),
     siderealAngleRad: +siderealAngleRad.toFixed(5),
+    celestialToWorld,
     daylightFactor: +daylightFactor.toFixed(4),
     goldenHourFactor: +goldenHourFactor.toFixed(4),
     twilightFactor: +twilightFactor.toFixed(4),
@@ -578,10 +887,138 @@ export function evaluateSeascapeState(
     whitecapCoverage: +whitecapCoverage.toFixed(4),
     vaporDensityScale: +vaporDensityScale.toFixed(4),
     bioluminescence: +bioluminescence.toFixed(4),
+    skyPreset,
+    weatherLabel: weather.label,
+    fogAmount: weather.fogAmount,
+    cloudCover: weather.cloudCover,
+    stormActivity: weather.stormActivity,
+    auroraActivity: +(weather.auroraActivity * darkSkyClarity).toFixed(4),
+    lightningFlash: +lightningFlash.toFixed(4),
+    lightningBearing: +lightningBearing.toFixed(4),
     keyboardBacklight,
     screenGlowIntensity,
     beaconIntensity,
     lighthouseSweepAngleRad: +lighthouseSweepAngleRad.toFixed(4),
     birdActivity,
   };
+}
+
+/** Evaluates the island at a world instant (island wall-clock milliseconds). */
+export function evaluateSeascapeAt(
+  worldMs: number,
+  elapsedSec = 0,
+  seaStatePreset: SeaStatePreset = "auto",
+  skyPreset: SkyPreset = "auto",
+): SeascapeState {
+  const safeMs = Number.isFinite(worldMs) ? worldMs : REFERENCE_WORLD_DAY_MS;
+  return evaluateSeascapeState(clockHourAt(safeMs), elapsedSec, seaStatePreset, {
+    worldMs: safeMs,
+    lunarAgeDays: lunarAgeDaysAt(safeMs),
+    skyPreset,
+  });
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** Weekday of a world instant; world time is island wall-clock, so no time zone applies. */
+export function worldWeekday(worldMs: number): string {
+  if (!Number.isFinite(worldMs)) return WEEKDAYS[0];
+  const day = Math.floor(worldMs / MS_PER_DAY);
+  // 1970-01-01 was a Thursday.
+  return WEEKDAYS[(((day + 4) % 7) + 7) % 7] ?? WEEKDAYS[0];
+}
+
+const SEARCH_STEP_MS = 3 * 60_000;
+
+/**
+ * The next world instant, at or after `fromWorldMs`, at which a preset's scene
+ * occurs: the sun a few degrees above the sea for Sunset, a lit moon hanging low
+ * in the dark for Moon, a moonless astronomical night for Stars. The moon's
+ * phase is real, so Moon and Stars can be several days ahead.
+ */
+export function findNextOccurrence(
+  presetId: TimePresetId,
+  fromWorldMs: number,
+  maxDays = 31,
+): number {
+  const start = Number.isFinite(fromWorldMs) ? fromWorldMs : REFERENCE_WORLD_DAY_MS;
+  const steps = Math.ceil((maxDays * MS_PER_DAY) / SEARCH_STEP_MS);
+
+  const sample = (ms: number) => {
+    const hour = clockHourAt(ms);
+    const c = computeCelestial(hour, lunarAgeDaysAt(ms));
+    return {
+      hour,
+      sunEl: c.sun.elevationDeg,
+      moonEl: c.moon.elevationDeg,
+      illum: c.moonIllumination,
+    };
+  };
+
+  // Linear refinement of a threshold crossing between two samples.
+  const refine = (t0: number, v0: number, v1: number, target: number): number => {
+    const span = v1 - v0;
+    if (Math.abs(span) < 1e-9) return t0;
+    return t0 + clamp((target - v0) / span, 0, 1) * SEARCH_STEP_MS;
+  };
+
+  let prev = sample(start);
+  if (presetId === "milkyway" && isStarfieldInstant(prev)) return start;
+
+  for (let i = 1; i <= steps; i++) {
+    const t = start + i * SEARCH_STEP_MS;
+    const cur = sample(t);
+    const t0 = t - SEARCH_STEP_MS;
+    const morning = cur.hour < SOLAR_NOON_CLOCK_HOUR;
+
+    switch (presetId) {
+      case "dawn":
+        if (morning && prev.sunEl < 1.4 && cur.sunEl >= 1.4) {
+          return refine(t0, prev.sunEl, cur.sunEl, 1.4);
+        }
+        break;
+      case "noon": {
+        const before = prev.hour - SOLAR_NOON_CLOCK_HOUR;
+        const after = cur.hour - SOLAR_NOON_CLOCK_HOUR;
+        if (before < 0 && after >= 0 && after < 1) {
+          return refine(t0, before, after, 0);
+        }
+        break;
+      }
+      case "sunset":
+        if (!morning && prev.sunEl > 3.4 && cur.sunEl <= 3.4) {
+          return refine(t0, prev.sunEl, cur.sunEl, 3.4);
+        }
+        break;
+      case "dusk":
+        if (!morning && prev.sunEl > -5.0 && cur.sunEl <= -5.0) {
+          return refine(t0, prev.sunEl, cur.sunEl, -5.0);
+        }
+        break;
+      case "night":
+        if (
+          cur.sunEl < -12 &&
+          cur.illum >= 0.28 &&
+          prev.moonEl > 6.2 &&
+          cur.moonEl <= 6.2
+        ) {
+          return refine(t0, prev.moonEl, cur.moonEl, 6.2);
+        }
+        break;
+      case "milkyway":
+        if (isStarfieldInstant(cur)) return t;
+        break;
+    }
+    prev = cur;
+  }
+  return start;
+}
+
+function isStarfieldInstant(s: {
+  readonly hour: number;
+  readonly sunEl: number;
+  readonly moonEl: number;
+}): boolean {
+  // Deep night with the moon down, in the hours the Milky Way stands on the horizon.
+  return s.sunEl < -18 && s.moonEl < -6 && s.hour >= 0.6 && s.hour <= 2.6;
 }

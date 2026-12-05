@@ -417,10 +417,40 @@ async function mockupOrbit(page) {
     const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
     return t && Math.abs(t.waterTurbulence - prev) > 0.05;
   }, beforeTurb, graphicsWait);
-  const resumeAuto = coastalControls.getByRole("button", { name: /^Resume automatic day cycle/ });
-  await resumeAuto.click(graphicsWait);
-  const pauseAuto = coastalControls.getByRole("button", { name: /^Pause automatic day cycle/ });
-  assert.equal(await pauseAuto.getAttribute("aria-pressed"), "true", "Clock button must recover automatic 24h day cycling.");
+  // Sky: one click leaves the island's own weather for a clear sky.
+  const skyBtn = coastalControls.getByRole("button", { name: /^Cycle sky and weather/ });
+  await skyBtn.click(graphicsWait);
+  await page.waitForFunction(() => {
+    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
+    return t && t.fogAmount === 0 && t.weatherLabel === "Clear";
+  }, undefined, graphicsWait);
+  // Rate: time runs at the real rate until asked otherwise.
+  const rateBtn = coastalControls.getByRole("button", { name: /^Change time rate/ });
+  assert.match(await rateBtn.getAttribute("aria-label"), /^Change time rate \(1×, real time\)/,
+    "The island must run in real time by default.");
+  await rateBtn.click(graphicsWait);
+  await page.waitForFunction(() => window.__VAPOR_SEASCAPE_TELEMETRY__?.speed === 60, undefined, graphicsWait);
+  // Journal: what the island has become for this visitor, readable and dismissible.
+  const journalBtn = coastalControls.getByRole("button", { name: /^Island journal/ });
+  await journalBtn.click(graphicsWait);
+  const journal = coastalControls.getByRole("region", { name: "Island journal", exact: true });
+  await journal.waitFor(graphicsWait);
+  assert.match(await journal.innerText(), /Day 1 on the island/, "A first visit is day one.");
+  await inspect(page, journal, "desktop-island-journal");
+  await journalBtn.press("Escape");
+  await journal.waitFor({ state: "hidden", ...graphicsWait });
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("vapor.habitat") ?? "null"));
+  assert.ok(stored && stored.v === 1 && stored.visits === 1 && stored.daysSeen === 1,
+    "The visit must be recorded in the browser's habitat record.");
+  // Recovery: the clock returns to live island time at the real rate.
+  const goLive = coastalControls.getByRole("button", { name: /^Return to live island time/ });
+  await goLive.click(graphicsWait);
+  const liveClock = coastalControls.getByRole("button", { name: /^Island time is live/ });
+  assert.equal(await liveClock.getAttribute("aria-pressed"), "true", "Clock button must return to live island time.");
+  await page.waitForFunction(() => {
+    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
+    return t && t.live === true && t.speed === 1;
+  }, undefined, graphicsWait);
   await coastalControls.getByRole("button", { name: "Sunset", exact: true }).click(graphicsWait);
 
   await page.waitForFunction(() => {

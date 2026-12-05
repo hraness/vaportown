@@ -39,6 +39,7 @@ uniform vec3 uKeyDir;
 uniform vec2 uWindDir;
 uniform float uWindSpeed;
 uniform float uVaporScale;
+uniform float uFog;
 uniform float uTideOffset;
 uniform float uDaylight;
 uniform float uGolden;
@@ -46,9 +47,10 @@ uniform float uNight;
 uniform float uTime;
 
 const int VAPOR_STEPS = ${steps};
-const float BAY_MAX_ALPHA = 0.52;
 const float BASE_OCEAN_Y = -28.0;
-const vec3 HERO_ISLAND_BASE = vec3(-42.0, -28.0, -165.0);
+// Mist gathers in the lee of the two near islands.
+const vec3 PINE_ISLAND_COLLAR = vec3(150.0, -300.0, 78.0);
+const vec3 WEST_ISLET_COLLAR = vec3(-150.0, -128.0, 38.0);
 
 vec2 intersectBox(vec3 ro, vec3 rd, vec3 bMin, vec3 bMax) {
   vec3 safeRd = vec3(
@@ -114,10 +116,18 @@ float hgPhaseNorm(float cosTheta, float g) {
   return (1.0 - g2) / pow(denom, 1.5);
 }
 
+// World-space drift of the mist, in scene units. Banks a few hundred metres off
+// cross the view over minutes, the way sea mist does, never as a visible churn.
 vec3 computeAdvection(float t) {
   vec2 w = normalize(uWindDir + vec2(1e-5, 0.0));
-  float spd = 0.45 + uWindSpeed * 0.12;
-  return -vec3(w.x * spd, 0.09, w.y * spd) * t;
+  float spd = 0.55 + uWindSpeed * 0.09;
+  return -vec3(w.x * spd, 0.035, w.y * spd) * t;
+}
+
+float collarAt(vec3 p, vec3 collar, float seaY) {
+  float d = length(p.xz - collar.xy);
+  float ring = exp(-pow((d - collar.z * 0.8) / (collar.z * 0.55), 2.0));
+  return ring * smoothstep(seaY + 0.2, seaY + 3.5, p.y) * (1.0 - smoothstep(-9.0, 3.0, p.y));
 }
 
 float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
@@ -131,7 +141,8 @@ float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
   float boxEnv = edgeX * edgeZ * edgeY;
   if (boxEnv < 0.002) return 0.0;
 
-  vec3 wp1 = p * 0.019 + wind * 0.45;
+  vec3 q = p + wind;
+  vec3 wp1 = q * 0.019;
   vec3 warp1 = vec3(
     noise3D(wp1 + vec3(0.0, 11.3, 4.7)) - 0.5,
     noise3D(wp1 + vec3(17.1, 0.0, 9.2)) - 0.5,
@@ -139,29 +150,29 @@ float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
   );
 
   vec3 curlOffset = warp1 * vec3(1.85, 1.35, 1.85);
-  float macroNoise = fbm3(p * 0.028 + wind * 0.80 + curlOffset);
-  float fineNoise = fbm3(p * 0.068 + wind * 1.18 + warp1 * 0.95);
+  // The fine detail drifts a little faster than the banks, so they shear slowly.
+  float macroNoise = fbm3(q * 0.028 + curlOffset);
+  float fineNoise = fbm3((q + wind * 0.35) * 0.068 + warp1 * 0.95);
 
   float bayStrata = smoothstep(seaY + 0.2, seaY + 3.2, p.y) * (1.0 - smoothstep(-11.0, -3.2, p.y));
   float bankShape = smoothstep(0.30, 0.75, macroNoise);
   float bankDetail = mix(0.60, 1.20, smoothstep(0.28, 0.78, fineNoise));
   float bayBanks = bankShape * bankDetail * bayStrata;
 
-  vec2 islandDelta = p.xz - HERO_ISLAND_BASE.xz;
-  float islandDist = length(islandDelta);
-  float islandRing = exp(-pow((islandDist - 24.0) / 34.0, 2.0));
-  float islandHeight = smoothstep(seaY + 0.2, seaY + 3.5, p.y) * (1.0 - smoothstep(-7.5, 4.5, p.y));
-  float islandCollar = islandRing * islandHeight * smoothstep(0.26, 0.74, macroNoise * 0.65 + fineNoise * 0.35);
+  float islandCollar = (collarAt(p, PINE_ISLAND_COLLAR, seaY) + collarAt(p, WEST_ISLET_COLLAR, seaY))
+    * smoothstep(0.26, 0.74, macroNoise * 0.65 + fineNoise * 0.35);
 
   float upperMistBand = smoothstep(-14.0, -4.0, p.y) * (1.0 - smoothstep(2.0, 11.0, p.y));
   float upperWisps = upperMistBand * smoothstep(0.42, 0.82, macroNoise * 0.52 + fineNoise * 0.48) * 0.36;
 
-  float combined = (bayBanks * 0.022 + islandCollar * 0.026 + upperWisps * 0.011) * uVaporScale;
+  // Fog weather fills the whole layer; fair weather leaves only banks and collars.
+  float fogFill = uFog * bayStrata * (0.55 + 0.45 * macroNoise) * 0.020;
+  float combined = (bayBanks * 0.022 + islandCollar * 0.024 + upperWisps * 0.011) * uVaporScale + fogFill;
   return boxEnv * combined;
 }
 
 float sampleBayMacroShadow(vec3 p, vec3 wind) {
-  float n = noise3D(p * 0.028 + wind * 0.80);
+  float n = noise3D((p + wind) * 0.028);
   float strata = 1.0 - smoothstep(-10.0, 4.0, p.y);
   return smoothstep(0.30, 0.76, n) * strata * 0.024 * uVaporScale;
 }
@@ -197,24 +208,25 @@ void main() {
 
   // Coherent diurnal fog scattering palette:
   // Day pearl-cerulean <-> Golden Hour molten apricot <-> Night silver-indigo moonlight
+  float sunUp = smoothstep(-0.10, 0.06, keyDir.y) * (1.0 - uNight);
   vec3 directPalette = mix(
-    mix(vec3(0.16, 0.24, 0.42), vec3(1.75, 0.96, 0.44), 1.0 - uNight),
-    vec3(1.18, 1.22, 1.28),
+    mix(vec3(0.10, 0.15, 0.27), vec3(0.98, 0.52, 0.27), sunUp),
+    vec3(0.86, 0.89, 0.93),
     uDaylight
   );
   vec3 rimPalette = mix(
-    mix(vec3(0.28, 0.40, 0.68), vec3(2.05, 1.22, 0.58), 1.0 - uNight),
-    vec3(1.48, 1.50, 1.55),
+    mix(vec3(0.16, 0.23, 0.40), vec3(1.25, 0.72, 0.36), sunUp),
+    vec3(1.0, 1.0, 1.02),
     uDaylight
   );
   vec3 skyTopPalette = mix(
-    mix(vec3(0.024, 0.038, 0.078), vec3(0.56, 0.48, 0.66), 1.0 - uNight),
-    vec3(0.58, 0.74, 0.92),
+    mix(vec3(0.020, 0.032, 0.066), vec3(0.42, 0.36, 0.48), sunUp),
+    vec3(0.52, 0.66, 0.82),
     uDaylight
   );
   vec3 underPalette = mix(
-    mix(vec3(0.010, 0.016, 0.036), vec3(0.24, 0.25, 0.38), 1.0 - uNight),
-    vec3(0.34, 0.46, 0.62),
+    mix(vec3(0.008, 0.013, 0.030), vec3(0.20, 0.20, 0.30), sunUp),
+    vec3(0.34, 0.44, 0.58),
     uDaylight
   );
 
@@ -238,7 +250,7 @@ void main() {
       float powder = 1.0 - exp(-2.2 * localOptical);
       float heightFactor = clamp((p.y - seaY) / (uBoxMax.y - seaY), 0.0, 1.0);
 
-      float silverLining = clamp(phaseFwdStrong * 0.22, 0.0, 2.45) * mix(0.45, 1.25, powder);
+      float silverLining = clamp(phaseFwdStrong * 0.10, 0.0, 0.9) * mix(0.45, 1.0, powder);
       float warmPhase = 0.30 + 0.42 * phaseFwdWide;
 
       vec3 directGlow = directPalette * (directTrans * 0.72 + multiTrans * 0.38) * warmPhase;
@@ -263,7 +275,7 @@ void main() {
   float rawAlpha = 1.0 - transmittance;
   if (rawAlpha < 0.001) discard;
 
-  float finalAlpha = min(rawAlpha, BAY_MAX_ALPHA);
+  float finalAlpha = min(rawAlpha, mix(0.46, 0.93, uFog));
   vec3 finalColor = accumLight / max(rawAlpha, 1e-4);
   finalColor = finalColor / (1.0 + max(finalColor - 0.85, 0.0) * 0.45);
   fragColor = vec4(min(finalColor * finalAlpha, vec3(1.0)), finalAlpha);
@@ -301,6 +313,7 @@ export function buildVolumetricVapor(
     uWindDir: { value: new THREE.Vector2(0.94, 0.34) },
     uWindSpeed: { value: 5.5 },
     uVaporScale: { value: 1.0 },
+    uFog: { value: 0.0 },
     uTideOffset: { value: 0.0 },
     uDaylight: { value: 0.35 },
     uGolden: { value: 0.85 },
@@ -347,6 +360,7 @@ export function buildVolumetricVapor(
     uniforms.uWindDir.value.set(seascape.windDirXZ[0], seascape.windDirXZ[1]);
     uniforms.uWindSpeed.value = seascape.windSpeedMps;
     uniforms.uVaporScale.value = seascape.vaporDensityScale;
+    uniforms.uFog.value = seascape.fogAmount;
     uniforms.uTideOffset.value = seascape.tideOffsetUnits;
     uniforms.uDaylight.value = seascape.daylightFactor;
     uniforms.uGolden.value = seascape.goldenHourFactor;
