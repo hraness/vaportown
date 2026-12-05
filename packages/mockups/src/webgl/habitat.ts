@@ -142,7 +142,7 @@ export interface WhaleSighting {
   readonly durationSec: number;
   readonly x: number;
   readonly z: number;
-  /** Heading in radians about +Y; the whale travels slowly along it. */
+  /** Heading in radians about +Y; the whale travels along it at WHALE_SPEED. */
   readonly heading: number;
   /** A breach (leap clear of the water) rather than a quiet roll and blow. */
   readonly breaches: boolean;
@@ -205,6 +205,27 @@ const METEOR_SHOWERS: ReadonlyArray<readonly [number, number, number, string, nu
   [11, 12, 15, "Geminids", 2.4],
 ];
 
+/** Scene units per second a surfacing whale travels. */
+export const WHALE_SPEED = 0.24;
+
+/**
+ * Where a whale surfaces and which way it swims: across the open water of the
+ * left window, broadside to the desk, so that the middle of its visit is the
+ * middle of the view.
+ */
+function whaleTrack(slot: number): { x: number; z: number; heading: number } {
+  const side = hash1(slot * 5.9 + 3) < 0.5 ? 1 : -1;
+  const heading = side * (Math.PI / 2) + (hash1(slot * 7.3 + 5) - 0.5) * 0.5;
+  const half = (WHALE_SPEED * WHALE_DURATION_SEC) / 2;
+  const cx = -98 + (hash1(slot * 3.3 + 1) - 0.5) * 8;
+  const cz = -212 - hash1(slot * 4.7 + 2) * 36;
+  return {
+    x: cx - Math.sin(heading) * half,
+    z: cz - Math.cos(heading) * half,
+    heading,
+  };
+}
+
 /** Sea life and sky events at an island instant. `daylight` gates the animals. */
 export function seaLifeAt(worldMs: number, daylight = 1): SeaLife {
   const safe = Number.isFinite(worldMs) ? worldMs : 0;
@@ -216,10 +237,7 @@ export function seaLifeAt(worldMs: number, daylight = 1): SeaLife {
     whale = {
       ageSec: w.ageSec,
       durationSec: WHALE_DURATION_SEC,
-      // Out in the open water of the left window.
-      x: -128 + hash1(w.slot * 3.3 + 1) * 56,
-      z: -195 - hash1(w.slot * 4.7 + 2) * 60,
-      heading: hash1(w.slot * 5.9 + 3) * Math.PI * 2,
+      ...whaleTrack(w.slot),
       breaches: hash1(w.slot * 6.1 + 4) < 0.3,
     };
   }

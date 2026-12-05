@@ -38,6 +38,7 @@ const ROOF: Rgb = [0.2, 0.16, 0.15];
 const STONE: Rgb = [0.5, 0.5, 0.48];
 const LEAF: Rgb = [0.24, 0.46, 0.2];
 const POST: Rgb = [0.22, 0.18, 0.14];
+const LAMP: Rgb = [0.3, 0.25, 0.16];
 
 const FIGURE_HEIGHT = 4.0;
 const PATH_SAMPLES = 28;
@@ -177,7 +178,7 @@ export function buildIslander(): IslanderAssembly {
     const spot = pathPoint(path, 0.2 + i * 0.13, new THREE.Vector3());
     const post = new PropMeshBuilder();
     post.box(0, 1.1, 0, 0.16, 2.2, 0.16, POST);
-    post.box(0, 2.35, 0, 0.5, 0.5, 0.5, HAT);
+    post.box(0, 2.35, 0, 0.42, 0.46, 0.42, LAMP);
     const postMesh = mesh(post);
     postMesh.position.set(spot.x + inland.x * 1.4, spot.y, spot.z + inland.y * 1.4);
     posts.push(postMesh);

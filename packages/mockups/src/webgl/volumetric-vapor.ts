@@ -127,7 +127,8 @@ vec3 computeAdvection(float t) {
 float collarAt(vec3 p, vec3 collar, float seaY) {
   float d = length(p.xz - collar.xy);
   float ring = exp(-pow((d - collar.z * 0.8) / (collar.z * 0.55), 2.0));
-  return ring * smoothstep(seaY + 0.2, seaY + 3.5, p.y) * (1.0 - smoothstep(-9.0, 3.0, p.y));
+  // A low skirt of mist at the waterline; the shore above it stays clear.
+  return ring * smoothstep(seaY + 0.2, seaY + 2.5, p.y) * (1.0 - smoothstep(seaY + 3.0, seaY + 10.0, p.y));
 }
 
 float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
@@ -167,7 +168,7 @@ float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
 
   // Fog weather fills the whole layer; fair weather leaves only banks and collars.
   float fogFill = uFog * bayStrata * (0.55 + 0.45 * macroNoise) * 0.020;
-  float combined = (bayBanks * 0.022 + islandCollar * 0.024 + upperWisps * 0.011) * uVaporScale + fogFill;
+  float combined = (bayBanks * 0.022 + islandCollar * 0.015 + upperWisps * 0.011) * uVaporScale + fogFill;
   return boxEnv * combined;
 }
 

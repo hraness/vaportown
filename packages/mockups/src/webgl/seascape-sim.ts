@@ -1019,6 +1019,7 @@ function isStarfieldInstant(s: {
   readonly sunEl: number;
   readonly moonEl: number;
 }): boolean {
-  // Deep night with the moon down, in the hours the Milky Way stands on the horizon.
-  return s.sunEl < -18 && s.moonEl < -6 && s.hour >= 0.6 && s.hour <= 2.6;
+  // Deep night with the moon down, in the hour the galactic plane stands on the
+  // sea horizon in the open water left of the desk.
+  return s.sunEl < -18 && s.moonEl < -6 && s.hour >= 1.7 && s.hour <= 2.7;
 }

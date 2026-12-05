@@ -109,6 +109,7 @@ interface SeascapeTelemetry {
   readonly screenGlowIntensity: number;
   readonly bioluminescence: number;
   readonly birdActivity: number;
+  readonly lightningFlash: number;
 }
 
 declare global {
@@ -123,6 +124,8 @@ declare global {
       readonly setWorldMs: (worldMs: number, frozen?: boolean) => void;
       readonly setSpeed: (multiplier: number) => void;
       readonly goLive: () => void;
+      /** Holds a lightning stroke (flash 0..1, bearing -1..1) for capture; null releases it. */
+      readonly holdLightning: (flash: number | null, bearing?: number) => void;
     };
   }
 }
@@ -543,13 +546,19 @@ export function StageWebGL({
       }
     };
 
-    const evaluateNow = (): SeascapeState =>
-      evaluateSeascapeAt(
+    // Lightning lasts a few frames; a capture can hold a stroke to look at it.
+    let heldLightning: readonly [flash: number, bearing: number] | null = null;
+    const evaluateNow = (): SeascapeState => {
+      const state = evaluateSeascapeAt(
         worldMs,
         elapsedSec,
         seaPresetRef.current,
         skyPresetRef.current,
       );
+      return heldLightning
+        ? { ...state, lightningFlash: heldLightning[0], lightningBearing: heldLightning[1] }
+        : state;
+    };
 
     let elapsedSec = 0;
     let latestSeascape: SeascapeState = evaluateNow();
@@ -724,6 +733,7 @@ export function StageWebGL({
         screenGlowIntensity: s.screenGlowIntensity,
         bioluminescence: s.bioluminescence,
         birdActivity: s.birdActivity,
+        lightningFlash: s.lightningFlash,
       };
     };
 
@@ -934,6 +944,10 @@ export function StageWebGL({
         setSpeed: (multiplier: number) => {
           if (multiplier !== 1) setLive(false);
           setSpeedControl(multiplier);
+        },
+        holdLightning: (flash: number | null, bearing = 0) => {
+          heldLightning = flash === null ? null : [Math.min(1, Math.max(0, flash)), bearing];
+          needsImmediateRender = true;
         },
         goLive: () => {
           setLive(true);
@@ -1380,7 +1394,8 @@ export function StageWebGL({
             gap: "4px",
             maxWidth: "calc(100% - 28px)",
             padding: "4px 6px",
-            borderRadius: "9999px",
+            // On a phone the controls wrap to two rows, which a full pill cannot hold.
+            borderRadius: compactHud ? "16px" : "9999px",
             border: "1px solid rgba(255, 255, 255, 0.20)",
             backgroundColor: "rgba(13, 16, 23, 0.90)",
             backdropFilter: "blur(10px)",
@@ -1484,7 +1499,7 @@ export function StageWebGL({
             {activeSpeed.label}
           </button>
 
-          {compactHud ? null : (
+          {(
             <>
               <button
                 type="button"
@@ -1499,7 +1514,7 @@ export function StageWebGL({
                   padding: "3px 8px",
                 }}
               >
-                {`${activeSeaLabel} · ${hud.tideLabel}`}
+                {compactHud ? activeSeaLabel : `${activeSeaLabel} · ${hud.tideLabel}`}
               </button>
               <button
                 type="button"
@@ -1543,7 +1558,7 @@ export function StageWebGL({
               ) : null}
             </>
           )}
-          {journal && journalOpen && !compactHud ? (
+          {journal && journalOpen ? (
             <div
               id="island-journal"
               role="region"

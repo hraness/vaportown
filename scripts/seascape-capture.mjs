@@ -8,11 +8,16 @@
  *
  *   node scripts/seascape-capture.mjs --out=DIR [--shots=SPECS] [--width=1440]
  *     [--height=900] [--dpr=1] [--clip=x,y,w,h] [--wait=1200] [--software-webgl]
+ *     [--habitat-days=N] [--journal] [--touch]
  *
  * SPECS is a comma-separated list of name@hour[:sea[:sky]], for example
  *   --shots=sunset@19.68:moderate:clear,fog@7.2:calm:fog
  * or name@+DAYS/hour to move the lunar phase, for example full@+7/3.5.
+ * A shot whose name starts with "flash" holds a lightning stroke for the picture.
  * Without --shots it captures the six presets plus fog and storm.
+ * --habitat-days=N seeds the browser's habitat record as a visitor who has come
+ * by on N earlier days, so the island's accumulated things show; --journal
+ * opens the island journal before each shot; --touch emulates a phone.
  * Serves apps/web/dist/client itself unless VAPOR_URL names a running server.
  */
 import assert from "node:assert/strict";
@@ -50,6 +55,9 @@ const softwareWebGL =
   process.platform === "linux" || process.argv.includes("--software-webgl");
 const dpr = Number(arg("dpr", softwareWebGL ? "0.5" : "1"));
 const waitMs = Number(arg("wait", "1200"));
+const habitatDays = Number(arg("habitat-days", "0"));
+const openJournal = process.argv.includes("--journal");
+const touch = process.argv.includes("--touch");
 const clipArg = arg("clip", "");
 const clip = clipArg
   ? (() => {
@@ -59,7 +67,7 @@ const clip = clipArg
   : null;
 
 const DEFAULT_SHOTS =
-  "dawn@6.02:calm:clear,noon@13.15:moderate:clear,sunset@19.68:moderate:clear," +
+  "dawn@6.15:calm:clear,noon@13.15:moderate:clear,sunset@19.95:moderate:clear," +
   "dusk@20.68:calm:clear,moon@2.33:moderate:clear,stars@1.4:calm:clear," +
   "fog@7.2:calm:fog,storm@21.4:fresh:storm";
 
@@ -89,7 +97,33 @@ try {
   const context = await owned.browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: dpr,
+    hasTouch: touch,
+    isMobile: touch,
   });
+  if (habitatDays > 0) {
+    await context.addInitScript((days) => {
+      // Island time is the visitor's wall clock read as UTC.
+      const now = Date.now() - new Date().getTimezoneOffset() * 60_000;
+      const day = 86_400_000;
+      localStorage.setItem(
+        "vapor.habitat",
+        JSON.stringify({
+          v: 1,
+          createdMs: now - days * day,
+          lastSeenMs: now - day,
+          visits: days * 2,
+          daysSeen: days,
+          lastDay: Math.floor((now - day) / day),
+          traits: {},
+          sightings: {
+            whale: { count: 2, firstMs: now - 3 * day, lastMs: now - day },
+            aurora: { count: 1, firstMs: now - 2 * day, lastMs: now - 2 * day },
+          },
+          log: [],
+        }),
+      );
+    }, habitatDays);
+  }
 
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -158,6 +192,10 @@ try {
   });
   await mkdir(outDir, { recursive: true });
 
+  if (openJournal) {
+    await showcase.getByRole("button", { name: /^Island journal/ }).click();
+  }
+
   const report = [];
   for (const shot of shots) {
     const telemetry = await page.evaluate(
@@ -173,6 +211,11 @@ try {
         }
         await new Promise((r) => setTimeout(r, settleMs));
         for (let i = 0; i < 4; i++) {
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        // A shot whose name starts with "flash" holds a lightning stroke.
+        window.__VAPOR_SEASCAPE_DEBUG__.holdLightning(cfg.name.startsWith("flash") ? 0.9 : null, -0.45);
+        for (let i = 0; i < 3; i++) {
           await new Promise((r) => requestAnimationFrame(r));
         }
         return window.__VAPOR_SEASCAPE_TELEMETRY__ ?? null;

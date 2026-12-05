@@ -371,8 +371,8 @@ void main() {
   skyTwi += vec3(0.36, 0.16, 0.24) * beltBand * (uGolden * 0.45 + uTwilight * 0.95);
 
   // Night: a dark-site sky with faint airglow toward the horizon.
-  vec3 nightZenith = vec3(0.0042, 0.0072, 0.0180);
-  vec3 nightHorizon = vec3(0.0150, 0.0235, 0.0440);
+  vec3 nightZenith = vec3(0.0060, 0.0105, 0.0260);
+  vec3 nightHorizon = vec3(0.0185, 0.0300, 0.0560);
   vec3 skyNight = mix(nightHorizon, nightZenith, smoothstep(0.0, 0.42, upT));
 
   float sunEl = sunDir.y;
@@ -408,7 +408,7 @@ void main() {
   // Overcast and squalls grey the sky toward a flat, darker tone.
   float overcast = smoothstep(0.55, 1.0, uCloudCover);
   float skyLuma = dot(sky, vec3(0.3, 0.55, 0.15));
-  sky = mix(sky, vec3(skyLuma) * vec3(0.82, 0.88, 0.98) * (1.0 - 0.38 * uStorm), overcast * 0.62);
+  sky = mix(sky, vec3(skyLuma) * vec3(0.82, 0.88, 0.98) * (1.0 - 0.38 * uStorm), overcast * mix(0.62, 0.92, uStorm));
 
   // --- 2. Solar disk, limb darkening, green flash ------------------------
   float sunAngle = acos(clamp(sunCos, -1.0, 1.0));
@@ -487,9 +487,9 @@ void main() {
                           * exp(-pow(galLat / 0.10, 2.0));
 
       vec3 mwLight = mix(outerArmCol, coreWarmCol, clamp(coreBulge * 1.3, 0.0, 1.0));
-      mwLight += vec3(0.24, 0.085, 0.140) * nebulaCluster * (0.3 + 0.7 * cygnus);
+      mwLight += vec3(0.13, 0.050, 0.080) * nebulaCluster * (0.3 + 0.7 * cygnus);
       float mwIntensity = (bandProfile * 0.62 * diskFalloff + coreBulge * 1.05)
-                        * smoothstep(0.20, 0.80, starCloud) * 1.45 * dustTrans;
+                        * smoothstep(0.16, 0.80, starCloud) * 2.1 * dustTrans;
 
       sky += mwLight * mwIntensity * uDarkClarity * horizonExtinction * moonGlareDim;
     }
@@ -629,12 +629,24 @@ void main() {
       cloudCol = mix(cloudCol, cloudCol * vec3(0.34, 0.38, 0.46), uStorm * (0.55 + 0.45 * (1.0 - litEdge)));
       if (uLightning.y > 0.003) {
         float flashAz = uLightning.x * 0.62;
-        vec3 cellDir = normalize(vec3(sin(flashAz), 0.10, -cos(flashAz)));
-        float nearCell = exp(-pow(length(dir - cellDir) / 0.26, 2.0));
-        cloudCol += vec3(1.55, 1.70, 2.15) * uLightning.y * (nearCell * (0.55 + 0.9 * alto.x) + 0.05);
+        vec3 cellDir = normalize(vec3(sin(flashAz), 0.08, -cos(flashAz)));
+        float nearCell = exp(-pow(length(dir - cellDir) / 0.34, 2.0));
+        cloudCol += vec3(1.55, 1.70, 2.15) * uLightning.y * (nearCell * (0.60 + 1.0 * alto.x) + 0.12);
       }
       sky = mix(sky, cloudCol, cloudAlpha);
     }
+  }
+
+  // Rain under the squall: slanted grey shafts between the cloud base and the
+  // sea, in cells that drift, lit for an instant when the lightning goes.
+  if (uStorm > 0.02 && dir.y > -0.01 && dir.y < 0.46) {
+    float az = atan(dir.x, -dir.z);
+    float slant = az + dir.y * 0.62;
+    float cells = smoothstep(0.36, 0.74, noise3D(vec3(slant * 2.4 + 3.1, uTime * 0.006, 5.0)));
+    float streaks = 0.50 + 0.50 * noise3D(vec3(slant * 38.0, dir.y * 2.4 - uTime * 0.35, 9.0));
+    float shaft = cells * streaks * smoothstep(0.46, 0.12, dir.y) * smoothstep(-0.01, 0.025, dir.y);
+    vec3 rainCol = sky * 0.40 + vec3(0.95, 1.05, 1.30) * uLightning.y * 0.35 * cells;
+    sky = mix(sky, rainCol, shaft * uStorm * 0.78);
   }
 
   // --- 6. Horizon haze, shared with the sea and the islands ---------------
@@ -647,7 +659,7 @@ void main() {
   hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunEl));
   hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunEl));
   float hazeLuma = dot(hazeCol, vec3(0.3, 0.55, 0.15));
-  hazeCol = mix(hazeCol, vec3(hazeLuma) * vec3(0.84, 0.89, 0.98) * (1.0 - 0.3 * uStorm), overcast * 0.6);
+  hazeCol = mix(hazeCol, vec3(hazeLuma) * vec3(0.84, 0.89, 0.98) * (1.0 - 0.3 * uStorm), overcast * mix(0.6, 0.92, uStorm));
 
   if (elev < 0.0) {
     sky = mix(hazeCol, hazeCol * 0.58, smoothstep(0.0, -0.22, elev));
@@ -701,7 +713,7 @@ void main() {
   // Extinction: about 0.25 magnitudes per airmass, plus a hard fade into the sea haze.
   float alt = dir.y;
   float airmass = 1.0 / (max(alt, 0.0) + 0.06);
-  float seenMag = mag + 0.11 * min(airmass, 12.0) - 0.11;
+  float seenMag = mag + 0.085 * min(airmass, 12.0) - 0.085;
   // Moonlight and twilight raise the sky background and hide the faint ones.
   float skyLimit = mix(2.2, uMagLimit, uDarkClarity) - 0.4 * (1.0 - uNight);
   float visible = smoothstep(0.0, 1.1, skyLimit - seenMag) * smoothstep(0.004, 0.05, alt) * uNight;
@@ -711,12 +723,15 @@ void main() {
   visible *= smoothstep(0.0125, 0.05, moonSep);
 
   // Clouds occlude: the same fields the dome draws, evaluated once per star.
-  if (visible > 0.002 && alt > 0.012) {
+  // (Skipped under a clear sky, where there is next to nothing to hide behind.)
+  if (visible > 0.002 && alt > 0.012 && uCloudCover > 0.16) {
     vec2 wind = cloudWind(uWindDir, uWindSpeed, uTime);
     float cloudNightThin = 1.0 - uDarkClarity * 0.58 * (1.0 - uCloudCover);
     float cover = cirrusField(dir, wind, uCloudCover) * cloudNightThin;
     cover = cover + (1.0 - cover) * clamp(altoField(dir, wind, uCloudCover).y * 0.9 * cloudNightThin, 0.0, 0.94);
     visible *= 1.0 - cover;
+    // Nothing shows through a solid deck.
+    visible *= 1.0 - smoothstep(0.72, 0.95, uCloudCover);
   }
 
   // Scintillation grows toward the horizon; overhead the stars are steady.
@@ -725,9 +740,11 @@ void main() {
 
   // Flux falls by 2.512 per magnitude; the eye and a screen compress that, so
   // brightness goes mostly into intensity and only gently into size.
-  float flux = pow(2.512, (4.7 - seenMag) * 0.58);
-  float size = clamp(0.95 + 0.40 * (4.4 - seenMag), 0.95, 3.4);
-  float intensity = clamp(flux, 0.0, 2.8) * visible * twinkle;
+  // The curve is a long exposure's, not the naked eye's: the faint field
+  // stays visible so a dark night reads as crowded with stars.
+  float flux = pow(2.512, (5.4 - seenMag) * 0.44);
+  float size = clamp(0.95 + 0.42 * (4.6 - seenMag), 0.95, 3.6);
+  float intensity = clamp(flux, 0.0, 3.2) * visible * twinkle;
 
   // Reddening low in the sky.
   vec3 tint = mix(aTint, aTint * vec3(1.0, 0.80, 0.58), clamp(airmass * 0.05, 0.0, 0.6));

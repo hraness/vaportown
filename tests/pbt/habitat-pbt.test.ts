@@ -4,6 +4,7 @@ import fc from "fast-check";
 import {
   DOLPHIN_DURATION_SEC,
   WHALE_DURATION_SEC,
+  WHALE_SPEED,
   describeHabitat,
   habitatGrowth,
   islanderAt,
@@ -52,7 +53,9 @@ describe("habitat record (PBT)", () => {
       }),
     );
     fc.assert(
-      fc.property(worldMs, fc.array(step, { maxLength: 80 }), fc.jsonValue(), (start, steps, future) => {
+      fc.property(worldMs, fc.array(step, { maxLength: 80 }), fc.jsonValue(), (start, steps, rawFuture) => {
+        // What storage can hold: JSON has no negative zero.
+        const future: unknown = JSON.parse(JSON.stringify(rawFuture));
         let now = start;
         let state = parseHabitat({ futureField: future, v: 7 }, now);
         for (const s of steps) {
@@ -63,7 +66,7 @@ describe("habitat record (PBT)", () => {
         state = setTrait(state, "seen.whale", 12);
         const back = parseHabitat(serializeHabitat(state), now);
         assert.deepEqual(back, state);
-        assert.deepEqual(back.extra["futureField"], JSON.parse(JSON.stringify(future)));
+        assert.deepEqual(back.extra["futureField"], future);
       }),
       { numRuns: 150 },
     );
@@ -131,9 +134,14 @@ describe("islander and sea life schedules (PBT)", () => {
         assert.deepEqual(seaLifeAt(t, daylight), life);
         if (life.whale) {
           assert.ok(life.whale.ageSec >= 0 && life.whale.ageSec < WHALE_DURATION_SEC);
-          // In the open water of the left window, clear of the islands.
-          assert.ok(life.whale.x >= -128 && life.whale.x <= -72);
-          assert.ok(life.whale.z <= -195 && life.whale.z >= -255);
+          // Its whole track stays in the open water of the left window, clear
+          // of the islands and of the rocks under the desk.
+          for (const sec of [0, WHALE_DURATION_SEC]) {
+            const x = life.whale.x + Math.sin(life.whale.heading) * WHALE_SPEED * sec;
+            const z = life.whale.z + Math.cos(life.whale.heading) * WHALE_SPEED * sec;
+            assert.ok(x >= -124 && x <= -72);
+            assert.ok(z <= -200 && z >= -260);
+          }
           assert.ok(daylight > 0.12);
         }
         if (life.dolphins) {

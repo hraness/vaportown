@@ -46,10 +46,11 @@ export function updatePropLight(
     seascape.keyLightColor[1],
     seascape.keyLightColor[2],
   );
+  const flash = seascape.lightningFlash;
   u.uSkyAmbient.value.setRGB(
-    seascape.hemiSkyColor[0],
-    seascape.hemiSkyColor[1],
-    seascape.hemiSkyColor[2],
+    seascape.hemiSkyColor[0] + flash * 0.9,
+    seascape.hemiSkyColor[1] + flash * 1.0,
+    seascape.hemiSkyColor[2] + flash * 1.4,
   );
   u.uFogColor.value.setRGB(seascape.fogColor[0], seascape.fogColor[1], seascape.fogColor[2]);
   u.uSunY.value = seascape.sunDir[1];
@@ -87,7 +88,7 @@ vec3 propAces(vec3 x) {
 // Distance haze and fog, then the scene's tone curve.
 vec4 propFinish(vec3 lit, vec3 worldPos) {
   float dist = length(cameraPosition - worldPos);
-  float haze = max(smoothstep(135.0, 660.0, dist) * 0.34, uFog * smoothstep(40.0, 330.0, dist) * 0.94);
+  float haze = max(smoothstep(170.0, 820.0, dist) * 0.34, uFog * smoothstep(40.0, 330.0, dist) * 0.94);
   return vec4(propAces(mix(lit, uFogColor * 1.18, haze) * 0.96), 1.0);
 }
 `;
@@ -116,17 +117,28 @@ varying vec3 vWorldPos;
 void main() {
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
-  float ndl = max(dot(N, normalize(uKeyDir)), 0.0);
+  vec3 L = normalize(uKeyDir);
+  float ndl = max(dot(N, L), 0.0);
   vec3 lit = vColor * (propKeyRadiance() * ndl + propSkyFill(N));
+#ifdef WET_SKIN
+  // Wet skin: a tight highlight from the sun or moon and the sky at grazing angles.
+  vec3 V = normalize(cameraPosition - vWorldPos);
+  float spec = pow(max(dot(N, normalize(L + V)), 0.0), 70.0);
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+  lit += propKeyRadiance() * spec * 0.55 + uSkyAmbient * fresnel * 0.32;
+#endif
   gl_FragColor = propFinish(lit, vWorldPos);
 }
 `;
 
 /** A vertex-coloured, scene-lit material for small props. */
-export function createPropMaterial(uniforms: PropLightUniforms): THREE.ShaderMaterial {
+export function createPropMaterial(
+  uniforms: PropLightUniforms,
+  options: { readonly wet?: boolean } = {},
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: PROP_VERT,
-    fragmentShader: PROP_FRAG,
+    fragmentShader: options.wet ? `#define WET_SKIN\n${PROP_FRAG}` : PROP_FRAG,
     uniforms,
     side: THREE.DoubleSide,
     fog: false,

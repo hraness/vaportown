@@ -239,6 +239,7 @@ uniform float uLighthouseAngle;
 uniform vec3 uIslandSurf[5];
 uniform vec3 uStackSurf[5];
 uniform vec4 uBoat; // xz position, xz heading of the sailboat
+uniform float uFlash; // sheet lightning, 0..1
 
 varying vec3 vWorldPos;
 
@@ -611,6 +612,8 @@ void main() {
   float fogFade = uFog * smoothstep(40.0, 330.0, dist) * 0.94;
   float totalHaze = clamp(max(max(distFade, edgeFade), 0.0), 0.0, 1.0);
   color = mix(color, horizonHaze, max(pow(totalHaze, 1.22), fogFade));
+  // Lightning in the squall: the sea throws the lit cloud back, most toward the horizon.
+  color += vec3(0.20, 0.25, 0.38) * uFlash * (0.30 + 0.70 * smoothstep(110.0, 620.0, dist));
 
   gl_FragColor = vec4(acesFilm(color * 0.96), 1.0);
 }
@@ -789,7 +792,10 @@ void main() {
   float geomUp = clamp(Ngeom.y, 0.0, 1.0);
   float steepCliffMask = 1.0 - smoothstep(0.46, 0.72, geomUp);
   float upperSlopeMask = smoothstep(0.48, 0.70, geomUp);
-  float vegHeightMask = smoothstep(4.2, 14.5, vWorldPos.y - (${OCEAN_Y.toFixed(2)}));
+  float vegHeightMask = smoothstep(2.4, 6.4, vWorldPos.y - (${OCEAN_Y.toFixed(2)}));
+  // World units one pixel covers: detail finer than a pixel is faded to its
+  // mean, or it shimmers and the derivative bump turns it into checkers.
+  float footprint = length(fwidth(vWorldPos));
 
   // Single-evaluation rock relief + hardware screen-space Mikkelsen bump gradient (4x faster ALU!)
   vec3 warp = vec3(
@@ -801,17 +807,18 @@ void main() {
   vec2 vCell = voronoiCrag3D(q * 0.075);
   float rockFbm = fbm3D(q * 0.068);
   float cragRidges = ridged3D(q * 0.095);
-  float fineGrain = noise3D(vWorldPos * 0.46);
+  float fineGrain = mix(0.5, noise3D(vWorldPos * 0.46), 1.0 - smoothstep(0.20, 0.50, footprint * 0.46));
 
   float cliffWeight = mix(0.48, 1.15, steepCliffMask);
   float hC = (smoothstep(0.03, 0.36, vCell.y) * 0.85 + cragRidges * 1.22 + (fineGrain - 0.5) * 0.38) * cliffWeight;
 
   float canopyMacro = fbmRock(vWorldPos.xz * 0.048 + warp.xz * 2.2);
-  float canopyStipple = noise2D(vWorldPos.xz * 0.36 + vec2(2.1, 5.7)) * 0.60
-                      + noise2D(vWorldPos.xz * 0.86 - vec2(4.4, 1.3)) * 0.40;
+  float canopyStipple = mix(0.5, noise2D(vWorldPos.xz * 0.36 + vec2(2.1, 5.7)), 1.0 - smoothstep(0.20, 0.50, footprint * 0.36)) * 0.60
+                      + mix(0.5, noise2D(vWorldPos.xz * 0.86 - vec2(4.4, 1.3)), 1.0 - smoothstep(0.20, 0.50, footprint * 0.86)) * 0.40;
+  float grassGrain = mix(0.5, noise2D(vWorldPos.xz * 2.7 + warp.xz * 3.0), 1.0 - smoothstep(0.20, 0.50, footprint * 2.7));
   float forestCoverage = upperSlopeMask * vegHeightMask * smoothstep(0.26, 0.66, canopyMacro + 0.14);
 
-  float combinedRelief = mix(hC * 1.45, canopyStipple * 0.68 + hC * 0.42, forestCoverage * 0.80);
+  float combinedRelief = mix(hC * 1.45, canopyStipple * 0.26 + grassGrain * 0.10 + hC * 0.30, forestCoverage * 0.80);
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
   float dhdx = dFdx(combinedRelief);
@@ -825,13 +832,17 @@ void main() {
 
   // Granite, basalt, talus & coastal chaparral albedo
   vec3 darkBasalt = vec3(0.095, 0.102, 0.125);
-  vec3 coastalGranite = vec3(0.245, 0.232, 0.222);
-  vec3 weatheredGranite = vec3(0.395, 0.345, 0.285);
-  vec3 warmCliffOchre = vec3(0.485, 0.370, 0.265);
+  vec3 coastalGranite = vec3(0.165, 0.156, 0.150);
+  vec3 weatheredGranite = vec3(0.250, 0.218, 0.180);
+  vec3 warmCliffOchre = vec3(0.300, 0.226, 0.160);
 
   vec3 rockAlbedo = mix(darkBasalt, coastalGranite, smoothstep(0.22, 0.72, rockFbm));
-  rockAlbedo = mix(rockAlbedo, weatheredGranite, smoothstep(0.42, 0.82, vCell.x * 0.55 + rockFbm * 0.55) * 0.78);
+  rockAlbedo = mix(rockAlbedo, weatheredGranite, smoothstep(0.42, 0.82, vCell.x * 0.55 + rockFbm * 0.55) * 0.60);
   rockAlbedo = mix(rockAlbedo, warmCliffOchre, smoothstep(0.56, 0.88, fineGrain * 0.45 + rockFbm * 0.65) * 0.42);
+
+  // Bedding planes: the cliffs are layered, darker and lighter beds a few units thick.
+  float strata = noise3D(vec3(q.x * 0.022, vWorldPos.y * 0.80 + warp.y * 5.0, q.z * 0.022));
+  rockAlbedo *= mix(0.56, 0.84, smoothstep(0.25, 0.75, strata));
 
   float fractureCrack = 1.0 - smoothstep(0.015, 0.16, vCell.y);
   rockAlbedo *= 1.0 - fractureCrack * 0.46;
@@ -841,23 +852,31 @@ void main() {
   vec3 sunlitChaparral = vec3(0.185, 0.215, 0.110);
   vec3 goldenScrub = vec3(0.315, 0.255, 0.135);
 
-  vec3 mossCanopy = mix(deepPineMoss, coastalOlive, smoothstep(0.22, 0.70, canopyStipple));
-  mossCanopy = mix(mossCanopy, sunlitChaparral, smoothstep(0.64, 0.92, canopyStipple) * 0.75);
-  vec3 vegAlbedo = mix(mossCanopy, goldenScrub, smoothstep(0.52, 0.84, canopyMacro) * 0.52);
+  // Meadow grass with a fine grain, shaded toward moss where the ground dips,
+  // drying to scrub on the open shoulders.
+  vec3 mossCanopy = mix(coastalOlive, sunlitChaparral, smoothstep(0.30, 0.80, canopyMacro * 0.55 + canopyStipple * 0.45));
+  mossCanopy = mix(mossCanopy, deepPineMoss, smoothstep(0.52, 0.18, canopyStipple) * 0.42);
+  mossCanopy *= 0.86 + 0.28 * grassGrain;
+  vec3 vegAlbedo = mix(mossCanopy, goldenScrub, smoothstep(0.52, 0.84, canopyMacro) * 0.40);
 
   float perturbedForestMask = forestCoverage * smoothstep(0.32, 0.60, clamp(N.y, 0.0, 1.0));
   vec3 albedo = mix(rockAlbedo, vegAlbedo, perturbedForestMask * 0.90);
 
+  // Shingle and sand where the shore lies flat enough to hold it.
+  float beach = smoothstep(0.80, 0.93, geomUp) * (1.0 - smoothstep(2.8, 5.4, heightAboveSea));
+  albedo = mix(albedo, vec3(0.245, 0.212, 0.160) * (0.80 + 0.40 * fineGrain), beach * 0.85);
+
   // Dynamic intertidal wet basalt zone extending up to high-water mark (-23.8) so low tide gleams!
-  float highWaterHeight = (${(OCEAN_Y + 4.8).toFixed(2)}) - vWorldPos.y;
-  float wetMask = clamp(max(1.0 - smoothstep(0.0, 4.8, heightAboveSea), smoothstep(-0.5, 2.2, highWaterHeight) * 0.85), 0.0, 1.0);
-  albedo = mix(albedo, vec3(0.048, 0.056, 0.076), wetMask * 0.82);
+  // Wet rock just above the water, and the darker weed-stained band the high tide leaves.
+  float highWaterHeight = (${(OCEAN_Y + 2.6).toFixed(2)}) - vWorldPos.y;
+  float wetMask = clamp(max(1.0 - smoothstep(0.0, 2.4, heightAboveSea), smoothstep(-0.3, 1.2, highWaterHeight) * 0.62), 0.0, 1.0);
+  albedo = mix(albedo, vec3(0.046, 0.048, 0.046), wetMask * 0.82);
 
   // Full-diurnal lighting (Daylight -> Golden Hour -> Moonlit Night)
   float rawNdotL = dot(N, L);
   float sunLit = smoothstep(-0.10, 0.68, rawNdotL);
   float rockCreviceAO = mix(0.46, 1.12, clamp(hC * 0.42 + 0.34, 0.0, 1.0)) * (1.0 - fractureCrack * 0.24);
-  float microAO = mix(rockCreviceAO, mix(0.48, 1.12, smoothstep(0.18, 0.82, canopyStipple)), perturbedForestMask);
+  float microAO = mix(rockCreviceAO, mix(0.76, 1.08, smoothstep(0.18, 0.82, canopyStipple)), perturbedForestMask);
 
   vec3 directRadiance = uKeyColor * (0.42 + 1.95 * smoothstep(-0.08, 0.25, sunDir.y) + 0.45 * uGolden);
   vec3 shadowFill = uSkyAmbient * (0.38 + 0.48 * clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
@@ -879,7 +898,7 @@ void main() {
   // Tide-coupled surf collar + Noctiluca bioluminescence lapping island base
   float surfNoise = fbmRock(vWorldPos.xz * 0.12 + vec2(uTime * 0.16, -uTime * 0.10));
   float surfWave = 0.5 + 0.5 * sin(uTime * 1.42 + surfNoise * 5.4);
-  float surfBand = (1.0 - smoothstep(0.0, 3.2 + surfWave * 1.6, heightAboveSea)) * smoothstep(-1.0, 0.35, heightAboveSea);
+  float surfBand = (1.0 - smoothstep(0.0, 1.5 + surfWave * 0.9, heightAboveSea)) * smoothstep(-1.0, 0.35, heightAboveSea);
   float surfAlpha = surfBand * smoothstep(0.28, 0.74, surfNoise + 0.12) * 0.86;
   vec3 surfCol = mix(vec3(0.08, 0.12, 0.18), mix(vec3(1.14, 0.86, 0.66), vec3(0.94, 0.96, 0.99), uDaylight), smoothstep(-0.10, 0.05, sunDir.y));
   litColor = mix(litColor, surfCol, surfAlpha);
@@ -901,7 +920,7 @@ void main() {
   hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunDir.y));
   hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunDir.y));
 
-  float distHaze = smoothstep(135.0, 660.0, dist);
+  float distHaze = smoothstep(170.0, 820.0, dist);
   float lowMist = 1.0 - smoothstep(0.0, 34.0, heightAboveSea);
   float hazeFactor = clamp(distHaze * uHazeStrength + lowMist * 0.11, 0.0, 0.82);
   float hazeLuma = dot(hazeCol, vec3(0.3, 0.55, 0.15));
@@ -1017,8 +1036,11 @@ void main() {
   float foliageMask = smoothstep(0.25, 0.75, vIsFoliage);
 
   // Single-pass 3D needle-clump relief + fast screen-space derivative normal perturbation
-  float boughClump = noise3D(vWorldPos * 0.58) * 0.62 + noise3D(vWorldPos * 1.45) * 0.38;
-  float fineSpeckle = noise3D(vWorldPos * 3.4 + vec3(7.1, 1.4, -3.8));
+  // Detail finer than a pixel fades to its mean, so far trees do not shimmer.
+  float footprint = length(fwidth(vWorldPos));
+  float boughClump = noise3D(vWorldPos * 0.58) * 0.62
+                   + mix(0.5, noise3D(vWorldPos * 1.45), 1.0 - smoothstep(0.20, 0.50, footprint * 1.45)) * 0.38;
+  float fineSpeckle = mix(0.5, noise3D(vWorldPos * 3.4 + vec3(7.1, 1.4, -3.8)), 1.0 - smoothstep(0.20, 0.50, footprint * 3.4));
   float tuftDensity = clamp(boughClump * 0.70 + fineSpeckle * 0.30, 0.0, 1.0);
 
   vec3 dpdx = dFdx(vWorldPos);
@@ -1085,7 +1107,7 @@ void main() {
   hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunDir.y));
   hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunDir.y));
 
-  float distHaze = smoothstep(135.0, 640.0, dist);
+  float distHaze = smoothstep(170.0, 820.0, dist);
   float coniferLuma = dot(hazeCol, vec3(0.3, 0.55, 0.15));
   hazeCol = mix(hazeCol, vec3(coniferLuma) * vec3(0.90, 0.94, 1.0), uFog * 0.7);
   float coniferHaze = max(clamp(distHaze * 0.38, 0.0, 0.74), uFog * smoothstep(40.0, 330.0, dist) * 0.94);
@@ -1774,6 +1796,8 @@ export function buildOceanDeck(
     uMoonLight: { value: 0.5 },
   };
 
+  const oceanFlashUniform = { value: 0 };
+
   // 1. 360° Full-Diurnal Sky Dome
   const skyGeo = reg.trackGeo(new THREE.SphereGeometry(1400, 48, 32));
   const skyMat = reg.trackMat(
@@ -1821,7 +1845,7 @@ export function buildOceanDeck(
   group.add(skyMesh);
 
   // 1b. Star field: real bright stars plus a seeded faint field, one point each.
-  const starRecords = buildStarField(qualityTier === "high" ? 9000 : 3600, qualityTier === "high" ? 7.4 : 6.6);
+  const starRecords = buildStarField(qualityTier === "high" ? 26000 : 7000, qualityTier === "high" ? 8.8 : 7.4);
   const starPositions = new Float32Array(starRecords.length * 3);
   const starMeta = new Float32Array(starRecords.length * 3);
   const starTints = new Float32Array(starRecords.length * 3);
@@ -1861,7 +1885,7 @@ export function buildOceanDeck(
         uDarkClarity: shared.uDarkClarity,
         uTime: shared.uTime,
         uPixelScale: starPixelScale,
-        uMagLimit: { value: qualityTier === "high" ? 7.4 : 6.6 },
+        uMagLimit: { value: qualityTier === "high" ? 8.8 : 7.4 },
       },
       transparent: true,
       depthWrite: false,
@@ -1919,6 +1943,7 @@ export function buildOceanDeck(
         uIslandSurf: { value: islandSurfVecs },
         uStackSurf: { value: stackSurfVecs },
         uBoat: { value: boatUniform },
+        uFlash: oceanFlashUniform,
       },
       fog: false,
       toneMapped: false,
@@ -1953,11 +1978,14 @@ export function buildOceanDeck(
       seascape.keyLightColor[1],
       seascape.keyLightColor[2],
     );
+    // A lightning stroke lights the islands and trees for the frames it lasts.
+    const flash = seascape.lightningFlash;
     shared.uSkyAmbient.value.setRGB(
-      seascape.hemiSkyColor[0],
-      seascape.hemiSkyColor[1],
-      seascape.hemiSkyColor[2],
+      seascape.hemiSkyColor[0] + flash * 0.9,
+      seascape.hemiSkyColor[1] + flash * 1.0,
+      seascape.hemiSkyColor[2] + flash * 1.4,
     );
+    oceanFlashUniform.value = flash;
 
     shared.uWindDir.value.set(seascape.windDirXZ[0], seascape.windDirXZ[1]);
     shared.uWindSpeed.value = seascape.windSpeedMps;
