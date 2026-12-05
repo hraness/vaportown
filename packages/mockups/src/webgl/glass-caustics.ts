@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { SeascapeState } from "./seascape-sim.js";
 
 export interface GlassWithCaustics {
   readonly group: THREE.Group;
@@ -7,6 +8,7 @@ export interface GlassWithCaustics {
     renderer: THREE.WebGLRenderer,
     elapsedSec: number,
     sunTransmission?: number,
+    seascape?: SeascapeState,
   ) => void;
   readonly dispose: () => void;
 }
@@ -571,9 +573,9 @@ void main() {
   float dapple = 0.92 + 0.08 * sin(vLocalCm.x * 0.16 + uTime * 0.35) * cos(vLocalCm.y * 0.14 - uTime * 0.28);
   float modFactor = uDappleFactor * dapple;
 
-  // Warm sunlit oak reflectance * sun color * caustic irradiance
-  vec3 oakReflect = vec3(0.76, 0.53, 0.32);
-  vec3 col = caustic * uSunCol * oakReflect * (0.48 + 0.55 * uSinEl) * modFactor * mask;
+  // Warm sunlit American dark walnut reflectance * light color * caustic irradiance
+  vec3 walnutReflect = vec3(0.46, 0.28, 0.16);
+  vec3 col = caustic * uSunCol * walnutReflect * (0.48 + 0.55 * uSinEl) * modFactor * mask;
 
   // Soft shoulder compression so bright caustic cusps glow warmly without clipping flat white
   col = col / (1.0 + col * 0.28);
@@ -679,8 +681,8 @@ vec3 wood(vec2 wp, out vec2 bump, out float spec) {
   float pores = smoothstep(0.74, 0.93, vnoise(vec2(sx * 3.2, pv * 52.0)));
   float flecks = smoothstep(0.86, 0.97, vnoise(vec2(sx * 1.6 + pv * 0.3, pv * 9.0 + sx * 0.02)));
 
-  // Warm honey European oak linear albedo matching createOakDeskTexture()
-  vec3 base = vec3(0.62, 0.36, 0.19);
+  // Rich oiled American dark walnut linear albedo matching createDarkWalnutDeskTextures() (#563522)
+  vec3 base = vec3(0.165, 0.076, 0.038);
   base *= 0.82 + 0.30 * r4;
   base.g *= 0.92 + 0.15 * r1;
   base.b *= 0.88 + 0.24 * r2;
@@ -703,10 +705,11 @@ vec3 wood(vec2 wp, out vec2 bump, out float spec) {
 }
 
 // Warm sunlit studio + sunlit window + leafy sky reflection environment aligned with uL
-vec3 envMap(vec3 d) {
+  vec3 envMap(vec3 d) {
   float up = d.y;
-  vec3 col = mix(vec3(0.36, 0.26, 0.18), vec3(0.96, 0.84, 0.68), smoothstep(-0.28, 0.28, up));
-  col = mix(col, vec3(0.82, 0.76, 0.68), smoothstep(0.45, 0.95, up));
+  float lumScale = clamp(length(uSunCol) * 0.58, 0.08, 1.15);
+  vec3 col = mix(vec3(0.18, 0.11, 0.07), vec3(0.88, 0.78, 0.68), smoothstep(-0.28, 0.28, up)) * lumScale;
+  col = mix(col, uSunCol * 0.72, smoothstep(0.45, 0.95, up));
 
   vec3 Lh = normalize(vec3(uL.x, 0.0, uL.z));
   vec2 dh = normalize(d.xz + vec2(1e-5, 0.0));
@@ -717,7 +720,7 @@ vec3 envMap(vec3 d) {
 
   float win = smoothstep(0.92, 0.84, abs(a)) * smoothstep(0.02, 0.07, el) * smoothstep(1.06, 0.98, el);
   float mull = smoothstep(0.012, 0.02, abs(fract(a * 1.6 + 0.5) - 0.5)) * smoothstep(0.01, 0.018, abs(el - 0.55));
-  vec3 sky = mix(vec3(2.5, 2.25, 1.92), vec3(1.65, 1.92, 2.35), smoothstep(0.1, 0.9, el));
+  vec3 sky = mix(uSunCol * 1.9, uSunCol * vec3(1.1, 1.35, 1.75), smoothstep(0.1, 0.9, el));
   col = mix(col, sky * mull, win);
 
   float sd = max(dot(d, uL), 0.0);
@@ -732,7 +735,7 @@ vec3 shadeTable(vec3 pl3, vec3 rd, bool full) {
   vec3 Lt = lightAtLocal(gl);
   vec2 bump = vec2(0.0);
   float spec = 0.5;
-  vec3 alb = full ? wood(wp, bump, spec) : vec3(0.58, 0.34, 0.17);
+  vec3 alb = full ? wood(wp, bump, spec) : vec3(0.155, 0.072, 0.036);
 
   float ao = 1.0 - 0.28 * exp(-max(rho - uG.x, 0.0) / 0.5) - 0.14 * exp(-max(rho - uG.x, 0.0) / 3.0);
   if (rho < uG.x) ao = 0.82;
@@ -1238,24 +1241,90 @@ export function buildGlassWithCaustics(
   };
 
   const BASE_SUN_INTENSITY = 2.25;
+  const baseDomSizeCm = domSizeCm;
+  const nextLightScratch = new THREE.Vector3();
+
+  const updateLightDirection = (seascape: SeascapeState): boolean => {
+    nextLightScratch.set(
+      seascape.keyLightDir[0],
+      Math.max(0.18, seascape.keyLightDir[1]),
+      seascape.keyLightDir[2],
+    ).normalize();
+
+    const moved = L.distanceToSquared(nextLightScratch) > 4e-6;
+    if (moved) {
+      L.copy(nextLightScratch);
+      const nextSinEl = Math.max(0.18, L.y);
+      const nextLh = Math.max(Math.hypot(L.x, L.z), 1e-4);
+      const nextSdX = -L.x / nextLh;
+      const nextSdZ = -L.z / nextLh;
+      const nextTanEl = nextSinEl / nextLh;
+      const nextSlen = H_CM / nextTanEl;
+      const nextDomSizeCm = Math.max(28.0, Math.min(72.0, nextSlen * 1.3 + 2.0 * R1_CM + 7.0));
+      const nextDomCenterDist = nextSlen * 0.4;
+      const nextDomCx = nextSdX * nextDomCenterDist;
+      const nextDomCz = nextSdZ * nextDomCenterDist;
+      const nextTexelCm = nextDomSizeCm / RT_SIZE;
+
+      su.crossVectors(L, up).normalize();
+      sv.crossVectors(su, L).normalize();
+      const nextSvh = Math.hypot(sv.x, sv.z);
+      const nextVmin = Math.min(-R0_CM * nextSvh, H_CM * sv.y - R1_CM * nextSvh) - 0.08;
+      const nextVmax = H_CM * sv.y + R1_CM * nextSvh + 0.08;
+
+      uSrc.set(-umax, nextVmin, umax, nextVmax);
+      uDom.x = nextDomCx;
+      uDom.y = nextDomCz;
+      uDom.z = nextDomSizeCm;
+
+      const areaU = photonMat.uniforms["uTexelArea"];
+      if (areaU) areaU.value = nextTexelCm * nextTexelCm;
+      const blurCmU = blurMat.uniforms["uTexelCm"];
+      if (blurCmU) blurCmU.value = nextTexelCm;
+      const deskSinElU = deskCausticsMat.uniforms["uSinEl"];
+      if (deskSinElU) deskSinElU.value = nextSinEl;
+      const glassSinElU = glassRayMat.uniforms["uSinEl"];
+      if (glassSinElU) glassSinElU.value = nextSinEl;
+
+      const planeScale = nextDomSizeCm / baseDomSizeCm;
+      deskShadowMesh.position.set(nextDomCx * UNIT_PER_CM, 0.0018, nextDomCz * UNIT_PER_CM);
+      deskCausticsMesh.position.set(nextDomCx * UNIT_PER_CM, 0.0026, nextDomCz * UNIT_PER_CM);
+      deskShadowMesh.scale.set(planeScale, 1, planeScale);
+      deskCausticsMesh.scale.set(planeScale, 1, planeScale);
+    }
+
+    // Track diurnal key light color & intensity (sunlight -> sunset -> subtle moonlight)
+    const dirScale = Math.min(1.15, seascape.keyLightIntensity / 3.1);
+    sunCol.set(
+      seascape.keyLightColor[0] * (0.28 + 0.78 * dirScale),
+      seascape.keyLightColor[1] * (0.28 + 0.78 * dirScale),
+      seascape.keyLightColor[2] * (0.28 + 0.78 * dirScale),
+    );
+    return moved;
+  };
 
   const update = (
     renderer: THREE.WebGLRenderer,
     elapsedSec: number,
     sunTransmission = 1.0,
+    seascape?: SeascapeState,
   ): void => {
     ensureRenderTargetSupport(renderer);
+
+    const lightMoved = seascape ? updateLightDirection(seascape) : false;
+    const gustBoost = seascape ? 0.75 + 0.65 * seascape.gustStrength : 1.0;
 
     const tx = Number.isFinite(sunTransmission)
       ? Math.max(0.2, Math.min(1.5, sunTransmission))
       : 1.0;
 
-    // Subtle organic micro-slosh so the water surface and caustics breathe gently
+    // Subtle organic micro-slosh coupled to coastal breeze gusts
+    const sloshAmp = 0.0042 * gustBoost;
     const tiltX =
-      0.0045 *
+      sloshAmp *
       (Math.sin(elapsedSec * 1.15) + 0.5 * Math.sin(elapsedSec * 2.1 + 1.2));
     const tiltZ =
-      0.0045 *
+      sloshAmp *
       (Math.sin(elapsedSec * 0.95 + 0.8) +
         0.5 * Math.sin(elapsedSec * 1.85 + 2.5));
     uTilt.set(tiltX, tiltZ);
@@ -1265,14 +1334,21 @@ export function buildGlassWithCaustics(
     const deskTimeU = deskCausticsMat.uniforms["uTime"];
     if (deskTimeU) deskTimeU.value = elapsedSec;
 
+    const causticVis = seascape
+      ? Math.max(0.08, Math.min(1.15, seascape.keyLightIntensity / 3.0))
+      : 1.0;
     const deskDappleU = deskCausticsMat.uniforms["uDappleFactor"];
-    if (deskDappleU) deskDappleU.value = tx;
+    if (deskDappleU) deskDappleU.value = tx * causticVis;
     const glassDappleU = glassRayMat.uniforms["uDappleFactor"];
-    if (glassDappleU) glassDappleU.value = tx;
+    if (glassDappleU) glassDappleU.value = tx * causticVis;
     const glassSunIU = glassRayMat.uniforms["uSunI"];
-    if (glassSunIU) glassSunIU.value = BASE_SUN_INTENSITY * (0.35 + 0.65 * tx);
+    if (glassSunIU) {
+      glassSunIU.value =
+        BASE_SUN_INTENSITY * (0.35 + 0.65 * tx) * (0.28 + 0.72 * causticVis);
+    }
 
     if (
+      lightMoved ||
       lastPhotonTime < 0 ||
       elapsedSec - lastPhotonTime >= PHOTON_INTERVAL_SEC ||
       elapsedSec < lastPhotonTime

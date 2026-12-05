@@ -19,6 +19,7 @@
     "test:dst": "node --import tsx --test tests/dst/*.test.ts",
     "test:integration": "node --import tsx --test tests/integration/*.test.ts",
     "test:navigation": "node scripts/navigation-journey.mjs",
+    "bench:seascape": "node scripts/bench-seascape.mjs",
     "test:all": "npm run typecheck && npm run test:unit && npm run test:pbt && npm run test:dst && npm run test:integration",
     "spec:lean": "cd specs/lean && lake build",
     "spec:tla": "node scripts/run-tla.mjs",

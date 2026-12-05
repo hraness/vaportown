@@ -7,6 +7,11 @@ export interface MacBookProAssembly {
   readonly screenMat: THREE.MeshBasicMaterial;
   readonly bezelMat: THREE.MeshPhysicalMaterial;
   readonly setThemeMode: (mode: ThemeMode) => void;
+  readonly setLighting: (
+    keyboardBacklight: number,
+    screenGlowIntensity: number,
+    screenTintHex: string,
+  ) => void;
   readonly dispose: () => void;
 }
 
@@ -269,6 +274,7 @@ interface KeyboardTextures {
   readonly colorMap: THREE.CanvasTexture;
   readonly bumpMap: THREE.CanvasTexture;
   readonly roughnessMap: THREE.CanvasTexture;
+  readonly emissiveMap: THREE.CanvasTexture;
   readonly dispose: () => void;
 }
 
@@ -292,7 +298,17 @@ function createKeyboardTextures(): KeyboardTextures {
   roughCanvas.height = H;
   const rctx = roughCanvas.getContext("2d");
 
-  if (ctx && bctx && rctx) {
+  const emissiveCanvas = document.createElement("canvas");
+  emissiveCanvas.width = W;
+  emissiveCanvas.height = H;
+  const ectx = emissiveCanvas.getContext("2d");
+
+  const legendCanvas = document.createElement("canvas");
+  legendCanvas.width = W;
+  legendCanvas.height = H;
+  const lctx = legendCanvas.getContext("2d");
+
+  if (ctx && bctx && rctx && ectx) {
     // Double-anodized matte-black keyboard deck well
     ctx.fillStyle = "#0e1014";
     ctx.fillRect(0, 0, W, H);
@@ -304,6 +320,10 @@ function createKeyboardTextures(): KeyboardTextures {
     // Matte-anodized well floor roughness (~0.72)
     rctx.fillStyle = "#b8b8b8";
     rctx.fillRect(0, 0, W, H);
+
+    // Pure black baseline emissive map (opaque aluminum deck & keycap tops block LED light)
+    ectx.fillStyle = "#000000";
+    ectx.fillRect(0, 0, W, H);
 
     const padX = 28;
     const padY = 26;
@@ -390,6 +410,30 @@ function createKeyboardTextures(): KeyboardTextures {
       rctx.fillStyle = "#7a7a7a";
       rctx.fill();
 
+      // Emissive underlit scissor-switch skirt halo:
+      // 1) Multi-pass concentric translucent strokes (avoids 200+ slow 2D canvas shadowBlur passes!)
+      drawRoundedRect(ectx, x - 2.0, y - 2.0, w + 4.0, h + 4.0, capRadius + 2);
+      ectx.strokeStyle = "rgba(176, 208, 255, 0.24)";
+      ectx.lineWidth = 5.2;
+      ectx.stroke();
+
+      drawRoundedRect(ectx, x - 0.6, y - 0.6, w + 1.2, h + 1.2, capRadius);
+      ectx.strokeStyle = "rgba(206, 228, 255, 0.72)";
+      ectx.lineWidth = 2.4;
+      ectx.stroke();
+
+      // 2) Opaque double-shot / painted matte-black keycap top surface blocks light except laser-etched legends!
+      drawRoundedRect(
+        ectx,
+        x + 2.3,
+        y + 2.3,
+        w - 4.6,
+        h - 4.6,
+        Math.max(2, capRadius - 2),
+      );
+      ectx.fillStyle = "#000000";
+      ectx.fill();
+
       if (isTouchId) {
         const cx = x + w / 2;
         const cy = y + h / 2;
@@ -429,7 +473,7 @@ function createKeyboardTextures(): KeyboardTextures {
         return;
       }
 
-      // Tactile homing bars on F and J
+      // Tactile homing bars on F and J (subtle backlit edge translucency)
       if (homingBar) {
         const barW = 24;
         const barH = 3.5;
@@ -442,6 +486,18 @@ function createKeyboardTextures(): KeyboardTextures {
         drawRoundedRect(bctx, bx, by, barW, barH, 1.75);
         bctx.fillStyle = "#f4f4f4";
         bctx.fill();
+
+        drawRoundedRect(ectx, bx, by, barW, barH, 1.75);
+        ectx.fillStyle = "rgba(214, 232, 255, 0.58)";
+        ectx.fill();
+      }
+
+      // Subtle Apple caps-lock micro-pinhole indicator on left corner
+      if (label === "caps lock") {
+        ctx.beginPath();
+        ctx.arc(x + 19, y + 20, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(180, 195, 205, 0.28)";
+        ctx.fill();
       }
 
       if (label.length === 0) {
@@ -449,49 +505,50 @@ function createKeyboardTextures(): KeyboardTextures {
       }
 
       legends.push(() => {
-        ctx.textBaseline = "middle";
+        if (!lctx) return;
+        lctx.textBaseline = "middle";
 
         if (isModifierRow && subLabel) {
           // Bottom-row modifier keys: symbol on upper corner, label on bottom
-          ctx.font = `500 22px ${VAPOR_FONT_FAMILY}`;
-          ctx.fillStyle = "rgba(240, 244, 250, 0.82)";
-          ctx.textAlign = "right";
-          ctx.fillText(subLabel, x + w - 16, y + h * 0.3);
+          lctx.font = `500 22px ${VAPOR_FONT_FAMILY}`;
+          lctx.fillStyle = "rgba(240, 244, 250, 0.86)";
+          lctx.textAlign = "right";
+          lctx.fillText(subLabel, x + w - 16, y + h * 0.3);
 
-          ctx.font = `500 17px ${VAPOR_FONT_FAMILY}`;
-          ctx.fillStyle = "rgba(234, 239, 246, 0.72)";
-          ctx.textAlign = "center";
-          ctx.fillText(label, x + w / 2, y + h * 0.72);
+          lctx.font = `500 17px ${VAPOR_FONT_FAMILY}`;
+          lctx.fillStyle = "rgba(234, 239, 246, 0.78)";
+          lctx.textAlign = "center";
+          lctx.fillText(label, x + w / 2, y + h * 0.72);
           return;
         }
 
         if (subLabel) {
           // Dual-legend key (numbers / punctuation)
-          ctx.textAlign = "center";
-          ctx.font = `500 20px ${VAPOR_FONT_FAMILY}`;
-          ctx.fillStyle = "rgba(226, 232, 242, 0.66)";
-          ctx.fillText(subLabel, x + w / 2, y + h * 0.3);
+          lctx.textAlign = "center";
+          lctx.font = `500 20px ${VAPOR_FONT_FAMILY}`;
+          lctx.fillStyle = "rgba(226, 232, 242, 0.74)";
+          lctx.fillText(subLabel, x + w / 2, y + h * 0.3);
 
-          ctx.font = `500 26px ${VAPOR_FONT_FAMILY}`;
-          ctx.fillStyle = "rgba(244, 247, 252, 0.88)";
-          ctx.fillText(label, x + w / 2, y + h * 0.68);
+          lctx.font = `500 26px ${VAPOR_FONT_FAMILY}`;
+          lctx.fillStyle = "rgba(244, 247, 252, 0.92)";
+          lctx.fillText(label, x + w / 2, y + h * 0.68);
           return;
         }
 
         const isSingleChar = label.length <= 2;
         const fSize = fontSizeOverride ?? (isSingleChar ? 29 : 19);
-        ctx.font = `500 ${fSize}px ${VAPOR_FONT_FAMILY}`;
-        ctx.fillStyle = "rgba(242, 246, 252, 0.84)";
+        lctx.font = `500 ${fSize}px ${VAPOR_FONT_FAMILY}`;
+        lctx.fillStyle = "rgba(242, 246, 252, 0.88)";
 
         if (align === "left") {
-          ctx.textAlign = "left";
-          ctx.fillText(label, x + 16, y + h * 0.72);
+          lctx.textAlign = "left";
+          lctx.fillText(label, x + 16, y + h * 0.72);
         } else if (align === "right") {
-          ctx.textAlign = "right";
-          ctx.fillText(label, x + w - 16, y + h * 0.72);
+          lctx.textAlign = "right";
+          lctx.fillText(label, x + w - 16, y + h * 0.72);
         } else {
-          ctx.textAlign = "center";
-          ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+          lctx.textAlign = "center";
+          lctx.fillText(label, x + w / 2, y + h / 2 + 1);
         }
       });
     };
@@ -595,6 +652,11 @@ function createKeyboardTextures(): KeyboardTextures {
   roughnessMap.anisotropy = 8;
   roughnessMap.needsUpdate = true;
 
+  const emissiveMap = new THREE.CanvasTexture(emissiveCanvas);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  emissiveMap.anisotropy = 8;
+  emissiveMap.needsUpdate = true;
+
   // The keyboard is a one-shot GPU texture. Rasterize legends after the face
   // loads so a cold visit cannot bake a fallback into the rest of the session.
   let disposed = false;
@@ -602,7 +664,20 @@ function createKeyboardTextures(): KeyboardTextures {
     if (disposed) return;
     for (const draw of legends) draw();
     legends.length = 0;
+    if (ctx && typeof ctx.drawImage === "function") {
+      ctx.drawImage(legendCanvas, 0, 0);
+    }
+    if (ectx && typeof ectx.drawImage === "function") {
+      ectx.globalAlpha = 0.45;
+      ectx.drawImage(legendCanvas, -1.6, 0);
+      ectx.drawImage(legendCanvas, 1.6, 0);
+      ectx.drawImage(legendCanvas, 0, -1.6);
+      ectx.drawImage(legendCanvas, 0, 1.6);
+      ectx.globalAlpha = 1.0;
+      ectx.drawImage(legendCanvas, 0, 0);
+    }
     colorMap.needsUpdate = true;
+    emissiveMap.needsUpdate = true;
   };
   void document.fonts.load(`400 22px ${VAPOR_FONT_FAMILY}`).then(paintLegends, paintLegends);
 
@@ -610,12 +685,14 @@ function createKeyboardTextures(): KeyboardTextures {
     colorMap,
     bumpMap,
     roughnessMap,
+    emissiveMap,
     dispose: () => {
       disposed = true;
       legends.length = 0;
       colorMap.dispose();
       bumpMap.dispose();
       roughnessMap.dispose();
+      emissiveMap.dispose();
     },
   };
 }
@@ -874,6 +951,9 @@ export function buildMacBookPro(
       roughnessMap: kbTextures.roughnessMap,
       roughness: 0.85,
       metalness: 0.1,
+      emissive: new THREE.Color(0xdbeafe),
+      emissiveMap: kbTextures.emissiveMap,
+      emissiveIntensity: 0.05,
     }),
   );
   const kbMesh = new THREE.Mesh(kbGeo, kbMat);
@@ -1052,6 +1132,57 @@ export function buildMacBookPro(
   screenMesh.receiveShadow = false;
   lidPivot.add(screenMesh);
 
+  // Soft atmospheric Liquid Retina display glow behind/around lid + real-space terminal light spill onto deck
+  const screenHaloGeo = trackGeo(
+    new THREE.PlaneGeometry(SCREEN_W + 0.95, SCREEN_H + 0.75),
+  );
+  const screenHaloColor = new THREE.Color(0x7aa2f7);
+  const screenHaloOpacity = { value: 0.1 };
+  const screenHaloMat = trackMat(
+    new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uGlowColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          vec2 d = (vUv - 0.5) * 2.0;
+          float r2 = dot(d, d);
+          float softAura = exp(-r2 * 2.6) * (1.0 - smoothstep(0.68, 1.0, max(abs(d.x), abs(d.y))));
+          float alpha = softAura * uOpacity;
+          if (alpha < 0.002) discard;
+          gl_FragColor = vec4(uGlowColor * alpha, 1.0);
+        }
+      `,
+      uniforms: {
+        uGlowColor: { value: screenHaloColor },
+        uOpacity: screenHaloOpacity,
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    }),
+  );
+  const screenHaloMesh = new THREE.Mesh(screenHaloGeo, screenHaloMat);
+  // Placed slightly behind the aluminum lid (-LID_THICK - 0.012) so hardware depth occlusion
+  // hides the interior completely behind the lid and only lets a soft atmospheric aura breathe around it!
+  screenHaloMesh.position.set(0, screenCenterY, -LID_THICK - 0.012);
+  screenHaloMesh.renderOrder = 3;
+  lidPivot.add(screenHaloMesh);
+
+  // Physical display bounce light illuminating the anodized deck, keycap bevels, felt mat & mug at dusk/night
+  const screenSpillLight = new THREE.PointLight(0x8ab4ff, 0.22, 5.2, 1.65);
+  screenSpillLight.position.set(0, screenCenterY - 0.12, 0.42);
+  screenSpillLight.castShadow = false;
+  lidPivot.add(screenSpillLight);
+
   // Subtle top-center camera notch (0.32 × 0.064) with rounded bottom corners
   const notchW = 0.32;
   const notchH = 0.064;
@@ -1124,6 +1255,29 @@ export function buildMacBookPro(
     tpRimMat.color.setHex(next.trackpadRim);
   };
 
+  const tintScratch = new THREE.Color();
+  const neutralDisplayWhite = new THREE.Color(0xdbe8ff);
+
+  const setLighting = (
+    keyboardBacklight: number,
+    screenGlowIntensity: number,
+    screenTintHex: string,
+  ): void => {
+    const kb = THREE.MathUtils.clamp(keyboardBacklight, 0, 1);
+    const sg = THREE.MathUtils.clamp(screenGlowIntensity, 0, 1);
+
+    // Laser-etched letters + scissor-switch skirt glow vividly as ambient light drops
+    kbMat.emissiveIntensity = kb * 1.55;
+
+    tintScratch.set(screenTintHex);
+    tintScratch.lerp(neutralDisplayWhite, 0.42);
+    screenHaloColor.copy(tintScratch);
+    screenHaloOpacity.value = 0.02 + sg * 0.22;
+
+    screenSpillLight.color.copy(tintScratch);
+    screenSpillLight.intensity = 0.12 + sg * 1.45;
+  };
+
   const dispose = (): void => {
     kbTextures.dispose();
     for (const g of geometries) {
@@ -1139,6 +1293,7 @@ export function buildMacBookPro(
     screenMat,
     bezelMat,
     setThemeMode,
+    setLighting,
     dispose,
   };
 }

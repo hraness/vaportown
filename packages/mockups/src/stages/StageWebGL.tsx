@@ -18,11 +18,22 @@ import {
   CANVAS_WIDTH,
   renderSceneToCanvas,
 } from "../webgl/canvas-renderer.js";
+import { buildCoastalBirds } from "../webgl/coastal-birds.js";
 import { buildDappledStudioEnvironment } from "../webgl/dappled-light.js";
 import { buildCozyDeskProps } from "../webgl/desk-props.js";
 import { buildGlassWithCaustics } from "../webgl/glass-caustics.js";
 import { buildMacBookPro } from "../webgl/macbook-geometry.js";
 import { buildOceanDeck } from "../webgl/ocean-deck.js";
+import {
+  AUTO_HOURS_PER_SEC,
+  DEFAULT_START_CLOCK_HOUR,
+  SEA_STATE_PRESETS,
+  TIME_OF_DAY_PRESETS,
+  evaluateSeascapeState,
+  wrapClockHour,
+  type SeaStatePreset,
+  type SeascapeState,
+} from "../webgl/seascape-sim.js";
 import { buildVolumetricVapor } from "../webgl/volumetric-vapor.js";
 import { buildWindTree } from "../webgl/wind-tree.js";
 
@@ -44,11 +55,43 @@ interface PresetSpherical {
 
 type QualityTier = "low" | "high";
 
-const STUDIO_BG_HEX = "#e6b88e";
-// Leave touch and short viewports scrollable; roomy mouse/trackpad layouts
-// reveal the draggable scene immediately. Zoom is disabled, so wheels scroll.
+interface SeascapeTelemetry {
+  readonly qualityTier: QualityTier;
+  readonly isSoftwareRenderer: boolean;
+  readonly dpr: number;
+  readonly emaFrameMs: number;
+  readonly drawCalls: number;
+  readonly triangles: number;
+  readonly programs: number;
+  readonly geometries: number;
+  readonly textures: number;
+  readonly clockHour: number;
+  readonly formattedClock: string;
+  readonly phaseLabel: string;
+  readonly sunElevationDeg: number;
+  readonly moonElevationDeg: number;
+  readonly moonIllumination: number;
+  readonly tideLabel: string;
+  readonly tideOffsetUnits: number;
+  readonly windSpeedMps: number;
+  readonly waterTurbulence: number;
+  readonly keyboardBacklight: number;
+  readonly screenGlowIntensity: number;
+  readonly bioluminescence: number;
+  readonly birdActivity: number;
+}
+
+declare global {
+  interface Window {
+    __VAPOR_SEASCAPE_TELEMETRY__?: SeascapeTelemetry;
+    __VAPOR_SEASCAPE_SET__?: (hour: number, seaPreset?: SeaStatePreset) => void;
+  }
+}
+
+const STUDIO_BG_HEX = "#c98b63";
 const ROOMY_DESKTOP_ORBIT =
   "(min-width: 1100px) and (min-height: 800px) and (pointer: fine)";
+const COMPACT_HUD_QUERY = "(max-width: 760px)";
 
 const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
 
@@ -59,7 +102,48 @@ const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
   side: { azimuth: -0.26, elevation: 0.16, distance: 4.25 },
 };
 
-function detectQualityTier(): QualityTier {
+let cachedSoftwareWebGL: boolean | null = null;
+
+function isSoftwareWebGL(
+  gl: WebGLRenderingContext | WebGL2RenderingContext,
+): boolean {
+  try {
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const rendererStr = String(
+      (dbg
+        ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
+        : gl.getParameter(gl.RENDERER)) ?? "",
+    );
+    return /swiftshader|llvmpipe|software|basic render|mesa offscreen/i.test(
+      rendererStr,
+    );
+  } catch {
+    return false;
+  }
+}
+
+function probeSoftwareWebGLPreInit(): boolean {
+  if (cachedSoftwareWebGL !== null) return cachedSoftwareWebGL;
+  if (typeof document === "undefined") return false;
+  try {
+    const probe = document.createElement("canvas");
+    probe.width = 1;
+    probe.height = 1;
+    const gl =
+      probe.getContext("webgl2") ??
+      probe.getContext("webgl");
+    if (!gl) return false;
+    const isSw = isSoftwareWebGL(gl);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    cachedSoftwareWebGL = isSw;
+    return isSw;
+  } catch {
+    return false;
+  }
+}
+
+function detectQualityTier(softwareRenderer: boolean): QualityTier {
+  if (softwareRenderer) return "low";
   if (typeof window === "undefined" || typeof navigator === "undefined") {
     return "high";
   }
@@ -104,6 +188,13 @@ function calloutToneColor(
   }
 }
 
+interface HudReadout {
+  readonly formattedClock: string;
+  readonly phaseLabel: string;
+  readonly tideLabel: string;
+  readonly backdropCssHex: string;
+}
+
 interface WebGLController {
   readonly updateTextureIfNeeded: (
     scene: EvaluatedScene,
@@ -113,6 +204,9 @@ interface WebGLController {
   readonly applyTheme: (theme: TerminalTheme) => void;
   readonly setPreset: (preset: CameraPreset) => void;
   readonly setDragEnabled: (enabled: boolean) => void;
+  readonly jumpToHour: (hour: number) => void;
+  readonly setAutoDiurnal: (auto: boolean) => void;
+  readonly setSeaPreset: (sea: SeaStatePreset) => void;
   readonly dispose: () => void;
 }
 
@@ -159,6 +253,45 @@ export function StageWebGL({
   const dragEnabledRef = useRef<boolean>(dragEnabled);
   dragEnabledRef.current = dragEnabled;
 
+  // Respect prefers-reduced-motion on initial load (keeps automated journeys deterministic too)
+  const [autoDiurnal, setAutoDiurnalState] = useState<boolean>(
+    () =>
+      typeof window === "undefined" ||
+      !(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false),
+  );
+  const [activeTimePresetId, setActiveTimePresetId] = useState<string | null>(
+    () => (autoDiurnal ? null : "sunset"),
+  );
+  const [seaPreset, setSeaPresetState] = useState<SeaStatePreset>("auto");
+  const [compactHud, setCompactHud] = useState<boolean>(
+    () =>
+      typeof window !== "undefined" &&
+      (window.matchMedia?.(COMPACT_HUD_QUERY).matches ?? false),
+  );
+  const [hud, setHud] = useState<HudReadout>(() => {
+    const init = evaluateSeascapeState(DEFAULT_START_CLOCK_HOUR, 0, "auto");
+    return {
+      formattedClock: init.formattedClock,
+      phaseLabel: init.phaseLabel,
+      tideLabel: init.tideLabel,
+      backdropCssHex: init.backdropCssHex,
+    };
+  });
+
+  const autoDiurnalRef = useRef(autoDiurnal);
+  autoDiurnalRef.current = autoDiurnal;
+  const seaPresetRef = useRef<SeaStatePreset>(seaPreset);
+  seaPresetRef.current = seaPreset;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(COMPACT_HUD_QUERY);
+    const onChange = () => setCompactHud(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   useEffect(() => {
     const roomyDesktop = window.matchMedia(ROOMY_DESKTOP_ORBIT);
     dispatchOrbit({
@@ -179,7 +312,6 @@ export function StageWebGL({
     return () => roomyDesktop.removeEventListener("change", onViewportChange);
   }, [requireDragToggle]);
 
-  // Viewport-proximity deferred mount: avoid blocking main thread until user scrolls near stage
   useEffect(() => {
     if (shouldInit) return;
     const container = containerRef.current;
@@ -206,22 +338,24 @@ export function StageWebGL({
     };
   }, [shouldInit]);
 
-  // Mount Three.js Sunset Coastal Vista Scene incrementally across RAF stages once near viewport
   useEffect(() => {
     if (!shouldInit) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
+    const preSoftware = probeSoftwareWebGLPreInit();
     let renderer: THREE.WebGLRenderer;
+    let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !preSoftware,
         alpha: false,
         powerPreference: "high-performance",
       });
-      if (!renderer.getContext()) {
+      gl = renderer.getContext();
+      if (!gl) {
         setWebglError("WebGL context could not be initialized.");
         return;
       }
@@ -232,10 +366,12 @@ export function StageWebGL({
 
     setWebglError(null);
 
-    const qualityTier = detectQualityTier();
+    const softwareRenderer = preSoftware || isSoftwareWebGL(gl);
+    cachedSoftwareWebGL = softwareRenderer;
+    const qualityTier = detectQualityTier(softwareRenderer);
     const dprCap = qualityTier === "low" ? 1.5 : 2;
-    const shadowMapSize = qualityTier === "low" ? 1024 : 2048;
-    const shadowIntervalSec = qualityTier === "low" ? 0.083 : 0.05;
+    const shadowMapSize = softwareRenderer ? 768 : qualityTier === "low" ? 1024 : 2048;
+    const shadowIntervalSec = softwareRenderer ? 0.35 : qualityTier === "low" ? 0.14 : 0.085;
     let maxDpr = Math.min(window.devicePixelRatio || 1, dprCap);
     let currentDpr = maxDpr;
 
@@ -243,35 +379,58 @@ export function StageWebGL({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = softwareRenderer
+      ? THREE.BasicShadowMap
+      : THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.setPixelRatio(currentDpr);
 
-    const maxAnisotropy = Math.min(
-      16,
-      renderer.capabilities.getMaxAnisotropy(),
-    );
+    const maxAnisotropy = softwareRenderer
+      ? 1
+      : Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
     const threeScene = new THREE.Scene();
     threeScene.background = null;
-    threeScene.fog = new THREE.FogExp2(0xe6b88e, 0.00095);
+    const sceneFog = new THREE.FogExp2(0xc98b63, 0.00095);
+    threeScene.fog = sceneFog;
 
-    // Procedural Studio Environment Map for crisp aluminum & glass reflections
+    // Studio Environment Map (modulated dynamically across day/night via environmentIntensity!)
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    pmremGenerator.compileEquirectangularShader();
     const roomEnv = new RoomEnvironment();
     const envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     threeScene.environment = envRenderTarget.texture;
+    threeScene.environmentIntensity = 0.95;
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // True-scale (1 unit = 10 cm) low ~9° blazing California sunset over the front-left Pacific bay
-    const sunPos = new THREE.Vector3(-135, 24, -145);
-    const sunDir = sunPos.clone().normalize();
+    // Support URL parameter override for deterministic visual inspections (?seascapeHour=4.15)
+    let currentClockHour = DEFAULT_START_CLOCK_HOUR;
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const qHour = params.get("seascapeHour");
+      if (qHour !== null && Number.isFinite(Number(qHour))) {
+        currentClockHour = wrapClockHour(Number(qHour));
+        autoDiurnalRef.current = false;
+        setAutoDiurnalState(false);
+      }
+    }
+
+    let latestSeascape: SeascapeState = evaluateSeascapeState(
+      currentClockHour,
+      0,
+      seaPresetRef.current,
+    );
+
+    const keyDirVec = new THREE.Vector3(
+      latestSeascape.keyLightDir[0],
+      latestSeascape.keyLightDir[1],
+      latestSeascape.keyLightDir[2],
+    );
+    const lastShadowKeyDir = keyDirVec.clone();
 
     const sunLight = new THREE.DirectionalLight(0xffbe76, 3.2);
-    sunLight.position.copy(sunDir.clone().multiplyScalar(110));
+    sunLight.position.copy(keyDirVec).multiplyScalar(110);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
     sunLight.shadow.camera.near = 20;
@@ -285,16 +444,14 @@ export function StageWebGL({
     sunLight.shadow.radius = 2.5;
     threeScene.add(sunLight);
 
-    // Coastal twilight blue-lavender / warm coastal earth-cedar bounce hemisphere light
     const hemiLight = new THREE.HemisphereLight(0xa8bfe6, 0x7a573e, 0.95);
     threeScene.add(hemiLight);
 
-    // Subtle cool sky rim fill from the east
     const fillLight = new THREE.DirectionalLight(0xdce9ff, 0.34);
     fillLight.position.set(60, 28, 35);
     threeScene.add(fillLight);
 
-    // Camera + Curated Locked-Zoom OrbitControls
+    // Camera + Locked-Zoom OrbitControls
     const initialRect = container.getBoundingClientRect();
     const initW = Math.max(1, initialRect.width);
     const initH = Math.max(1, initialRect.height);
@@ -315,7 +472,6 @@ export function StageWebGL({
     controls.target.copy(CAMERA_TARGET);
     controls.update();
 
-    // Offscreen 2D terminal canvas + high-anisotropy WebGL CanvasTexture
     const offscreenCanvas = document.createElement("canvas");
     offscreenCanvas.width = CANVAS_WIDTH;
     offscreenCanvas.height = CANVAS_HEIGHT;
@@ -327,7 +483,7 @@ export function StageWebGL({
     canvasTexture.generateMipmaps = true;
     canvasTexture.anisotropy = maxAnisotropy;
 
-    // Stage 0 (Mount): Desk + centered MacBook Air 13.6" on the merino felt desk mat
+    // Stage 0: Desk + centered MacBook Air 13.6" (with underlit keyboard & screen spill)
     const deskProps = buildCozyDeskProps();
     threeScene.add(deskProps.group);
 
@@ -335,18 +491,16 @@ export function StageWebGL({
     macbook.group.position.set(0, 0.04, 0.15);
     threeScene.add(macbook.group);
 
-    // Incrementally constructed scene modules (Stages 1-3)
     let glass: ReturnType<typeof buildGlassWithCaustics> | null = null;
     let oceanDeck: ReturnType<typeof buildOceanDeck> | null = null;
+    let coastalBirds: ReturnType<typeof buildCoastalBirds> | null = null;
     let volumetricVapor: ReturnType<typeof buildVolumetricVapor> | null = null;
     let studioEnv: ReturnType<typeof buildDappledStudioEnvironment> | null =
       null;
     let windTree: ReturnType<typeof buildWindTree> | null = null;
 
-    // Pre-allocated world-space water glass position for live canopy transmission sampling
     const glassWorldPos = new THREE.Vector3(-1.94, 0.42, -0.15);
 
-    // Preset camera tween, GPU budget & dynamic frame-time governor state
     let presetTweenTarget: THREE.Vector3 | null = null;
     let isVisible = true;
     let rafId: number | null = null;
@@ -358,8 +512,87 @@ export function StageWebGL({
     let dprEvalElapsed = 0;
     let disposed = false;
     let lastUploadedKey = "";
+    let lastHudKey = "";
     let sceneAssembled = false;
     let completeFrameRendered = false;
+    let needsImmediateRender = true;
+    let lastSoftwareRenderMs = -1000;
+
+    const applySeascapeToLights = (s: SeascapeState, forceHud = false): void => {
+      keyDirVec.set(s.keyLightDir[0], s.keyLightDir[1], s.keyLightDir[2]);
+      sunLight.position.copy(keyDirVec).multiplyScalar(110);
+      sunLight.color.setRGB(s.keyLightColor[0], s.keyLightColor[1], s.keyLightColor[2]);
+      sunLight.intensity = s.keyLightIntensity;
+
+      if (keyDirVec.distanceToSquared(lastShadowKeyDir) > 1.2e-5) {
+        lastShadowKeyDir.copy(keyDirVec);
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      hemiLight.color.setRGB(s.hemiSkyColor[0], s.hemiSkyColor[1], s.hemiSkyColor[2]);
+      hemiLight.groundColor.setRGB(
+        s.hemiGroundColor[0],
+        s.hemiGroundColor[1],
+        s.hemiGroundColor[2],
+      );
+      hemiLight.intensity = s.hemiIntensity;
+
+      fillLight.color.setRGB(s.fillLightColor[0], s.fillLightColor[1], s.fillLightColor[2]);
+      fillLight.intensity = s.fillLightIntensity;
+
+      sceneFog.color.setRGB(s.fogColor[0], s.fogColor[1], s.fogColor[2]);
+      sceneFog.density = s.fogDensity;
+
+      renderer.toneMappingExposure = s.toneMappingExposure;
+      // Scale RoomEnvironment IBL naturally so night scenes aren't washed out by studio daylight!
+      threeScene.environmentIntensity = 0.24 + 0.82 * (1 - s.nightFactor * 0.82);
+
+      macbook.setLighting(
+        s.keyboardBacklight,
+        s.screenGlowIntensity,
+        latestThemeRef.current.accent,
+      );
+
+      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}`;
+      if (forceHud || nextHudKey !== lastHudKey) {
+        lastHudKey = nextHudKey;
+        setHud({
+          formattedClock: s.formattedClock,
+          phaseLabel: s.phaseLabel,
+          tideLabel: s.tideLabel,
+          backdropCssHex: s.backdropCssHex,
+        });
+      }
+    };
+
+    const publishTelemetry = (s: SeascapeState): void => {
+      if (typeof window === "undefined") return;
+      window.__VAPOR_SEASCAPE_TELEMETRY__ = {
+        qualityTier,
+        isSoftwareRenderer: softwareRenderer,
+        dpr: currentDpr,
+        emaFrameMs: +emaFrameMs.toFixed(2),
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        programs: renderer.info.programs?.length ?? 0,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        clockHour: +s.clockHour.toFixed(3),
+        formattedClock: s.formattedClock,
+        phaseLabel: s.phaseLabel,
+        sunElevationDeg: s.sunElevationDeg,
+        moonElevationDeg: s.moonElevationDeg,
+        moonIllumination: s.moonIllumination,
+        tideLabel: s.tideLabel,
+        tideOffsetUnits: s.tideOffsetUnits,
+        windSpeedMps: s.windSpeedMps,
+        waterTurbulence: s.waterTurbulence,
+        keyboardBacklight: s.keyboardBacklight,
+        screenGlowIntensity: s.screenGlowIntensity,
+        bioluminescence: s.bioluminescence,
+        birdActivity: s.birdActivity,
+      };
+    };
 
     const stopLoop = (): void => {
       if (rafId !== null) {
@@ -373,11 +606,36 @@ export function StageWebGL({
       rafId = null;
       if (disposed || !isVisible) return;
 
+      if (
+        softwareRenderer &&
+        completeFrameRendered &&
+        !needsImmediateRender &&
+        nowMs - lastSoftwareRenderMs < 180
+      ) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      needsImmediateRender = false;
+      lastSoftwareRenderMs = nowMs;
+
       const hasPrev = lastTimeMs !== 0;
       const rawDeltaMs = hasPrev ? nowMs - lastTimeMs : 16.6;
       const dt = hasPrev ? clamp(rawDeltaMs / 1000, 0.001, 0.05) : 1 / 60;
       lastTimeMs = nowMs;
       elapsedSec += dt;
+
+      if (autoDiurnalRef.current) {
+        currentClockHour = wrapClockHour(
+          currentClockHour + dt * AUTO_HOURS_PER_SEC,
+        );
+      }
+
+      latestSeascape = evaluateSeascapeState(
+        currentClockHour,
+        elapsedSec,
+        seaPresetRef.current,
+      );
+      applySeascapeToLights(latestSeascape);
 
       // Dynamic frame-time governor (adaptive DPR scaler)
       if (hasPrev) {
@@ -396,7 +654,6 @@ export function StageWebGL({
         }
       }
 
-      // Smoothly lerp toward camera preset until reached or cancelled by user drag
       if (presetTweenTarget !== null) {
         const alpha = 1 - Math.exp(-7.5 * dt);
         camera.position.lerp(presetTweenTarget, alpha);
@@ -408,20 +665,19 @@ export function StageWebGL({
 
       controls.update();
 
-      // Animate initialized studio, ocean, trees, volumetric vapor, desk, and caustics
-      studioEnv?.update(elapsedSec);
-      oceanDeck?.update(elapsedSec);
-      windTree?.update(elapsedSec);
-      volumetricVapor?.update(elapsedSec);
-      deskProps.update(elapsedSec);
+      studioEnv?.update(elapsedSec, latestSeascape);
+      oceanDeck?.update(elapsedSec, latestSeascape);
+      coastalBirds?.update(elapsedSec, latestSeascape);
+      windTree?.update(elapsedSec, latestSeascape);
+      volumetricVapor?.update(elapsedSec, latestSeascape);
+      deskProps.update(elapsedSec, latestSeascape);
       if (glass) {
         const sunTrans = windTree
-          ? windTree.sampleSunTransmission(glassWorldPos, sunDir, elapsedSec)
+          ? windTree.sampleSunTransmission(glassWorldPos, keyDirVec, elapsedSec)
           : 1;
-        glass.update(renderer, elapsedSec, sunTrans);
+        glass.update(renderer, elapsedSec, sunTrans, latestSeascape);
       }
 
-      // 20Hz ("high") / 12Hz ("low") shadow map budget
       shadowElapsed += dt;
       if (shadowElapsed >= shadowIntervalSec) {
         shadowElapsed -= shadowIntervalSec;
@@ -431,6 +687,8 @@ export function StageWebGL({
 
       volumetricVapor?.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
+      publishTelemetry(latestSeascape);
+
       if (sceneAssembled && !completeFrameRendered) {
         completeFrameRendered = true;
         setSceneReady(true);
@@ -460,52 +718,117 @@ export function StageWebGL({
 
     const applyTheme = (nextTheme: TerminalTheme): void => {
       macbook.setThemeMode(nextTheme.mode);
+      macbook.setLighting(
+        latestSeascape.keyboardBacklight,
+        latestSeascape.screenGlowIntensity,
+        nextTheme.accent,
+      );
+      needsImmediateRender = true;
     };
 
     const setPreset = (preset: CameraPreset): void => {
       presetTweenTarget = computePresetPosition(preset);
+      needsImmediateRender = true;
     };
 
-    // Stage 0 first-frame render & fade-in
+    const jumpToHour = (hour: number): void => {
+      currentClockHour = wrapClockHour(hour);
+      autoDiurnalRef.current = false;
+      latestSeascape = evaluateSeascapeState(
+        currentClockHour,
+        elapsedSec,
+        seaPresetRef.current,
+      );
+      applySeascapeToLights(latestSeascape, true);
+      renderer.shadowMap.needsUpdate = true;
+      needsImmediateRender = true;
+      startLoop();
+    };
+
+    const setAutoDiurnalControl = (auto: boolean): void => {
+      autoDiurnalRef.current = auto;
+      needsImmediateRender = true;
+      startLoop();
+    };
+
+    const setSeaPresetControl = (nextSea: SeaStatePreset): void => {
+      seaPresetRef.current = nextSea;
+      latestSeascape = evaluateSeascapeState(
+        currentClockHour,
+        elapsedSec,
+        nextSea,
+      );
+      applySeascapeToLights(latestSeascape, true);
+      needsImmediateRender = true;
+      startLoop();
+    };
+
+    if (typeof window !== "undefined") {
+      window.__VAPOR_SEASCAPE_SET__ = (hour: number, nextSea?: SeaStatePreset) => {
+        if (nextSea) {
+          seaPresetRef.current = nextSea;
+          setSeaPresetState(nextSea);
+        }
+        setAutoDiurnalState(false);
+        setActiveTimePresetId(null);
+        jumpToHour(hour);
+      };
+    }
+
+    // Stage 0 first-frame render & fade-in (skip throwaway intermediate rasterizations on software GL)
+    applySeascapeToLights(latestSeascape, true);
     updateTextureIfNeeded(
       latestSceneRef.current,
       latestThemeRef.current,
       true,
     );
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(threeScene, camera);
+    if (!softwareRenderer) {
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(threeScene, camera);
+    }
     setCanvasReady(true);
 
-    // Stage 3: Timber platform & dock + rocky island shoreline
+    // Stage 3: Timber platform & dock + rocky island shoreline + coastal seabirds
     const runStage3 = (): void => {
       stageRafId = null;
       if (disposed) return;
 
-      studioEnv = buildDappledStudioEnvironment(sunDir);
+      studioEnv = buildDappledStudioEnvironment(keyDirVec);
       threeScene.add(studioEnv.group);
 
-      windTree = buildWindTree(sunDir, qualityTier);
+      windTree = buildWindTree(keyDirVec, qualityTier);
       threeScene.add(windTree.group);
+
+      coastalBirds = buildCoastalBirds(qualityTier);
+      threeScene.add(coastalBirds.group);
+
+      studioEnv.update(elapsedSec, latestSeascape);
+      windTree.update(elapsedSec, latestSeascape);
+      coastalBirds.update(elapsedSec, latestSeascape);
 
       renderer.shadowMap.needsUpdate = true;
       sceneAssembled = true;
       startLoop();
     };
 
-    // Stage 2: Sunset sky, Pacific Ocean, pine-forested vista islands + volumetric vapor
+    // Stage 2: Diurnal sky, Pacific Ocean, pine-forested vista islands + volumetric vapor
     const runStage2 = (): void => {
       stageRafId = null;
       if (disposed) return;
 
-      oceanDeck = buildOceanDeck(sunDir, qualityTier);
+      oceanDeck = buildOceanDeck(keyDirVec, qualityTier);
+      oceanDeck.update(elapsedSec, latestSeascape);
       threeScene.add(oceanDeck.group);
 
-      volumetricVapor = buildVolumetricVapor(sunDir, qualityTier);
+      volumetricVapor = buildVolumetricVapor(keyDirVec, qualityTier);
+      volumetricVapor.update(elapsedSec, latestSeascape);
       threeScene.add(volumetricVapor.group);
 
-      renderer.shadowMap.needsUpdate = true;
-      volumetricVapor.renderPass(renderer, camera);
-      renderer.render(threeScene, camera);
+      if (!softwareRenderer) {
+        renderer.shadowMap.needsUpdate = true;
+        volumetricVapor.renderPass(renderer, camera);
+        renderer.render(threeScene, camera);
+      }
 
       stageRafId = requestAnimationFrame(runStage3);
     };
@@ -515,20 +838,21 @@ export function StageWebGL({
       stageRafId = null;
       if (disposed) return;
 
-      glass = buildGlassWithCaustics(sunDir, qualityTier);
+      glass = buildGlassWithCaustics(keyDirVec, qualityTier);
       glass.group.position.set(-1.94, 0, -0.15);
       threeScene.add(glass.group);
 
-      glass.update(renderer, elapsedSec, 1);
-      renderer.shadowMap.needsUpdate = true;
-      renderer.render(threeScene, camera);
+      if (!softwareRenderer) {
+        glass.update(renderer, elapsedSec, 1, latestSeascape);
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(threeScene, camera);
+      }
 
       stageRafId = requestAnimationFrame(runStage2);
     };
 
     stageRafId = requestAnimationFrame(runStage1);
 
-    // Re-draw once custom web fonts finish loading
     let fontCancelled = false;
     if (typeof document !== "undefined" && "fonts" in document) {
       void document.fonts.ready.then(() => {
@@ -570,6 +894,7 @@ export function StageWebGL({
     const onControlsStart = (): void => {
       presetTweenTarget = null;
       activeOrbitGesture = true;
+      needsImmediateRender = true;
       setIsDragging(true);
     };
 
@@ -608,7 +933,6 @@ export function StageWebGL({
     canvas.addEventListener("dblclick", onDoubleClick);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
-    // ResizeObserver with quality-tier capped DPR (respecting dynamic DPR governor)
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry || disposed) return;
@@ -623,7 +947,6 @@ export function StageWebGL({
     });
     resizeObserver.observe(container);
 
-    // IntersectionObserver to automatically pause rendering when offscreen
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -644,6 +967,9 @@ export function StageWebGL({
     const dispose = (): void => {
       disposed = true;
       fontCancelled = true;
+      if (typeof window !== "undefined") {
+        delete window.__VAPOR_SEASCAPE_SET__;
+      }
       if (stageRafId !== null) {
         cancelAnimationFrame(stageRafId);
         stageRafId = null;
@@ -667,6 +993,7 @@ export function StageWebGL({
 
       studioEnv?.dispose();
       oceanDeck?.dispose();
+      coastalBirds?.dispose();
       windTree?.dispose();
       volumetricVapor?.dispose();
       deskProps.dispose();
@@ -691,6 +1018,9 @@ export function StageWebGL({
       applyTheme,
       setPreset,
       setDragEnabled: setDragEnabledControl,
+      jumpToHour,
+      setAutoDiurnal: setAutoDiurnalControl,
+      setSeaPreset: setSeaPresetControl,
       dispose,
     };
 
@@ -700,25 +1030,58 @@ export function StageWebGL({
     };
   }, [shouldInit]);
 
-  // Dirty-flag texture upload on scene.revisionKey or theme.id change
   useEffect(() => {
     controllerRef.current?.updateTextureIfNeeded(scene, theme);
   }, [scene, scene.revisionKey, theme, theme.id]);
 
-  // Update MacBook anodized aluminum finish when theme changes
   useEffect(() => {
     controllerRef.current?.applyTheme(theme);
   }, [theme]);
 
-  // Smoothly animate camera when cameraPreset prop changes
   useEffect(() => {
     controllerRef.current?.setPreset(cameraPreset);
   }, [cameraPreset]);
 
-  // Sync OrbitControls drag lock with toggle button
   useEffect(() => {
     controllerRef.current?.setDragEnabled(dragEnabled);
   }, [dragEnabled]);
+
+  const handleToggleAutoDiurnal = (): void => {
+    const next = !autoDiurnal;
+    setAutoDiurnalState(next);
+    if (next) {
+      setActiveTimePresetId(null);
+    }
+    controllerRef.current?.setAutoDiurnal(next);
+  };
+
+  const handleSelectTimePreset = (id: string, clockHour: number): void => {
+    setAutoDiurnalState(false);
+    setActiveTimePresetId(id);
+    controllerRef.current?.jumpToHour(clockHour);
+  };
+
+  const handleCycleSeaPreset = (): void => {
+    const idx = SEA_STATE_PRESETS.findIndex((s) => s.id === seaPreset);
+    const nextSpec =
+      SEA_STATE_PRESETS[(idx + 1) % SEA_STATE_PRESETS.length] ??
+      SEA_STATE_PRESETS[0]!;
+    setSeaPresetState(nextSpec.id);
+    controllerRef.current?.setSeaPreset(nextSpec.id);
+  };
+
+  const handleCycleCompactTime = (): void => {
+    const curIdx = TIME_OF_DAY_PRESETS.findIndex(
+      (p) => p.id === activeTimePresetId,
+    );
+    const nextPreset =
+      TIME_OF_DAY_PRESETS[(curIdx + 1) % TIME_OF_DAY_PRESETS.length] ??
+      TIME_OF_DAY_PRESETS[0]!;
+    handleSelectTimePreset(nextPreset.id, nextPreset.clockHour);
+  };
+
+  const activeSeaLabel =
+    SEA_STATE_PRESETS.find((s) => s.id === seaPreset)?.label ?? "Auto Sea";
 
   const calloutAccent = scene.callout
     ? calloutToneColor(scene.callout.tone, theme)
@@ -735,7 +1098,8 @@ export function StageWebGL({
         height: "100%",
         minHeight: "360px",
         overflow: "hidden",
-        background: STUDIO_BG_HEX,
+        background: hud.backdropCssHex || STUDIO_BG_HEX,
+        transition: "background-color 320ms ease",
         userSelect: "none",
       }}
     >
@@ -790,6 +1154,156 @@ export function StageWebGL({
           }}
         />
       )}
+
+      {/* Bottom-Left Coastal Diurnal & Sea-State Controls (leaves 100% of sky vista unobstructed; WCAG AAA matte glass capsule) */}
+      {!webglError ? (
+        <div
+          role="group"
+          aria-label="Coastal time of day and sea state"
+          style={{
+            position: "absolute",
+            bottom: "14px",
+            left: "14px",
+            zIndex: 20,
+            display: "inline-flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "4px",
+            maxWidth: "calc(100% - 28px)",
+            padding: "4px 6px",
+            borderRadius: "9999px",
+            border: "1px solid rgba(255, 255, 255, 0.20)",
+            backgroundColor: "rgba(13, 16, 23, 0.90)",
+            backdropFilter: "blur(10px)",
+            WebkitBackdropFilter: "blur(10px)",
+            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
+            fontFamily: "var(--font-mono)",
+            fontSize: "11px",
+          }}
+        >
+          <button
+            type="button"
+            aria-pressed={autoDiurnal}
+            aria-label={
+              autoDiurnal
+                ? `Pause automatic day cycle (${hud.formattedClock} ${hud.phaseLabel})`
+                : `Resume automatic day cycle (${hud.formattedClock} ${hud.phaseLabel})`
+            }
+            title={
+              autoDiurnal
+                ? "Automatic 24h coastal cycle active — click to hold current time"
+                : "Click to resume continuous 24h coastal cycle"
+            }
+            onClick={handleToggleAutoDiurnal}
+            style={{
+              appearance: "none",
+              border: autoDiurnal
+                ? "1px solid rgba(255, 204, 136, 0.65)"
+                : "1px solid rgba(255, 255, 255, 0.16)",
+              backgroundColor: autoDiurnal
+                ? "rgba(42, 33, 24, 0.94)"
+                : "rgba(22, 26, 36, 0.92)",
+              color: autoDiurnal ? "#ffe4ba" : "#f1f4f9",
+              fontFamily: "inherit",
+              fontSize: "11px",
+              fontWeight: 600,
+              fontVariantNumeric: "tabular-nums",
+              padding: "3px 9px",
+              borderRadius: "9999px",
+              cursor: "pointer",
+              lineHeight: 1.3,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {compactHud
+              ? hud.formattedClock
+              : `${hud.formattedClock} · ${hud.phaseLabel}`}
+          </button>
+
+          {compactHud ? (
+            <button
+              type="button"
+              onClick={handleCycleCompactTime}
+              aria-label="Cycle time of day preset"
+              style={{
+                appearance: "none",
+                border: "1px solid rgba(255, 255, 255, 0.14)",
+                backgroundColor: "rgba(22, 26, 36, 0.92)",
+                color: "#f1f4f9",
+                fontFamily: "inherit",
+                fontSize: "11px",
+                fontWeight: 500,
+                padding: "3px 8px",
+                borderRadius: "9999px",
+                cursor: "pointer",
+                lineHeight: 1.3,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {hud.phaseLabel}
+            </button>
+          ) : (
+            <>
+              {TIME_OF_DAY_PRESETS.map((preset) => {
+                const active = !autoDiurnal && activeTimePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      handleSelectTimePreset(preset.id, preset.clockHour)
+                    }
+                    style={{
+                      appearance: "none",
+                      border: active
+                        ? "1px solid rgba(164, 202, 255, 0.72)"
+                        : "1px solid transparent",
+                      backgroundColor: active
+                        ? "rgba(32, 46, 74, 0.95)"
+                        : "transparent",
+                      color: active ? "#f4f8ff" : "#d8dee9",
+                      fontFamily: "inherit",
+                      fontSize: "11px",
+                      fontWeight: active ? 600 : 500,
+                      padding: "3px 7px",
+                      borderRadius: "9999px",
+                      cursor: "pointer",
+                      lineHeight: 1.3,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleCycleSeaPreset}
+                aria-label={`Cycle sea and wind turbulence (${activeSeaLabel}, ${hud.tideLabel})`}
+                title={`Wind & wave state: ${activeSeaLabel} · ${hud.tideLabel} (click to cycle)`}
+                style={{
+                  appearance: "none",
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  backgroundColor: "rgba(22, 28, 38, 0.92)",
+                  color: "#dbeafe",
+                  fontFamily: "inherit",
+                  fontSize: "11px",
+                  fontWeight: 500,
+                  padding: "3px 8px",
+                  borderRadius: "9999px",
+                  cursor: "pointer",
+                  lineHeight: 1.3,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {`${activeSeaLabel} · ${hud.tideLabel}`}
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
 
       {orbitAction !== "hidden" && !webglError ? (
         <button

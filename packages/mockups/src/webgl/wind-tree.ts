@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import type { SeascapeState } from "./seascape-sim.js";
 
 export interface WindTreeAssembly {
   readonly group: THREE.Group;
-  readonly update: (elapsedSec: number) => void;
+  readonly update: (elapsedSec: number, seascape?: SeascapeState) => void;
   readonly sampleSunTransmission: (
     worldPos: THREE.Vector3,
     sunDir: THREE.Vector3,
@@ -615,6 +616,7 @@ export function buildWindTree(
   group.name = "HeroCaliforniaCoastalIsland";
 
   // ---- A. Sculpted 360° Tiny Rocky California Island Terrain (96x96 + 512x512 Detail)
+  const tideOffsetUniform = { value: 0.0 };
   const terrainGeo = createIslandTerrainGeometry();
   const terrainTextures = createIslandDetailTextures();
   const terrainMat = new THREE.MeshStandardMaterial({
@@ -625,8 +627,9 @@ export function buildWindTree(
     roughness: 0.9,
     metalness: 0.02,
   });
-  terrainMat.customProgramCacheKey = () => "island-terrain-rocky-v2";
+  terrainMat.customProgramCacheKey = () => "island-terrain-rocky-v3";
   terrainMat.onBeforeCompile = (shader) => {
+    shader.uniforms["uTideOffset"] = tideOffsetUniform;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -645,15 +648,16 @@ vIslandWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
       .replace(
         "#include <common>",
         `#include <common>
+uniform float uTideOffset;
 varying vec3 vIslandWorldPos;
 varying vec3 vIslandWorldNormal;`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-// Wet glossy intertidal dark basalt below y = -25.5
-float wetShore = 1.0 - smoothstep(-27.6, -25.0, vIslandWorldPos.y);
-roughnessFactor = mix(roughnessFactor, 0.28, wetShore * 0.88);`,
+// Wet glossy intertidal dark basalt up to dynamic tidal swash & high-water line
+float wetShore = 1.0 - smoothstep(-27.6 + uTideOffset * 0.65, -24.6, vIslandWorldPos.y);
+roughnessFactor = mix(roughnessFactor, 0.22, wetShore * 0.88);`,
       );
   };
 
@@ -671,12 +675,14 @@ roughnessFactor = mix(roughnessFactor, 0.28, wetShore * 0.88);`,
     roughness: 0.88,
     metalness: 0.03,
   });
-  boulderMat.customProgramCacheKey = () => "island-triplanar-rock-boulder-v3";
+  boulderMat.customProgramCacheKey = () => "island-triplanar-rock-boulder-v4";
   boulderMat.onBeforeCompile = (shader) => {
+    shader.uniforms["uTideOffset"] = tideOffsetUniform;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         `#include <common>
+uniform float uTideOffset;
 varying vec3 vRockWorldPos;
 varying vec3 vRockWorldNormal;`,
       )
@@ -697,6 +703,7 @@ vRockWorldNormal = normalize(mat3(modelMatrix) * rockN);`,
       .replace(
         "#include <common>",
         `#include <common>
+uniform float uTideOffset;
 varying vec3 vRockWorldPos;
 varying vec3 vRockWorldNormal;
 
@@ -782,25 +789,28 @@ diffuseColor.rgb *= mix(1.0, 0.44, wetRock);`,
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-float wetRockR = 1.0 - smoothstep(-27.8, -25.1, vRockWorldPos.y);
+float wetRockR = 1.0 - smoothstep(-27.8 + uTideOffset * 0.65, -24.7, vRockWorldPos.y);
 float mossRoughMask = smoothstep(0.58, 0.84, normalize(vRockWorldNormal).y) * smoothstep(-25.4, -21.2, vRockWorldPos.y);
 roughnessFactor = mix(roughnessFactor, 0.95, mossRoughMask * 0.65);
-roughnessFactor = mix(roughnessFactor, 0.22, wetRockR * 0.88);`,
+roughnessFactor = mix(roughnessFactor, 0.20, wetRockR * 0.90);`,
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-// Analytical 3D micro-rock normal perturbation (razor-crisp close-up relief, zero facets)
+// Fast screen-space Mikkelsen bump gradient from 1 single 3D micro-rock evaluation (4x faster ALU!)
 float hRockC = sampleRockMicroHeight(vRockWorldPos);
-float epsRock = 0.085;
-vec3 rockGradW = vec3(
-  sampleRockMicroHeight(vRockWorldPos + vec3(epsRock, 0.0, 0.0)) - hRockC,
-  sampleRockMicroHeight(vRockWorldPos + vec3(0.0, epsRock, 0.0)) - hRockC,
-  sampleRockMicroHeight(vRockWorldPos + vec3(0.0, 0.0, epsRock)) - hRockC
-) / epsRock;
+vec3 rDpdx = dFdx(vRockWorldPos);
+vec3 rDpdy = dFdy(vRockWorldPos);
+float rDhdx = dFdx(hRockC);
+float rDhdy = dFdy(hRockC);
+vec3 wnBase = normalize(vRockWorldNormal);
+vec3 rR1 = cross(rDpdy, wnBase);
+vec3 rR2 = cross(wnBase, rDpdx);
+float rDet = dot(rDpdx, rR1);
+vec3 rockGradW = sign(rDet) * (rDhdx * rR1 + rDhdy * rR2) / max(abs(rDet), 1e-4);
 vec3 rockGradV = (viewMatrix * vec4(rockGradW, 0.0)).xyz;
 rockGradV -= normal * dot(rockGradV, normal);
-float rockBumpAmp = mix(0.44, 0.18, smoothstep(0.56, 0.82, normalize(vRockWorldNormal).y));
+float rockBumpAmp = mix(0.44, 0.18, smoothstep(0.56, 0.82, wnBase.y));
 normal = normalize(normal - rockGradV * rockBumpAmp);`,
       );
   };
@@ -842,7 +852,7 @@ normal = normalize(normal - rockGradV * rockBumpAmp);`,
     { x: 49.5, z: 7.0, sx: 8.2, sy: 5.5, sz: 6.8 },
     { x: 38.5, z: -27.5, sx: 6.8, sy: 4.6, sz: 5.6 },
     { x: 39.5, z: 27.5, sx: 6.5, sy: 4.2, sz: 5.4 },
-    { x: 18.0, z: -38.0, sx: 7.8, sy: 5.2, sz: 6.2 },
+    { x: 25.5, z: -43.5, sx: 4.2, sy: 2.3, sz: 3.6 },
     { x: 18.5, z: 34.5, sx: 7.0, sy: 4.6, sz: 5.8 },
     { x: -10.0, z: -34.0, sx: 5.2, sy: 3.4, sz: 4.4 },
     { x: -8.5, z: 32.5, sx: 5.0, sy: 3.2, sz: 4.2 },
@@ -998,8 +1008,11 @@ normal = normalize(normal - rockGradV * rockBumpAmp);`,
   if (pebbleMesh.instanceColor) pebbleMesh.instanceColor.needsUpdate = true;
   group.add(pebbleMesh);
 
-  // Zero-overhead update loop (no hero-island trees or wind physics)
-  const update = (_elapsedSec: number): void => {};
+  const update = (_elapsedSec: number, seascape?: SeascapeState): void => {
+    if (seascape) {
+      tideOffsetUniform.value = seascape.tideOffsetUnits;
+    }
+  };
 
   // Gentle open-ocean sunset shimmer
   const sampleSunTransmission = (

@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import type { SeascapeState } from "./seascape-sim.js";
 
 export interface CozyDeskProps {
   readonly group: THREE.Group;
-  readonly update: (elapsedSec: number) => void;
+  readonly update: (elapsedSec: number, seascape?: SeascapeState) => void;
   readonly dispose: () => void;
 }
 
@@ -1370,6 +1371,90 @@ export function buildCozyDeskProps(): CozyDeskProps {
     mugGroup.add(coffeeMesh);
   }
 
+  // Delicate translucent rising coffee steam curl above the stoneware mug (+2.26, 0.84, 0.18),
+  // drifting subtly in the live coastal breeze and backlit by sun or Liquid Retina glow!
+  const steamTime = { value: 0 };
+  const steamWind = { value: new THREE.Vector2(0.85, 0.25) };
+  const steamTint = { value: new THREE.Color(0xfff0dc) };
+  const steamOpacity = { value: 0.24 };
+  {
+    const steamGeo = trackGeo(new THREE.PlaneGeometry(0.72, 1.08, 8, 16));
+    const steamMat = trackMat(
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          uniform float uTime;
+          uniform vec2 uWind;
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            // Billboard horizontally toward camera while curling upward in world space
+            float h = uv.y;
+            vec3 worldBase = vec3(2.26, 0.96, 0.18);
+            vec3 toCam = normalize(cameraPosition - worldBase);
+            vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toCam));
+            float curl = sin(h * 5.2 - uTime * 1.45) * 0.085 * h
+                       + cos(h * 8.4 - uTime * 2.1) * 0.035 * h;
+            vec3 wp = worldBase
+                    + right * ((uv.x - 0.5) * (0.48 + h * 0.42) + curl)
+                    + vec3(0.0, h * 1.05, 0.0)
+                    + vec3(uWind.x, 0.0, uWind.y) * (h * h * 0.16);
+            gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform vec3 uSteamTint;
+          uniform float uOpacity;
+          varying vec2 vUv;
+
+          float h21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.5);
+            return fract(p.x * p.y);
+          }
+          float n2(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x),
+                       mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x), u.y);
+          }
+
+          void main() {
+            float xCentered = (vUv.x - 0.5) * 2.0;
+            float wispA = n2(vec2(vUv.x * 3.8 + sin(vUv.y * 4.0 - uTime * 0.9) * 0.45, vUv.y * 3.2 - uTime * 0.72));
+            float wispB = n2(vec2(vUv.x * 7.2 - cos(vUv.y * 5.5 - uTime * 1.2) * 0.35, vUv.y * 5.8 - uTime * 1.15));
+            float plume = smoothstep(0.34, 0.78, wispA * 0.65 + wispB * 0.35);
+            float radial = exp(-xCentered * xCentered * (3.2 - vUv.y * 1.4));
+            float vertEnv = smoothstep(0.0, 0.16, vUv.y) * pow(1.0 - vUv.y, 1.45);
+            float alpha = plume * radial * vertEnv * uOpacity;
+            if (alpha < 0.003) discard;
+            gl_FragColor = vec4(uSteamTint * alpha, alpha);
+          }
+        `,
+        uniforms: {
+          uTime: steamTime,
+          uWind: steamWind,
+          uSteamTint: steamTint,
+          uOpacity: steamOpacity,
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.CustomBlending,
+        blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        toneMapped: false,
+      }),
+    );
+    const steamMesh = new THREE.Mesh(steamGeo, steamMat);
+    steamMesh.name = "CoffeeMugSteamWisps";
+    steamMesh.frustumCulled = false;
+    steamMesh.renderOrder = 4;
+    group.add(steamMesh);
+  }
+
   // =========================================================================
   // 4. A5 LINEN HARDCOVER NOTEBOOK + MACHINED BRASS/BLACK PEN (-3.65, 0, -0.75)
   //    True-scale A5: 2.10 x 1.48 x 0.18 (21 x 14.8 x 1.8 cm),
@@ -1577,9 +1662,20 @@ export function buildCozyDeskProps(): CozyDeskProps {
 
   return {
     group,
-    // ZERO desk movement: all desk props stay 100% stationary.
-    update(_elapsedSec: number): void {
-      // intentional no-op
+    update(elapsedSec: number, seascape?: SeascapeState): void {
+      steamTime.value = elapsedSec;
+      if (seascape) {
+        steamWind.value.set(seascape.windDirXZ[0], seascape.windDirXZ[1]);
+        // Backlit golden steam at sunset, crisp white at noon, subtle cool-lit wisp at night
+        const night = seascape.nightFactor;
+        const gold = seascape.goldenHourFactor;
+        steamTint.value.setRGB(
+          0.55 + (1 - night) * 0.45 + gold * 0.25,
+          0.60 + (1 - night) * 0.36 + gold * 0.08,
+          0.72 + (1 - night) * 0.26 - gold * 0.12,
+        );
+        steamOpacity.value = 0.24 + 0.16 * (1 - night * 0.35);
+      }
     },
     dispose(): void {
       for (const geo of geometries) geo.dispose();

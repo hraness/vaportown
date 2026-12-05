@@ -395,9 +395,34 @@ async function mockupOrbit(page) {
   await showcase.waitFor(graphicsWait);
   const lock = showcase.getByRole("button", { name: "Lock 3D drag orbit", exact: true });
   const orbit = showcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
+  const orbitButtons = showcase.locator('button[aria-label$="3D drag orbit"]');
   const canvas = showcase.getByLabel(/^3D MacBook Air terminal mockup/);
-  assert.equal(await showcase.getByRole("button").count(), 0,
-    "Roomy desktop hero must hide the button until the user drags.");
+  assert.equal(await orbitButtons.count(), 0,
+    "Roomy desktop hero must hide the orbit button until the user drags.");
+
+  const coastalControls = showcase.getByRole("group", { name: "Coastal time of day and sea state", exact: true });
+  await coastalControls.waitFor(graphicsWait);
+  await inspect(page, coastalControls, "desktop-seascape-controls");
+  const starsBtn = coastalControls.getByRole("button", { name: "Stars", exact: true });
+  await starsBtn.click(graphicsWait);
+  assert.equal(await starsBtn.getAttribute("aria-pressed"), "true", "Stars preset must mark itself active.");
+  await page.waitForFunction(() => {
+    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
+    return t && t.keyboardBacklight === 1 && t.bioluminescence > 0.6;
+  }, undefined, graphicsWait);
+  const seaBtn = coastalControls.getByRole("button", { name: /^Cycle sea and wind turbulence/ });
+  const beforeTurb = await page.evaluate(() => window.__VAPOR_SEASCAPE_TELEMETRY__?.waterTurbulence ?? 0);
+  await seaBtn.click(graphicsWait);
+  await page.waitForFunction(prev => {
+    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
+    return t && Math.abs(t.waterTurbulence - prev) > 0.05;
+  }, beforeTurb, graphicsWait);
+  const resumeAuto = coastalControls.getByRole("button", { name: /^Resume automatic day cycle/ });
+  await resumeAuto.click(graphicsWait);
+  const pauseAuto = coastalControls.getByRole("button", { name: /^Pause automatic day cycle/ });
+  assert.equal(await pauseAuto.getAttribute("aria-pressed"), "true", "Clock button must recover automatic 24h day cycling.");
+  await coastalControls.getByRole("button", { name: "Sunset", exact: true }).click(graphicsWait);
+
   await page.waitForFunction(() => {
     const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
     return element && getComputedStyle(element).cursor === "grab";
@@ -405,7 +430,7 @@ async function mockupOrbit(page) {
   const initialBounds = await canvas.boundingBox();
   assert.ok(initialBounds, "Orbit needs the real rendered canvas.");
   await page.mouse.click(initialBounds.x + initialBounds.width / 2, initialBounds.y + initialBounds.height / 2);
-  assert.equal(await showcase.getByRole("button").count(), 0,
+  assert.equal(await orbitButtons.count(), 0,
     "Clicking without dragging must keep Lock hidden.");
   await dragShowcase(page, canvas, graphicsWait);
   await lock.waitFor(graphicsWait);
@@ -421,7 +446,7 @@ async function mockupOrbit(page) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await focusIs(orbit, "Resize must preserve explicit Lock mode.");
   await orbit.click(graphicsWait);
-  assert.equal(await showcase.getByRole("button").count(), 0,
+  assert.equal(await orbitButtons.count(), 0,
     "Clicking Orbit must hide the button until the user drags again.");
   await dragShowcase(page, canvas, graphicsWait);
   await lock.waitFor(graphicsWait);
@@ -432,7 +457,7 @@ async function mockupOrbit(page) {
   await page.waitForFunction(() => {
     const region = document.querySelector('section[aria-label="Vapor 3D workstation showcase"]');
     const element = region?.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
-    return region && !region.querySelector("button") && element && getComputedStyle(element).cursor === "grab";
+    return region && !region.querySelector('button[aria-label$="3D drag orbit"]') && element && getComputedStyle(element).cursor === "grab";
   }, undefined, graphicsWait);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
@@ -472,11 +497,12 @@ try {
       const graphicsWait = { timeout: canvasReadyBudget };
       const coarseShowcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
       const orbit = coarseShowcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
+      const coarseOrbitButtons = coarseShowcase.locator('button[aria-label$="3D drag orbit"]');
       await canvasReady(page, "coarse-pointer-canvas-ready");
       await orbit.waitFor(graphicsWait);
       assert.equal((await orbit.textContent(graphicsWait))?.trim(), "Orbit", "Roomy touch screens must start locked.");
       await orbit.click(graphicsWait);
-      assert.equal(await coarseShowcase.getByRole("button").count(), 0,
+      assert.equal(await coarseOrbitButtons.count(), 0,
         "After tapping Orbit on touch screens, the button must disappear until dragged.");
       receipts.push({ state: activeState, locked: true, hiddenAfterOrbit: true });
       await freshBrowser("fine-pointer-orbit");
