@@ -466,9 +466,8 @@ async function deliveryCycle(page, feed, checkpoint) {
   }
 
   await selector.selectOption(options[0]);
-  await selector.focus();
-  await selector.press('ArrowDown');
-  await selector.press('Enter');
+  const nextDelivery = cycle.getByRole('button', { name: 'Next delivery', exact: true });
+  if (options.length > 1) { await nextDelivery.focus(); await nextDelivery.press('Enter'); }
   const keyboardKey = await selector.inputValue();
   assert.equal(keyboardKey, options[Math.min(1, options.length - 1)], 'Keyboard input selects a different delivery.');
   await checkSelected(keyboardKey);

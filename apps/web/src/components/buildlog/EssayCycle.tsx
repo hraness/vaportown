@@ -82,6 +82,8 @@ export function EssayCycle({ analysis, dataset, offset, choice, setChoice }: { a
   const defaultKey = [...options].find(([, value]) => value.sample && value.trace)?.[0] ?? options.keys().next().value ?? "";
   const selected = options.has(choice) ? choice : defaultKey;
   const active = options.get(selected);
+  const caseKeys = [...options.keys()];
+  const caseIndex = caseKeys.indexOf(selected);
   const cap = Math.max(1, ...stages.map(stage => cycle.stages[stage].p90 ?? 0));
   const common = cycle.stages.requestToReport.count;
   return <section className="be-section be-shell" id="cycle">
@@ -105,9 +107,12 @@ export function EssayCycle({ analysis, dataset, offset, choice, setChoice }: { a
       </div>
     </div>
     <p className="be-ooda">In the OODA loop, a returned result gives the operator something to observe. An audit frames the options, the next instruction picks one, and the agents act. The record shows when reports and requests arrived. It gives no separate duration for orientation or decision.</p>
-    {active && <div className="be-cycle-case" id="delivery-clock" tabIndex={-1}><label>Inspect a delivery<select aria-label="Delivery to inspect" value={selected} onChange={event => setChoice(event.target.value)}>
+    {active && <div className="be-cycle-case" id="delivery-clock" tabIndex={-1}><div className="be-case-selector"><label>Inspect a delivery<select aria-label="Delivery to inspect" value={selected} onChange={event => setChoice(event.target.value)}>
       {[...options].map(([id, item]) => <option key={id} value={id}>{id}{item.sample ? " · recorded CI jobs" : ""}{item.trace && item.trace.openMs < item.trace.requestMs ? " · already open" : ""}</option>)}
-    </select></label>
+    </select></label><div className="be-wave-stepper">
+      <button type="button" aria-label="Previous delivery" disabled={caseIndex <= 0} onClick={() => setChoice(caseKeys[caseIndex - 1]!)}>←</button>
+      <button type="button" aria-label="Next delivery" disabled={caseIndex >= caseKeys.length - 1} onClick={() => setChoice(caseKeys[caseIndex + 1]!)}>→</button>
+    </div></div>
       <CaseClock trace={active.trace} sample={active.sample} offset={offset} />
     </div>}
   </section>;
