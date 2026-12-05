@@ -30,6 +30,7 @@ export default {
   },
   states: {
     home: "/",
+    music: "/music",
     "docs-getting-started": "/docs/getting-started",
     "docs-rex-dispatch": "/docs/rex-task-dispatch",
     "docs-rotation": "/docs/in-place-rotation",

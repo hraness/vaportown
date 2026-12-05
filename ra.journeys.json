@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "journeys": {
+    "listen-to-vapor-music": {
+      "title": "Play, shape and reopen a Vapor Music score",
+      "start": "Serve the app on a loopback origin with npm run dev or npm run build and npm --workspace @vaportown/web run preview. Set VAPOR_URL to that origin. A headless WebGL 2 browser, Playwright and a writable browser profile are required.",
+      "steps": [
+        {"action": "Open Music from Vapor Town, set Club, and press Play.", "expect": "The full-screen score opens on the four default guides. The local conductor becomes ready, the sampler worker prepares tones and the master produces audio.", "image": "01-playing.png"},
+        {"action": "Pause, export MIDI, open History and follow Import history.", "expect": "The downloaded notes match the signed score. The import page opens and the prior audio context, workers and renderer shut down.", "image": "02-history.png"},
+        {"action": "Return, create another score, and reopen an edition-one link on a phone with its model unavailable.", "expect": "Back restores the exact link and local guides, New score remembers Club, and the saved score plays on a 320 px screen without its model.", "image": "03-phone.png"},
+        {"action": "Restore the model connection, retry it and open a damaged link.", "expect": "Retry restores the conductor. The recovery screen offers a working new score on the same origin.", "image": "04-recovery.png"},
+        {"action": "Open the current score on a phone and reload with its player temporarily unavailable.", "expect": "The full instrument grid fits the phone. Reload score recovers the same signed address once the player is reachable.", "image": "05-mobile-rack.png"}
+      ],
+      "run": ["node", "scripts/music-journey.cjs"],
+      "sources": ["apps/web/music/player.html", "apps/web/music/musicbox/app.mjs", "apps/web/music/musicbox/player.mjs", "apps/web/music/build.mjs", "apps/web/src/worker.ts"]
+    }
+  }
+}

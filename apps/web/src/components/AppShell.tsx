@@ -96,6 +96,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
 
   function go(href: string) {
     if (
+      href === "/music" ||
       href.startsWith("http://") ||
       href.startsWith("https://") ||
       href.endsWith(".md") ||
@@ -313,6 +314,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             title: "vapor.town",
             items: [
               {
+                id: "nav-music-dd",
+                label: "Vapor Music",
+                description: "Play and guide a score composed in your browser",
+                href: "/music",
+              },
+              {
                 id: "nav-router-dd",
                 label: "Vapor Router",
                 description: "Subscription & device routing in any terminal",
@@ -430,6 +437,14 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         shortcut: "g p",
         keywords: ["dispatch", "rex", "floating calm", "routing.toml", "monitoring", "vapor.app"],
         onSelect: () => go("/dispatch"),
+      },
+      {
+        id: "cmd-music",
+        label: "Vapor Music (/music)",
+        description: "Play a live score, guide the ensemble and export MIDI",
+        group: "Pages",
+        keywords: ["listen", "music", "score", "audio", "midi"],
+        onSelect: () => go("/music"),
       },
       {
         id: "cmd-browser",
@@ -567,6 +582,11 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             active: pathname === "/browser" || pathname === "/vapor-browser",
           },
           {
+            id: "nav-music",
+            label: "Music",
+            href: "/music",
+          },
+          {
             id: "nav-buildlog",
             label: "Buildlog",
             href: "/buildlog",
@@ -606,6 +626,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <a href="/browser" onClick={(e) => { e.preventDefault(); go("/browser"); }}>
               Browser
             </a>
+            <a href="/music">Music</a>
             <a href="/updates" onClick={(e) => { e.preventDefault(); go("/updates"); }}>
               Updates
             </a>

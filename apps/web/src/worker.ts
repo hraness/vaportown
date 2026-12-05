@@ -169,6 +169,21 @@ export default {
     const isHttps = url.protocol === "https:";
     const siteForOrigin = { ...SITE_META, url: env.APP_ORIGIN?.trim() || url.origin };
 
+    if (pathname === "/music" || pathname.startsWith("/music/")) {
+      if (method !== "GET" && method !== "HEAD") {
+        return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+      }
+      const route = pathname.replace(/\/$/, "");
+      if (route !== "/music" && !/^\/music\/[^/]+$/.test(route)) return new Response("Not found", { status: 404 });
+      if (!env.ASSETS) return new Response("Music assets unavailable", { status: 503 });
+      const documentPath = route === "/music/transfer" ? "/music/transfer/" : "/music/";
+      const page = await env.ASSETS.fetch(new URL(documentPath, url.origin));
+      const headers = new Headers(page.headers);
+      headers.set("cache-control", "no-cache");
+      if (route !== "/music") headers.set("x-robots-tag", "noindex");
+      return new Response(method === "HEAD" ? null : page.body, { status: page.status, headers });
+    }
+
     // 1. Health Check & Production-Only Analytics Config
     if (pathname === "/api/health" && method === "GET") {
       return jsonResponse({
@@ -213,6 +228,7 @@ export default {
           "/",
           "/router",
           "/dispatch",
+          "/music",
           "/browser",
           "/download",
           "/updates",
