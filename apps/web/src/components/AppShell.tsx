@@ -174,6 +174,20 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onTrigger: () => go("/buildlog"),
       },
       {
+        id: "go-router",
+        keys: "g r",
+        label: "Go to Vapor Router",
+        group: "Navigation",
+        onTrigger: () => go("/router"),
+      },
+      {
+        id: "go-dispatch",
+        keys: "g p",
+        label: "Go to Vapor Dispatch",
+        group: "Navigation",
+        onTrigger: () => go("/dispatch"),
+      },
+      {
         id: "go-browser",
         keys: "g w",
         label: "Go to Vapor Browser",
@@ -289,6 +303,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         id: "ecosystem-dd",
         label: "Ecosystem",
         active:
+          pathname === "/updates" ||
           pathname === "/vision" ||
           pathname === "/changelog" ||
           pathname === "/download",
@@ -298,11 +313,32 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             title: "vapor.town",
             items: [
               {
+                id: "nav-router-dd",
+                label: "Vapor Router",
+                description: "Subscription & device routing in any terminal",
+                shortcut: "g r",
+                href: "/router",
+              },
+              {
+                id: "nav-dispatch-dd",
+                label: "Vapor Dispatch",
+                description: "Floating calm dispatch & self-organizing Rex workspaces",
+                shortcut: "g p",
+                href: "/dispatch",
+              },
+              {
                 id: "nav-browser-dd",
                 label: "Vapor Browser",
                 description: "The browser for agents (standalone WKWebView + MCP)",
                 shortcut: "g w",
                 href: "/browser",
+              },
+              {
+                id: "nav-updates-dd",
+                label: "Updates",
+                description: "Release notes, essays, and engineering dispatches",
+                shortcut: "g u",
+                href: "/updates",
               },
               {
                 id: "nav-vision-dd",
@@ -376,6 +412,24 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         shortcut: "g h",
         keywords: ["home", "landing", "vapor"],
         onSelect: () => go("/"),
+      },
+      {
+        id: "cmd-router",
+        label: "Vapor Router (/router)",
+        description: "Subscription & device router for any terminal or headless Linux",
+        group: "Pages",
+        shortcut: "g r",
+        keywords: ["router", "subscriptions", "devices", "pty", "fleet", "vapord"],
+        onSelect: () => go("/router"),
+      },
+      {
+        id: "cmd-dispatch",
+        label: "Vapor Dispatch (/dispatch)",
+        description: "Floating calm dispatch, self-organizing Rex panes, and ambient monitoring",
+        group: "Pages",
+        shortcut: "g p",
+        keywords: ["dispatch", "rex", "floating calm", "routing.toml", "monitoring", "vapor.app"],
+        onSelect: () => go("/dispatch"),
       },
       {
         id: "cmd-browser",
@@ -495,16 +549,22 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         brandContextActions={brandContextActions}
         links={[
           {
+            id: "nav-router",
+            label: "Router",
+            href: "/router",
+            active: pathname === "/router",
+          },
+          {
+            id: "nav-dispatch",
+            label: "Dispatch",
+            href: "/dispatch",
+            active: pathname === "/dispatch",
+          },
+          {
             id: "nav-browser",
             label: "Browser",
             href: "/browser",
             active: pathname === "/browser" || pathname === "/vapor-browser",
-          },
-          {
-            id: "nav-updates",
-            label: "Updates",
-            href: "/updates",
-            active: pathname === "/updates",
           },
           {
             id: "nav-buildlog",
@@ -537,6 +597,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <span>Vapor · hraness © 2026</span>
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
+            <a href="/router" onClick={(e) => { e.preventDefault(); go("/router"); }}>
+              Router
+            </a>
+            <a href="/dispatch" onClick={(e) => { e.preventDefault(); go("/dispatch"); }}>
+              Dispatch
+            </a>
             <a href="/browser" onClick={(e) => { e.preventDefault(); go("/browser"); }}>
               Browser
             </a>

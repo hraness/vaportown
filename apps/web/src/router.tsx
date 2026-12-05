@@ -25,6 +25,12 @@ const LabPage = lazy(() =>
 const BrowserPage = lazy(() =>
   import("./routes/BrowserPage").then((m) => ({ default: m.BrowserPage })),
 );
+const RouterPage = lazy(() =>
+  import("./routes/RouterPage").then((m) => ({ default: m.RouterPage })),
+);
+const DispatchPage = lazy(() =>
+  import("./routes/DispatchPage").then((m) => ({ default: m.DispatchPage })),
+);
 const UpdatesPage = lazy(() =>
   import("./routes/UpdatesPage").then((m) => ({ default: m.UpdatesPage })),
 );
@@ -130,6 +136,18 @@ const vaporBrowserRoute = createRoute({
   component: BrowserPage,
 });
 
+const routerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/router",
+  component: RouterPage,
+});
+
+const dispatchRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dispatch",
+  component: DispatchPage,
+});
+
 const updatesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/updates",
@@ -174,6 +192,8 @@ const authVerifyRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  routerRoute,
+  dispatchRoute,
   browserRoute,
   vaporBrowserRoute,
   docsIndexRoute,

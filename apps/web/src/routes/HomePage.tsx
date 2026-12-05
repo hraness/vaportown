@@ -26,38 +26,38 @@ function MockupFallback({
   );
 }
 
-const MODES_OF_USE = [
+const COMPOSABLE_SURFACES = [
   {
-    eyebrow: "01 · Browser Alone",
-    title: "Vapor Browser (Standalone)",
-    desc: "Use isolated macOS WKWebView profiles and MCP with Claude Code, Codex, Cursor, or any coding agent—no Vapor CLI or Rex required.",
-    meta: "vapor-browser · macOS 14+ / Remote",
-    to: "/browser" as const,
-    cta: "Explore Vapor Browser →",
-  },
-  {
-    eyebrow: "02 · Terminal Only",
-    title: "Vapor CLI & Daemon (No Rex)",
-    desc: "Run vapor claude, vapor codex, vapor agy, and the Pool TUI in Ghostty, Kitty, iTerm2, or any POSIX terminal on macOS or Linux.",
+    eyebrow: "01 · Subscription & Device Router",
+    title: "Vapor Router",
+    desc: "Meet you where you are—Ghostty, iTerm2, tmux, Linux, or CI. Zero-UI PTY rotation, earned resets, and shared fleet pools with zero lock-in.",
     meta: "vapor + vapord · macOS & Linux",
-    to: "/download" as const,
-    cta: "Install CLI →",
+    to: "/router" as const,
+    cta: "Explore Router →",
   },
   {
-    eyebrow: "03 · macOS Menu Bar",
-    title: "Vapor.app Menu Bar Companion",
-    desc: "Watch live 5-hour and weekly quota bars, claim earned resets in one click, enroll isolated accounts, and monitor Vapor Browser from your menu bar.",
+    eyebrow: "02 · Floating Calm Dispatch",
+    title: "Vapor Dispatch",
+    desc: "One input surface (⌘⇧V or vapor dispatch) into self-organizing Rex workspaces, programmable two-layer routing, and calm Blocked / Working / Done triage.",
+    meta: "Rex + Vapor.app · OSC 7501",
+    to: "/dispatch" as const,
+    cta: "Explore Dispatch →",
+  },
+  {
+    eyebrow: "03 · Shared Agent WebKit",
+    title: "Vapor Browser",
+    desc: "Persistent, isolated macOS WKWebView profiles with deterministic @eN snapshots and instant Human Handoff Footer—standalone or paired with Vapor.",
+    meta: "vapor-browser · macOS 14+ / MCP",
+    to: "/browser" as const,
+    cta: "Explore Browser →",
+  },
+  {
+    eyebrow: "04 · Native macOS Companion",
+    title: "Vapor.app for macOS",
+    desc: "Rex-native matte charcoal UI with OpenMono Nerd typography, live 5h/7d quota bars, storm-proof alerts, and Sparkle 2 auto-updates.",
     meta: "hraness/vapor-mac · macOS 14+",
     to: "/download" as const,
-    cta: "Get Vapor.app →",
-  },
-  {
-    eyebrow: "04 · The Complete Experience",
-    title: "Vapor + Rex + Vapor.app + Browser",
-    desc: "Press ⌘⇧V from any app to dispatch tasks into self-organizing Rex 2-pane splits, swap accounts in place, and keep browser logins alive across rotations.",
-    meta: "Full Vapor Suite · Local & Remote",
-    to: "/download" as const,
-    cta: "Install Full Suite →",
+    cta: "Download Vapor.app →",
   },
 ] as const;
 
@@ -67,14 +67,14 @@ const SUITE_PROJECTS = [
     meta: "hraness/vapor · Rust",
     desc: "Self-organizing Rex task dispatcher, in-place PTY session rotator, Pool TUI, and shared multi-machine daemon.",
     href: "https://github.com/hraness/vapor",
-    internalTo: null,
+    internalTo: "/router" as const,
   },
   {
     name: "Vapor.app",
     meta: "hraness/vapor-mac · Swift · Menu Bar",
     desc: "Native macOS 14+ menu bar companion with ⌘⇧V quick dispatch, live 5h/7d quota bars, one-click reset claims, and Vapor Browser status.",
     href: "https://github.com/hraness/vapor-mac",
-    internalTo: "/download" as const,
+    internalTo: "/dispatch" as const,
   },
   {
     name: "Vapor Browser",
@@ -150,24 +150,25 @@ export function HomePage() {
                 Meet Vapor. The calm, continuous layer for coding agents.
               </h1>
               <p className="hero-sub">
-                Self-organizing <strong>Rex</strong> task dispatcher and
-                in-place subscription router for <code>Claude Code</code>,{" "}
-                <code>Codex</code>, and <code>Antigravity</code>. Pool your
-                local accounts, route prompts into calm 2-pane splits, claim
-                earned resets, and swap across quota walls in the{" "}
-                <strong>same pane</strong>.
+                One continuous architecture for <code>Claude Code</code>,{" "}
+                <code>Codex</code>, and <code>Antigravity</code>. Start with the
+                zero-UI <Link to="/router" className="sl-link">Subscription &amp; Device Router</Link>{" "}
+                in any terminal, layer on{" "}
+                <Link to="/dispatch" className="sl-link">Floating Calm Dispatch</Link>{" "}
+                in <strong>Rex</strong> and <code>Vapor.app</code>, and keep
+                logins alive with{" "}
+                <Link to="/browser" className="sl-link">Vapor Browser</Link>.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
                   <span>Download</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
-                <Link
-                  to="/docs/$slug"
-                  params={{ slug: "getting-started" }}
-                  className="btn"
-                >
-                  <span>Docs</span>
+                <Link to="/router" className="btn">
+                  <span>Router</span>
+                </Link>
+                <Link to="/dispatch" className="btn">
+                  <span>Dispatch</span>
                 </Link>
                 <a
                   href={SITE_META.repoUrl}
@@ -444,36 +445,51 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. Modes of Use + Vapor.app Menu Bar + Vapor Suite */}
+      {/* 5. One Architecture. Four Composable Surfaces. */}
       <section className="panel t-light">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Composable by Design · Use One Piece or All Four</div>
+          <div className="eyebrow-quiet">Composable by Design · Use One Surface or All Four</div>
           <div className="section-head">
             <h2 className="section-title">
-              Start anywhere. Combine them when you want the full workflow.
+              One Architecture. Four Composable Surfaces.
             </h2>
             <p className="section-lead">
-              Every tool in the Vapor suite works standalone—use{" "}
+              Every layer of Vapor stands on its own and composes cleanly when
+              you want the full workflow—from the zero-UI{" "}
+              <Link to="/router" className="sl-link">
+                Subscription &amp; Device Router
+              </Link>{" "}
+              and{" "}
+              <Link to="/dispatch" className="sl-link">
+                Floating Calm Dispatch
+              </Link>{" "}
+              to{" "}
               <Link to="/browser" className="sl-link">
                 Vapor Browser
               </Link>{" "}
-              alone, run <code>vapor</code> in any terminal without Rex, add the{" "}
-              <code>Vapor.app</code> macOS menu bar companion, or pair all four
-              for the complete experience.
+              and native{" "}
+              <Link to="/download" className="sl-link">
+                Vapor.app
+              </Link>
+              .
             </p>
           </div>
 
           <div className="cols-4">
-            {MODES_OF_USE.map((mode) => (
-              <article key={mode.title} className="col-card">
+            {COMPOSABLE_SURFACES.map((surface) => (
+              <article key={surface.title} className="col-card">
                 <div className="eyebrow-quiet" style={{ marginBottom: 8 }}>
-                  {mode.eyebrow}
+                  {surface.eyebrow}
                 </div>
-                <h3>{mode.title}</h3>
-                <p>{mode.desc}</p>
+                <h3>
+                  <Link to={surface.to} className="sl-link">
+                    {surface.title}
+                  </Link>
+                </h3>
+                <p>{surface.desc}</p>
                 <div className="col-meta" style={{ marginTop: "auto", paddingTop: 12 }}>
-                  <Link to={mode.to} className="sl-link">
-                    {mode.cta}
+                  <Link to={surface.to} className="sl-link">
+                    {surface.cta}
                   </Link>
                 </div>
               </article>
@@ -548,15 +564,14 @@ export function HomePage() {
               <span>Download</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
+            <Link to="/router" className="btn">
+              <span>Vapor Router</span>
+            </Link>
+            <Link to="/dispatch" className="btn">
+              <span>Vapor Dispatch</span>
+            </Link>
             <Link to="/browser" className="btn">
               <span>Vapor Browser</span>
-            </Link>
-            <Link
-              to="/docs/$slug"
-              params={{ slug: "getting-started" }}
-              className="btn"
-            >
-              <span>Docs</span>
             </Link>
           </div>
         </div>
