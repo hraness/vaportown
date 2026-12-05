@@ -292,12 +292,16 @@ export default {
 
     // 1. Health Check & Production-Only Analytics Config
     if (pathname === "/api/health" && method === "GET") {
+      const authMode = resolveRuntimeConfig(env, url).authMode;
+      const emailBindingReady = typeof env.SEND_EMAIL?.send === "function";
+      const healthy = authMode === "dev" || emailBindingReady;
       return jsonResponse({
-        status: "ok",
+        status: healthy ? "ok" : "degraded",
         service: "vaportown",
         timestamp: new Date().toISOString(),
         commitSha: env.COMMIT_SHA ?? "dev",
-      });
+        auth: { mode: authMode, emailBindingReady },
+      }, healthy ? 200 : 503);
     }
 
     if (pathname === "/api/analytics/config" && method === "GET") {
