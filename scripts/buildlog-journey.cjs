@@ -91,11 +91,12 @@ async function recoverChronicle(page, feed) {
   assert.equal(await search.inputValue(), '');
   assert.equal(await page.getByRole('combobox', { name: 'Code volume repository' }).inputValue(), '');
   assert.equal(await page.locator('.bl-chapter').count(), feed.chapters.length);
-  const ledger = page.getByRole('button', { name: /^Inspect .* in Wave / }).first();
+  const firstChapter = page.locator('.bl-chapter').first();
+  const ledger = firstChapter.getByRole('button', { name: / in Wave / });
   await ledger.click();
-  assert.equal(await ledger.getAttribute('aria-expanded'), 'true');
-  const commits = page.getByRole('region', { name: /^Commits in Wave / }).first();
+  const commits = firstChapter.getByRole('region', { name: /^Commits in Wave / });
   await commits.waitFor();
+  assert.equal(await ledger.getAttribute('aria-expanded'), 'true');
   const links = await commits.locator('a.bl-commit-sha').evaluateAll(items => items.map(item => item.href));
   assert.deepEqual(links, feed.chapters[0].commits.map(commit => commit.commitUrl));
   await screenshot(page, '04-restored-chronicle.png');

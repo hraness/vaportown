@@ -106,7 +106,9 @@ function CodeVolume({ activeRepo, onSelectRepo }: {
           <line x1={x(index)} x2={x(index)} y1={top} y2={bottom} className="bl-chart-cursor" />
           <circle cx={x(index)} cy={y(values[index] ?? 0)} r="4" className="bl-chart-dot" />
         </>}
-        {tickIndexes.map(i => <text key={i} x={x(i)} y="234" textAnchor="middle" className="bl-chart-axis">
+        {tickIndexes.map(i => <text key={i} x={x(i)} y="234"
+          textAnchor={tickIndexes.length === 1 ? "middle" : i === tickIndexes[0] ? "start" : i === tickIndexes[tickIndexes.length - 1] ? "end" : "middle"}
+          className="bl-chart-axis">
           {bucketMinutes === 1440 ? series[i]?.label.slice(5) : series[i]?.label}
         </text>)}
       </svg>
