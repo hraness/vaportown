@@ -11,6 +11,12 @@ const LiveMockupFrame = lazy(() =>
   })),
 );
 
+const LazyHeroMockupStage = lazy(() =>
+  import("@vaportown/mockups").then((m) => ({
+    default: m.MockupStage,
+  })),
+);
+
 function MockupFallback({
   wallpaper,
 }: {
@@ -138,6 +144,41 @@ const QUIET_FEATURES = [
 export function HomePage() {
   return (
     <>
+      {/* 0. Full-Width 3D Sunset Island Hero Stage above Meet Vapor */}
+      <section
+        aria-label="Vapor 3D workstation showcase"
+        style={{
+          position: "relative",
+          width: "100%",
+          overflow: "hidden",
+          background: "#e6b88e",
+          borderBottom: "1px solid var(--border-dark, rgba(255,255,255,0.08))",
+        }}
+      >
+        <Suspense
+          fallback={
+            <div
+              style={{
+                width: "100%",
+                height: "clamp(340px, 66vh, 680px)",
+                background:
+                  "linear-gradient(180deg, #b88b76 0%, #e6b88e 58%, #c79a74 100%)",
+              }}
+              aria-hidden="true"
+            />
+          }
+        >
+          <LazyHeroMockupStage
+            variant="hero"
+            initialScenarioId="multi-agent-fleet"
+            initialThemeId="tokyo-night"
+            initialMode="3d"
+            autoPlay
+            requireDragToggle
+          />
+        </Suspense>
+      </section>
+
       {/* 1. Classic Vapor Dark Swiss-Grid Hero + Live 2D Multi-Agent Fleet Mockup */}
       <section className="panel t-dark hero-panel">
         <div className="panel-inner">

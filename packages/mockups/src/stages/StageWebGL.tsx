@@ -25,6 +25,8 @@ export interface StageWebGLProps {
   readonly theme: TerminalTheme;
   readonly cameraPreset: CameraPreset;
   readonly onCameraPresetChange?: ((preset: CameraPreset) => void) | undefined;
+  readonly requireDragToggle?: boolean | undefined;
+  readonly hideCallout?: boolean | undefined;
   readonly className?: string | undefined;
 }
 
@@ -100,6 +102,7 @@ interface WebGLController {
   ) => void;
   readonly applyTheme: (theme: TerminalTheme) => void;
   readonly setPreset: (preset: CameraPreset) => void;
+  readonly setDragEnabled: (enabled: boolean) => void;
   readonly dispose: () => void;
 }
 
@@ -108,6 +111,8 @@ export function StageWebGL({
   theme,
   cameraPreset,
   onCameraPresetChange,
+  requireDragToggle = false,
+  hideCallout = false,
   className,
 }: StageWebGLProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -128,6 +133,9 @@ export function StageWebGL({
   const [canvasReady, setCanvasReady] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [dragEnabled, setDragEnabled] = useState(!requireDragToggle);
+  const dragEnabledRef = useRef<boolean>(!requireDragToggle);
+  dragEnabledRef.current = dragEnabled;
 
   // Viewport-proximity deferred mount: avoid blocking main thread until user scrolls near stage
   useEffect(() => {
@@ -253,6 +261,7 @@ export function StageWebGL({
     renderer.setSize(initW, initH, false);
 
     const controls = new OrbitControls(camera, canvas);
+    controls.enabled = dragEnabledRef.current;
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enableZoom = false;
@@ -574,10 +583,18 @@ export function StageWebGL({
       renderer.dispose();
     };
 
+    const setDragEnabledControl = (enabled: boolean): void => {
+      controls.enabled = enabled;
+      if (!enabled) {
+        setIsDragging(false);
+      }
+    };
+
     controllerRef.current = {
       updateTextureIfNeeded,
       applyTheme,
       setPreset,
+      setDragEnabled: setDragEnabledControl,
       dispose,
     };
 
@@ -601,6 +618,11 @@ export function StageWebGL({
   useEffect(() => {
     controllerRef.current?.setPreset(cameraPreset);
   }, [cameraPreset]);
+
+  // Sync OrbitControls drag lock with toggle button
+  useEffect(() => {
+    controllerRef.current?.setDragEnabled(dragEnabled);
+  }, [dragEnabled]);
 
   const calloutAccent = scene.callout
     ? calloutToneColor(scene.callout.tone, theme)
@@ -659,20 +681,96 @@ export function StageWebGL({
       ) : (
         <canvas
           ref={canvasRef}
-          aria-label={`3D MacBook Pro terminal mockup — ${scene.phaseLabel}`}
+          aria-label={`3D MacBook Air terminal mockup — ${scene.phaseLabel}`}
           style={{
             display: "block",
             width: "100%",
             height: "100%",
             opacity: canvasReady ? 1 : 0,
             transition: "opacity 280ms ease",
-            cursor: isDragging ? "grabbing" : "grab",
-            touchAction: "pan-y",
+            pointerEvents: dragEnabled ? "auto" : "none",
+            cursor: dragEnabled ? (isDragging ? "grabbing" : "grab") : "default",
+            touchAction: dragEnabled ? "none" : "pan-y",
           }}
         />
       )}
 
-      {scene.callout && !webglError ? (
+      {requireDragToggle && !webglError ? (
+        <button
+          type="button"
+          aria-pressed={dragEnabled}
+          aria-label={
+            dragEnabled
+              ? "Disable 3D drag orbit to scroll page"
+              : "Enable 3D drag orbit"
+          }
+          title={dragEnabled ? "Lock scroll (exit 3D drag)" : "Drag to orbit 3D view"}
+          onClick={() => setDragEnabled((prev) => !prev)}
+          style={{
+            position: "absolute",
+            top: "14px",
+            right: "14px",
+            zIndex: 20,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "7px",
+            padding: "7px 12px",
+            borderRadius: "9999px",
+            border: dragEnabled
+              ? "1px solid rgba(255, 200, 128, 0.72)"
+              : "1px solid rgba(255, 255, 255, 0.22)",
+            background: dragEnabled
+              ? "rgba(24, 28, 40, 0.86)"
+              : "rgba(15, 18, 26, 0.64)",
+            color: dragEnabled ? "#ffe3b8" : "rgba(255, 255, 255, 0.92)",
+            backdropFilter: "blur(10px)",
+            WebkitBackdropFilter: "blur(10px)",
+            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.24)",
+            fontFamily: "'OpenMono Nerd', ui-monospace, monospace",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.02em",
+            cursor: "pointer",
+            transition: "background 160ms ease, border-color 160ms ease, color 160ms ease",
+          }}
+        >
+          {dragEnabled ? (
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          ) : (
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" strokeDasharray="3 2.5" />
+              <path d="M5 12h14" />
+              <path d="m16 9 3 3-3 3" />
+              <path d="m8 9-3 3 3 3" />
+            </svg>
+          )}
+          <span>{dragEnabled ? "Done" : "Orbit"}</span>
+        </button>
+      ) : null}
+
+      {!hideCallout && scene.callout && !webglError ? (
         <div
           style={{
             position: "absolute",
