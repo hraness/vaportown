@@ -38,6 +38,26 @@ export interface BuildlogProviderSource {
   readonly sessionCount: number;
 }
 
+/** Observed parent-agent usage; input includes the cached-input subset. */
+export interface BuildlogTokenUsage {
+  readonly provider: BuildlogProvider;
+  readonly inputTokens: number | null;
+  readonly cachedInputTokens: number | null;
+  /** Provider-reported output; reasoning is already included where reported. */
+  readonly outputTokens: number | null;
+  readonly coveredPrompts: number;
+  readonly coveredSessions: number;
+  /** Usage records, not a cross-provider count of model calls. */
+  readonly usageRecords: number;
+}
+
+export interface BuildlogTokensCache {
+  readonly schemaVersion: 1;
+  readonly scope: "captured-parent-turns";
+  readonly eventsSha256: string;
+  readonly tokenUsage: readonly BuildlogTokenUsage[];
+}
+
 export interface BuildlogPromptEvent {
   readonly id: string;
   readonly sessionKey: string;
@@ -155,6 +175,7 @@ export interface BuildlogOperatorTelemetry {
   readonly featuredQuotes: readonly BuildlogPromptQuote[];
   readonly attribution: BuildlogDeliveryAttribution;
   readonly sources?: readonly BuildlogProviderSource[] | undefined;
+  readonly tokenUsage?: readonly BuildlogTokenUsage[] | undefined;
 }
 
 export interface BuildlogSeriesPoint {

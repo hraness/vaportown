@@ -532,7 +532,12 @@ function cmdSyncPulls() {
   console.log(`Merge cache ready: ${pullRequests.length} exact-commit GitHub receipts (${pullRequests.length - existing.length} new, ${existing.length} immutable cache hits).`);
 }
 
-function cmdBuild() {
+async function tokenUsageFor(events) {
+  if (!existsSync(resolve(BUILDLOG_DIR, "tokens.cache.json"))) return [];
+  return (await import("./buildlog-tokens.mjs")).loadBuildlogTokenUsage(ROOT, events);
+}
+
+async function cmdBuild() {
   const { repos } = readJson(REPOS_PATH);
   const cache = loadCache();
   const promptsCache = loadPromptsCache();
@@ -546,6 +551,7 @@ function cmdBuild() {
     promptsCache.events,
     loadPullRequestsCache().pullRequests,
     promptsCache.sources ?? [],
+    await tokenUsageFor(promptsCache.events),
   );
 
   if (errors.length > 0) {
@@ -570,7 +576,7 @@ function cmdBuild() {
   );
 }
 
-function cmdCheck() {
+async function cmdCheck() {
   const { repos } = readJson(REPOS_PATH);
   const cache = loadCache();
   const promptsCache = loadPromptsCache();
@@ -583,6 +589,7 @@ function cmdCheck() {
     promptsCache.events,
     loadPullRequestsCache().pullRequests,
     promptsCache.sources ?? [],
+    await tokenUsageFor(promptsCache.events),
   );
 
   const checkErrors = [...errors];
@@ -631,16 +638,19 @@ switch (command) {
   case "sync-pulls":
     cmdSyncPulls();
     break;
+  case "sync-tokens":
+    (await import("./buildlog-tokens.mjs")).syncBuildlogTokens(ROOT, rest);
+    break;
   case "status":
     cmdStatus();
     break;
   case "build":
-    cmdBuild();
+    await cmdBuild();
     break;
   case "check":
-    cmdCheck();
+    await cmdCheck();
     break;
   default:
-    console.error(`Unknown command "${command}". Expected: sync | sync-prompts | sync-pulls | status | build | check`);
+    console.error(`Unknown command "${command}". Expected: sync | sync-prompts | sync-pulls | sync-tokens | status | build | check`);
     process.exit(1);
 }

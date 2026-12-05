@@ -13,6 +13,7 @@ import type {
   BuildlogRepo,
   BuildlogRepoSummary,
   BuildlogSeriesPoint,
+  BuildlogTokenUsage,
   BuildlogVelocityBucket,
 } from "@vaportown/contracts";
 
@@ -465,6 +466,7 @@ export function compileBuildlogDataset(
   promptEvents: readonly BuildlogPromptEvent[] = [],
   pullRequests: readonly BuildlogPullRequest[] = [],
   sources: readonly BuildlogProviderSource[] = [],
+  tokenUsage: readonly BuildlogTokenUsage[] = [],
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -644,6 +646,7 @@ export function compileBuildlogDataset(
             featuredQuotes: chaptersFile.featuredQuotes ?? [],
             attribution: attributeBuildlogDeliveries(sortedCommits, promptEvents, pullRequests),
             sources,
+            ...(tokenUsage.length ? { tokenUsage } : {}),
           },
         }
       : {}),
@@ -740,11 +743,12 @@ export function renderBuildlogMarkdown(
     "",
   ];
 
+  const metrics: string[] = [];
   if (dataset.operator) {
     const { stats, attribution } = dataset.operator;
     const minutes = (value: number | null) => value === null ? "unavailable" : `${Number(value.toFixed(2))} min`;
     const count = (value: number | null) => value === null ? "unavailable" : value.toLocaleString("en-US", { maximumFractionDigits: 1 });
-    lines.push(
+    metrics.push(
       "## Delivery & Prompt Metrics",
       "",
       `- **Prompt to merged PR, median**: ${minutes(stats.medianPromptToMergeMin)} (middle 50% ${minutes(stats.p25PromptToMergeMin)}–${minutes(stats.p75PromptToMergeMin)}; p90 ${minutes(stats.p90PromptToMergeMin)})`,
@@ -759,13 +763,21 @@ export function renderBuildlogMarkdown(
     );
     if (dataset.operator.sources?.length) {
       const names = { antigravity: "Antigravity", codex: "Codex", claude: "Claude" };
-      lines.push("### Captured Sources", "", "| Source | Human prompts | Sessions | Capture state |", "| :--- | ---: | ---: | :--- |");
+      metrics.push("### Captured Sources", "", "| Source | Human prompts | Sessions | Capture state |", "| :--- | ---: | ---: | :--- |");
       for (const source of dataset.operator.sources) {
-        lines.push(`| ${names[source.provider]} | ${source.promptCount} | ${source.sessionCount} | ${source.status === "recorded" ? "Captured" : "Prepared; no captured activity"} |`);
+        metrics.push(`| ${names[source.provider]} | ${source.promptCount} | ${source.sessionCount} | ${source.status === "recorded" ? "Captured" : "Prepared; no captured activity"} |`);
       }
-      lines.push("", "Empty sources have no estimated delivery or change-size measurements. Source populations differ in task mix and capture coverage. Native user-event mirrors, forked histories, system input, and tool results are excluded from human prompt counts.", "");
+      metrics.push("", "Empty sources have no estimated delivery or change-size measurements. Source populations differ in task mix and capture coverage. Native user-event mirrors, forked histories, system input, and tool results are excluded from human prompt counts.", "");
     }
-    lines.push("### Reading the Capture", "",
+    if (dataset.operator.tokenUsage?.length) {
+      const names = { antigravity: "Antigravity", codex: "Codex", claude: "Claude" };
+      metrics.push("### Reported Agent Token Usage", "", "| Source | Input (including cache) | Cached input subset | Reported output | Measured prompts | Parent sessions |", "| :--- | ---: | ---: | ---: | ---: | ---: |");
+      for (const usage of dataset.operator.tokenUsage) {
+        metrics.push(`| ${names[usage.provider]} | ${count(usage.inputTokens)} | ${count(usage.cachedInputTokens)} | ${count(usage.outputTokens)} | ${usage.coveredPrompts} | ${usage.coveredSessions} |`);
+      }
+      metrics.push("", "Usage is bounded to the already captured parent-turn observations. Cached input is part of input and counts repeated context processing, not unique text. Output follows each provider's reported counter; Codex reasoning is already included. Delegated-worker usage and Antigravity system compaction records are outside this ledger. Missing usage remains unavailable. These counts do not estimate cost.", "");
+    }
+    metrics.push("### Reading the Capture", "",
       `The median linked return reaches a merged PR in ${minutes(stats.medianPromptToMergeMin)}. The middle half spans ${minutes(stats.p25PromptToMergeMin)} to ${minutes(stats.p75PromptToMergeMin)}, and the 90th percentile reaches ${minutes(stats.p90PromptToMergeMin)}. The distribution preserves those differences alongside its sample size.`,
       "",
       "The visual edition keeps the whole capture in view while a smaller time window is explored. Its provider plots share their axes. A selected prompt connects its changed lines and word count to a scrubbable clock containing the recorded request, merge, report, and last observation. Generated text remains part of the diff and can account for much of an individual return.",
@@ -773,15 +785,25 @@ export function renderBuildlogMarkdown(
       "A prompt may begin a project, redirect an existing conversation, or authorize the next step. The measured turn can include work begun earlier. Open the linked PRs to understand that context. Raw conversations stay local; only timing, counts, and public delivery evidence enter the static capture.",
       "");
   }
-  lines.push("## Repositories", "");
+  const repositories: string[] = [];
+  repositories.push("## Repositories", "");
 
   for (const r of dataset.repos) {
-    lines.push(
+    repositories.push(
       `- [**${r.repo.github}**](https://github.com/${r.repo.github}) — ${r.repo.role} (${r.commitCount} commits, +${r.insertions}/-${r.deletions})`,
     );
   }
 
-  lines.push("");
+  repositories.push("");
+
+  if (dataset.operator?.habits.length) {
+    lines.push("## How the work is steered", "");
+    for (const pattern of dataset.operator.habits) {
+      lines.push(`### ${pattern.title}`, "", pattern.summary, "");
+      if (pattern.quotes[0]) lines.push(`> ${pattern.quotes[0]}`, "");
+    }
+    lines.push("A short follow-up carries earlier context. The useful instruction identifies the next decision and keeps the result available to later work.", "");
+  }
 
   for (const ch of dataset.chapters) {
     lines.push(`## ${ch.index}. ${ch.title}`);
@@ -831,6 +853,8 @@ export function renderBuildlogMarkdown(
     }
     lines.push("");
   }
+
+  lines.push(...repositories, ...metrics);
 
   return `${lines.join("\n").trimEnd()}\n`;
 }

@@ -8,6 +8,7 @@ This document encodes how `vapor.town/buildlog` is maintained so any future edit
 buildlog/repos.json                   Tracked repositories, GitHub slugs, layers, and lane colors
 buildlog/commits.cache.json           Machine-owned incremental commit cache + per-repo watermarks
 buildlog/prompts.cache.json           Machine-owned anonymous provider timing/count telemetry cache
+buildlog/tokens.cache.json            Optional provider usage ledger, bound to the exact captured events
 buildlog/chapters.json                Editor-owned narrative chapters, curated prompt quotes & habits
 scripts/buildlog.mjs                  Zero-dependency incremental sync, compiler, and integrity checker
 apps/web/src/data/buildlog.generated.json  Compiled lazy-loaded dataset for /buildlog
@@ -47,7 +48,7 @@ Each chapter in `buildlog/chapters.json` has four editorial surfaces:
 
 1. **`title`**: Concrete, evocative, and architectural—name the strategic move, not just the date.
 2. **`strategy`** (1 sentence): State the *why* plainly. What bottleneck was the builder removing, or what capability was being unlocked?
-3. **`narrative`** (2–3 crisp paragraphs): Paint the narrative throughline across repos. Explain *why* a repo split out, *why* a design was simplified or deleted, and how parallel tracks converged. Avoid hype and filler; treat the reader as a sharp engineer reading systems journalism.
+3. **`narrative`** (one paragraph, roughly 45–70 words): Connect the decision to what shipped and what later work can reuse. Explain a repository split, a deletion, or a convergence concretely. Remove repeated setup, vague praise, and guarantees about quality.
 4. **`highlights`** (3–5 inflection points): Anchor the narrative to specific verifiable commits/PRs (`repo`, full 40-char `sha`, optional `prNumber`) with a bold lead-in and one-sentence explanation.
 
 Set `editor` (your name/agent identifier) and `editedAt` (ISO-8601 timestamp), and update top-level `meta.updatedAt` (and `meta.subtitle` if the overall scope grew).
@@ -75,7 +76,7 @@ npm run budgets
 
 ## Delivery metrics and transcript evidence
 
-The visual essay combines descriptive metrics, focus-and-context code volume, provider distributions, and inspectable prompt traces. The chronological narrative remains available in the chronicle. Keep sample counts and attribution coverage visible whenever reporting a latency or change-size statistic.
+The strategic chronicle and prompting patterns lead the page. A compact opening establishes the scale; the visible wave selector connects each decision to a curated instruction and public receipts. The improvement loop has concrete before/after CI ceilings, with measured results in a separate column. Code volume follows; delivery distributions and prompt traces open on request. Keep sample counts and attribution coverage beside a measurement.
 
 Refresh the source evidence before compiling:
 
@@ -83,6 +84,7 @@ Refresh the source evidence before compiling:
 npm run buildlog:sync -- --fetch
 npm run buildlog:sync-pulls
 npm run buildlog:sync-prompts
+npm run buildlog:sync-tokens
 npm run buildlog:build
 npm run buildlog:check
 ```
@@ -120,7 +122,7 @@ Serve a fresh build on a loopback origin outside browser lanes. Run the walk und
 
 ## A visual essay, with several levels of evidence
 
-The page is now a continuous field note. Keep its four questions in sequence: the rhythm of the captured day, the distribution of returns, one prompt’s observed clock, and the limits of the capture. Prose introduces a specific question; the adjacent figure lets the reader examine it. Headline readings stay near the opening, and the full chronicle remains available below.
+Keep four questions in sequence: how the suite takes shape, how one person directs the agents, how improvements become checked constraints, and what pace the evidence records. All wave choices remain visible while one wave’s details are read. Prompts, outcomes, and receipts belong together. The patterns are editorial readings of curated excerpts, not automated classifications of every request. Detailed analytics support that argument through progressive disclosure. The Markdown edition also places the prompting patterns and chronicle before the detailed metrics.
 
 Design references and their concrete application:
 
@@ -135,6 +137,20 @@ The distributions have different denominators: delivery latency is per linked PR
 One immutable case is deliberately decomposed in the current capture: the 17-word Codex continuation links vaportown PRs #60 and #62, totaling 14,806 additions plus deletions. In the #60 merge diff, the two generated JSON feeds account for 7,298 changed lines; commits/prompts/pull-request caches account for 4,255. Other text, including #62’s parser repair, totals 3,253. Thus 11,553 / 14,806 = 78.0% is generated feeds and machine-owned caches. Verify with `git show 7dbb1f99cfb8614b356e7f249f4554fe2f576f7e --numstat` and the #62 receipt before editing the case. The figure appears only when that exact observed return is selected. Its point is to show what a large diff contains.
 
 The capture is a fingerprinted static JSON asset fetched once per page-module lifetime. Provider controls, zooming, and scrubbing reuse it; no transcript or GitHub query runs in the browser. A failed or malformed capture gets a retry and a Markdown fallback. The versioned asset URL keeps normal browser caching tied to the built snapshot.
+
+## Foundations, patterns, and ratchets
+
+The nine chapter narratives contain about 500 words in total. Each names a decision, the capability that shipped, and the part later work can reuse. Keep curated quotations verbatim; tighten their editorial outcomes instead of rewriting the person’s words. A short approval inherits the earlier conversation and does not establish a general words-to-code conversion rate.
+
+The ratchet table uses immutable indexed receipts. Web main-client gzip ceilings move from 350 through 200, 190, and 180 to 130 kB (vaportown PRs #40, #43, #45); the last change records 112.74 kB measured. Browser warm-test time moves from 15 to 6 seconds, with 3,338 ms recorded (vapor-browser #20). The Mac reducer p99 ceiling moves from 250 to 50 µs, with approximately 10 µs measured (vapor-mac #12). Render a row only while its exact final receipt is indexed. These are allowed maxima and recorded measurements, not promises that all later results improve. The same web change recalibrates an icon ceiling upward for shared Linux runners; keep the method evidence-based.
+
+## Frozen parent-agent token ledger
+
+`npm run buildlog:sync-tokens` reads usage inside the existing prompts’ `timestampMs`–`observedEndMs` windows. It does not refresh prompt or commit capture. The output contains only three aggregate provider rows in `buildlog/tokens.cache.json`, bound to SHA-256 of `JSON.stringify(events)`. Build/check reject stale or malformed ledgers. Refresh the ledger after intentionally refreshing the prompts; a missing source fails without replacing the existing ledger. With no ledger, legacy captures remain valid and token readings stay unavailable.
+
+Antigravity reports per-response fresh-input, cache-read, and output counts. Add fresh input and cache reads once to normalize inclusive input; ignore system compaction and mirrored logs. Distinct calls can reuse a step index. Codex reports cumulative counters: difference monotone snapshots, preserve a preceding baseline across excluded time, ignore repeated snapshots, and leave invalid/reset/originless first costs unclaimed. Input already includes cache; output already includes reasoning. Claude’s prepared reader combines fresh input, cache reads and cache writes, and deduplicates streamed representations by message identity. The [Claude cache accounting definition](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) and [OpenAI token categories](https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens) support those native field relationships.
+
+The frozen 108-turn capture measures 107 turns in nine of ten parent sessions: 1,372,713 reported output tokens; 376,096,749 inclusive input tokens, of which 360,920,713 are cached input. Headline output keeps the enormous repeated-context traffic from being mistaken for unique authored material. One Codex turn has no usage record; Claude has no captured activity. Unknown stays unavailable. Delegated agents and later activity are excluded. These counters do not estimate cost, and reasoning is never added twice.
 
 ## Native provider readers
 
