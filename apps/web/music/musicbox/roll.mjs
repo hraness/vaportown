@@ -776,7 +776,8 @@ export async function createField(canvas, edition = 1) {
     if (lastEffects !== rack.revision) {
       lastEffects = rack.revision;
       const info = [...rack.values.values()].filter(f => f.touched).map(f =>
-        rackName(bar, lanes[f.row]) + ' · ' + parameters[f.column][0] + ' ' + f.label).join('. ');
+        (f.column === 8 ? f.instrument : rackName(bar, lanes[f.row])) +
+        ' · ' + parameters[f.column][0] + ' ' + f.label).join('. ');
       document.getElementById('effects').textContent = info;
       canvas.dataset.effects = String([...rack.values.values()].filter(f => f.touched).length);
     }
