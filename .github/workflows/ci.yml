@@ -167,7 +167,7 @@ jobs:
           node-version-file: .node-version
       - name: Cache Lean build artifacts
         if: needs.changes.outputs.formal == 'true'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             specs/lean/.lake
@@ -214,7 +214,7 @@ jobs:
           node-version-file: .node-version
       - name: Cache tla2tools.jar
         if: needs.changes.outputs.formal == 'true'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/tla2tools
           key: tla2tools-${{ env.TLA2TOOLS_VERSION }}-${{ env.TLA2TOOLS_SHA256 }}
