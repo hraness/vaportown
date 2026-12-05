@@ -11,7 +11,7 @@
 <h1 align="center">vapor.town</h1>
 
 <p align="center">
-  Website, documentation, and build history for the Vapor suite.
+  The site for <a href="https://github.com/hraness/vapor">Vapor</a>: product pages, docs, the build history and Vapor Pro accounts.
   <br />
   <a href="#about">About</a>
   ·
@@ -22,9 +22,20 @@
   <a href="https://vapor.town/buildlog">Buildlog</a>
 </p>
 
+<p align="center">
+  <a href="https://vapor.town"><img alt="The top of vapor.town: the Vapor menu hanging from a Mac menu bar, next to a terminal running coding agents in split panes." src="docs/images/home.png" width="100%" /></a>
+</p>
+
 ## About
 
-`vaportown` is the public source repository for [vapor.town](https://vapor.town), serving the Vapor product pages, documentation (both HTML and machine-readable `/docs/*.md` + `/llms.txt`), Buildlog, downloads, pricing, and account/device management. The landing page uses the shared deterministic 2D/3D mockup engine.
+Vapor is a free menu bar app and CLI for sending tasks to coding agents and using more than one AI subscription. This repo is its website, [vapor.town](https://vapor.town):
+
+- **Product pages** for [the Mac app](https://vapor.town/dispatch), [the CLI](https://vapor.town/router) and [Vapor Browser](https://vapor.town/browser), plus [how Vapor compares](https://vapor.town/compare) with other tools.
+- **Docs**, as pages and as plain Markdown for agents (`/docs/*.md`, `/llms.txt`).
+- **[Buildlog](https://vapor.town/buildlog)**, the record of how Vapor is being built.
+- **Vapor Pro**: sign-in, billing and the relay that links several machines.
+
+The product pictures on the site are not drawings. The menu is rendered by the Mac app's own views and the browser window by Vapor Browser's, both with sample data, and `scripts/product-shots.mjs` renders the site's figures to PNG for the READMEs.
 
 It is built on React 19, TanStack Router, Vite, and Cloudflare Workers + D1, with strict workspace boundaries and a fast, multi-layer verification pyramid.
 
@@ -64,13 +75,13 @@ npm run dev
 | `npm run budgets` | Code-enforced bundle-size and latency budgets (`budgets.json`) |
 | `npm run verify:public` | Public-repo hygiene and secret/ID leak check |
 
-## Vapor Suite
+## The rest of Vapor
 
-- [**vapor**](https://github.com/hraness/vapor) — Self-organizing Rex task dispatcher, in-place PTY router, and `vapord` pool daemon
-- [**vapor-mac**](https://github.com/hraness/vapor-mac) — Native macOS 14+ menu bar companion (`Vapor.app`)
-- [**vapor-browser**](https://github.com/hraness/vapor-browser) — Standalone macOS `WKWebView` browser daemon and MCP server
-- [**vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset) — Isolated WebKit plugin for redeeming earned Claude resets
-- [**vapor-diagrams**](https://github.com/hraness/vapor-diagrams) — Zero-dependency inline SVG diagram engine
+- [**vapor**](https://github.com/hraness/vapor): the CLI that starts agents on the subscription with the most room and switches at a limit
+- [**vapor-mac**](https://github.com/hraness/vapor-mac): the menu bar app
+- [**vapor-browser**](https://github.com/hraness/vapor-browser): a browser your agents share
+- [**vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset): optional helper that presses Claude's reset button
+- [**vapor-diagrams**](https://github.com/hraness/vapor-diagrams): draws the architecture diagrams
 
 ## License
 
