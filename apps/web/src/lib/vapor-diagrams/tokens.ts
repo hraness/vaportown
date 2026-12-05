@@ -4,8 +4,7 @@
  * Zero runtime dependencies; safe for browser, Cloudflare Workers, SSR, and Node 24.
  */
 
-export const VAPOR_FONT_FAMILY =
-  "'OpenMono Nerd', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+export { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 
 export interface VaporThemeTokens {
   readonly canvas: string;

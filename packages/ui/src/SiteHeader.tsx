@@ -63,6 +63,26 @@ export function SiteHeader({
   const [brandMenuOpen, setBrandMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const brandTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // At phone widths the controls can wrap. Keep anchors below the actual sticky bar.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    function updateOffset() {
+      if (!header) return;
+      const inset = parseFloat(getComputedStyle(header).top) || 0;
+      root.style.setProperty("--anchor-offset", `${Math.ceil(header.offsetHeight + inset + 12)}px`);
+    }
+    updateOffset();
+    const observer = new ResizeObserver(updateOffset);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--anchor-offset");
+    };
+  }, []);
 
   useEffect(() => {
     function onScroll() {
@@ -91,6 +111,7 @@ export function SiteHeader({
 
   return (
     <header
+      ref={headerRef}
       className="panel t-black nav-panel ui-sticky-header"
       data-scrolled={scrolled}
     >

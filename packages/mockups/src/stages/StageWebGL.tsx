@@ -687,7 +687,6 @@ export function StageWebGL({
             padding: "24px",
             textAlign: "center",
             color: "#2c2822",
-            fontFamily: "'OpenMono Nerd', ui-monospace, monospace",
           }}
         >
           <div
@@ -760,7 +759,6 @@ export function StageWebGL({
             backdropFilter: "blur(10px)",
             WebkitBackdropFilter: "blur(10px)",
             boxShadow: "0 4px 16px rgba(0, 0, 0, 0.24)",
-            fontFamily: "'OpenMono Nerd', ui-monospace, monospace",
             fontSize: "11px",
             fontWeight: 600,
             letterSpacing: "0.02em",
@@ -822,7 +820,6 @@ export function StageWebGL({
                 ? "0 10px 28px rgba(0, 0, 0, 0.45)"
                 : "0 10px 28px rgba(15, 23, 42, 0.14)",
             backdropFilter: "blur(10px)",
-            fontFamily: "'OpenMono Nerd', ui-monospace, monospace",
           }}
         >
           <div

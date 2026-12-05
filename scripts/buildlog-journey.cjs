@@ -5,8 +5,7 @@ const pw = require('playwright-core');
 const { resolvePinnedBrowserPath, pinnedChromiumLaunchOptions } = require('./buildlog-browser.cjs');
 const { createBuildlogEssayFixture } = require('./fixtures/buildlog-essay-fixture.cjs');
 const {
-  createBuildlogEssayAnalysis, selectBuildlogEssayProvider, computeMultiMetricSeries,
-  busiestBuildlogWindow, parseIsoTzOffsetMinutes,
+  createBuildlogEssayAnalysis, selectBuildlogEssayProvider, parseIsoTzOffsetMinutes,
 } = require('../packages/domain/src/index.ts');
 
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
@@ -121,6 +120,26 @@ async function exploreMetrics(page) {
 async function noOverflow(page) {
   const dimensions = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
   assert.ok(dimensions.document <= dimensions.viewport, `Viewport overflow: ${JSON.stringify(dimensions)}`);
+}
+async function assertOpenMono(page) {
+  const result = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const family = value => value.split(',')[0].trim().replace(/^["']|["']$/g, '');
+    const mismatches = [];
+    for (const element of document.body.querySelectorAll('*')) {
+      if (!element.checkVisibility() || !element.getClientRects().length) continue;
+      const hasText = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      if (!hasText && !element.matches('input, select, textarea, button')) continue;
+      const actual = family(getComputedStyle(element).fontFamily);
+      if (actual !== 'OpenMono Nerd') mismatches.push([element.localName, element.className, actual]);
+    }
+    return {
+      loaded: [...document.fonts].some(face => family(face.family) === 'OpenMono Nerd' && face.status === 'loaded'),
+      mismatches,
+    };
+  });
+  assert.ok(result.loaded, 'The bundled OpenMono Nerd font loaded.');
+  assert.deepEqual(result.mismatches, [], 'Visible essay copy, charts and controls use the Vapor Town typeface.');
 }
 async function inputValue(page, name, expected) {
   await page.waitForFunction(({ name, expected }) => {
@@ -269,6 +288,12 @@ async function patternFilterRecovery(page, feed, link) {
   const targetId = await link.getAttribute('data-chapter-id');
   assert.ok(feed.chapters.some(chapter => chapter.id === targetId), 'Pattern navigation targets an indexed wave.');
   const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
+  const repository = page.getByRole('combobox', { name: 'Code volume repository', exact: true });
+  const repo = feed.repos.find(source => source.commitCount > 0).repo.id;
+  await repository.selectOption(repo);
+  const picker = page.locator('.be-wave-picker button[data-chapter-id]');
+  assert.deepEqual(await picker.evaluateAll(buttons => buttons.map(item => item.dataset.chapterId)),
+    feed.chapters.map(chapter => chapter.id), 'Choosing a repository in hourly activity preserves every strategic wave.');
   const other = feed.chapters.find(chapter => chapter.id !== targetId);
   const restored = async () => {
     await page.waitForFunction(({ targetId, count }) => {
@@ -278,6 +303,7 @@ async function patternFilterRecovery(page, feed, link) {
         document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === count;
     }, { targetId, count: feed.chapters.length });
     assert.equal(await search.inputValue(), '', `${targetId}: pattern navigation clears the chronicle search`);
+    assert.equal(await repository.inputValue(), repo, 'Opening a prompt keeps the chosen repository in the work record.');
     assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
   };
   if (other) {
@@ -289,14 +315,11 @@ async function patternFilterRecovery(page, feed, link) {
     await link.click();
     await restored();
   }
-  const repository = page.getByRole('combobox', { name: 'Code volume repository', exact: true });
-  await repository.selectOption(feed.repos.find(source => source.commitCount > 0).repo.id);
   await search.fill('zz__no_pattern_navigation_match__');
   await page.getByRole('status').filter({ hasText: 'No waves or commits match' }).waitFor();
   assert.equal(await page.locator('#chronicle-detail').count(), 0, 'The empty chronicle first has no target panel.');
   await link.click();
   await restored();
-  assert.equal(await repository.inputValue(), '', `${targetId}: pattern navigation also clears the repository filter`);
 }
 async function tokenLedger(page, feed, checkpoint) {
   const ledger = page.locator('details.be-token-ledger');
@@ -558,7 +581,7 @@ async function strategyFlow(page, feed, checkpoint = false) {
   await page.waitForFunction(() => document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === 1);
   assert.equal(await picker.getByRole('button').count(), 1);
   await page.locator(`#chronicle-detail[data-chapter-id="${feed.chapters[0].id}"]`).waitFor();
-  await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
   await page.waitForFunction(count => document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === count, feed.chapters.length);
   assert.equal(await search.inputValue(), '');
   assert.equal(await picker.getByRole('button').count(), feed.chapters.length);
@@ -705,74 +728,132 @@ async function providerCoverage(page, feed, checkpoint = false) {
   return analysis;
 }
 
-async function volumeControls(page, feed, checkpoint = true) {
-  const repository = page.getByRole('combobox', { name: 'Code volume repository' });
+function clockHours(commits, offset) {
+  const hour = 3600000, shift = offset * 60000;
+  const hourStart = ms => Math.floor((ms + shift) / hour) * hour - shift;
+  const first = hourStart(Math.min(...commits.map(commit => commit.timestampMs)));
+  const last = hourStart(Math.max(...commits.map(commit => commit.timestampMs)));
+  const hours = [];
+  for (let start = first; start <= last; start += hour) {
+    const rows = commits.filter(commit => commit.timestampMs >= start && commit.timestampMs < start + hour);
+    const changed = rows.reduce((sum, row) => sum + row.insertions + row.deletions, 0);
+    const date = new Date(start + shift).toISOString().slice(0, 10);
+    hours.push({ start, date, changed, rows });
+  }
+  return hours;
+}
+
+async function volumeControls(page, feed, checkpoint) {
+  const volume = page.locator('.be-volume');
+  const repository = volume.getByRole('combobox', { name: 'Code volume repository', exact: true });
+  const date = volume.getByRole('combobox', { name: 'Code volume date', exact: true });
+  const hourButtons = volume.getByRole('button', { name: /^Inspect \d\d:\d\d,/ });
+  const selected = volume.getByRole('region', { name: 'Selected hour', exact: true });
+  const offset = parseIsoTzOffsetMinutes(feed.stats.spanStart);
+  const all = feed.chapters.flatMap(chapter => chapter.commits);
+  const peak = hours => hours.reduce((highest, next) => next.changed > highest.changed ? next : highest);
+  const button = hour => hourButtons.and(volume.locator(`[data-start-ms="${hour.start}"]`));
+
+  async function verifyDay(hours, expectedDate) {
+    const day = hours.filter(hour => hour.date === expectedDate);
+    const total = day.reduce((sum, hour) => sum + hour.changed, 0);
+    const busiest = peak(day);
+    if (total) {
+      const range = `${clock(busiest.start, offset)}–${clock(busiest.start + 3600000, offset)}`;
+      const repo = await repository.inputValue();
+      const scope = repo ? repo + "’s diff" : "the day’s diff";
+      await volume.getByRole('heading', { name: `${range} accounted for ${Math.round(100 * busiest.changed / total)}% of ${scope}`, exact: true }).waitFor();
+    }
+    const expected = day.map(hour => [
+      hour.start, hour.changed, `Inspect ${clock(hour.start, offset)}, ${formatNumber(hour.changed)} changed lines, ${formatNumber(hour.rows.length)} commit${hour.rows.length === 1 ? '' : 's'}`,
+    ]);
+    const actual = await hourButtons.evaluateAll(buttons => buttons.map(item => [
+      Number(item.dataset.startMs), Number(item.dataset.changedLines), item.getAttribute('aria-label'),
+    ]));
+    assert.deepEqual(actual, expected, 'Each clock hour reports the changed lines and commits for this repository and date.');
+  }
+
+  async function verifySelection(hour) {
+    assert.equal(await button(hour).getAttribute('aria-pressed'), 'true');
+    assert.equal(await hourButtons.and(volume.locator('[aria-pressed="true"]')).count(), 1);
+    const quarters = Array.from({ length: 4 }, (_, i) => {
+      const start = hour.start + i * 900000;
+      const rows = hour.rows.filter(commit => commit.timestampMs >= start && commit.timestampMs < start + 900000);
+      return [start, rows.reduce((sum, row) => sum + row.insertions + row.deletions, 0)];
+    });
+    const plotted = await selected.locator('[data-start-ms][data-changed-lines]').evaluateAll(elements =>
+      elements.map(item => [Number(item.dataset.startMs), Number(item.dataset.changedLines)]));
+    assert.deepEqual(plotted, quarters, 'Quarter-hour marks account for every changed line, including quiet intervals.');
+    const added = hour.rows.reduce((sum, row) => sum + row.insertions, 0);
+    const removed = hour.changed - added;
+    await selected.getByText(`+${formatNumber(added)} added`, { exact: true }).waitFor();
+    await selected.getByText(`−${formatNumber(removed)} removed`, { exact: true }).waitFor();
+    const links = await selected.locator('a[href]').evaluateAll(items => items.map(item => item.href).sort());
+    assert.deepEqual(links, hour.rows.map(row => row.commitUrl).sort(), 'The hour links to each of its indexed commits.');
+  }
+
+  assert.equal(await volume.getByRole('slider').count(), 0, 'The work record can be read without adjusting time windows.');
+  await repository.selectOption('');
+  const hours = clockHours(all, offset), busiest = peak(hours);
+  await verifyDay(hours, busiest.date);
+  await verifySelection(busiest);
+  const dates = [...new Set(hours.map(hour => hour.date))];
+  assert.equal(await date.count(), dates.length > 1 ? 1 : 0);
+  if (dates.length > 1) {
+    const other = dates.find(day => day !== busiest.date);
+    await date.selectOption(other);
+    await verifyDay(hours, other);
+    await verifySelection(peak(hours.filter(hour => hour.date === other)));
+  }
+
   const repo = feed.repos.find(source => source.commitCount > 0).repo.id;
   await repository.selectOption(repo);
-  await page.getByRole('combobox', { name: 'Code volume measure' }).selectOption('changed');
-  const granularity = page.getByRole('group', { name: 'Code volume granularity', exact: true });
-  for (const [label, minutes] of [['5m', 5], ['1h', 60], ['1d', 1440]]) {
-    const button = granularity.getByRole('button', { name: label, exact: true });
-    await button.click();
-    await page.getByRole('img', { name: `Lines changed per ${minutes} minutes`, exact: true }).waitFor();
-    assert.equal(await button.getAttribute('aria-pressed'), 'true');
-    const range = page.getByRole('slider', { name: 'Inspect code volume bucket', exact: true });
-    await range.press('Home');
-    await inputValue(page, 'Inspect code volume bucket', 0);
-    if (Number(await range.getAttribute('max')) > 0) {
-      await range.press('ArrowRight');
-      await inputValue(page, 'Inspect code volume bucket', 1);
+  const scoped = clockHours(all.filter(commit => commit.repo === repo), offset);
+  const repoPeak = peak(scoped);
+  await verifyDay(scoped, repoPeak.date);
+  await verifySelection(repoPeak);
+  const day = scoped.filter(hour => hour.date === repoPeak.date);
+  const alternate = day.find(hour => hour.rows.length === 0 && hour.start !== repoPeak.start)
+    ?? day.find(hour => hour.start !== repoPeak.start);
+  if (alternate) {
+    if (checkpoint === 'phone') await button(alternate).tap();
+    else {
+      await button(alternate).focus();
+      await button(alternate).press('Enter');
     }
-    assert.doesNotMatch(await page.locator('.be-bucket-detail').innerText(), /NaN|Infinity|undefined/);
+    await verifySelection(alternate);
+    if (!alternate.rows.length) await selected.getByText('No indexed commits this hour.', { exact: true }).waitFor();
+    await button(repoPeak).click();
+    await verifySelection(repoPeak);
   }
-  const commits = feed.chapters.flatMap(chapter => chapter.commits).filter(commit => commit.repo === repo);
-  const offset = parseIsoTzOffsetMinutes(feed.stats.spanStart);
-  const day = ms => Math.floor((ms + offset * 60000) / 86400000);
-  const firstDay = day(Math.min(...commits.map(commit => commit.timestampMs)));
-  const dayCommits = commits.filter(commit => day(commit.timestampMs) === firstDay);
-  await page.getByRole('slider', { name: 'Inspect code volume bucket', exact: true }).press('Home');
-  await inputValue(page, 'Inspect code volume bucket', 0);
-  const detail = await page.locator('.be-bucket-detail').innerText();
-  assert.ok(detail.includes(`+${formatNumber(dayCommits.reduce((sum, commit) => sum + commit.insertions, 0))} added`));
-  assert.ok(detail.includes(`−${formatNumber(dayCommits.reduce((sum, commit) => sum + commit.deletions, 0))} deleted`));
-
-  await page.locator('.be-volume').getByRole('button', { name: 'Busiest hour', exact: true }).click();
-  const full = computeMultiMetricSeries(commits, [], 15, offset);
-  const busy = busiestBuildlogWindow(full, 60, 'changed');
-  assert.ok(busy);
-  const expectedStart = full.findIndex(bucket => bucket.startMs === busy.startMs);
-  const expectedEnd = full.findLastIndex(bucket => bucket.endMs === busy.endMs);
-  await inputValue(page, 'Window start', expectedStart);
-  await inputValue(page, 'Window end', expectedEnd);
-  await page.getByRole('img', { name: 'Lines changed per 15 minutes', exact: true }).waitFor();
-  assert.ok((await page.locator('.be-volume figcaption').innerText()).includes(`${formatNumber(busy.score)} lines changed`));
-  if (checkpoint) await screenshot(page, '02-focused-code-volume.png', '.be-volume .be-plot');
-  await page.getByRole('button', { name: 'Reset zoom', exact: true }).click();
-  await inputValue(page, 'Window start', 0);
-  await inputValue(page, 'Window end', full.length - 1);
-  if (full.length > 3) {
-    const start = page.getByRole('slider', { name: 'Window start', exact: true });
-    await start.press('Home');
-    await start.press('ArrowRight');
-    await inputValue(page, 'Window start', 1);
-    const end = page.getByRole('slider', { name: 'Window end', exact: true });
-    await end.press('End');
-    await end.press('ArrowLeft');
-    await inputValue(page, 'Window end', full.length - 2);
-    await page.getByRole('button', { name: 'Reset zoom', exact: true }).click();
-    const overview = page.getByRole('img', { name: 'Whole-capture overview; drag horizontally to choose a time window', exact: true });
-    await overview.scrollIntoViewIfNeeded();
-    const box = await overview.boundingBox();
-    assert.ok(box?.width && box?.height);
-    await page.mouse.move(box.x + box.width * .28, box.y + box.height * .5);
-    await page.mouse.down();
-    try { await page.mouse.move(box.x + box.width * .68, box.y + box.height * .5, { steps: 8 }); }
-    finally { await page.mouse.up(); }
-    const chosenStart = Number(await start.inputValue()), chosenEnd = Number(await end.inputValue());
-    assert.ok(chosenStart > 0 && chosenEnd < full.length - 1 && chosenEnd >= chosenStart, 'Pointer brush narrows the recorded window.');
-    await page.getByRole('button', { name: 'Reset zoom', exact: true }).click();
+  if (repoPeak.rows.length > 1) {
+    const disclosure = selected.locator('details');
+    const receipt = selected.getByRole('link');
+    assert.equal(await receipt.count(), 1, 'The largest commit is visible at a glance.');
+    const largest = Math.max(...repoPeak.rows.map(row => row.insertions + row.deletions));
+    const firstUrl = await receipt.getAttribute('href');
+    assert.ok(repoPeak.rows.some(row => row.commitUrl === firstUrl && row.insertions + row.deletions === largest),
+      'The first visible receipt belongs to a largest commit.');
+    await disclosure.locator('summary').press('Enter');
+    assert.equal(await receipt.count(), repoPeak.rows.length);
+    await disclosure.locator('summary').press('Enter');
   }
-  return repo;
+  await repository.selectOption('');
+  await verifySelection(busiest);
+  if (checkpoint === 'desktop') await screenshot(page, '02-hourly-code-volume.png', '#rhythm');
+  if (checkpoint === 'phone') {
+    await screenshot(page, '06-phone-code-volume.png', '.be-volume button[data-start-ms][aria-pressed="true"]');
+    const bounds = await volume.evaluate(element => ({
+      content: element.scrollWidth, width: element.clientWidth,
+      clipped: [...element.querySelectorAll('button, select')].filter(item => {
+        const box = item.getBoundingClientRect();
+        return box.width && (box.left < 0 || box.right > document.documentElement.clientWidth);
+      }).map(item => item.textContent),
+    }));
+    assert.ok(bounds.content <= bounds.width, 'Hourly comparisons fit a 320 px screen without horizontal panning.');
+    assert.deepEqual(bounds.clipped, [], 'Every timeline control fits the phone viewport.');
+  }
+  await assertOpenMono(page);
 }
 
 async function inspectPrompt(page, analysis, outcome, offset, checkpoint) {
@@ -851,7 +932,8 @@ async function recoverChronicle(page, feed, quote) {
   if (!quote) await screenshot(page, '05-empty-chronicle-filter.png', '.be-chronicle-controls');
   await page.getByRole('button', { name: 'Show all work', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.be-chronicle-controls input[type="search"]')?.value === '');
-  assert.equal(await page.getByRole('combobox', { name: 'Code volume repository', exact: true }).inputValue(), '');
+  assert.equal(await page.getByRole('combobox', { name: 'Code volume repository', exact: true }).inputValue(), repo,
+    'Clearing the chronicle search preserves the repository chosen in the work record.');
   assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
   await chooseWave(page, feed.chapters[0]);
   const first = page.locator('#chronicle-detail');
@@ -893,7 +975,7 @@ async function run() {
     await deliveryCycle(page, feed, '10-delivery-cycle.png');
     await exploreMetrics(page);
     const analysis = await providerCoverage(page, feed, true);
-    const repo = await volumeControls(page, feed);
+    await volumeControls(page, feed, 'desktop');
     await promptControls(page, analysis, feed);
     await recoverChronicle(page, feed);
     await noOverflow(page);
@@ -912,11 +994,7 @@ async function run() {
     await screenshot(mobile, '06b-phone-chronicle.png', '#chronicle-detail');
     await exploreMetrics(mobile);
     await providerCoverage(mobile, feed);
-    await mobile.getByRole('combobox', { name: 'Code volume repository', exact: true }).selectOption(repo);
-    await mobile.getByRole('combobox', { name: 'Code volume measure', exact: true }).selectOption('deletions');
-    await mobile.getByRole('group', { name: 'Code volume granularity', exact: true }).getByRole('button', { name: '1h', exact: true }).click();
-    await mobile.getByRole('img', { name: 'Lines deleted per 60 minutes', exact: true }).waitFor();
-    await screenshot(mobile, '06-phone-code-volume.png', '.be-volume .be-plot');
+    await volumeControls(mobile, feed, 'phone');
     await noOverflow(mobile);
     assert.equal(captures.get(phone).attempts, 1);
 
@@ -949,7 +1027,7 @@ async function run() {
     await chooseSource(fixturePage, syntheticAnalysis, null);
     const multi = syntheticAnalysis.linkedOutcomes.find(outcome => outcome.deliveries.length > 1);
     await inspectPrompt(fixturePage, syntheticAnalysis, multi, parseIsoTzOffsetMinutes(fixture.dataset.stats.spanStart));
-    await volumeControls(fixturePage, fixture.dataset, false);
+    await volumeControls(fixturePage, fixture.dataset);
     await recoverChronicle(fixturePage, fixture.dataset, fixture.quote);
     await noOverflow(fixturePage);
     assert.equal(captures.get(synthetic).attempts, 2, 'Recovered fixture remains cached across all interactions.');
@@ -957,7 +1035,7 @@ async function run() {
     console.log(JSON.stringify({ strategicWaves: feed.chapters.length, promptingPatterns: feed.operator.habits.length,
       strategy: 'visible chronicle, chapter/quote selection, public receipts, measured ratchets',
       metrics: 6, sources: analysis.providers.map(source => ({ provider: source.provider, prompts: source.prompts })),
-      linkedDeliveries: analysis.deliveries.length, granularities: ['5m', '1h', '1d'], focus: 'busy hour, pointer brush, keyboard handles',
+      linkedDeliveries: analysis.deliveries.length, volume: 'local clock hours, quarter-hour totals, keyboard and touch',
       trace: 'prompt/merge/report/observed end', syntheticClaude: 2, recovery: 'capture retry and empty chronicle filter',
       phone: '320x568', reducedMotion: true, pageErrors: exceptions.length }));
   } finally {

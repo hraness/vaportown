@@ -1,3 +1,4 @@
+import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 import * as THREE from "three";
 import type { ThemeMode } from "../types.js";
 
@@ -275,6 +276,7 @@ function createKeyboardTextures(): KeyboardTextures {
   const W = 2048;
   const H = 1024;
 
+  const legends: Array<() => void> = [];
   const colorCanvas = document.createElement("canvas");
   colorCanvas.width = W;
   colorCanvas.height = H;
@@ -446,52 +448,52 @@ function createKeyboardTextures(): KeyboardTextures {
         return;
       }
 
-      const fontFamily =
-        '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
-      ctx.textBaseline = "middle";
+      legends.push(() => {
+        ctx.textBaseline = "middle";
 
-      if (isModifierRow && subLabel) {
-        // Bottom-row modifier keys: symbol on upper corner, label on bottom
-        ctx.font = `500 22px ${fontFamily}`;
-        ctx.fillStyle = "rgba(240, 244, 250, 0.82)";
-        ctx.textAlign = "right";
-        ctx.fillText(subLabel, x + w - 16, y + h * 0.3);
+        if (isModifierRow && subLabel) {
+          // Bottom-row modifier keys: symbol on upper corner, label on bottom
+          ctx.font = `500 22px ${VAPOR_FONT_FAMILY}`;
+          ctx.fillStyle = "rgba(240, 244, 250, 0.82)";
+          ctx.textAlign = "right";
+          ctx.fillText(subLabel, x + w - 16, y + h * 0.3);
 
-        ctx.font = `500 17px ${fontFamily}`;
-        ctx.fillStyle = "rgba(234, 239, 246, 0.72)";
-        ctx.textAlign = "center";
-        ctx.fillText(label, x + w / 2, y + h * 0.72);
-        return;
-      }
+          ctx.font = `500 17px ${VAPOR_FONT_FAMILY}`;
+          ctx.fillStyle = "rgba(234, 239, 246, 0.72)";
+          ctx.textAlign = "center";
+          ctx.fillText(label, x + w / 2, y + h * 0.72);
+          return;
+        }
 
-      if (subLabel) {
-        // Dual-legend key (numbers / punctuation)
-        ctx.textAlign = "center";
-        ctx.font = `500 20px ${fontFamily}`;
-        ctx.fillStyle = "rgba(226, 232, 242, 0.66)";
-        ctx.fillText(subLabel, x + w / 2, y + h * 0.3);
+        if (subLabel) {
+          // Dual-legend key (numbers / punctuation)
+          ctx.textAlign = "center";
+          ctx.font = `500 20px ${VAPOR_FONT_FAMILY}`;
+          ctx.fillStyle = "rgba(226, 232, 242, 0.66)";
+          ctx.fillText(subLabel, x + w / 2, y + h * 0.3);
 
-        ctx.font = `500 26px ${fontFamily}`;
-        ctx.fillStyle = "rgba(244, 247, 252, 0.88)";
-        ctx.fillText(label, x + w / 2, y + h * 0.68);
-        return;
-      }
+          ctx.font = `500 26px ${VAPOR_FONT_FAMILY}`;
+          ctx.fillStyle = "rgba(244, 247, 252, 0.88)";
+          ctx.fillText(label, x + w / 2, y + h * 0.68);
+          return;
+        }
 
-      const isSingleChar = label.length <= 2;
-      const fSize = fontSizeOverride ?? (isSingleChar ? 29 : 19);
-      ctx.font = `500 ${fSize}px ${fontFamily}`;
-      ctx.fillStyle = "rgba(242, 246, 252, 0.84)";
+        const isSingleChar = label.length <= 2;
+        const fSize = fontSizeOverride ?? (isSingleChar ? 29 : 19);
+        ctx.font = `500 ${fSize}px ${VAPOR_FONT_FAMILY}`;
+        ctx.fillStyle = "rgba(242, 246, 252, 0.84)";
 
-      if (align === "left") {
-        ctx.textAlign = "left";
-        ctx.fillText(label, x + 16, y + h * 0.72);
-      } else if (align === "right") {
-        ctx.textAlign = "right";
-        ctx.fillText(label, x + w - 16, y + h * 0.72);
-      } else {
-        ctx.textAlign = "center";
-        ctx.fillText(label, x + w / 2, y + h / 2 + 1);
-      }
+        if (align === "left") {
+          ctx.textAlign = "left";
+          ctx.fillText(label, x + 16, y + h * 0.72);
+        } else if (align === "right") {
+          ctx.textAlign = "right";
+          ctx.fillText(label, x + w - 16, y + h * 0.72);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+        }
+      });
     };
 
     let curY = padY;
@@ -593,11 +595,24 @@ function createKeyboardTextures(): KeyboardTextures {
   roughnessMap.anisotropy = 8;
   roughnessMap.needsUpdate = true;
 
+  // The keyboard is a one-shot GPU texture. Rasterize legends after the face
+  // loads so a cold visit cannot bake a fallback into the rest of the session.
+  let disposed = false;
+  const paintLegends = () => {
+    if (disposed) return;
+    for (const draw of legends) draw();
+    legends.length = 0;
+    colorMap.needsUpdate = true;
+  };
+  void document.fonts.load(`400 22px ${VAPOR_FONT_FAMILY}`).then(paintLegends, paintLegends);
+
   return {
     colorMap,
     bumpMap,
     roughnessMap,
     dispose: () => {
+      disposed = true;
+      legends.length = 0;
       colorMap.dispose();
       bumpMap.dispose();
       roughnessMap.dispose();

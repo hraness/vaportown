@@ -53,8 +53,9 @@ const workerFile = resolve(ROOT, 'apps/web/dist/vaportown/worker.js');
 const indexJs = findAsset(assetsDir, /^index-.*\.js$/);
 const webglJs = findAsset(assetsDir, /^StageWebGL-.*\.js$/);
 const indexCss = findAsset(assetsDir, /^index-.*\.css$/);
+const foundationCss = resolve(ROOT, 'apps/web/dist/client/styles/vapor-foundation.css');
 
-if (!indexJs || !webglJs || !indexCss || !existsSync(workerFile)) {
+if (!indexJs || !webglJs || !indexCss || !existsSync(foundationCss) || !existsSync(workerFile)) {
   console.error('check-budgets: built artifacts missing. Run `npm run build` first.');
   process.exit(1);
 }
@@ -63,7 +64,7 @@ const measured = {
   client_index_gzip_kb: gzipKb(indexJs),
   webgl_chunk_gzip_kb: gzipKb(webglJs),
   worker_bundle_kb: rawKb(workerFile),
-  css_gzip_kb: gzipKb(indexCss),
+  css_gzip_kb: Number((gzipKb(indexCss) + gzipKb(foundationCss)).toFixed(2)),
   vapor_icon_p99_us: measureIconP99Us(),
 };
 

@@ -44,7 +44,7 @@ export function BuildlogPage() {
   }, []);
   if (capture) return <BuildlogEssay dataset={capture} />;
   return <article className="panel t-paper be-essay"><div className="be-shell be-cover be-capture-state">
-    <div className="be-kicker">VAPOR / A BUILD IN PUBLIC</div><h1>A day building <em>Vapor</em></h1>
+    <div className="be-kicker">VAPOR / A BUILD IN PUBLIC</div><h1>A day building Vapor</h1>
     {failed ? <div role="alert"><p>The recorded capture could not be opened.</p><button type="button" onClick={() => {
       setFailed(false); loadCapture(true).then(setCapture).catch(() => setFailed(true));
     }}>Try the capture again</button><a href="/buildlog.md">Read the Markdown edition</a></div> : <p role="status">Opening the recorded capture…</p>}
@@ -53,7 +53,6 @@ export function BuildlogPage() {
 
 function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
   const [activeProvider, setActiveProvider] = useState<BuildlogEssayProvider | null>(null);
-  const [activeRepo, setActiveRepo] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
   const [chronicleQuery, setChronicleQuery] = useState("");
@@ -85,7 +84,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
     setSelectedPromptId(id);
   }
   function inspectChapter(id: string, quoteId?: string) {
-    setSelectedChapterId(id); setSelectedQuoteId(quoteId ?? null); setActiveRepo(null); setChronicleQuery("");
+    setSelectedChapterId(id); setSelectedQuoteId(quoteId ?? null); setChronicleQuery("");
     requestAnimationFrame(() => {
       const detail = document.getElementById("chronicle-detail");
       detail?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -95,8 +94,8 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
   return <article className="panel t-paper be-essay">
     <header className="be-cover be-shell">
       <div className="be-kicker be-masthead"><VaporPlume /> VAPOR / A BUILD IN PUBLIC <span>{localDate(DATA.stats.spanStartMs, offset)} · {timezone}</span></div>
-      <div className="be-atlas-cover"><h1>A day building <em>Vapor</em></h1>
-        <p>A terminal router grew into a suite with a browser and a Mac app. One person directed the agents through {DATA.stats.totalCommits} commits in {duration(DATA.stats.spanMinutes)}.</p></div>
+      <div className="be-atlas-cover"><h1>A day building Vapor</h1>
+        <p>One person directed the agents that built Vapor’s terminal router, browser, and Mac app. Their prompts and commits show how the suite took shape.</p></div>
       <EssayAtlas dataset={DATA} offset={offset} onInspect={inspectChapter} />
       <dl className="be-topline" aria-label="The scale of the captured build">
         <div data-metric="commit-span"><dt>Recorded commit span</dt><dd>{duration(DATA.stats.spanMinutes)}</dd><small>{clock(DATA.stats.spanStartMs, offset)}–{clock(DATA.stats.spanEndMs, offset)}</small></div>
@@ -107,12 +106,12 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
         <div data-metric="delivery"><dt>Prompt → merge · median</dt><dd>{duration(analysis.totals.latencyMinutes.median)}</dd><small>{coverage.deliveries.length} linked PRs</small></div>
       </dl>
       <p className="be-cover-note">Diffs include generated files and repeat edits. <a href="#sources">Coverage &amp; definitions ↓</a></p>
-      <nav className="be-contents" aria-label="Essay sections"><a href="#chronicle"><b>01</b> The chronicle</a><a href="#patterns"><b>02</b> How to steer</a><a href="#cycle"><b>03</b> The feedback loop</a><a href="#ratchet"><b>04</b> CI limits</a><a href="#rhythm">Diff volume</a><a href="#sources">Token counts &amp; sources</a></nav>
+      <nav className="be-contents" aria-label="Essay sections"><a href="#chronicle">Chronicle</a><a href="#patterns">Prompting patterns</a><a href="#cycle">Delivery cycle</a><a href="#ratchet">CI limits</a><a href="#rhythm">Hourly activity</a><a href="#sources">Tokens &amp; sources</a></nav>
     </header>
 
     <section className="be-shell be-section" id="chronicle">
       <div className="be-story-heading"><h2>Decisions that shaped the day</h2><span>{DATA.chapters.length} waves · first commit to last</span></div>
-      <EssayChronicle dataset={DATA} activeRepo={activeRepo} resetRepo={() => setActiveRepo(null)} selectedId={selectedChapterId} onSelect={id => { setSelectedChapterId(id); setSelectedQuoteId(null); }} selectedPromptId={selectedQuoteId} onSelectPrompt={setSelectedQuoteId} query={chronicleQuery} setQuery={setChronicleQuery} offset={offset} />
+      <EssayChronicle dataset={DATA} selectedId={selectedChapterId} onSelect={id => { setSelectedChapterId(id); setSelectedQuoteId(null); }} selectedPromptId={selectedQuoteId} onSelectPrompt={setSelectedQuoteId} query={chronicleQuery} setQuery={setChronicleQuery} offset={offset} />
     </section>
 
     <section className="be-shell be-section" id="patterns">
@@ -140,11 +139,10 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
     </section>
 
     <section className="be-shell be-section" id="rhythm">
-      <div className="be-story-heading"><h2>Where the diffs accumulated</h2><span>+{number(DATA.stats.totalInsertions)} added · −{number(DATA.stats.totalDeletions)} removed</span></div>
-      <EssayVolume dataset={DATA} activeRepo={activeRepo} setActiveRepo={setActiveRepo} offset={offset} />
-      <p className="be-caption">Drag the overview to compare intervals. A generated feed and a source edit both count toward the diff.</p>
+      <div className="be-story-heading"><h2>Hourly code activity</h2></div>
+      <EssayVolume dataset={DATA} offset={offset} />
       <details className="be-analysis" id="returns"><summary>Explore delivery metrics and prompt returns <span>{analysis.totals.linkedPrompts} linked prompts · {coverage.deliveries.length} PRs</span></summary>
-        <p className="be-analysis-intro">The median linked PR reaches merge in {duration(analysis.totals.latencyMinutes.median)}; the middle half spans {duration(analysis.totals.latencyMinutes.q25)}–{duration(analysis.totals.latencyMinutes.q75)}. Select a source or a mark to follow a reported return. The axes stay shared.</p>
+        <p className="be-analysis-intro">The median linked PR reaches merge in {duration(analysis.totals.latencyMinutes.median)}. The middle half spans {duration(analysis.totals.latencyMinutes.q25)}–{duration(analysis.totals.latencyMinutes.q75)}. Select a source or a mark to follow a reported return. The axes stay shared.</p>
         <div className="be-source-switch" role="group" aria-label="Explore an agent source"><button type="button" aria-pressed={activeProvider === null} onClick={() => chooseProvider(null)}>All sources <span>{analysis.totals.prompts}</span></button>{analysis.providers.map(source => <button type="button" key={source.provider} aria-pressed={activeProvider === source.provider} data-provider={source.provider} onClick={() => chooseProvider(source.provider)}><svg viewBox="0 0 16 16" aria-hidden="true"><ProviderMark provider={source.provider} x={8} y={8} size={4} /></svg>{PROVIDERS[source.provider].label}<span>{source.prompts ? `${source.prompts} prompts` : "Ready · no capture"}</span></button>)}</div>
         <div className="be-selection-label" aria-live="polite"><strong>{sourceTitle}</strong> · {summary.prompts} prompts · {summary.sessions} sessions · {summary.mergedPRs} linked merged PRs</div>
         {summary.prompts === 0 && <div className="be-source-empty" role="status"><strong>{sourceTitle} is prepared for its first captured Vapor conversation.</strong><p>There is no sample to estimate yet.</p><button type="button" onClick={() => chooseProvider(null)}>Return to all sources</button></div>}

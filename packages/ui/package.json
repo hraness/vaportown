@@ -11,6 +11,10 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./typography": {
+      "types": "./src/typography.ts",
+      "default": "./src/typography.ts"
+    },
     "./CommandMenu": {
       "types": "./src/CommandMenu.tsx",
       "default": "./src/CommandMenu.tsx"
