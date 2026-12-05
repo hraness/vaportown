@@ -7,6 +7,8 @@ const engine = process.env.VAPOR_BROWSER || 'chromium';
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
 const output = process.env.RA_WALK_DIR;
 const oldTake = '/music/v1.ATEAAAAEAAAEJMhyzgAgfgx0AiDeaJkB.yoWSDc52dZLK_QUbVQRQQWyUMT8a7WnWC7CzYXX2Tkk';
+// Seed 8 with the recorded conductor decisions that resolve the minor ii–V to G.
+const minorTake = '/music/v18.EggAAAAEBCsAAAAAAAAABAQrJAQrx_wcAAECASQEK1mJEQAfAAIkBCuz3zMAEQAMJAQrKCJXAAUAAyQEK6IdKAADAws.tNzNfl0s9zcvSxYgKGF1bH4mbxeKv_1CLvXLUhWa1j0';
 
 async function observe(context) {
   await context.addInitScript(() => {
@@ -257,6 +259,24 @@ async function walkPop(desktop) {
     }
     await tap(desktop, 'play');
   }
+  await desktop.goto(base + minorTake);
+  await ready(desktop);
+  const cadenceSymbols = await desktop.evaluate(async () => {
+    const entry = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
+    const faces = await (await fetch(new URL('type.json', entry))).json();
+    return faces.every(({glyphs}) => glyphs['ø'] && glyphs['♭']);
+  });
+  assert.ok(cadenceSymbols, 'The served score atlas must draw the half-diminished and flat signs');
+  await tap(desktop, 'direction');
+  await play(desktop);
+  for (const [number, chord] of [[6, 'Aø7'], [7, 'D7♭9'], [8, 'Gm6/9']]) {
+    await desktop.waitForFunction(([number, chord]) =>
+      Number(document.getElementById('field').dataset.bar) + 1 === number &&
+      document.getElementById('conductor').textContent.endsWith('. ' + chord),
+      [number, chord], {timeout: 25000});
+    if (number === 6) await image(desktop, '11-minor-cadence.png');
+  }
+  await tap(desktop, 'play');
 }
 
 async function run() {

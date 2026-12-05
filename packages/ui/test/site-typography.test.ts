@@ -94,5 +94,9 @@ test("the music GPU atlas and metrics use the site's bundled regular and bold fo
     assert.equal(face.sha256, digest);
     assert.ok(image.includes(Buffer.from(`${face.source}\0${digest}`)), "Rebuild the music glyph atlas with scripts/build-music-type.py");
     assert.equal(face.glyphs.W[6], face.glyphs.i[6], "Wide and narrow glyphs must advance by one cell");
+    for (const symbol of ["♯", "♭", "ø"]) {
+      assert.ok(face.glyphs[symbol], `${face.source} must draw the chord symbol ${symbol}`);
+      assert.notDeepEqual(face.glyphs[symbol].slice(0, 2), face.glyphs["?"].slice(0, 2));
+    }
   }
 });

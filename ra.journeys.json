@@ -162,6 +162,11 @@
           "action": "Open the signed electronic arrangement and follow its answering toms in the seventh bar.",
           "expect": "The electronic parts play through the Circuit kit. Its drum names and both pitched tom strokes are available in the rack.",
           "image": "10-electronic-kit.png"
+        },
+        {
+          "action": "Open the signed minor groove and follow bars six through eight in the conductor.",
+          "expect": "The sounding chord moves from Aø7 to D7♭9 and resolves to Gm6/9. The half-diminished and flat signs are legible.",
+          "image": "11-minor-cadence.png"
         }
       ],
       "run": [
@@ -177,7 +182,8 @@
         "apps/web/music/musicbox/environment-lane.mjs",
         "apps/web/music/musicbox/effect-rack.mjs",
         "apps/web/music/musicbox/roll.mjs",
-        "apps/web/music/musicbox/instrument-icons.mjs"
+        "apps/web/music/musicbox/instrument-icons.mjs",
+        "scripts/build-music-type.py"
       ]
     },
     "discover-vapor-routing": {
