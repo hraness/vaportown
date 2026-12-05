@@ -136,7 +136,7 @@ function writeRevisions(db, rows, changes, store) {
     }
     const pending = pieces.get(guideReceipt);
     pending.onsuccess = () => {
-      if (pending.result) abort(Error('Another settings transfer is finishing. Retry the import.'));
+      if (changes.length && pending.result) abort(Error('Another settings transfer is finishing. Retry the import.'));
       else next();
     };
     tx.oncomplete = () => resolve(added);
@@ -152,10 +152,11 @@ export async function importTransfer(preview, mode = 'missing') {
     let store;
     try { localStorage.getItem(guidePrefix+'blend'); store = localStorage; } catch {}
     try {
-      await settleGuides(db,store);
+      const hasGuides = mode !== 'none' && Object.keys(preview.guides).length > 0;
+      if (hasGuides) await settleGuides(db,store);
       const changes = guideChanges(store,preview.guides,mode);
       const added = await writeRevisions(db,preview.rows,changes,store);
-      const guides = await settleGuides(db,store);
+      const guides = changes.length ? await settleGuides(db,store) : 0;
       try { const channel = new BroadcastChannel('musicbox-history'); channel.postMessage(1); channel.close(); } catch {}
       return {added, existing:preview.rows.length-added, guides};
     } finally { db.close(); }
