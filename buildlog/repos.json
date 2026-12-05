@@ -13,7 +13,7 @@
       "id": "vaportown",
       "github": "hraness/vaportown",
       "branch": "main",
-      "role": "vapor.town website, documentation, @vaportown/ui React Aria design system, and 2D/WebGL mockup studio",
+      "role": "vapor.town website, documentation, accessible UI primitives, and 2D/WebGL mockup studio",
       "layer": "web",
       "color": "#2d6a9f"
     },

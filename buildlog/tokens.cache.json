@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "scope": "captured-parent-turns",
+  "eventsSha256": "5abe572e2150ff83a275c7e1024d632393729ee0ed5445ba01d3e13312446174",
+  "tokenUsage": [
+    {
+      "provider": "antigravity",
+      "inputTokens": 349997492,
+      "cachedInputTokens": 335068937,
+      "outputTokens": 1246618,
+      "coveredPrompts": 105,
+      "coveredSessions": 8,
+      "usageRecords": 1523
+    },
+    {
+      "provider": "codex",
+      "inputTokens": 26099257,
+      "cachedInputTokens": 25851776,
+      "outputTokens": 126095,
+      "coveredPrompts": 2,
+      "coveredSessions": 1,
+      "usageRecords": 120
+    },
+    {
+      "provider": "claude",
+      "inputTokens": null,
+      "cachedInputTokens": null,
+      "outputTokens": null,
+      "coveredPrompts": 0,
+      "coveredSessions": 0,
+      "usageRecords": 0
+    }
+  ]
+}

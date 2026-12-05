@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "meta": {
-    "title": "The shape of a day’s work",
-    "subtitle": "A visual field note from 146 commits and 108 captured human prompts across the Vapor suite.",
-    "thesis": "Vapor develops across a router, native Mac tools, shared diagrams, and a public web surface. These waves preserve the decisions beneath the measurements: which constraint each change addressed, how a reusable boundary emerged, and how feedback changed what shipped.",
-    "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
-    "updatedAt": "2026-12-04T22:23:25-04:00"
+    "title": "One person. Six repositories. One working day.",
+    "subtitle": "A chronicle of 146 commits and 108 human prompts: setting boundaries, directing parallel work, and preserving each improvement.",
+    "thesis": "One person steers the Vapor suite across six repositories. The chronicle follows the method beneath the pace: define interfaces, delegate bounded work, inspect what returns, and turn useful changes into reusable components and checked constraints.",
+    "editorialVoice": "Write compactly and concretely. Connect each decision to what shipped and what later work can reuse. Keep measurements and public receipts beside the claim.",
+    "updatedAt": "2026-12-05T03:25:59Z"
   },
   "stats": {
     "totalCommits": 146,
@@ -45,7 +45,7 @@
         "id": "vaportown",
         "github": "hraness/vaportown",
         "branch": "main",
-        "role": "vapor.town website, documentation, @vaportown/ui React Aria design system, and 2D/WebGL mockup studio",
+        "role": "vapor.town website, documentation, accessible UI primitives, and 2D/WebGL mockup studio",
         "layer": "web",
         "color": "#2d6a9f"
       },
@@ -361,11 +361,10 @@
     {
       "id": "01-laying-the-rails",
       "index": "01",
-      "title": "Contracts before surfaces",
-      "strategy": "Freeze contracts and build a fast, tiered verification pyramid first—so parallel agents can ship at full speed without architectural drift.",
+      "title": "Define the boundaries first",
+      "strategy": "Give parallel work stable interfaces and checks proportionate to the risk.",
       "narrative": [
-        "The first wave establishes the parts that later work can depend on: provider contracts, a terminal state machine, a daemon, and an in-place router. The Rust workspace pairs those boundaries with model checks and deterministic fault tests. This gives subsequent interface work a concrete system to observe and exercise.",
-        "Two repository boundaries follow. The website adopts a pure-domain pattern of its own, while provider-specific lifecycle automation moves into a separate plugin. The useful decision is where change is allowed to happen: a provider workflow can evolve without becoming part of the router’s core responsibilities."
+        "The router begins with frozen provider contracts, a terminal state machine, and an in-place subscription swap. Model checks and fault tests cover the shared core; the web adopts a pure-domain boundary. Moving provider lifecycle automation into a plugin keeps it independently changeable. These interfaces give later agents concrete responsibilities and a system their work can be checked against."
       ],
       "highlights": [
         {
@@ -400,18 +399,18 @@
           "timestamp": "2026-12-04T12:11:48-04:00",
           "sessionKey": "9672ac",
           "quote": "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor",
-          "words": 87,
-          "outcome": "Defined the steel thread: in-place PTY swap, Rex pairing, and public Rust workspace",
-          "habit": "Steel Thread"
+          "words": 77,
+          "outcome": "Sets the core task: in-place session rotation, Rex pairing, and a public Rust workspace.",
+          "habit": "Define the task"
         },
         {
           "id": "w1-p2",
           "timestamp": "2026-12-04T13:30:54-04:00",
           "sessionKey": "9672ac",
           "quote": "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
-          "words": 114,
-          "outcome": "Codified the 5% formal verification rule and tiered CI pyramid across vapor & vaportown",
-          "habit": "Principles First"
+          "words": 104,
+          "outcome": "Sets a tiered verification policy for vapor and vaportown, reserving formal methods for a small critical core.",
+          "habit": "Choose the checks"
         }
       ],
       "tags": [
@@ -422,7 +421,7 @@
         "plugins"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T12:28:40-04:00",
       "windowEnd": "2026-12-04T14:07:59-04:00",
       "windowStartMs": 1796401720000,
@@ -593,11 +592,10 @@
     {
       "id": "02-carving-the-perimeter",
       "index": "02",
-      "title": "The borders become tools",
-      "strategy": "Extract cross-cutting infrastructure into single-purpose repos, then run a synchronized design-clarity sweep across the entire fleet.",
+      "title": "Extract what repeats",
+      "strategy": "Build shared tools once, with explicit jobs and independent maintenance.",
       "narrative": [
-        "Agents need somewhere to browse, and people need a way to see what the system is doing. A native WebKit daemon supplies the browser boundary; architecture diagrams supply a shared explanation. Both become independently maintained tools with their own verification.",
-        "The diagrams begin as repeated work across repositories. Extracting them into a small SVG library turns each later correction into a reusable change. The accompanying writing pass narrows the public explanation around the jobs a person can perform. This is a recurring pattern in the capture: first solve a concrete need, then make the repeated part portable."
+        "A standalone browser gives agents a shared way to inspect pages. Repeated diagram work becomes a small SVG library; the website gains shared interface components. Each extraction starts from a concrete need. Keeping these tools in separate repositories lets later improvements serve several surfaces without requiring the router to absorb every concern."
       ],
       "highlights": [
         {
@@ -633,18 +631,18 @@
           "timestamp": "2026-12-04T14:16:03-04:00",
           "sessionKey": "d22e9f",
           "quote": "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)",
-          "words": 123,
-          "outcome": "Carved out hraness/vapor-browser as a standalone WKWebView daemon & MCP server",
-          "habit": "Clean Extraction"
+          "words": 113,
+          "outcome": "Defines vapor-browser as a standalone WebKit tool with an agent interface and plugin integration.",
+          "habit": "Keep it standalone"
         },
         {
           "id": "w2-p2",
           "timestamp": "2026-12-04T15:30:45-04:00",
           "sessionKey": "e6f043",
           "quote": "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)",
-          "words": 129,
-          "outcome": "Triggered the 5-repo Tufte/Alexander clarity pass and vapor-diagrams extraction",
-          "habit": "Taste Steering"
+          "words": 119,
+          "outcome": "Sets a clearer diagram and icon direction; reusable SVG work moves into vapor-diagrams.",
+          "habit": "Simplify the visuals"
         }
       ],
       "tags": [
@@ -655,7 +653,7 @@
         "clarity"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T14:12:44-04:00",
       "windowEnd": "2026-12-04T15:56:44-04:00",
       "windowStartMs": 1796407964000,
@@ -980,11 +978,10 @@
     {
       "id": "03-native-distribution-and-identity",
       "index": "03",
-      "title": "An identity, and a path to the Mac",
-      "strategy": "Graduate from developer binaries to signed, notarized, auto-updating macOS apps—while forging a mathematical brand mark and 3D mockup studio in parallel.",
+      "title": "Make it installable",
+      "strategy": "Treat distribution and shared visual references as part of the product.",
       "narrative": [
-        "Native distribution becomes part of the product. App packaging, notarized releases, installers, and update support create a route from a source checkout to a Mac someone can keep using. A menu-bar companion gives the underlying pool and task state a persistent place on the desktop.",
-        "At the same time, the website becomes a workshop for the visual system. Procedural mark studies converge on the Euler Spiral; deterministic terminal and window mockups make interfaces reproducible. The shared mark and shared mockups let the public site, documentation, and native surfaces develop from the same visual references."
+        "Packaging, signing, notarization, installers, and updates turn the native tools into software someone can keep using. The menu-bar companion brings pool and task state onto the desktop. In parallel, the operator chooses the Euler Spiral from visual studies. Shared marks and deterministic mockups give subsequent web, native, and documentation work a common reference."
       ],
       "highlights": [
         {
@@ -1023,8 +1020,8 @@
           "sessionKey": "e6f043",
           "quote": "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos",
           "words": 41,
-          "outcome": "23 seconds later switched panes to launch vapor-mac while 4-repo CI caching ran in parallel",
-          "habit": "10s Context Switch"
+          "outcome": "Requests a CI audit while other work waits; cache and job-scope changes follow across repositories.",
+          "habit": "Audit while waiting"
         },
         {
           "id": "w3-p2",
@@ -1032,8 +1029,8 @@
           "sessionKey": "8172e9",
           "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
           "words": 69,
-          "outcome": "Locked in the Fresnel Clothoid Euler Spiral and rolled it across all 5 repos in 60 seconds",
-          "habit": "Fleet Sweep"
+          "outcome": "Chooses the Euler Spiral for shared headers, favicons, and repository documentation.",
+          "habit": "Choose the mark"
         }
       ],
       "tags": [
@@ -1044,7 +1041,7 @@
         "webgl"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T16:08:03-04:00",
       "windowEnd": "2026-12-04T17:14:33-04:00",
       "windowStartMs": 1796414883000,
@@ -1472,11 +1469,10 @@
     {
       "id": "04-the-v02-rex-dispatch-pivot",
       "index": "04",
-      "title": "Dispatch joins routing",
-      "strategy": "Elevate Vapor from a passive quota router into a self-organizing Rex task dispatcher—and strip internal engineering machinery off the public product surface.",
+      "title": "Clarify what the product does",
+      "strategy": "Separate dispatch from routing, then explain the distinction on every surface.",
       "narrative": [
-        "The product description becomes more precise. Dispatch decides where a task should go; the in-place router keeps an interactive session moving across subscriptions. The CLI, native companion, diagrams, and website begin describing those responsibilities together.",
-        "This shift also changes the public surface. Internal verification material moves out of the main product story, and the icon and watermark rules become more restrained. The engineering evidence remains in the repositories while the interface gives more space to what a person is trying to do."
+        "Dispatch chooses where a task runs; routing keeps an interactive session moving across subscriptions. Making that distinction explicit brings the CLI, native companion, diagrams, and website into alignment. The public pages then shed internal verification detail and decorative clutter. Technical evidence stays in the repositories, while the product explains the work a person can do."
       ],
       "highlights": [
         {
@@ -1515,8 +1511,8 @@
           "sessionKey": "d22e9f",
           "quote": "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks",
           "words": 220,
-          "outcome": "Pivoted vapor, vapor-mac, vapor-diagrams, and vaportown to v0.2 self-organizing Rex dispatch",
-          "habit": "Product Pivot"
+          "outcome": "Clarifies dispatch alongside routing across the CLI, native companion, diagrams, and website.",
+          "habit": "Design the task flow"
         },
         {
           "id": "w4-p2",
@@ -1524,8 +1520,8 @@
           "sessionKey": "8172e9",
           "quote": "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively",
           "words": 45,
-          "outcome": "Pruned adjacent watermarks, created <VaporPlume />, and codified contrast rules in AGENTS.md",
-          "habit": "Visual Restraint"
+          "outcome": "Specifies restrained icon and watermark use; the revisions enter the shared visual rules.",
+          "habit": "Use fewer marks"
         }
       ],
       "tags": [
@@ -1535,7 +1531,7 @@
         "editorial-restraint"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T17:22:34-04:00",
       "windowEnd": "2026-12-04T18:04:45-04:00",
       "windowStartMs": 1796419354000,
@@ -1739,11 +1735,10 @@
     {
       "id": "05-fleet-wide-ratchets",
       "index": "05",
-      "title": "Turn an improvement into a constraint",
-      "strategy": "Make performance, bundle size, compiler strictness, and supply-chain hygiene permanent machine-enforced ratchets across every single repository.",
+      "title": "Make each gain harder to lose",
+      "strategy": "Pair an optimization with a measured ceiling and a check that enforces it.",
       "narrative": [
-        "A performance improvement is easiest to lose when it exists only in a conversation. This wave gives it a durable boundary: measured budgets, dependency checks, pinned CI actions, and repeatable checks across the suite. The thresholds make a later regression visible at the point of integration.",
-        "The following optimizations work within those boundaries. The website splits routes, syntax grammars, navigation metadata, and modals; native and core repositories reduce unnecessary CI work and improve their caches. A successful change can now leave behind both a smaller cost and a check that remembers it."
+        "A broad audit leads to budgets, dependency checks, and pinned CI actions across the suite. The next pass splits web routes and syntax grammars, removes redundant CI work, and adds runtime limits. Measured headroom then becomes a tighter ceiling. The improvement leaves behind an executable constraint, so later changes are checked against the new baseline."
       ],
       "highlights": [
         {
@@ -1782,8 +1777,8 @@
           "sessionKey": "8172e9",
           "quote": "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies",
           "words": 29,
-          "outcome": "Kicked off the 7-minute, 6-repo budgets.json + SHA-pinning + Dependabot sweep",
-          "habit": "Fleet Ratchet"
+          "outcome": "Requests security and dependency review alongside performance; checked budgets and pinned actions follow across the suite.",
+          "habit": "Audit dependencies"
         },
         {
           "id": "w5-p2",
@@ -1791,8 +1786,9 @@
           "sessionKey": "8172e9",
           "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2",
           "words": 23,
-          "outcome": "Cut main JS bundle by 43%, scope-gated Kani/TLA+/Lean CI, and enforced PoolReducer latency",
-          "habit": "2-Word Ratchet"
+          "outcome": "Approves another optimization pass covering web loading, CI scope, and reducer latency checks.",
+          "habit": "Approve the next wave",
+          "sourceKind": "conversation"
         }
       ],
       "tags": [
@@ -1803,7 +1799,7 @@
         "ratchet"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T18:10:45-04:00",
       "windowEnd": "2026-12-04T18:44:56-04:00",
       "windowStartMs": 1796422245000,
@@ -2121,11 +2117,10 @@
     {
       "id": "06-observability-and-edge-hardening",
       "index": "06",
-      "title": "Make the running system inspectable",
-      "strategy": "Close the loop with full-stack self-diagnostics and tighten every remaining security, binary-size, and hygiene invariant until additions and deletions reach equilibrium.",
+      "title": "Inspect the system in use",
+      "strategy": "Make problems reproducible and visible before asking for the next improvement.",
       "narrative": [
-        "The work turns toward observation. The core doctor command brings daemon, pool, and plugin diagnostics into one place. Native scenario drivers and desktop harnesses make selected interface states reproducible. Dependency pruning and release-size checks address costs that are easy to miss while concentrating on a feature.",
-        "The changes are smaller and more corrective than the initial construction. SVG safety checks, more selective loading, and release hygiene each address a specific boundary. They provide evidence for those boundaries; the next question is how the assembled system behaves during ordinary use."
+        "The operator asks whether the products have been exercised thoroughly enough. A doctor command makes daemon, pool, and plugin state inspectable; native scenario drivers and a dogfood harness make selected states reproducible. SVG safety checks, dependency pruning, and release-size gates address specific failure modes. The next review can use running evidence alongside source and test results."
       ],
       "highlights": [
         {
@@ -2164,8 +2159,8 @@
           "sessionKey": "d22e9f",
           "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast",
           "words": 88,
-          "outcome": "Delivered vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
-          "habit": "Zero-Bug Dogfooding"
+          "outcome": "Calls for thorough use and fast diagnosis; the work adds a doctor command and native scenario tooling.",
+          "habit": "Make failures visible"
         },
         {
           "id": "w6-p2",
@@ -2173,8 +2168,9 @@
           "sessionKey": "8172e9",
           "quote": "propose more ... yes let's do it all of it",
           "words": 9,
-          "outcome": "Triggered thin LTO, SVG XSS invariants, VaporMark lazy split, and verify-repo hygiene gates",
-          "habit": "2-Word Ratchet"
+          "outcome": "Continues the audit loop through smaller loading, safety, release-size, and repository-hygiene changes.",
+          "habit": "Ask what remains",
+          "sourceKind": "conversation"
         }
       ],
       "tags": [
@@ -2185,7 +2181,7 @@
         "hardening"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T18:55:09-04:00",
       "windowEnd": "2026-12-04T19:18:56-04:00",
       "windowStartMs": 1796424909000,
@@ -2404,11 +2400,10 @@
     {
       "id": "07-superlogical-convergence-and-buildlog",
       "index": "07",
-      "title": "Taste becomes a feedback loop",
-      "strategy": "Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.",
+      "title": "Keep the useful parts of a correction",
+      "strategy": "State what to keep as clearly as what to change.",
       "narrative": [
-        "The visual direction remains open to revision. The website experiments with an editorial treatment, then returns to the established Vapor palette after a concrete piece of operator feedback. Accessible primitives, the new surfaces, and the useful parts of the mockup work survive the change of direction.",
-        "The native companion continues its interface iterations while the web project adds visual journeys and this buildlog. The feedback is useful because it names what to retain as well as what to change. The resulting commits preserve that decision in the interface, the shared rules, and a replayable check."
+        "Visual feedback asks for a return to Vapor’s established palette while retaining useful experiments. The website keeps shared surfaces, replaces a large interface dependency with smaller accessible primitives, and adds visual journeys. The buildlog starts recording decisions beside commits. Taste becomes a specific correction that later work can inspect, reuse, and replay."
       ],
       "highlights": [
         {
@@ -2447,8 +2442,8 @@
           "sessionKey": "5413f3",
           "quote": "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline",
           "words": 160,
-          "outcome": "Birthed the incremental buildlog pipeline, multi-repo swimlane, and EDITORIAL.md playbook",
-          "habit": "Meta-Observability"
+          "outcome": "Requests a chronological, commit-linked buildlog with an editorial throughline.",
+          "habit": "Document the work"
         },
         {
           "id": "w7-p2",
@@ -2456,8 +2451,8 @@
           "sessionKey": "efb899",
           "quote": "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here",
           "words": 23,
-          "outcome": "Synthesized Vapor's Swiss-grid palette with Superlogical surfaces and verified visually (#49)",
-          "habit": "Taste Steering"
+          "outcome": "Directs the return to Vapor’s established palette while preserving useful interface work.",
+          "habit": "Preserve what worked"
         }
       ],
       "tags": [
@@ -2468,7 +2463,7 @@
         "binary-budgets"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T19:29:31-04:00",
       "windowEnd": "2026-12-04T19:53:54-04:00",
       "windowStartMs": 1796426971000,
@@ -2702,11 +2697,10 @@
     {
       "id": "08-public-surfaces-and-operating-feedback",
       "index": "08",
-      "title": "Explain the suite where people enter it",
-      "strategy": "Explain the distinct products on the public site, keep improving measured performance, and turn the build process itself into usable feedback.",
+      "title": "Explain the growing suite",
+      "strategy": "Give each product a clear entrance, then measure the work behind it.",
       "narrative": [
-        "Dedicated Browser, Router, and Dispatch pages make the product boundaries visible on the public site. The homepage connects them, a larger 3D scene gives the interface a setting, and Vapor Music adds a separate playable surface. The native browser gains a clearer icon and human handoff footer.",
-        "Operational work continues beside those surfaces: tighter performance ceilings, active-project ordering, narrow-screen corrections, and comment contrast. Prompt telemetry also arrives in the buildlog. The operator then asks for the measurements that would make the page more useful: delivery time, change sizes, and the rhythm of the conversations."
+        "Browser, Router, and Dispatch gain dedicated pages, linked from the homepage. Music adds a playable surface. Alongside the new features, the work tightens performance ceilings, brings active projects forward, and repairs narrow layouts and comment contrast. Prompt telemetry enters the buildlog, followed by a more useful question: how quickly do requests return as merged work?"
       ],
       "highlights": [
         {
@@ -2745,8 +2739,8 @@
           "sessionKey": "5413f3",
           "quote": "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity",
           "words": 109,
-          "outcome": "Refocuses the buildlog on delivery latency, change sizes, prompt length, and observed session spans.",
-          "habit": "Ask for actionable measurements"
+          "outcome": "Asks for delivery timing, change size, prompt length, and observed conversation spans.",
+          "habit": "Measure the pace"
         }
       ],
       "tags": [
@@ -2757,7 +2751,7 @@
         "music"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T19:59:05-04:00",
       "windowEnd": "2026-12-04T20:59:59-04:00",
       "windowStartMs": 1796428745000,
@@ -2933,11 +2927,10 @@
     {
       "id": "09-observation-and-operational-repair",
       "index": "09",
-      "title": "Observation becomes another working surface",
-      "strategy": "Bring the recorded conversations and public delivery receipts into view, then keep the native operating state visible during real work.",
+      "title": "Apply the same scrutiny to the tools",
+      "strategy": "Review the measuring tools and operating feedback as part of the product.",
       "narrative": [
-        "The buildlog begins measuring reported returns against actual GitHub merge times. It exposes ambiguous and missing links alongside the useful ones. A security analysis then finds an expensive pattern in the transcript reader; a focused correction replaces it with a bounded marker scan. The measuring tool goes through the same feedback loop as the products it describes.",
-        "The native tools also become easier to operate under load. Home combines dispatch with account usage, quotas remain visible during active work, and native Codex usage connections are initialized explicitly. Declarative routing and capability hooks extend the core boundary, while release qualification and the expanded Music surface continue in their own tracks."
+        "Delivery metrics pair observed requests with public merge receipts and expose missing or ambiguous links. Security analysis then catches an expensive extraction pattern in the transcript reader; a bounded scan replaces it. Native quotas and usage connections also become more visible. The tools used to observe the work are themselves subject to focused repair and verification."
       ],
       "highlights": [
         {
@@ -2977,7 +2970,7 @@
         "release-qualification"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T22:23:25-04:00",
+      "editedAt": "2026-12-05T03:07:50Z",
       "windowStart": "2026-12-04T21:11:17-04:00",
       "windowEnd": "2026-12-04T21:56:53-04:00",
       "windowStartMs": 1796433077000,
@@ -5097,10 +5090,20 @@
     ],
     "habits": [
       {
+        "id": "principles-before-ceremony",
+        "title": "Set boundaries before delegating",
+        "metric": "Reusable constraints",
+        "summary": "Specify the behavior that must hold, the interfaces that must stay stable, and how changes will be checked. That groundwork lets later requests focus on a bounded job.",
+        "quotes": [
+          "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+          "yes that's always what i want and that should be clear to you that you should always do this in vapor repos"
+        ]
+      },
+      {
         "id": "two-word-ratchet",
-        "title": "The Two-Word Ratchet Loop",
-        "metric": "Short follow-ups",
-        "summary": "Ask for a ranked audit, choose a wave, then use a brief follow-up to authorize implementation and another audit. The excerpts show this repeated loop across performance and build work.",
+        "title": "Audit, choose, implement, repeat",
+        "metric": "A repeatable review loop",
+        "summary": "Ask for a ranked audit, choose a batch, and authorize implementation. Then ask what remains. Short follow-ups work because the conversation retains the plan and the checks.",
         "quotes": [
           "let's do all 5 of these, do all of them and then audit again and propose mroe",
           "yes do all of wave 2",
@@ -5110,9 +5113,9 @@
       },
       {
         "id": "ten-second-conducting",
-        "title": "Switching Between Active Threads",
-        "metric": "Parallel conversations",
-        "summary": "Use waits in one repository to steer another conversation. Prompt timing reveals quick switches between sessions; the transcript excerpts explain what the operator was asking each one to do.",
+        "title": "Use the waiting",
+        "metric": "Parallel work",
+        "summary": "While one repository waits for checks, direct another bounded task. The prompt sequence shows the operator revisiting active threads as results arrive.",
         "quotes": [
           "while we wait can we audit ci and make sure it's as efficient as possible",
           "ok yes do this with excellent parallelism like we've been doing like really swarming on it"
@@ -5120,29 +5123,19 @@
       },
       {
         "id": "high-leverage-taste",
-        "title": "High-Leverage Taste Nudges",
-        "metric": "Concrete visual references",
-        "summary": "Name a reference, point to a specific mismatch, and give the agent a clear direction. The Euler Spiral and iconography prompts show how a small amount of text can set a shared visual direction across surfaces.",
+        "title": "Make taste actionable",
+        "metric": "Specific direction",
+        "summary": "Point to a concrete mismatch, choose a reference, and say what to preserve. Shared marks, components, and visual rules carry that decision into the next change.",
         "quotes": [
           "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place",
           "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes"
         ]
       },
       {
-        "id": "principles-before-ceremony",
-        "title": "Principles Before Ceremony",
-        "metric": "Reusable constraints",
-        "summary": "Pause early to codify the rules of engagement—frozen contracts, the 5% formal verification rule, SHA-pinned CI, and ratcheting budgets.json—so every subsequent prompt compounds on rails instead of accruing cleanup debt.",
-        "quotes": [
-          "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
-          "yes that's always what i want and that should be clear to you that you should always do this in vapor repos"
-        ]
-      },
-      {
         "id": "adversarial-dogfooding",
-        "title": "Zero-Tolerance Dogfooding",
-        "metric": "Adversarial review default",
-        "summary": "Demand adversarial plan review, visual verification, and runtime observability upfront so agents catch their own regressions before the operator ever sees them—spawning vapor doctor, headless Retina snapshots, and ra journeys.",
+        "title": "Ask for running evidence",
+        "metric": "Reproducible checks",
+        "summary": "Ask how the product behaves during use and how failures can be diagnosed. Doctor commands, scenario drivers, and visual journeys make the next review more concrete.",
         "quotes": [
           "ok make sure you dogfood super thoroughly so i don't run into any bugs you should catch all of them ahead of me",
           "are you sure we have dogfooded sufficiently, also make sure we have amazing observability"
@@ -5155,9 +5148,9 @@
         "timestamp": "2026-12-04T12:26:19-04:00",
         "sessionKey": "9672ac",
         "quote": "let's go plain mit, is there an antigravity command to like swarm the build? you can just do it if you can",
-        "words": 38,
-        "outcome": "Kicked off Waves 0–3 in hraness/vapor (+47k lines, TLA+/Lean 4/Kani, PTY swap, Kitty TUI)",
-        "habit": "Swarm Dispatch"
+        "words": 28,
+        "outcome": "Authorizes parallel work on the router’s initial implementation and verification.",
+        "habit": "Set boundaries"
       },
       {
         "id": "fq-02",
@@ -5165,8 +5158,8 @@
         "sessionKey": "8172e9",
         "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
         "words": 69,
-        "outcome": "Triggered a 60-second synchronized brand rollout across all 5 repositories",
-        "habit": "Taste Steering"
+        "outcome": "Selects a shared visual mark for web and native surfaces and repository documentation.",
+        "habit": "Make taste actionable"
       },
       {
         "id": "fq-03",
@@ -5174,8 +5167,8 @@
         "sessionKey": "8172e9",
         "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe",
         "words": 17,
-        "outcome": "Launched the multi-wave optimization ratchet (-43% bundle, zero-dep WAI-ARIA, 50us reducer)",
-        "habit": "2-Word Ratchet"
+        "outcome": "Approves a batch of improvements and asks for another audit afterward.",
+        "habit": "Audit and repeat"
       },
       {
         "id": "fq-04",
@@ -5183,8 +5176,8 @@
         "sessionKey": "d22e9f",
         "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely...",
         "words": 88,
-        "outcome": "Spawned vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
-        "habit": "Zero-Bug Dogfooding"
+        "outcome": "Requests repeatable runtime checks and observability for faster diagnosis during use.",
+        "habit": "Ask for running evidence"
       }
     ],
     "attribution": {
@@ -6922,6 +6915,35 @@
         "status": "ready",
         "promptCount": 0,
         "sessionCount": 0
+      }
+    ],
+    "tokenUsage": [
+      {
+        "provider": "antigravity",
+        "inputTokens": 349997492,
+        "cachedInputTokens": 335068937,
+        "outputTokens": 1246618,
+        "coveredPrompts": 105,
+        "coveredSessions": 8,
+        "usageRecords": 1523
+      },
+      {
+        "provider": "codex",
+        "inputTokens": 26099257,
+        "cachedInputTokens": 25851776,
+        "outputTokens": 126095,
+        "coveredPrompts": 2,
+        "coveredSessions": 1,
+        "usageRecords": 120
+      },
+      {
+        "provider": "claude",
+        "inputTokens": null,
+        "cachedInputTokens": null,
+        "outputTokens": null,
+        "coveredPrompts": 0,
+        "coveredSessions": 0,
+        "usageRecords": 0
       }
     ]
   }
