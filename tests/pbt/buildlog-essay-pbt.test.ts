@@ -51,7 +51,7 @@ describe("visual essay evidence properties", () => {
       assert.ok(ordered.every(Number.isFinite));
       for (let index = 1; index < ordered.length; index++) assert.ok(ordered[index]! >= ordered[index - 1]! - 1e-8);
       assert.ok(summary.mean! >= summary.min! - 1e-8 && summary.mean! <= summary.max! + 1e-8);
-    }), { numRuns: 150 });
+    }), { numRuns: 150, examples: [[[0, -0]]] });
   });
 
   it("conserves PRs and prompt-grouped changes across source rows and mirrored events", () => {
