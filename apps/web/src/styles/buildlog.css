@@ -608,12 +608,201 @@
   font-size: 13px;
 }
 
+/* Multi-Granularity Velocity Line Charts */
+.bl-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.bl-segmented {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-sub);
+}
+
+.bl-seg-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 6px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border-right: 1px solid var(--rule);
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.bl-seg-btn:last-child {
+  border-right: none;
+}
+
+.bl-seg-btn:hover {
+  background: var(--surface-hover);
+}
+
+.bl-seg-btn[data-active="true"] {
+  background: var(--ink-dark);
+  color: var(--ink-light);
+}
+
+.bl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.bl-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bl-legend-line {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.bl-legend-dashed {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed currentColor;
+  display: inline-block;
+}
+
+/* Operator Signal & Habits */
+.bl-habits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.bl-habit-card {
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bl-habit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bl-habit-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bl-habit-metric {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.03em;
+}
+
+.bl-habit-summary {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.bl-micro-quotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.bl-micro-quote {
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  border: 1px solid var(--code-border);
+  line-height: 1.45;
+}
+
+/* Per-Wave Verbatim Operator Prompts */
+.bl-wave-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.bl-prompt-quote {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--ok);
+  border-radius: 0 8px 8px 0;
+  background: var(--surface-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bl-prompt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bl-prompt-habit {
+  color: var(--ok);
+}
+
+.bl-prompt-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  font-style: italic;
+}
+
+.bl-prompt-outcome {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 @media (max-width: 900px) {
   .bl-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .bl-highlights-grid,
-  .bl-protocol-grid {
+  .bl-protocol-grid,
+  .bl-habits-grid,
+  .bl-wave-prompts {
     grid-template-columns: 1fr;
   }
   .bl-commit-row {

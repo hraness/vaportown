@@ -4,8 +4,11 @@ import type {
   BuildlogChaptersFile,
   BuildlogCommit,
   BuildlogDataset,
+  BuildlogOperatorStats,
+  BuildlogPromptEvent,
   BuildlogRepo,
   BuildlogRepoSummary,
+  BuildlogSeriesPoint,
   BuildlogVelocityBucket,
 } from "@vaportown/contracts";
 
@@ -48,6 +51,215 @@ export function mergeCommitCache(
     }
   }
   return Array.from(byKey.values()).sort(compareCommitsChronological);
+}
+
+export function mergePromptCache(
+  existing: readonly BuildlogPromptEvent[],
+  incoming: readonly BuildlogPromptEvent[],
+): readonly BuildlogPromptEvent[] {
+  const byId = new Map<string, BuildlogPromptEvent>();
+  for (const ev of existing) {
+    byId.set(ev.id, ev);
+  }
+  for (const ev of incoming) {
+    if (!byId.has(ev.id)) {
+      byId.set(ev.id, ev);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    if (a.timestampMs !== b.timestampMs) return a.timestampMs - b.timestampMs;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function parseIsoTzOffsetMinutes(iso: string): number {
+  const match = iso.match(/([+-])(\d{2}):(\d{2})$/);
+  if (!match?.[1] || !match[2] || !match[3]) return 0;
+  const sign = match[1] === "-" ? -1 : 1;
+  return sign * (Number.parseInt(match[2], 10) * 60 + Number.parseInt(match[3], 10));
+}
+
+function formatShiftedHHMM(ms: number, tzOffsetMinutes: number): string {
+  const d = new Date(ms + tzOffsetMinutes * 60_000);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+export function computeMultiMetricSeries(
+  commits: readonly BuildlogCommit[],
+  promptEvents: readonly BuildlogPromptEvent[],
+  bucketMinutes = 15,
+  tzOffsetMinutes = 0,
+): readonly BuildlogSeriesPoint[] {
+  if (commits.length === 0 && promptEvents.length === 0) return [];
+  const stepMs = Math.max(1, Math.floor(bucketMinutes)) * 60_000;
+
+  const sortedCommits = [...commits].sort(compareCommitsChronological);
+  const sortedPrompts = [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs);
+
+  const minMs = Math.min(
+    sortedCommits[0]?.timestampMs ?? Number.POSITIVE_INFINITY,
+    sortedPrompts[0]?.timestampMs ?? Number.POSITIVE_INFINITY,
+  );
+  const maxMs = Math.max(
+    sortedCommits[sortedCommits.length - 1]?.timestampMs ?? 0,
+    sortedPrompts[sortedPrompts.length - 1]?.timestampMs ?? 0,
+  );
+
+  const startFloor = Math.floor(minMs / stepMs) * stepMs;
+  const endCeil = Math.floor(maxMs / stepMs) * stepMs + stepMs;
+
+  const buckets: {
+    startMs: number;
+    endMs: number;
+    label: string;
+    commits: number;
+    insertions: number;
+    deletions: number;
+    prompts: number;
+    promptWords: number;
+    sessions: Set<string>;
+  }[] = [];
+
+  for (let t = startFloor; t < endCeil; t += stepMs) {
+    buckets.push({
+      startMs: t,
+      endMs: t + stepMs,
+      label: formatShiftedHHMM(t, tzOffsetMinutes),
+      commits: 0,
+      insertions: 0,
+      deletions: 0,
+      prompts: 0,
+      promptWords: 0,
+      sessions: new Set<string>(),
+    });
+  }
+
+  for (const c of sortedCommits) {
+    const idx = Math.floor((c.timestampMs - startFloor) / stepMs);
+    const b = buckets[idx];
+    if (!b) continue;
+    b.commits += 1;
+    b.insertions += c.insertions;
+    b.deletions += c.deletions;
+  }
+
+  for (const p of sortedPrompts) {
+    const idx = Math.floor((p.timestampMs - startFloor) / stepMs);
+    const b = buckets[idx];
+    if (!b) continue;
+    b.prompts += 1;
+    b.promptWords += p.words;
+    b.sessions.add(p.sessionKey);
+  }
+
+  let cumulativeInsertions = 0;
+  let cumulativeCommits = 0;
+  return buckets.map((b) => {
+    cumulativeInsertions += b.insertions;
+    cumulativeCommits += b.commits;
+    return {
+      startMs: b.startMs,
+      endMs: b.endMs,
+      label: b.label,
+      commits: b.commits,
+      insertions: b.insertions,
+      deletions: b.deletions,
+      cumulativeInsertions,
+      cumulativeCommits,
+      prompts: b.prompts,
+      promptWords: b.promptWords,
+      activeSessions: b.sessions.size,
+    };
+  });
+}
+
+export function computeOperatorStats(
+  commits: readonly BuildlogCommit[],
+  promptEvents: readonly BuildlogPromptEvent[],
+): BuildlogOperatorStats {
+  const sortedPrompts = [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs);
+  const sortedCommits = [...commits].sort(compareCommitsChronological);
+  const totalPrompts = sortedPrompts.length;
+  const uniqueSessions = new Set(sortedPrompts.map((p) => p.sessionKey)).size;
+  const totalWords = sortedPrompts.reduce((s, p) => s + p.words, 0);
+  const sortedWords = sortedPrompts.map((p) => p.words).sort((a, b) => a - b);
+  const medianWords =
+    totalPrompts > 0 ? sortedWords[Math.floor(totalPrompts / 2)]! : 0;
+  const shortPrompts = sortedPrompts.filter((p) => p.words <= 15).length;
+  const shortPromptsPct =
+    totalPrompts > 0 ? Math.round((shortPrompts / totalPrompts) * 100) : 0;
+
+  let rapidBurstsUnder2m = 0;
+  let fastestCrossSessionSwitchSec = 0;
+  for (let i = 1; i < sortedPrompts.length; i++) {
+    const prev = sortedPrompts[i - 1]!;
+    const curr = sortedPrompts[i]!;
+    const gapSec = Math.max(0, Math.round((curr.timestampMs - prev.timestampMs) / 1000));
+    if (gapSec <= 120) rapidBurstsUnder2m += 1;
+    if (
+      curr.sessionKey !== prev.sessionKey &&
+      (fastestCrossSessionSwitchSec === 0 || gapSec < fastestCrossSessionSwitchSec)
+    ) {
+      fastestCrossSessionSwitchSec = gapSec;
+    }
+  }
+
+  let peakConcurrentSessions = 0;
+  let peakConcurrentAt = "";
+  for (const p of sortedPrompts) {
+    const active = new Set<string>();
+    for (const other of sortedPrompts) {
+      if (Math.abs(other.timestampMs - p.timestampMs) <= 7.5 * 60_000) {
+        active.add(other.sessionKey);
+      }
+    }
+    if (active.size > peakConcurrentSessions) {
+      peakConcurrentSessions = active.size;
+      peakConcurrentAt = p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "";
+    }
+  }
+
+  const totalInsertions = sortedCommits.reduce((s, c) => s + c.insertions, 0);
+  const linesAddedPerPrompt =
+    totalPrompts > 0 ? Math.round(totalInsertions / totalPrompts) : 0;
+  const linesAddedPerWord =
+    totalWords > 0 ? Math.round((totalInsertions / totalWords) * 10) / 10 : 0;
+
+  let peakIns15m = 0;
+  let peakLinesPerMinAt = "";
+  for (const c of sortedCommits) {
+    let sum = 0;
+    for (const other of sortedCommits) {
+      if (
+        other.timestampMs >= c.timestampMs &&
+        other.timestampMs < c.timestampMs + 15 * 60_000
+      ) {
+        sum += other.insertions;
+      }
+    }
+    if (sum > peakIns15m) {
+      peakIns15m = sum;
+      peakLinesPerMinAt = c.timestamp.length >= 16 ? c.timestamp.slice(11, 16) : "";
+    }
+  }
+
+  return {
+    totalPrompts,
+    uniqueSessions,
+    totalWords,
+    medianWords,
+    shortPromptsPct,
+    rapidBurstsUnder2m,
+    fastestCrossSessionSwitchSec,
+    peakConcurrentSessions,
+    peakConcurrentAt,
+    linesAddedPerPrompt,
+    linesAddedPerWord,
+    peakLinesPerMin15m: Math.round(peakIns15m / 15),
+    peakLinesPerMinAt,
+  };
 }
 
 export function findUnsummarizedCommits(
@@ -125,6 +337,7 @@ export function compileBuildlogDataset(
   commits: readonly BuildlogCommit[],
   chaptersFile: BuildlogChaptersFile,
   bucketMinutes = 30,
+  promptEvents: readonly BuildlogPromptEvent[] = [],
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -206,6 +419,7 @@ export function compileBuildlogDataset(
       strategy: ch.strategy,
       narrative: ch.narrative,
       highlights: ch.highlights,
+      ...(ch.prompts && ch.prompts.length > 0 ? { prompts: ch.prompts } : {}),
       tags: ch.tags,
       editor: ch.editor,
       editedAt: ch.editedAt,
@@ -294,6 +508,16 @@ export function compileBuildlogDataset(
     repos: repoSummaries,
     velocityBuckets: computeVelocityBuckets(sortedCommits, bucketMinutes),
     chapters: compiledChapters,
+    ...(promptEvents.length > 0
+      ? {
+          operator: {
+            stats: computeOperatorStats(sortedCommits, promptEvents),
+            events: [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs),
+            habits: chaptersFile.habits ?? [],
+            featuredQuotes: chaptersFile.featuredQuotes ?? [],
+          },
+        }
+      : {}),
   };
 
   return { dataset, errors, unsummarized };
@@ -409,6 +633,14 @@ export function renderBuildlogMarkdown(
     for (const para of ch.narrative) {
       lines.push(para);
       lines.push("");
+    }
+    if (ch.prompts && ch.prompts.length > 0) {
+      lines.push("### Operator Prompts");
+      lines.push("");
+      for (const pq of ch.prompts) {
+        lines.push(`> "${pq.quote}" — _${pq.timestamp.slice(11, 16)} (${pq.words}w · ${pq.habit})_`);
+        lines.push("");
+      }
     }
     if (ch.highlights.length > 0) {
       lines.push("### Key Inflection Points");

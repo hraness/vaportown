@@ -2,26 +2,26 @@
   "schemaVersion": 1,
   "meta": {
     "title": "Vapor Buildlog",
-    "subtitle": "Six repositories, 111 commits, one continuous afternoon of parallel agentic engineering.",
+    "subtitle": "Six repositories, 126 commits, 126 human prompts — one continuous afternoon of parallel agentic engineering.",
     "thesis": "High-velocity agentic work looks chaotic if you read raw commit logs, yet remarkably deliberate when you zoom out to strategic waves. This chronicle rolls up every commit across the Vapor suite—linking straight to the diffs—to expose the architecture, synchronized fleet sweeps, and machine-enforced ratchets that kept six repos moving in lockstep.",
     "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
-    "updatedAt": "2026-12-04T19:22:00-04:00"
+    "updatedAt": "2026-12-04T19:55:00-04:00"
   },
   "stats": {
-    "totalCommits": 111,
+    "totalCommits": 126,
     "totalRepos": 6,
-    "totalChapters": 6,
-    "coveredCommits": 111,
+    "totalChapters": 7,
+    "coveredCommits": 126,
     "unsummarizedCommits": 0,
     "spanStart": "2026-12-04T12:28:40-04:00",
-    "spanEnd": "2026-12-04T19:18:56-04:00",
+    "spanEnd": "2026-12-04T19:53:54-04:00",
     "spanStartMs": 1796401720000,
-    "spanEndMs": 1796426336000,
-    "spanMinutes": 410,
-    "commitsPerHour": 16.2,
-    "totalInsertions": 137821,
-    "totalDeletions": 27674,
-    "totalFilesChanged": 834
+    "spanEndMs": 1796428434000,
+    "spanMinutes": 445,
+    "commitsPerHour": 17,
+    "totalInsertions": 155264,
+    "totalDeletions": 31847,
+    "totalFilesChanged": 941
   },
   "repos": [
     {
@@ -33,12 +33,12 @@
         "layer": "core",
         "color": "#e85d2a"
       },
-      "commitCount": 27,
+      "commitCount": 29,
       "firstCommitMs": 1796401720000,
-      "lastCommitMs": 1796426326000,
-      "insertions": 39204,
-      "deletions": 1993,
-      "filesChanged": 190
+      "lastCommitMs": 1796428103000,
+      "insertions": 39245,
+      "deletions": 2002,
+      "filesChanged": 193
     },
     {
       "repo": {
@@ -49,12 +49,12 @@
         "layer": "web",
         "color": "#2d6a9f"
       },
-      "commitCount": 36,
+      "commitCount": 42,
       "firstCommitMs": 1796403428000,
-      "lastCommitMs": 1796426129000,
-      "insertions": 69898,
-      "deletions": 23149,
-      "filesChanged": 364
+      "lastCommitMs": 1796428113000,
+      "insertions": 83552,
+      "deletions": 25331,
+      "filesChanged": 432
     },
     {
       "repo": {
@@ -65,12 +65,12 @@
         "layer": "native",
         "color": "#b8861e"
       },
-      "commitCount": 13,
+      "commitCount": 15,
       "firstCommitMs": 1796407075000,
-      "lastCommitMs": 1796423540000,
-      "insertions": 4406,
-      "deletions": 712,
-      "filesChanged": 47
+      "lastCommitMs": 1796427880000,
+      "insertions": 4522,
+      "deletions": 725,
+      "filesChanged": 53
     },
     {
       "repo": {
@@ -81,12 +81,12 @@
         "layer": "native",
         "color": "#9b4dca"
       },
-      "commitCount": 16,
+      "commitCount": 17,
       "firstCommitMs": 1796408858000,
-      "lastCommitMs": 1796426336000,
-      "insertions": 11127,
-      "deletions": 1304,
-      "filesChanged": 88
+      "lastCommitMs": 1796427008000,
+      "insertions": 11147,
+      "deletions": 1315,
+      "filesChanged": 89
     },
     {
       "repo": {
@@ -97,12 +97,12 @@
         "layer": "tooling",
         "color": "#1f8a8a"
       },
-      "commitCount": 8,
+      "commitCount": 9,
       "firstCommitMs": 1796411586000,
-      "lastCommitMs": 1796425608000,
-      "insertions": 3462,
-      "deletions": 346,
-      "filesChanged": 48
+      "lastCommitMs": 1796427013000,
+      "insertions": 3482,
+      "deletions": 348,
+      "filesChanged": 49
     },
     {
       "repo": {
@@ -113,12 +113,12 @@
         "layer": "native",
         "color": "#2fa36b"
       },
-      "commitCount": 11,
+      "commitCount": 14,
       "firstCommitMs": 1796417290000,
-      "lastCommitMs": 1796426331000,
-      "insertions": 9724,
-      "deletions": 170,
-      "filesChanged": 97
+      "lastCommitMs": 1796428434000,
+      "insertions": 13316,
+      "deletions": 2126,
+      "filesChanged": 125
     }
   ],
   "velocityBuckets": [
@@ -292,13 +292,27 @@
       "startMs": 1796425200000,
       "endMs": 1796427000000,
       "label": "23:00",
-      "total": 10,
+      "total": 13,
       "byRepo": {
         "vapor-mac": 2,
-        "vaportown": 2,
+        "vaportown": 4,
         "vapor-diagrams": 2,
-        "vapor": 3,
+        "vapor": 4,
         "vapor-browser": 1
+      }
+    },
+    {
+      "startMs": 1796427000000,
+      "endMs": 1796428800000,
+      "label": "23:30",
+      "total": 12,
+      "byRepo": {
+        "vapor-mac": 3,
+        "vapor-browser": 1,
+        "vapor-diagrams": 1,
+        "vapor-plugin-claude-reset": 2,
+        "vaportown": 4,
+        "vapor": 1
       }
     }
   ],
@@ -337,6 +351,26 @@
           "repo": "vapor",
           "sha": "1495d768469c04f8b70c10454158737bd79db1c5",
           "prNumber": 1
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w1-p1",
+          "timestamp": "2026-12-04T12:11:48-04:00",
+          "sessionKey": "9672ac",
+          "quote": "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor",
+          "words": 87,
+          "outcome": "Defined the steel thread: in-place PTY swap, Rex pairing, and public Rust workspace",
+          "habit": "Steel Thread"
+        },
+        {
+          "id": "w1-p2",
+          "timestamp": "2026-12-04T13:30:54-04:00",
+          "sessionKey": "9672ac",
+          "quote": "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+          "words": 114,
+          "outcome": "Codified the 5% formal verification rule and tiered CI pyramid across vapor & vaportown",
+          "habit": "Principles First"
         }
       ],
       "tags": [
@@ -550,6 +584,26 @@
           "repo": "vaportown",
           "sha": "8bb4c34e009e28f77f01889192244ba44f0658b7",
           "prNumber": 8
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w2-p1",
+          "timestamp": "2026-12-04T14:16:03-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)",
+          "words": 123,
+          "outcome": "Carved out hraness/vapor-browser as a standalone WKWebView daemon & MCP server",
+          "habit": "Clean Extraction"
+        },
+        {
+          "id": "w2-p2",
+          "timestamp": "2026-12-04T15:30:45-04:00",
+          "sessionKey": "e6f043",
+          "quote": "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)",
+          "words": 129,
+          "outcome": "Triggered the 5-repo Tufte/Alexander clarity pass and vapor-diagrams extraction",
+          "habit": "Taste Steering"
         }
       ],
       "tags": [
@@ -919,6 +973,26 @@
           "repo": "vaportown",
           "sha": "db51ab1a9070c791dad1e7295046d24e01439f71",
           "prNumber": 11
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w3-p1",
+          "timestamp": "2026-12-04T16:28:58-04:00",
+          "sessionKey": "e6f043",
+          "quote": "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos",
+          "words": 41,
+          "outcome": "23 seconds later switched panes to launch vapor-mac while 4-repo CI caching ran in parallel",
+          "habit": "10s Context Switch"
+        },
+        {
+          "id": "w3-p2",
+          "timestamp": "2026-12-04T16:58:28-04:00",
+          "sessionKey": "8172e9",
+          "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
+          "words": 69,
+          "outcome": "Locked in the Fresnel Clothoid Euler Spiral and rolled it across all 5 repos in 60 seconds",
+          "habit": "Fleet Sweep"
         }
       ],
       "tags": [
@@ -1393,6 +1467,26 @@
           "prNumber": 23
         }
       ],
+      "prompts": [
+        {
+          "id": "w4-p1",
+          "timestamp": "2026-12-04T17:24:48-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks",
+          "words": 220,
+          "outcome": "Pivoted vapor, vapor-mac, vapor-diagrams, and vaportown to v0.2 self-organizing Rex dispatch",
+          "habit": "Product Pivot"
+        },
+        {
+          "id": "w4-p2",
+          "timestamp": "2026-12-04T17:37:36-04:00",
+          "sessionKey": "8172e9",
+          "quote": "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively",
+          "words": 45,
+          "outcome": "Pruned adjacent watermarks, created <VaporPlume />, and codified contrast rules in AGENTS.md",
+          "habit": "Visual Restraint"
+        }
+      ],
       "tags": [
         "rex-dispatch",
         "product-pivot",
@@ -1638,6 +1732,26 @@
           "repo": "vapor-mac",
           "sha": "be88d342f9c318f50ed8a7d640b9d103b9e74363",
           "prNumber": 10
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w5-p1",
+          "timestamp": "2026-12-04T18:07:15-04:00",
+          "sessionKey": "8172e9",
+          "quote": "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies",
+          "words": 29,
+          "outcome": "Kicked off the 7-minute, 6-repo budgets.json + SHA-pinning + Dependabot sweep",
+          "habit": "Fleet Ratchet"
+        },
+        {
+          "id": "w5-p2",
+          "timestamp": "2026-12-04T18:25:08-04:00",
+          "sessionKey": "8172e9",
+          "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2",
+          "words": 23,
+          "outcome": "Cut main JS bundle by 43%, scope-gated Kani/TLA+/Lean CI, and enforced PoolReducer latency",
+          "habit": "2-Word Ratchet"
         }
       ],
       "tags": [
@@ -2002,6 +2116,26 @@
           "prNumber": 31
         }
       ],
+      "prompts": [
+        {
+          "id": "w6-p1",
+          "timestamp": "2026-12-04T18:52:04-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast",
+          "words": 88,
+          "outcome": "Delivered vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
+          "habit": "Zero-Bug Dogfooding"
+        },
+        {
+          "id": "w6-p2",
+          "timestamp": "2026-12-04T19:12:11-04:00",
+          "sessionKey": "8172e9",
+          "quote": "propose more ... yes let's do it all of it",
+          "words": 9,
+          "outcome": "Triggered thin LTO, SVG XSS invariants, VaporMark lazy split, and verify-repo hygiene gates",
+          "habit": "2-Word Ratchet"
+        }
+      ],
       "tags": [
         "observability",
         "dogfooding",
@@ -2225,6 +2359,1423 @@
           "prUrl": "https://github.com/hraness/vapor-browser/pull/17"
         }
       ]
+    },
+    {
+      "id": "07-superlogical-convergence-and-buildlog",
+      "index": "07",
+      "title": "The Superlogical Convergence, Visual QA & Recursive Buildlog",
+      "strategy": "Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.",
+      "narrative": [
+        "At 19:18, five parallel agy sessions peak simultaneously. In a 24-minute burst, vaportown drops react-aria-components entirely for zero-dependency WAI-ARIA primitives (-33% JS bundle, -82% modules), experiments with the Superlogical editorial aesthetic, then listens to the operator's gut check at 19:37 ('i kinda miss the old style') to synthesize the best of both worlds—restoring the Vapor Swiss-grid palette while preserving the new surfaces and 2D landing mockups. All five companion repos adopt the Ghostty/Superlogical README standard in unison at 19:29–19:30.",
+        "Meanwhile, vapor-mac races through v0.4.0 (obsidian FloatingPanel + headless Retina snapshot harness) and v0.5.0 (Rex-native matte charcoal UI + bundled OpenMono Nerd font), vapor enforces stripped release binary size budgets, vaportown wires ra visual journeys, and PR #47 lands this very /buildlog—closing the loop with a recursive chronicle of its own creation."
+      ],
+      "highlights": [
+        {
+          "label": "Zero-dep WAI-ARIA (-33% JS, -82% modules)",
+          "detail": "Replaces react-aria-components with bespoke accessible primitives, dropping main client gzip to 125 kB.",
+          "repo": "vaportown",
+          "sha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+          "prNumber": 45
+        },
+        {
+          "label": "Vapor.app v0.4.0 → v0.5.0 Rex-native UI",
+          "detail": "Ships obsidian FloatingPanel, headless Retina snapshot harness, matte charcoal UI, and bundled OpenMono Nerd.",
+          "repo": "vapor-mac",
+          "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "prNumber": 17
+        },
+        {
+          "label": "Recursive /buildlog launch",
+          "detail": "Ships the watermark-cached multi-repo buildlog, SVG swimlane, and editorial playbook to vapor.town/buildlog.",
+          "repo": "vaportown",
+          "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "prNumber": 47
+        },
+        {
+          "label": "Swiss-grid synthesis & ra visual QA",
+          "detail": "Restores Vapor's industrial palette while keeping new editorial surfaces and adds ra visual journey config.",
+          "repo": "vaportown",
+          "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "prNumber": 49
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w7-p1",
+          "timestamp": "2026-12-04T19:22:42-04:00",
+          "sessionKey": "5413f3",
+          "quote": "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline",
+          "words": 160,
+          "outcome": "Birthed the incremental buildlog pipeline, multi-repo swimlane, and EDITORIAL.md playbook",
+          "habit": "Meta-Observability"
+        },
+        {
+          "id": "w7-p2",
+          "timestamp": "2026-12-04T19:37:25-04:00",
+          "sessionKey": "efb899",
+          "quote": "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here",
+          "words": 23,
+          "outcome": "Synthesized Vapor's Swiss-grid palette with Superlogical surfaces and verified visually (#49)",
+          "habit": "Taste Steering"
+        }
+      ],
+      "tags": [
+        "zero-dep-ui",
+        "vapor-mac",
+        "visual-qa",
+        "buildlog",
+        "binary-budgets"
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:55:00-04:00",
+      "windowStart": "2026-12-04T19:29:31-04:00",
+      "windowEnd": "2026-12-04T19:53:54-04:00",
+      "windowStartMs": 1796426971000,
+      "windowEndMs": 1796428434000,
+      "durationMinutes": 24,
+      "commitCount": 15,
+      "reposTouched": [
+        "vaportown",
+        "vapor",
+        "vapor-mac",
+        "vapor-browser",
+        "vapor-diagrams",
+        "vapor-plugin-claude-reset"
+      ],
+      "insertions": 17443,
+      "deletions": 4173,
+      "filesChanged": 107,
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "c9fc4ed62b56f273d8802ef552d5349540345bf8",
+          "shortSha": "c9fc4ed",
+          "timestamp": "2026-12-04T19:29:31-04:00",
+          "timestampMs": 1796426971000,
+          "subject": "feat(web): adopt Superlogical editorial design language, 2D landing mockups, and blog/vision/changelog/download surfaces (#46)",
+          "prNumber": 46,
+          "filesChanged": 17,
+          "insertions": 1700,
+          "deletions": 553,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/c9fc4ed62b56f273d8802ef552d5349540345bf8",
+          "prUrl": "https://github.com/hraness/vaportown/pull/46"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+          "shortSha": "9e02c83",
+          "timestamp": "2026-12-04T19:29:50-04:00",
+          "timestampMs": 1796426990000,
+          "subject": "perf(ui): replace react-aria-components with zero-dep WAI-ARIA primitives (-33% JS bundle, -82% modules) (#45)",
+          "prNumber": 45,
+          "filesChanged": 15,
+          "insertions": 593,
+          "deletions": 456,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/9e02c8386fc65c572bc89906fae38d82db955fff",
+          "prUrl": "https://github.com/hraness/vaportown/pull/45"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b29915d22a55d00809e20e1b8e876e245cf4b880",
+          "shortSha": "b29915d",
+          "timestamp": "2026-12-04T19:29:57-04:00",
+          "timestampMs": 1796426997000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#32)",
+          "prNumber": 32,
+          "filesChanged": 1,
+          "insertions": 24,
+          "deletions": 9,
+          "commitUrl": "https://github.com/hraness/vapor/commit/b29915d22a55d00809e20e1b8e876e245cf4b880",
+          "prUrl": "https://github.com/hraness/vapor/pull/32"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "a4dad2537846adcba1f88b745771980686065ae2",
+          "shortSha": "a4dad25",
+          "timestamp": "2026-12-04T19:30:03-04:00",
+          "timestampMs": 1796427003000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#16)",
+          "prNumber": 16,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/a4dad2537846adcba1f88b745771980686065ae2",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/16"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+          "shortSha": "ac3fad6",
+          "timestamp": "2026-12-04T19:30:08-04:00",
+          "timestampMs": 1796427008000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#18)",
+          "prNumber": 18,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 11,
+          "commitUrl": "https://github.com/hraness/vapor-browser/commit/ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+          "prUrl": "https://github.com/hraness/vapor-browser/pull/18"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
+          "shortSha": "01d5eca",
+          "timestamp": "2026-12-04T19:30:13-04:00",
+          "timestampMs": 1796427013000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#10)",
+          "prNumber": 10,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/01d5eca0f702cfca876a1e7f773130b79afc281c",
+          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/10"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "0ac709a29f4f79035151d112c6e838ad9edb960a",
+          "shortSha": "0ac709a",
+          "timestamp": "2026-12-04T19:30:18-04:00",
+          "timestampMs": 1796427018000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#14)",
+          "prNumber": 14,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 8,
+          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/0ac709a29f4f79035151d112c6e838ad9edb960a",
+          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/14"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+          "shortSha": "d1944c9",
+          "timestamp": "2026-12-04T19:34:17-04:00",
+          "timestampMs": 1796427257000,
+          "subject": "feat: v0.4.0 custom obsidian FloatingPanel macOS UI and headless Retina snapshot harness (#15)",
+          "prNumber": 15,
+          "filesChanged": 12,
+          "insertions": 2407,
+          "deletions": 769,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/15"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "shortSha": "ba6aa48",
+          "timestamp": "2026-12-04T19:35:54-04:00",
+          "timestampMs": 1796427354000,
+          "subject": "feat(buildlog): add /buildlog multi-repo chronicle, incremental cache pipeline, and editorial playbook (#47)",
+          "prNumber": 47,
+          "filesChanged": 22,
+          "insertions": 9998,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "prUrl": "https://github.com/hraness/vaportown/pull/47"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "db139488c08e2bc248bff03d8aacec532b4bc69b",
+          "shortSha": "db13948",
+          "timestamp": "2026-12-04T19:40:02-04:00",
+          "timestampMs": 1796427602000,
+          "subject": "feat(mockups): tight head-on centered framing, 5-tier needle-textured pines, dual-flank islands & merino felt mat (#48)",
+          "prNumber": 48,
+          "filesChanged": 3,
+          "insertions": 690,
+          "deletions": 236,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/db139488c08e2bc248bff03d8aacec532b4bc69b",
+          "prUrl": "https://github.com/hraness/vaportown/pull/48"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "shortSha": "06cc2de",
+          "timestamp": "2026-12-04T19:43:24-04:00",
+          "timestampMs": 1796427804000,
+          "subject": "fix(web): restore Vapor Swiss-grid palette/header, fix 2D mockup CSS loading, and visually verify landing (#49)",
+          "prNumber": 49,
+          "filesChanged": 9,
+          "insertions": 629,
+          "deletions": 935,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "prUrl": "https://github.com/hraness/vaportown/pull/49"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+          "shortSha": "6dfb138",
+          "timestamp": "2026-12-04T19:44:40-04:00",
+          "timestampMs": 1796427880000,
+          "subject": "feat(ci): add verify-repo hygiene gate, Swift test budget gate, and pin release checkout (#15)",
+          "prNumber": 15,
+          "filesChanged": 5,
+          "insertions": 96,
+          "deletions": 5,
+          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/15"
+        },
+        {
+          "repo": "vapor",
+          "sha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
+          "shortSha": "a39078f",
+          "timestamp": "2026-12-04T19:48:23-04:00",
+          "timestampMs": 1796428103000,
+          "subject": "perf(ci): enforce stripped release binary size budgets for vapor and vapord (#33)",
+          "prNumber": 33,
+          "filesChanged": 2,
+          "insertions": 17,
+          "deletions": 0,
+          "commitUrl": "https://github.com/hraness/vapor/commit/a39078fe20cc4ab09e6d249728acdf5267d14d07",
+          "prUrl": "https://github.com/hraness/vapor/pull/33"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "5e7776798521144bb1423eca17410eadec632f84",
+          "shortSha": "5e77767",
+          "timestamp": "2026-12-04T19:48:33-04:00",
+          "timestampMs": 1796428113000,
+          "subject": "feat(qa): add ra visual/journey config for vapor.town surfaces (#50)",
+          "prNumber": 50,
+          "filesChanged": 2,
+          "insertions": 44,
+          "deletions": 0,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/5e7776798521144bb1423eca17410eadec632f84",
+          "prUrl": "https://github.com/hraness/vaportown/pull/50"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "shortSha": "9f8bc3b",
+          "timestamp": "2026-12-04T19:53:54-04:00",
+          "timestampMs": 1796428434000,
+          "subject": "feat: v0.5.0 Rex-native matte charcoal UI and bundled OpenMono Nerd font (#17)",
+          "prNumber": 17,
+          "filesChanged": 15,
+          "insertions": 1165,
+          "deletions": 1185,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/17"
+        }
+      ]
     }
-  ]
+  ],
+  "operator": {
+    "stats": {
+      "totalPrompts": 126,
+      "uniqueSessions": 7,
+      "totalWords": 8158,
+      "medianWords": 50,
+      "shortPromptsPct": 25,
+      "rapidBurstsUnder2m": 46,
+      "fastestCrossSessionSwitchSec": 10,
+      "peakConcurrentSessions": 5,
+      "peakConcurrentAt": "19:18",
+      "linesAddedPerPrompt": 1232,
+      "linesAddedPerWord": 19,
+      "peakLinesPerMin15m": 1342,
+      "peakLinesPerMinAt": "13:08"
+    },
+    "events": [
+      {
+        "id": "9672ac:1796399547000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T11:52:27-04:00",
+        "timestampMs": 1796399547000,
+        "words": 131,
+        "chars": 706
+      },
+      {
+        "id": "9672ac:1796400320000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:05:20-04:00",
+        "timestampMs": 1796400320000,
+        "words": 244,
+        "chars": 1303
+      },
+      {
+        "id": "9672ac:1796400708000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:11:48-04:00",
+        "timestampMs": 1796400708000,
+        "words": 77,
+        "chars": 409
+      },
+      {
+        "id": "8172e9:1796400926000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:15:26-04:00",
+        "timestampMs": 1796400926000,
+        "words": 40,
+        "chars": 229
+      },
+      {
+        "id": "9672ac:1796401173000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:19:33-04:00",
+        "timestampMs": 1796401173000,
+        "words": 96,
+        "chars": 554
+      },
+      {
+        "id": "8172e9:1796401308000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:21:48-04:00",
+        "timestampMs": 1796401308000,
+        "words": 58,
+        "chars": 352
+      },
+      {
+        "id": "8172e9:1796401410000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:23:30-04:00",
+        "timestampMs": 1796401410000,
+        "words": 7,
+        "chars": 49
+      },
+      {
+        "id": "9672ac:1796401443000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:24:03-04:00",
+        "timestampMs": 1796401443000,
+        "words": 11,
+        "chars": 65
+      },
+      {
+        "id": "9672ac:1796401579000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:26:19-04:00",
+        "timestampMs": 1796401579000,
+        "words": 28,
+        "chars": 128
+      },
+      {
+        "id": "8172e9:1796401710000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:28:30-04:00",
+        "timestampMs": 1796401710000,
+        "words": 45,
+        "chars": 261
+      },
+      {
+        "id": "8172e9:1796401844000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:30:44-04:00",
+        "timestampMs": 1796401844000,
+        "words": 8,
+        "chars": 52
+      },
+      {
+        "id": "8172e9:1796401910000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:31:50-04:00",
+        "timestampMs": 1796401910000,
+        "words": 15,
+        "chars": 88
+      },
+      {
+        "id": "8172e9:1796401981000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:33:01-04:00",
+        "timestampMs": 1796401981000,
+        "words": 15,
+        "chars": 80
+      },
+      {
+        "id": "8172e9:1796402168000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:36:08-04:00",
+        "timestampMs": 1796402168000,
+        "words": 182,
+        "chars": 1009
+      },
+      {
+        "id": "8172e9:1796402492000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:41:32-04:00",
+        "timestampMs": 1796402492000,
+        "words": 27,
+        "chars": 141
+      },
+      {
+        "id": "8172e9:1796402626000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:43:46-04:00",
+        "timestampMs": 1796402626000,
+        "words": 33,
+        "chars": 176
+      },
+      {
+        "id": "9672ac:1796403612000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:00:12-04:00",
+        "timestampMs": 1796403612000,
+        "words": 94,
+        "chars": 498
+      },
+      {
+        "id": "9672ac:1796404373000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:12:53-04:00",
+        "timestampMs": 1796404373000,
+        "words": 71,
+        "chars": 360
+      },
+      {
+        "id": "9672ac:1796404977000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:22:57-04:00",
+        "timestampMs": 1796404977000,
+        "words": 17,
+        "chars": 94
+      },
+      {
+        "id": "8172e9:1796404993000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T13:23:13-04:00",
+        "timestampMs": 1796404993000,
+        "words": 10,
+        "chars": 38
+      },
+      {
+        "id": "9672ac:1796405025000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:23:45-04:00",
+        "timestampMs": 1796405025000,
+        "words": 19,
+        "chars": 116
+      },
+      {
+        "id": "8172e9:1796405312000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T13:28:32-04:00",
+        "timestampMs": 1796405312000,
+        "words": 4,
+        "chars": 21
+      },
+      {
+        "id": "9672ac:1796405352000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:29:12-04:00",
+        "timestampMs": 1796405352000,
+        "words": 15,
+        "chars": 67
+      },
+      {
+        "id": "9672ac:1796405454000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:30:54-04:00",
+        "timestampMs": 1796405454000,
+        "words": 104,
+        "chars": 600
+      },
+      {
+        "id": "d22e9f:1796405497000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:31:37-04:00",
+        "timestampMs": 1796405497000,
+        "words": 105,
+        "chars": 596
+      },
+      {
+        "id": "9672ac:1796405582000",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:33:02-04:00",
+        "timestampMs": 1796405582000,
+        "words": 16,
+        "chars": 90
+      },
+      {
+        "id": "d22e9f:1796405971000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:39:31-04:00",
+        "timestampMs": 1796405971000,
+        "words": 86,
+        "chars": 466
+      },
+      {
+        "id": "8172e9:1796405982000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T13:39:42-04:00",
+        "timestampMs": 1796405982000,
+        "words": 2,
+        "chars": 13
+      },
+      {
+        "id": "d22e9f:1796406240000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:44:00-04:00",
+        "timestampMs": 1796406240000,
+        "words": 108,
+        "chars": 628
+      },
+      {
+        "id": "d22e9f:1796406388000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:46:28-04:00",
+        "timestampMs": 1796406388000,
+        "words": 44,
+        "chars": 245
+      },
+      {
+        "id": "8172e9:1796406454000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T13:47:34-04:00",
+        "timestampMs": 1796406454000,
+        "words": 114,
+        "chars": 687
+      },
+      {
+        "id": "8172e9:1796407032000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T13:57:12-04:00",
+        "timestampMs": 1796407032000,
+        "words": 14,
+        "chars": 81
+      },
+      {
+        "id": "8172e9:1796407315000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T14:01:55-04:00",
+        "timestampMs": 1796407315000,
+        "words": 13,
+        "chars": 61
+      },
+      {
+        "id": "8172e9:1796407395000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T14:03:15-04:00",
+        "timestampMs": 1796407395000,
+        "words": 34,
+        "chars": 171
+      },
+      {
+        "id": "d22e9f:1796407898000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:11:38-04:00",
+        "timestampMs": 1796407898000,
+        "words": 92,
+        "chars": 479
+      },
+      {
+        "id": "d22e9f:1796408024000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:13:44-04:00",
+        "timestampMs": 1796408024000,
+        "words": 13,
+        "chars": 71
+      },
+      {
+        "id": "d22e9f:1796408163000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:16:03-04:00",
+        "timestampMs": 1796408163000,
+        "words": 113,
+        "chars": 647
+      },
+      {
+        "id": "e6f043:1796408490000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:21:30-04:00",
+        "timestampMs": 1796408490000,
+        "words": 181,
+        "chars": 1021
+      },
+      {
+        "id": "8172e9:1796408642000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T14:24:02-04:00",
+        "timestampMs": 1796408642000,
+        "words": 24,
+        "chars": 127
+      },
+      {
+        "id": "8172e9:1796408799000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T14:26:39-04:00",
+        "timestampMs": 1796408799000,
+        "words": 1,
+        "chars": 4
+      },
+      {
+        "id": "d22e9f:1796409168000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:32:48-04:00",
+        "timestampMs": 1796409168000,
+        "words": 165,
+        "chars": 944
+      },
+      {
+        "id": "e6f043:1796409303000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:35:03-04:00",
+        "timestampMs": 1796409303000,
+        "words": 9,
+        "chars": 49
+      },
+      {
+        "id": "e6f043:1796409391000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:36:31-04:00",
+        "timestampMs": 1796409391000,
+        "words": 30,
+        "chars": 146
+      },
+      {
+        "id": "e6f043:1796409682000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:41:22-04:00",
+        "timestampMs": 1796409682000,
+        "words": 6,
+        "chars": 21
+      },
+      {
+        "id": "e6f043:1796409828000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:43:48-04:00",
+        "timestampMs": 1796409828000,
+        "words": 8,
+        "chars": 45
+      },
+      {
+        "id": "e6f043:1796409941000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:45:41-04:00",
+        "timestampMs": 1796409941000,
+        "words": 27,
+        "chars": 153
+      },
+      {
+        "id": "d22e9f:1796410757000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:59:17-04:00",
+        "timestampMs": 1796410757000,
+        "words": 105,
+        "chars": 567
+      },
+      {
+        "id": "e6f043:1796410929000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:02:09-04:00",
+        "timestampMs": 1796410929000,
+        "words": 132,
+        "chars": 763
+      },
+      {
+        "id": "e6f043:1796411170000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:06:10-04:00",
+        "timestampMs": 1796411170000,
+        "words": 38,
+        "chars": 223
+      },
+      {
+        "id": "e6f043:1796411822000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:17:02-04:00",
+        "timestampMs": 1796411822000,
+        "words": 4,
+        "chars": 23
+      },
+      {
+        "id": "d22e9f:1796412184000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:23:04-04:00",
+        "timestampMs": 1796412184000,
+        "words": 78,
+        "chars": 448
+      },
+      {
+        "id": "d22e9f:1796412329000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:25:29-04:00",
+        "timestampMs": 1796412329000,
+        "words": 43,
+        "chars": 266
+      },
+      {
+        "id": "d22e9f:1796412533000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:28:53-04:00",
+        "timestampMs": 1796412533000,
+        "words": 5,
+        "chars": 22
+      },
+      {
+        "id": "e6f043:1796412645000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:30:45-04:00",
+        "timestampMs": 1796412645000,
+        "words": 119,
+        "chars": 648
+      },
+      {
+        "id": "d22e9f:1796413738000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:48:58-04:00",
+        "timestampMs": 1796413738000,
+        "words": 99,
+        "chars": 558
+      },
+      {
+        "id": "8172e9:1796413863000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T15:51:03-04:00",
+        "timestampMs": 1796413863000,
+        "words": 61,
+        "chars": 369
+      },
+      {
+        "id": "d22e9f:1796413912000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:51:52-04:00",
+        "timestampMs": 1796413912000,
+        "words": 21,
+        "chars": 125
+      },
+      {
+        "id": "e6f043:1796414161000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:56:01-04:00",
+        "timestampMs": 1796414161000,
+        "words": 142,
+        "chars": 797
+      },
+      {
+        "id": "e6f043:1796414440000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:00:40-04:00",
+        "timestampMs": 1796414440000,
+        "words": 42,
+        "chars": 237
+      },
+      {
+        "id": "8172e9:1796414570000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T16:02:50-04:00",
+        "timestampMs": 1796414570000,
+        "words": 70,
+        "chars": 392
+      },
+      {
+        "id": "d22e9f:1796414899000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:08:19-04:00",
+        "timestampMs": 1796414899000,
+        "words": 22,
+        "chars": 127
+      },
+      {
+        "id": "d22e9f:1796415452000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:17:32-04:00",
+        "timestampMs": 1796415452000,
+        "words": 29,
+        "chars": 137
+      },
+      {
+        "id": "e6f043:1796415531000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:18:51-04:00",
+        "timestampMs": 1796415531000,
+        "words": 206,
+        "chars": 1135
+      },
+      {
+        "id": "8172e9:1796415746000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T16:22:26-04:00",
+        "timestampMs": 1796415746000,
+        "words": 91,
+        "chars": 494
+      },
+      {
+        "id": "d22e9f:1796415899000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:24:59-04:00",
+        "timestampMs": 1796415899000,
+        "words": 9,
+        "chars": 44
+      },
+      {
+        "id": "e6f043:1796416138000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:28:58-04:00",
+        "timestampMs": 1796416138000,
+        "words": 41,
+        "chars": 205
+      },
+      {
+        "id": "d22e9f:1796416161000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:29:21-04:00",
+        "timestampMs": 1796416161000,
+        "words": 50,
+        "chars": 262
+      },
+      {
+        "id": "d22e9f:1796416319000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:31:59-04:00",
+        "timestampMs": 1796416319000,
+        "words": 55,
+        "chars": 358
+      },
+      {
+        "id": "e6f043:1796416329000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:32:09-04:00",
+        "timestampMs": 1796416329000,
+        "words": 6,
+        "chars": 26
+      },
+      {
+        "id": "8172e9:1796416461000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T16:34:21-04:00",
+        "timestampMs": 1796416461000,
+        "words": 29,
+        "chars": 165
+      },
+      {
+        "id": "e6f043:1796416673000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:37:53-04:00",
+        "timestampMs": 1796416673000,
+        "words": 99,
+        "chars": 505
+      },
+      {
+        "id": "d22e9f:1796416847000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:40:47-04:00",
+        "timestampMs": 1796416847000,
+        "words": 128,
+        "chars": 690
+      },
+      {
+        "id": "8172e9:1796416948000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T16:42:28-04:00",
+        "timestampMs": 1796416948000,
+        "words": 55,
+        "chars": 319
+      },
+      {
+        "id": "d22e9f:1796417232000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:47:12-04:00",
+        "timestampMs": 1796417232000,
+        "words": 12,
+        "chars": 68
+      },
+      {
+        "id": "d22e9f:1796417491000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:51:31-04:00",
+        "timestampMs": 1796417491000,
+        "words": 10,
+        "chars": 63
+      },
+      {
+        "id": "e6f043:1796417842000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:57:22-04:00",
+        "timestampMs": 1796417842000,
+        "words": 125,
+        "chars": 786
+      },
+      {
+        "id": "8172e9:1796417908000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T16:58:28-04:00",
+        "timestampMs": 1796417908000,
+        "words": 69,
+        "chars": 366
+      },
+      {
+        "id": "8172e9:1796418447000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:07:27-04:00",
+        "timestampMs": 1796418447000,
+        "words": 4,
+        "chars": 15
+      },
+      {
+        "id": "e6f043:1796419252000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:20:52-04:00",
+        "timestampMs": 1796419252000,
+        "words": 135,
+        "chars": 693
+      },
+      {
+        "id": "d22e9f:1796419488000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T17:24:48-04:00",
+        "timestampMs": 1796419488000,
+        "words": 220,
+        "chars": 1190
+      },
+      {
+        "id": "8172e9:1796419598000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:26:38-04:00",
+        "timestampMs": 1796419598000,
+        "words": 81,
+        "chars": 457
+      },
+      {
+        "id": "d22e9f:1796420098000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T17:34:58-04:00",
+        "timestampMs": 1796420098000,
+        "words": 58,
+        "chars": 322
+      },
+      {
+        "id": "8172e9:1796420256000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:37:36-04:00",
+        "timestampMs": 1796420256000,
+        "words": 45,
+        "chars": 244
+      },
+      {
+        "id": "e6f043:1796420513000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:41:53-04:00",
+        "timestampMs": 1796420513000,
+        "words": 154,
+        "chars": 841
+      },
+      {
+        "id": "8172e9:1796420611000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:43:31-04:00",
+        "timestampMs": 1796420611000,
+        "words": 72,
+        "chars": 393
+      },
+      {
+        "id": "e6f043:1796420711000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:45:11-04:00",
+        "timestampMs": 1796420711000,
+        "words": 54,
+        "chars": 308
+      },
+      {
+        "id": "8172e9:1796420853000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:47:33-04:00",
+        "timestampMs": 1796420853000,
+        "words": 107,
+        "chars": 611
+      },
+      {
+        "id": "d22e9f:1796420869000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T17:47:49-04:00",
+        "timestampMs": 1796420869000,
+        "words": 107,
+        "chars": 643
+      },
+      {
+        "id": "e6f043:1796421430000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:57:10-04:00",
+        "timestampMs": 1796421430000,
+        "words": 137,
+        "chars": 716
+      },
+      {
+        "id": "8172e9:1796421534000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:58:54-04:00",
+        "timestampMs": 1796421534000,
+        "words": 43,
+        "chars": 241
+      },
+      {
+        "id": "8172e9:1796421880000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:04:40-04:00",
+        "timestampMs": 1796421880000,
+        "words": 78,
+        "chars": 461
+      },
+      {
+        "id": "8172e9:1796422035000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:07:15-04:00",
+        "timestampMs": 1796422035000,
+        "words": 29,
+        "chars": 180
+      },
+      {
+        "id": "e6f043:1796422393000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T18:13:13-04:00",
+        "timestampMs": 1796422393000,
+        "words": 254,
+        "chars": 1387
+      },
+      {
+        "id": "d22e9f:1796422625000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T18:17:05-04:00",
+        "timestampMs": 1796422625000,
+        "words": 106,
+        "chars": 546
+      },
+      {
+        "id": "8172e9:1796423009000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:23:29-04:00",
+        "timestampMs": 1796423009000,
+        "words": 16,
+        "chars": 79
+      },
+      {
+        "id": "8172e9:1796423108000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:25:08-04:00",
+        "timestampMs": 1796423108000,
+        "words": 17,
+        "chars": 77
+      },
+      {
+        "id": "e6f043:1796423532000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T18:32:12-04:00",
+        "timestampMs": 1796423532000,
+        "words": 134,
+        "chars": 746
+      },
+      {
+        "id": "8172e9:1796423627000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:33:47-04:00",
+        "timestampMs": 1796423627000,
+        "words": 6,
+        "chars": 20
+      },
+      {
+        "id": "8172e9:1796424608000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:50:08-04:00",
+        "timestampMs": 1796424608000,
+        "words": 4,
+        "chars": 18
+      },
+      {
+        "id": "d22e9f:1796424724000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T18:52:04-04:00",
+        "timestampMs": 1796424724000,
+        "words": 88,
+        "chars": 515
+      },
+      {
+        "id": "8172e9:1796424771000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:52:51-04:00",
+        "timestampMs": 1796424771000,
+        "words": 5,
+        "chars": 18
+      },
+      {
+        "id": "e6f043:1796425318000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T19:01:58-04:00",
+        "timestampMs": 1796425318000,
+        "words": 207,
+        "chars": 1077
+      },
+      {
+        "id": "efb899:1796425615000",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:06:55-04:00",
+        "timestampMs": 1796425615000,
+        "words": 140,
+        "chars": 772
+      },
+      {
+        "id": "8172e9:1796425931000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:12:11-04:00",
+        "timestampMs": 1796425931000,
+        "words": 2,
+        "chars": 12
+      },
+      {
+        "id": "d22e9f:1796426019000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T19:13:39-04:00",
+        "timestampMs": 1796426019000,
+        "words": 62,
+        "chars": 331
+      },
+      {
+        "id": "8172e9:1796426125000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:15:25-04:00",
+        "timestampMs": 1796426125000,
+        "words": 7,
+        "chars": 25
+      },
+      {
+        "id": "e78567:1796426338000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:18:58-04:00",
+        "timestampMs": 1796426338000,
+        "words": 154,
+        "chars": 825
+      },
+      {
+        "id": "5413f3:1796426562000",
+        "sessionKey": "5413f3",
+        "timestamp": "2026-12-04T19:22:42-04:00",
+        "timestampMs": 1796426562000,
+        "words": 160,
+        "chars": 891
+      },
+      {
+        "id": "efb899:1796426613000",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:23:33-04:00",
+        "timestampMs": 1796426613000,
+        "words": 22,
+        "chars": 107
+      },
+      {
+        "id": "e78567:1796426937000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:28:57-04:00",
+        "timestampMs": 1796426937000,
+        "words": 122,
+        "chars": 643
+      },
+      {
+        "id": "e6f043:1796427251000",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T19:34:11-04:00",
+        "timestampMs": 1796427251000,
+        "words": 96,
+        "chars": 530
+      },
+      {
+        "id": "8172e9:1796427261000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:34:21-04:00",
+        "timestampMs": 1796427261000,
+        "words": 2,
+        "chars": 11
+      },
+      {
+        "id": "e78567:1796427316000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:35:16-04:00",
+        "timestampMs": 1796427316000,
+        "words": 60,
+        "chars": 286
+      },
+      {
+        "id": "efb899:1796427405000",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:36:45-04:00",
+        "timestampMs": 1796427405000,
+        "words": 51,
+        "chars": 284
+      },
+      {
+        "id": "efb899:1796427445000",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:37:25-04:00",
+        "timestampMs": 1796427445000,
+        "words": 23,
+        "chars": 113
+      },
+      {
+        "id": "e78567:1796427513000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:38:33-04:00",
+        "timestampMs": 1796427513000,
+        "words": 61,
+        "chars": 301
+      },
+      {
+        "id": "8172e9:1796427588000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:39:48-04:00",
+        "timestampMs": 1796427588000,
+        "words": 29,
+        "chars": 142
+      },
+      {
+        "id": "d22e9f:1796427760000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T19:42:40-04:00",
+        "timestampMs": 1796427760000,
+        "words": 79,
+        "chars": 404
+      },
+      {
+        "id": "e78567:1796427902000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:45:02-04:00",
+        "timestampMs": 1796427902000,
+        "words": 34,
+        "chars": 170
+      },
+      {
+        "id": "e78567:1796428180000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:49:40-04:00",
+        "timestampMs": 1796428180000,
+        "words": 23,
+        "chars": 127
+      },
+      {
+        "id": "d22e9f:1796428201000",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T19:50:01-04:00",
+        "timestampMs": 1796428201000,
+        "words": 104,
+        "chars": 562
+      },
+      {
+        "id": "e78567:1796428271000",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:51:11-04:00",
+        "timestampMs": 1796428271000,
+        "words": 4,
+        "chars": 21
+      },
+      {
+        "id": "efb899:1796428384000",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:53:04-04:00",
+        "timestampMs": 1796428384000,
+        "words": 102,
+        "chars": 554
+      },
+      {
+        "id": "5413f3:1796428489000",
+        "sessionKey": "5413f3",
+        "timestamp": "2026-12-04T19:54:49-04:00",
+        "timestampMs": 1796428489000,
+        "words": 101,
+        "chars": 543
+      },
+      {
+        "id": "8172e9:1796428510000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:55:10-04:00",
+        "timestampMs": 1796428510000,
+        "words": 2,
+        "chars": 11
+      },
+      {
+        "id": "8172e9:1796428541000",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:55:41-04:00",
+        "timestampMs": 1796428541000,
+        "words": 6,
+        "chars": 19
+      }
+    ],
+    "habits": [
+      {
+        "id": "two-word-ratchet",
+        "title": "The Two-Word Ratchet Loop",
+        "metric": "2–7 word greenlights",
+        "summary": "Instead of micromanaging optimizations, ask the agent to audit and rank the top targets, then fire a 2–7 word greenlight to ship the entire wave and immediately propose the next one. This single loop cut the web JS bundle by >55% and installed budgets across all 6 repos in 90 minutes.",
+        "quotes": [
+          "let's do all 5 of these, do all of them and then audit again and propose mroe",
+          "yes do all of wave 2",
+          "propose more",
+          "what's next"
+        ]
+      },
+      {
+        "id": "ten-second-conducting",
+        "title": "10-Second Multi-Pane Conducting",
+        "metric": "10s fastest switch · 5 parallel threads",
+        "summary": "Never wait idly on a build or CI run. While one swarm compiles Rust or renders WebGL, switch panes in 10–23 seconds to steer an unrelated repo—conducting up to 5 active agent sessions simultaneously across 46 rapid-fire bursts.",
+        "quotes": [
+          "while we wait can we audit ci and make sure it's as efficient as possible",
+          "ok yes do this with excellent parallelism like we've been doing like really swarming on it"
+        ]
+      },
+      {
+        "id": "high-leverage-taste",
+        "title": "High-Leverage Taste Nudges",
+        "metric": "50w median · 19.0 LOC/word",
+        "summary": "Prompts stay short, lowercase, and concrete—pointing at exact visual references (Euler Spiral, Tufte clarity, Superlogical, Liquid Glass) and calling out what feels wrong rather than writing bloated specs. Every word typed yields 19 lines of shipped code.",
+        "quotes": [
+          "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place",
+          "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes"
+        ]
+      },
+      {
+        "id": "principles-before-ceremony",
+        "title": "Principles Before Ceremony",
+        "metric": "1.0 commit / prompt",
+        "summary": "Pause early to codify the rules of engagement—frozen contracts, the 5% formal verification rule, SHA-pinned CI, and ratcheting budgets.json—so every subsequent prompt compounds on rails instead of accruing cleanup debt.",
+        "quotes": [
+          "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+          "yes that's always what i want and that should be clear to you that you should always do this in vapor repos"
+        ]
+      },
+      {
+        "id": "adversarial-dogfooding",
+        "title": "Zero-Tolerance Dogfooding",
+        "metric": "Adversarial review default",
+        "summary": "Demand adversarial plan review, visual verification, and runtime observability upfront so agents catch their own regressions before the operator ever sees them—spawning vapor doctor, headless Retina snapshots, and ra journeys.",
+        "quotes": [
+          "ok make sure you dogfood super thoroughly so i don't run into any bugs you should catch all of them ahead of me",
+          "are you sure we have dogfooded sufficiently, also make sure we have amazing observability"
+        ]
+      }
+    ],
+    "featuredQuotes": [
+      {
+        "id": "fq-01",
+        "timestamp": "2026-12-04T12:26:19-04:00",
+        "sessionKey": "9672ac",
+        "quote": "let's go plain mit, is there an antigravity command to like swarm the build? you can just do it if you can",
+        "words": 38,
+        "outcome": "Kicked off Waves 0–3 in hraness/vapor (+47k lines, TLA+/Lean 4/Kani, PTY swap, Kitty TUI)",
+        "habit": "Swarm Dispatch"
+      },
+      {
+        "id": "fq-02",
+        "timestamp": "2026-12-04T16:58:28-04:00",
+        "sessionKey": "8172e9",
+        "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
+        "words": 69,
+        "outcome": "Triggered a 60-second synchronized brand rollout across all 5 repositories",
+        "habit": "Taste Steering"
+      },
+      {
+        "id": "fq-03",
+        "timestamp": "2026-12-04T18:25:08-04:00",
+        "sessionKey": "8172e9",
+        "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe",
+        "words": 17,
+        "outcome": "Launched the multi-wave optimization ratchet (-43% bundle, zero-dep WAI-ARIA, 50us reducer)",
+        "habit": "2-Word Ratchet"
+      },
+      {
+        "id": "fq-04",
+        "timestamp": "2026-12-04T18:52:04-04:00",
+        "sessionKey": "d22e9f",
+        "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely...",
+        "words": 88,
+        "outcome": "Spawned vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
+        "habit": "Zero-Bug Dogfooding"
+      }
+    ]
+  }
 }

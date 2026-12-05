@@ -19,7 +19,8 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -27,6 +28,7 @@ import {
   extractPrNumber,
   findUnsummarizedCommits,
   mergeCommitCache,
+  mergePromptCache,
   renderBuildlogMarkdown,
 } from "../packages/domain/src/buildlog.ts";
 
@@ -34,6 +36,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BUILDLOG_DIR = resolve(ROOT, "buildlog");
 const REPOS_PATH = resolve(BUILDLOG_DIR, "repos.json");
 const CACHE_PATH = resolve(BUILDLOG_DIR, "commits.cache.json");
+const PROMPTS_CACHE_PATH = resolve(BUILDLOG_DIR, "prompts.cache.json");
 const CHAPTERS_PATH = resolve(BUILDLOG_DIR, "chapters.json");
 
 const WEB_DATA_OUT = resolve(ROOT, "apps/web/src/data/buildlog.generated.json");
@@ -269,15 +272,169 @@ function cmdStatus() {
   printUnsummarizedReport(cache.commits);
 }
 
+function loadPromptsCache() {
+  if (!existsSync(PROMPTS_CACHE_PATH)) {
+    return {
+      schemaVersion: 1,
+      updatedAt: new Date().toISOString(),
+      watermarks: {},
+      events: [],
+    };
+  }
+  return readJson(PROMPTS_CACHE_PATH);
+}
+
+const VAPOR_SESSION_RE =
+  /vapor|vaportown|vapor-mac|vapor-browser|vapor-diagrams|superlogical|euler spiral|clothoid|rex dispatch/i;
+const EXCLUDED_PROMPT_RE =
+  /ohputer\.com|dawn website|dawn posthog|ra project from hraness|delete all the blog posts/i;
+
+function cmdSyncPrompts(args) {
+  const brainIdx = args.indexOf("--brain-dir");
+  const brainDir =
+    brainIdx >= 0 && args[brainIdx + 1]
+      ? resolve(args[brainIdx + 1])
+      : process.env.AGY_BRAIN_DIR
+        ? resolve(process.env.AGY_BRAIN_DIR)
+        : resolve(homedir(), ".gemini/antigravity-cli/brain");
+
+  if (!existsSync(brainDir)) {
+    console.error(`Brain directory not found: ${brainDir}`);
+    process.exit(1);
+  }
+
+  const cache = loadPromptsCache();
+  const nextWatermarks = { ...cache.watermarks };
+  const incoming = [];
+  const nowIso = new Date().toISOString();
+
+  let scanned = 0;
+  let skippedCached = 0;
+
+  for (const id of readdirSync(brainDir)) {
+    const tpath = resolve(brainDir, id, ".system_generated/logs/transcript.jsonl");
+    if (!existsSync(tpath)) continue;
+    const stat = statSync(tpath);
+    const sessionKey = id.slice(0, 6);
+    const prevWm = cache.watermarks[sessionKey];
+
+    if (prevWm && prevWm.mtimeMs === stat.mtimeMs) {
+      skippedCached += 1;
+      continue;
+    }
+
+    scanned += 1;
+    const raw = readFileSync(tpath, "utf8");
+    if (!VAPOR_SESSION_RE.test(raw)) {
+      nextWatermarks[sessionKey] = {
+        mtimeMs: stat.mtimeMs,
+        lastTimestampMs: prevWm?.lastTimestampMs ?? 0,
+        promptCount: 0,
+      };
+      continue;
+    }
+
+    const lines = raw.split("\n").filter(Boolean);
+    let isSubagent = false;
+    const sessEvents = [];
+
+    for (const line of lines) {
+      let obj;
+      try {
+        obj = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (
+        obj.type === "USER_INPUT" ||
+        obj.type === "user_input" ||
+        obj.source === "USER" ||
+        obj.source === "user"
+      ) {
+        const text =
+          typeof obj.content === "string"
+            ? obj.content
+            : obj.content?.text || obj.content?.user_response || "";
+        const m = text.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/);
+        const clean = (m ? m[1] : text).trim();
+        if (
+          !clean ||
+          clean.startsWith("[Message]") ||
+          clean.startsWith("PR watch:") ||
+          clean.startsWith("<SYSTEM")
+        ) {
+          continue;
+        }
+        if (clean.includes("You are a subagent")) {
+          isSubagent = true;
+          continue;
+        }
+        if (EXCLUDED_PROMPT_RE.test(clean)) continue;
+
+        const tm = text.match(/The current local time is:\s*([0-9T:+-]+)/);
+        const localTs = tm?.[1] ?? obj.created_at;
+        const tsMs = Date.parse(localTs);
+        if (!Number.isFinite(tsMs) || tsMs < Date.parse("2026-12-04T11:50:00-04:00")) {
+          continue;
+        }
+        const words = clean.split(/\s+/).filter(Boolean).length;
+        sessEvents.push({
+          id: `${sessionKey}:${tsMs}`,
+          sessionKey,
+          timestamp: localTs,
+          timestampMs: tsMs,
+          words,
+          chars: clean.length,
+        });
+      }
+    }
+
+    if (!isSubagent && sessEvents.length > 0) {
+      incoming.push(...sessEvents);
+      nextWatermarks[sessionKey] = {
+        mtimeMs: stat.mtimeMs,
+        lastTimestampMs: sessEvents[sessEvents.length - 1].timestampMs,
+        promptCount: sessEvents.length,
+      };
+    } else {
+      nextWatermarks[sessionKey] = {
+        mtimeMs: stat.mtimeMs,
+        lastTimestampMs: prevWm?.lastTimestampMs ?? 0,
+        promptCount: 0,
+      };
+    }
+  }
+
+  const merged = mergePromptCache(cache.events, incoming);
+  const added = merged.length - cache.events.length;
+  const nextCache = {
+    schemaVersion: 1,
+    updatedAt: added > 0 ? nowIso : cache.updatedAt,
+    watermarks: nextWatermarks,
+    events: merged,
+  };
+
+  if (added > 0 || scanned > 0 || !existsSync(PROMPTS_CACHE_PATH)) {
+    writeJson(PROMPTS_CACHE_PATH, nextCache);
+  }
+
+  console.log(
+    `Prompt cache ready: ${merged.length} Vapor prompt events (+${added} new, ${scanned} transcripts scanned, ${skippedCached} unchanged cache hits).`,
+  );
+}
+
 function cmdBuild() {
   const { repos } = readJson(REPOS_PATH);
   const cache = loadCache();
+  const promptsCache = loadPromptsCache();
   const chaptersFile = readJson(CHAPTERS_PATH);
 
   const { dataset, errors, unsummarized } = compileBuildlogDataset(
     repos,
     cache.commits,
     chaptersFile,
+    30,
+    promptsCache.events,
   );
 
   if (errors.length > 0) {
@@ -305,11 +462,14 @@ function cmdBuild() {
 function cmdCheck() {
   const { repos } = readJson(REPOS_PATH);
   const cache = loadCache();
+  const promptsCache = loadPromptsCache();
   const chaptersFile = readJson(CHAPTERS_PATH);
   const { dataset, errors, unsummarized } = compileBuildlogDataset(
     repos,
     cache.commits,
     chaptersFile,
+    30,
+    promptsCache.events,
   );
 
   const checkErrors = [...errors];
@@ -351,6 +511,9 @@ const [, , command = "status", ...rest] = process.argv;
 switch (command) {
   case "sync":
     cmdSync(rest);
+    break;
+  case "sync-prompts":
+    cmdSyncPrompts(rest);
     break;
   case "status":
     cmdStatus();

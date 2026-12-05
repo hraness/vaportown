@@ -3,8 +3,13 @@ import type {
   BuildlogChapter,
   BuildlogCommit,
   BuildlogDataset,
+  BuildlogSeriesPoint,
 } from "@vaportown/contracts";
-import { filterBuildlogChapters } from "@vaportown/domain";
+import {
+  computeMultiMetricSeries,
+  filterBuildlogChapters,
+  parseIsoTzOffsetMinutes,
+} from "@vaportown/domain";
 import { NerdGlyph } from "@vaportown/ui";
 import { AnchorHeading } from "../components/AnchorHeading";
 import { Guides } from "../components/Guides";
@@ -379,6 +384,419 @@ function MultiRepoSwimlane({
   );
 }
 
+const GRANULARITIES = [5, 15, 30, 60] as const;
+type GranularityMinutes = (typeof GRANULARITIES)[number];
+type ChartMode = "lines" | "activity";
+
+function formatCompact(n: number): string {
+  if (n >= 100_000) return `${Math.round(n / 1000)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
+
+interface VelocityLineChartProps {
+  readonly dataset: BuildlogDataset;
+  readonly activeRepo: string | null;
+}
+
+function VelocityLineChart({ dataset, activeRepo }: VelocityLineChartProps) {
+  const [bucketMinutes, setBucketMinutes] = useState<GranularityMinutes>(15);
+  const [mode, setMode] = useState<ChartMode>("lines");
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const tzOffsetMinutes = useMemo(
+    () => parseIsoTzOffsetMinutes(dataset.stats.spanStart),
+    [dataset.stats.spanStart],
+  );
+
+  const commits = useMemo(() => {
+    const all = dataset.chapters.flatMap((c) => c.commits);
+    return activeRepo ? all.filter((c) => c.repo === activeRepo) : all;
+  }, [dataset.chapters, activeRepo]);
+
+  const series: readonly BuildlogSeriesPoint[] = useMemo(
+    () =>
+      computeMultiMetricSeries(
+        commits,
+        dataset.operator?.events ?? [],
+        bucketMinutes,
+        tzOffsetMinutes,
+      ),
+    [commits, dataset.operator?.events, bucketMinutes, tzOffsetMinutes],
+  );
+
+  const width = 960;
+  const height = 250;
+  const padLeft = 56;
+  const padRight = 56;
+  const padTop = 20;
+  const padBottom = 34;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  const count = series.length;
+  const xAt = (i: number) =>
+    count <= 1 ? padLeft + plotW / 2 : padLeft + (i / (count - 1)) * plotW;
+
+  const maxLines = Math.max(1, ...series.map((p) => p.insertions));
+  const maxCumLines = Math.max(1, ...series.map((p) => p.cumulativeInsertions));
+  const maxActivity = Math.max(
+    1,
+    ...series.map((p) => Math.max(p.commits, p.prompts, p.activeSessions)),
+  );
+  const maxPrompts = Math.max(1, ...series.map((p) => p.prompts));
+
+  const yLeft = (val: number, max: number) =>
+    padTop + plotH - (val / Math.max(1, max)) * plotH;
+
+  const buildPolyline = (values: readonly number[], max: number) =>
+    values.map((v, i) => `${xAt(i).toFixed(1)},${yLeft(v, max).toFixed(1)}`).join(" ");
+
+  const buildArea = (values: readonly number[], max: number) => {
+    if (values.length === 0) return "";
+    const topPoints = buildPolyline(values, max);
+    const lastX = xAt(values.length - 1).toFixed(1);
+    const firstX = xAt(0).toFixed(1);
+    const baseY = (padTop + plotH).toFixed(1);
+    return `${firstX},${baseY} ${topPoints} ${lastX},${baseY}`;
+  };
+
+  const linesPts = buildPolyline(
+    series.map((p) => p.insertions),
+    maxLines,
+  );
+  const linesArea = buildArea(
+    series.map((p) => p.insertions),
+    maxLines,
+  );
+  const cumPts = buildPolyline(
+    series.map((p) => p.cumulativeInsertions),
+    maxCumLines,
+  );
+  const promptOverlayPts = buildPolyline(
+    series.map((p) => p.prompts),
+    maxPrompts,
+  );
+
+  const commitsPts = buildPolyline(
+    series.map((p) => p.commits),
+    maxActivity,
+  );
+  const promptsActPts = buildPolyline(
+    series.map((p) => p.prompts),
+    maxActivity,
+  );
+  const sessionsPts = buildPolyline(
+    series.map((p) => p.activeSessions),
+    maxActivity,
+  );
+
+  const hovered = hoverIdx !== null ? series[hoverIdx] ?? null : null;
+  const labelStride = Math.max(1, Math.ceil(count / 10));
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
+
+  return (
+    <div>
+      <div className="bl-chart-controls">
+        <div className="bl-segmented" role="group" aria-label="Chart granularity">
+          {GRANULARITIES.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className="bl-seg-btn"
+              data-active={bucketMinutes === g}
+              onClick={() => {
+                setBucketMinutes(g);
+                setHoverIdx(null);
+              }}
+            >
+              {g === 60 ? "1h" : `${g}m`}
+            </button>
+          ))}
+        </div>
+
+        <div className="bl-segmented" role="group" aria-label="Chart metric mode">
+          <button
+            type="button"
+            className="bl-seg-btn"
+            data-active={mode === "lines"}
+            onClick={() => setMode("lines")}
+          >
+            Lines Flying
+          </button>
+          <button
+            type="button"
+            className="bl-seg-btn"
+            data-active={mode === "activity"}
+            onClick={() => setMode("activity")}
+          >
+            Commits &amp; Bursts
+          </button>
+        </div>
+
+        <div className="bl-legend">
+          {mode === "lines" ? (
+            <>
+              <span className="bl-legend-item">
+                <span className="bl-legend-line" style={{ background: "#e85d2a" }} />
+                Lines added / {bucketMinutes === 60 ? "1h" : `${bucketMinutes}m`}
+              </span>
+              <span className="bl-legend-item">
+                <span className="bl-legend-line" style={{ background: "#2fa36b" }} />
+                Prompt bursts
+              </span>
+              <span className="bl-legend-item">
+                <span className="bl-legend-dashed" style={{ color: "#141414" }} />
+                Cumulative LOC (right axis)
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="bl-legend-item">
+                <span className="bl-legend-line" style={{ background: "#e85d2a" }} />
+                Commits
+              </span>
+              <span className="bl-legend-item">
+                <span className="bl-legend-line" style={{ background: "#2fa36b" }} />
+                Human prompts
+              </span>
+              <span className="bl-legend-item">
+                <span className="bl-legend-dashed" style={{ color: "#2d6a9f" }} />
+                Parallel agy sessions
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="bl-svg-scroll">
+        <svg
+          className="bl-svg"
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={`Code velocity and prompting burst line chart at ${bucketMinutes}-minute granularity`}
+          onMouseLeave={() => setHoverIdx(null)}
+        >
+          {/* Horizontal grid & left/right Y axis ticks */}
+          {yTicks.map((ratio) => {
+            const y = padTop + plotH - ratio * plotH;
+            const leftVal =
+              mode === "lines"
+                ? Math.round(maxLines * ratio)
+                : Math.round(maxActivity * ratio);
+            const rightVal = Math.round(maxCumLines * ratio);
+            return (
+              <g key={ratio}>
+                <line
+                  x1={padLeft}
+                  y1={y}
+                  x2={padLeft + plotW}
+                  y2={y}
+                  stroke="rgba(20, 20, 20, 0.1)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={padLeft - 8}
+                  y={y + 3.5}
+                  textAnchor="end"
+                  fontSize={10}
+                  fill="rgba(20, 20, 20, 0.6)"
+                >
+                  {formatCompact(leftVal)}
+                </text>
+                {mode === "lines" && (
+                  <text
+                    x={padLeft + plotW + 8}
+                    y={y + 3.5}
+                    textAnchor="start"
+                    fontSize={10}
+                    fill="rgba(20, 20, 20, 0.45)"
+                  >
+                    {formatCompact(rightVal)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Primary curves */}
+          {mode === "lines" ? (
+            <>
+              <polygon points={linesArea} fill="#e85d2a" fillOpacity={0.14} />
+              <polyline
+                points={cumPts}
+                fill="none"
+                stroke="#141414"
+                strokeOpacity={0.45}
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+              />
+              <polyline
+                points={promptOverlayPts}
+                fill="none"
+                stroke="#2fa36b"
+                strokeOpacity={0.85}
+                strokeWidth={1.75}
+              />
+              <polyline
+                points={linesPts}
+                fill="none"
+                stroke="#e85d2a"
+                strokeWidth={2.25}
+              />
+            </>
+          ) : (
+            <>
+              <polyline
+                points={sessionsPts}
+                fill="none"
+                stroke="#2d6a9f"
+                strokeWidth={1.75}
+                strokeDasharray="4 3"
+              />
+              <polyline
+                points={promptsActPts}
+                fill="none"
+                stroke="#2fa36b"
+                strokeWidth={2}
+              />
+              <polyline
+                points={commitsPts}
+                fill="none"
+                stroke="#e85d2a"
+                strokeWidth={2.25}
+              />
+            </>
+          )}
+
+          {/* Crosshair & interactive hit bands */}
+          {hovered && hoverIdx !== null && (
+            <g pointerEvents="none">
+              <line
+                x1={xAt(hoverIdx)}
+                y1={padTop}
+                x2={xAt(hoverIdx)}
+                y2={padTop + plotH}
+                stroke="#141414"
+                strokeOpacity={0.35}
+                strokeDasharray="2 2"
+              />
+              {mode === "lines" ? (
+                <>
+                  <circle
+                    cx={xAt(hoverIdx)}
+                    cy={yLeft(hovered.insertions, maxLines)}
+                    r={4.5}
+                    fill="#e85d2a"
+                    stroke="#ededeb"
+                    strokeWidth={1.5}
+                  />
+                  <circle
+                    cx={xAt(hoverIdx)}
+                    cy={yLeft(hovered.prompts, maxPrompts)}
+                    r={3.5}
+                    fill="#2fa36b"
+                    stroke="#ededeb"
+                    strokeWidth={1.5}
+                  />
+                </>
+              ) : (
+                <>
+                  <circle
+                    cx={xAt(hoverIdx)}
+                    cy={yLeft(hovered.commits, maxActivity)}
+                    r={4.5}
+                    fill="#e85d2a"
+                    stroke="#ededeb"
+                    strokeWidth={1.5}
+                  />
+                  <circle
+                    cx={xAt(hoverIdx)}
+                    cy={yLeft(hovered.prompts, maxActivity)}
+                    r={4}
+                    fill="#2fa36b"
+                    stroke="#ededeb"
+                    strokeWidth={1.5}
+                  />
+                  <circle
+                    cx={xAt(hoverIdx)}
+                    cy={yLeft(hovered.activeSessions, maxActivity)}
+                    r={3.5}
+                    fill="#2d6a9f"
+                    stroke="#ededeb"
+                    strokeWidth={1.5}
+                  />
+                </>
+              )}
+            </g>
+          )}
+
+          {series.map((pt, i) => {
+            const bandW = count > 1 ? plotW / (count - 1) : plotW;
+            return (
+              <rect
+                key={pt.startMs}
+                x={Math.max(padLeft, xAt(i) - bandW / 2)}
+                y={padTop}
+                width={bandW}
+                height={plotH}
+                fill="transparent"
+                onMouseEnter={() => setHoverIdx(i)}
+              />
+            );
+          })}
+
+          {/* X-axis labels */}
+          {series.map((pt, i) => {
+            if (i % labelStride !== 0 && i !== count - 1) return null;
+            return (
+              <text
+                key={`lbl-${pt.startMs}`}
+                x={xAt(i)}
+                y={padTop + plotH + 18}
+                textAnchor="middle"
+                fontSize={10}
+                fill="rgba(20, 20, 20, 0.62)"
+              >
+                {pt.label}
+              </text>
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="bl-inspector" aria-live="polite">
+        {hovered ? (
+          <div className="bl-inspector-main">
+            <span className="bl-wave-badge">
+              {hovered.label} (+{bucketMinutes === 60 ? "1h" : `${bucketMinutes}m`})
+            </span>
+            <span className="bl-diff-ins">
+              +{formatSigned(hovered.insertions)} lines
+            </span>
+            <span className="bl-diff-del">
+              -{formatSigned(hovered.deletions)}
+            </span>
+            <span>
+              ({formatSigned(Math.round(hovered.insertions / bucketMinutes))} lines/min)
+            </span>
+            <span>· {hovered.commits} commits</span>
+            <span>
+              · {hovered.prompts} prompts ({hovered.promptWords}w)
+            </span>
+            <span>· {hovered.activeSessions} parallel agy sessions</span>
+          </div>
+        ) : (
+          <span className="bl-inspector-empty">
+            Hover across the timeline to inspect lines/min, prompt bursts, and concurrent agy sessions in each{" "}
+            {bucketMinutes === 60 ? "1-hour" : `${bucketMinutes}-minute`} window.
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 interface ChapterSectionProps {
   readonly chapter: BuildlogChapter;
   readonly matchingCommits: readonly BuildlogCommit[];
@@ -454,6 +872,23 @@ function ChapterSection({
         <span className="bl-strategy-label">Strategy</span>
         {chapter.strategy}
       </div>
+
+      {chapter.prompts && chapter.prompts.length > 0 && (
+        <div className="bl-wave-prompts">
+          {chapter.prompts.map((pq) => (
+            <blockquote key={pq.id} className="bl-prompt-quote">
+              <div className="bl-prompt-meta">
+                <span>
+                  OPERATOR PROMPT · {formatClock(pq.timestamp)} · {pq.words}w
+                </span>
+                <span className="bl-prompt-habit">{pq.habit}</span>
+              </div>
+              <p className="bl-prompt-text">&ldquo;{pq.quote}&rdquo;</p>
+              <p className="bl-prompt-outcome">{pq.outcome}</p>
+            </blockquote>
+          ))}
+        </div>
+      )}
 
       <div className="bl-narrative">
         {chapter.narrative.map((para, i) => (
@@ -652,16 +1087,18 @@ export function BuildlogPage() {
               <span>Explore Swimlane</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </a>
+            <a href="#velocity" className="btn">
+              <span>Code Velocity Charts</span>
+            </a>
+            <a href="#operator-signal" className="btn">
+              <span>Prompting Habits</span>
+            </a>
             <a href="#waves" className="btn">
-              <span>Read Strategic Waves</span>
+              <span>Strategic Waves</span>
             </a>
             <a href="/buildlog.md" className="btn">
               <NerdGlyph name="code" size="sm" />
               <span>/buildlog.md</span>
-            </a>
-            <a href="/buildlog.json" className="btn">
-              <NerdGlyph name="code" size="sm" />
-              <span>/buildlog.json</span>
             </a>
           </div>
         </div>
@@ -812,13 +1249,124 @@ export function BuildlogPage() {
         </div>
       </section>
 
-      {/* Panel 3: Chronological Strategic Waves */}
-      <section className="panel t-light" id="waves">
+      {/* Panel 3: Multi-Granularity Code Velocity & Prompt Bursts */}
+      <section className="panel t-light" id="velocity">
+        <Guides />
+        <div className="panel-inner">
+          <div className="bl-viz-header">
+            <div>
+              <div className="eyebrow-quiet">
+                02 // CODE VELOCITY &amp; PROMPT BURSTS
+              </div>
+              <h2 className="bl-viz-title">
+                Watching lines fly across granularities
+              </h2>
+              <p className="bl-viz-caption">
+                Switch between 5m, 15m, 30m, and 1h windows to compare raw code
+                output against human prompting bursts and parallel agent
+                concurrency. Notice how short, rapid prompt spikes consistently
+                precede 10k–20k line waves.
+              </p>
+            </div>
+          </div>
+
+          <VelocityLineChart dataset={BUILDLOG} activeRepo={activeRepo} />
+        </div>
+      </section>
+
+      {/* Panel 4: The Operator's Signal — Prompting Habits & Leverage */}
+      {BUILDLOG.operator && (
+        <section className="panel t-dark" id="operator-signal">
+          <Guides />
+          <div className="panel-inner">
+            <div className="bl-hero-head">
+              <div className="eyebrow-quiet">
+                03 // THE OPERATOR&apos;S SIGNAL · AGY TRANSCRIPT TELEMETRY
+              </div>
+              <h2 className="bl-viz-title" style={{ fontSize: "clamp(22px, 2.6vw, 30px)" }}>
+                How {formatSigned(BUILDLOG.operator.stats.totalWords)} human words steered{" "}
+                {formatSigned(BUILDLOG.stats.totalInsertions)} lines of code
+              </h2>
+              <p className="bl-thesis">
+                Extracted from {BUILDLOG.operator.stats.totalPrompts} Vapor prompts across{" "}
+                {BUILDLOG.operator.stats.uniqueSessions} parent Antigravity sessions.
+                The numbers expose a repeatable operating style: rapid-fire bursts,
+                multi-pane conducting, and short high-signal taste nudges instead of
+                lengthy upfront specs.
+              </p>
+            </div>
+
+            <div className="bl-stats-grid">
+              <div className="bl-stat-card">
+                <span className="bl-stat-label">Prompt Leverage</span>
+                <span className="bl-stat-value">
+                  {BUILDLOG.operator.stats.linesAddedPerWord} LOC/w
+                </span>
+                <span className="bl-stat-sub">
+                  {formatSigned(BUILDLOG.operator.stats.linesAddedPerPrompt)} lines per prompt (
+                  {BUILDLOG.operator.stats.medianWords}w median)
+                </span>
+              </div>
+              <div className="bl-stat-card">
+                <span className="bl-stat-label">Peak Code Velocity</span>
+                <span className="bl-stat-value">
+                  {formatSigned(BUILDLOG.operator.stats.peakLinesPerMin15m)}/min
+                </span>
+                <span className="bl-stat-sub">
+                  15m peak burst at {BUILDLOG.operator.stats.peakLinesPerMinAt}
+                </span>
+              </div>
+              <div className="bl-stat-card">
+                <span className="bl-stat-label">Hyperspeed Bursts</span>
+                <span className="bl-stat-value">
+                  {BUILDLOG.operator.stats.fastestCrossSessionSwitchSec}s switch
+                </span>
+                <span className="bl-stat-sub">
+                  {BUILDLOG.operator.stats.rapidBurstsUnder2m} rapid bursts (&lt;2m apart)
+                </span>
+              </div>
+              <div className="bl-stat-card">
+                <span className="bl-stat-label">Peak Concurrency</span>
+                <span className="bl-stat-value">
+                  {BUILDLOG.operator.stats.peakConcurrentSessions} sessions
+                </span>
+                <span className="bl-stat-sub">
+                  steered simultaneously at {BUILDLOG.operator.stats.peakConcurrentAt}
+                </span>
+              </div>
+            </div>
+
+            {BUILDLOG.operator.habits.length > 0 && (
+              <div className="bl-habits-grid">
+                {BUILDLOG.operator.habits.map((habit) => (
+                  <div key={habit.id} className="bl-habit-card">
+                    <div className="bl-habit-head">
+                      <h3 className="bl-habit-title">{habit.title}</h3>
+                      <span className="bl-habit-metric">{habit.metric}</span>
+                    </div>
+                    <p className="bl-habit-summary">{habit.summary}</p>
+                    <div className="bl-micro-quotes">
+                      {habit.quotes.map((q) => (
+                        <span key={q} className="bl-micro-quote">
+                          &ldquo;{q}&rdquo;
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Panel 5: Chronological Strategic Waves */}
+      <section className="panel t-paper" id="waves">
         <Guides />
         <div className="panel-inner">
           <div className="meta bottom-rule" style={{ marginBottom: 26 }}>
             <span>
-              <strong>02 // STRATEGIC CHRONICLE</strong>
+              <strong>04 // STRATEGIC CHRONICLE</strong>
             </span>
             <span>
               {filtered.length} OF {BUILDLOG.chapters.length} WAVES
@@ -859,13 +1407,13 @@ export function BuildlogPage() {
         </div>
       </section>
 
-      {/* Panel 4: Living Editorial Protocol */}
-      <section className="panel t-dark" id="editorial-protocol">
+      {/* Panel 6: Living Editorial Protocol */}
+      <section className="panel t-black" id="editorial-protocol">
         <Guides />
         <div className="panel-inner">
           <div className="meta bottom-rule">
             <span>
-              <strong>03 // HOW THIS BUILDLOG WORKS</strong>
+              <strong>05 // HOW THIS BUILDLOG WORKS</strong>
             </span>
             <span>INCREMENTAL CACHE · ZERO REQUERY</span>
           </div>
