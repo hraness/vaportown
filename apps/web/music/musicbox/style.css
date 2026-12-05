@@ -1,0 +1,99 @@
+:root {
+  color-scheme: dark;
+  background: #101411;
+  color: #e5e4ee;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+.product-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: env(safe-area-inset-top, 0px) max(14px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  border-bottom: 1px solid #3b423c;
+  background: #161b19;
+  color: #d9ddd6;
+  font: 500 12px/1.1 system-ui, sans-serif;
+}
+.product-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: inherit;
+  text-decoration: none;
+}
+.product-bar a:hover { color: #ffcf69; }
+.product-bar a:focus-visible { outline: 1px solid #ffcf69; outline-offset: 1px; }
+.brand { gap: 5px; font-weight: 650; }
+.product-bar [aria-current] { border-left: 1px solid #59615a; padding-left: 12px; }
+.product-bar .source { margin-inline-start: auto; color: #b9beb6; }
+main { position: relative; min-height: 0; overflow: hidden; }
+#field {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+.semantics { position: absolute; inset: 0; pointer-events: none; }
+.semantics h1,
+.semantics p {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#unavailable, #loading-score, noscript p {
+  position: absolute;
+  inset: 35% 12% auto;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.semantics a,
+.semantics button {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+}
+
+.semantics a { pointer-events: auto; }
+.semantics input[type=range] {
+  position: absolute;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+}
+#field[hidden] { display: none; }
+#unavailable a, #unavailable button { color: #ffcf69; }
+#unavailable button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-height: 360px) {
+  .product-bar, .product-bar a { min-height: 28px; }
+}
