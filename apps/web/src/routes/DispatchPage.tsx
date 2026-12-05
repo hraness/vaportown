@@ -69,7 +69,7 @@ export function DispatchPage() {
                 name="dispatch"
                 shot="app-dispatch"
                 eager
-                alt="The Vapor menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, and four subscriptions with usage bars."
+                alt="The Vapor menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, four subscriptions with usage bars, and Open VaporBrowser and Dispatch at the bottom."
               />
             </div>
           </div>
@@ -230,8 +230,9 @@ export function DispatchPage() {
                 Vapor Browser
               </Link>{" "}
               is running, the menu lists the tabs your agents have open and the
-              profile each belongs to. Close any of them from here. If it is
-              not installed, the menu has a button that installs it.
+              profile each belongs to. Close any of them from here. Vapor
+              Browser comes inside the app: <strong>Open VaporBrowser</strong>{" "}
+              (<code>⌘⇧B</code>) starts it and brings its window forward.
             </p>
           </FeatureRow>
 
@@ -240,15 +241,16 @@ export function DispatchPage() {
             figure={
               <PanelShot
                 name="settings"
-                alt="Vapor settings: daemon endpoint, Launch at Login, Notifications, Import Local Accounts, Copy Diagnostics, Check for Updates and Quit."
+                alt="Vapor settings: a Local Daemon and Cloud Relay switch with a Sign in to vapor.town button, the daemon endpoint, Launch at Login, Notifications, Import Local Accounts, Copy Diagnostics, Check for Updates and Quit."
               />
             }
           >
             <p>
               Launch at login, notifications, update check, and a button that
-              copies a diagnostics report when something looks wrong. The
-              endpoint field is for pointing the menu at a Vapor service on
-              another machine.
+              copies a diagnostics report when something looks wrong. With
+              Vapor Pro, sign in to vapor.town here and a picker in the menu
+              switches between your machines. The endpoint field points the
+              menu at a Vapor service you tunnel to yourself.
             </p>
           </FeatureRow>
         </div>
@@ -350,8 +352,8 @@ export function DispatchPage() {
             <h2 className="section-title">What you need.</h2>
             <p className="section-lead">
               One command installs the app, the <code>vapor</code> command and
-              the local service they share. Vapor Browser and the Claude reset
-              helper are separate, optional installs.
+              the local service they share. Vapor Browser comes inside the
+              app. The Claude reset helper is a separate, optional install.
             </p>
           </div>
 

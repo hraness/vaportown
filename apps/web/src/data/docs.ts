@@ -58,6 +58,7 @@ export const DOC_PAGES: readonly DocPage[] = [
         bullets: [
           "In the Mac app, the same step is the Start Daemon button the menu shows when the service is not running.",
           "Without the service, vapor claude still starts an agent and still switches at a limit, but it cannot see usage, so it cannot pick the account with the most room.",
+          "A session started by Vapor answers the agent's own question about working in the folder you started it in, and retries a turn that died because the API was overloaded. Both stop once you type. Switch them off with --no-auto-approve and --no-auto-continue, or VAPOR_AUTO_APPROVE=0 and VAPOR_AUTO_CONTINUE=0.",
         ],
       },
       {
@@ -124,7 +125,7 @@ vapor pool ls`,
             ["vapor (CLI)", "vapor claude, vapor codex, vapor agy, account commands, full-screen view", "macOS or Linux. Any terminal."],
             ["Vapor.app", "Menu bar app: send tasks, watch subscriptions and tasks", "Apple silicon Mac, macOS 14+. Sending tasks needs Rex."],
             ["vapor dispatch", "Send a task into a pane from the command line", "Rex"],
-            ["Vapor Browser", "A shared browser for agents", "Apple silicon Mac, macOS 14+. A separate install; works without the rest."],
+            ["Vapor Browser", "A shared browser for agents", "Apple silicon Mac, macOS 14+. Inside Vapor.app, or installed on its own."],
             ["Claude reset helper", "Presses Claude's reset button for you", "Apple silicon Mac, macOS 14+. A separate install."],
             ["Cloud Relay (Vapor Pro)", "See and reach several machines", "A Vapor account, $10 a month"],
           ],
@@ -247,7 +248,7 @@ vapor pool ls`,
         id: "install-browser",
         heading: "Install",
         paragraphs: [
-          "Vapor Browser runs on Apple silicon Macs with macOS 14 or later. It is its own install and does not need the rest of Vapor. If you have Vapor.app, the menu has an Install Vapor Browser button that does the same thing.",
+          "Vapor Browser runs on Apple silicon Macs with macOS 14 or later. It does not need the rest of Vapor. If you have Vapor.app you already have it: the browser comes inside the app, and Open VaporBrowser in the menu starts it. The command below is for using it on its own.",
         ],
         terminal: {
           title: "Apple silicon, macOS 14+",
@@ -404,7 +405,7 @@ vapor-browser close tab_1`,
         id: "other-provider",
         heading: "Moving Between Claude and Codex",
         paragraphs: [
-          "If every Claude account is at its limit, the session continues on another agent you have signed in, usually Codex, and the other way round. The same applies at the start: vapor claude with every Claude account spent starts the best account you have left. The handoff is plain text, so any agent can read it. One step comes before that: if an account is out of its top model but a smaller one has room, the session continues there on the smaller model.",
+          "If every Claude account is at its limit, the session continues on another agent you have signed in, usually Codex, and the other way round. The same applies at the start: vapor claude with every Claude account spent starts the best account you have left. The handoff is plain text, so any agent can read it.",
         ],
       },
       {
@@ -475,6 +476,9 @@ vapor-browser close tab_1`,
             lang: "bash",
             code: `# Install the helper (Apple silicon, macOS 14+)
 curl -fsSL https://raw.githubusercontent.com/hraness/vapor-plugin-claude-reset/main/scripts/install.sh | sh
+
+# Let the local service pick up the new plugin
+vapor daemon restart
 
 # Sign each Claude account in to claude.ai once
 vapor-plugin-claude-reset login claude:work

@@ -20,7 +20,7 @@ const COMMANDS = [
   ["vapor pool hold · unhold", "Keep Vapor off an account, then let it back on."],
   ["vapor pool claim-reset <account>", "Use a free reset the account has earned."],
   ["vapor dispatch", "Send a task into a Rex pane, like the menu bar app does. Needs Rex."],
-  ["vapor tasks", "List dispatched tasks and their state."],
+  ["vapor tasks", "List tasks and their state, including sessions you started by hand."],
   ["vapor plugin ls · test", "See installed plugins and try one."],
   ["vapor daemon install · start · stop · status", "Manage the local service on a Mac. On Linux, run vapord under your own service manager."],
   ["vapor doctor", "Check the service, Rex, Vapor Browser and your sign-ins. Add --json for scripts."],
@@ -106,7 +106,7 @@ export function RouterPage() {
                         title="macOS and Linux"
                         commands={[
                           INSTALL.cli,
-                          "vapor daemon install   # on a Mac; on Linux run vapord",
+                          "vapor daemon install   # Linux: vapord --state ~/.config/vapor/pool.json",
                           "vapor pool import",
                           "vapor claude   # or vapor codex, vapor agy",
                         ]}
@@ -221,6 +221,43 @@ export function RouterPage() {
             Antigravity does not report a limit, so <code>vapor agy</code>{" "}
             chooses an account at the start and stays on it.
           </p>
+
+          <div className="section-head" style={{ marginTop: 44 }}>
+            <h2 className="section-title">And while a session runs.</h2>
+            <p className="section-lead">
+              A session started by Vapor is looked after, so it does not sit
+idle on something small. The first two stop the moment you type,
+              and each has a switch.
+            </p>
+          </div>
+          <div className="cols-3">
+            <article className="col-card">
+              <h3>The folder question</h3>
+              <p>
+                When the agent asks whether to work in the folder you started
+                it in, Vapor says yes. It never answers for another folder and
+                never approves anything wider. Off with{" "}
+                <code>--no-auto-approve</code>.
+              </p>
+            </article>
+            <article className="col-card">
+              <h3>A turn that died</h3>
+              <p>
+                If a turn fails because the API was overloaded or unreachable,
+                Vapor waits, then asks the agent to continue from its last
+                confirmed result. Claude Code and Codex. Off with{" "}
+                <code>--no-auto-continue</code>.
+              </p>
+            </article>
+            <article className="col-card">
+              <h3>Waiting on you</h3>
+              <p>
+                When the agent needs a permission, an answer or a sign-in, the
+                session is marked as waiting. <code>vapor tasks</code> and the
+                menu bar app show it first, in any terminal.
+              </p>
+            </article>
+          </div>
         </div>
       </section>
 

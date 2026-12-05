@@ -37,7 +37,7 @@ const VALUE_PROPS = [
   {
     title: "Cloud Relay across your machines",
     detail:
-      "From the vapor command on any linked Mac or Linux machine, see the accounts, tasks and projects on the others and choose where each task runs. No tunnels or open ports.",
+      "Sign in from the Mac app's Settings, or with vapor login on a Mac or Linux machine. A picker in the menu, or the vapor command, then shows the accounts, tasks and projects on any of your machines and sends tasks there. No tunnels or open ports.",
   },
   {
     title: "iPhone app, in development",

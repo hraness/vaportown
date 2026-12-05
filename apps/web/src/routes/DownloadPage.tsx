@@ -7,7 +7,7 @@ const OPTIONS = [
     title: "Mac app + CLI",
     label: "macOS install command",
     cmd: INSTALL.mac,
-    body: "Vapor.app in your menu bar, the vapor command and the local service they share. Apple silicon, macOS 14 or later. Signed, notarized, updates itself.",
+    body: "Vapor.app in your menu bar with Vapor Browser inside, the vapor command and the local service they share. Apple silicon, macOS 14 or later. Signed, notarized, updates itself.",
     extra: { href: "https://github.com/hraness/vapor-mac/releases", text: "Releases ↗" },
   },
   {
@@ -21,7 +21,7 @@ const OPTIONS = [
     title: "Vapor Browser",
     label: "Vapor Browser install command",
     cmd: INSTALL.browser,
-    body: "The shared browser for your agents. Apple silicon, macOS 14 or later. Works with or without the rest of Vapor.",
+    body: "The shared browser for your agents, on its own. Apple silicon, macOS 14 or later. You do not need this if you installed the Mac app.",
     extra: null,
   },
   {
@@ -94,7 +94,8 @@ export function DownloadPage() {
         <p className="ps-note">
           After installing, start the local service with{" "}
           <code>vapor daemon install</code> (or <strong>Start Daemon</strong>{" "}
-          in the menu; on Linux run <code>vapord</code>), then{" "}
+          in the menu; on Linux run{" "}
+          <code>vapord --state ~/.config/vapor/pool.json</code>), then{" "}
           <code>vapor pool import</code>. Run <code>vapor claude</code> in any
           terminal or press <code>⌘⇧V</code> for the menu. Sending tasks from
           the menu needs{" "}

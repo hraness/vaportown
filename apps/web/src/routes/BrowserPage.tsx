@@ -416,9 +416,9 @@ export function BrowserPage() {
               Works on its own. Better with Vapor.
             </h2>
             <p className="section-lead">
-              You do not need the rest of Vapor to use the browser. If you have
-              Vapor.app, its menu can install the browser for you and shows
-              the browser's tabs and profiles.
+              You do not need the rest of Vapor to use the browser. Vapor.app
+              already contains it, and its menu shows the browser's tabs and
+              profiles.
             </p>
           </div>
 

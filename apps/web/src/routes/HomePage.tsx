@@ -56,7 +56,7 @@ const PIECES = [
   {
     name: "Vapor Browser",
     what: "One browser your agents share. Sign in once per site; every agent on every subscription reuses it.",
-    needs: "Apple silicon Mac, macOS 14+. Its own install; works without the rest of Vapor.",
+    needs: "Apple silicon Mac, macOS 14+. Comes inside Vapor.app, or installs on its own.",
     to: "/browser" as const,
     cta: "The browser",
   },
@@ -140,7 +140,7 @@ export function HomePage() {
                         title="macOS (Apple silicon) and Linux"
                         commands={[
                           INSTALL.cli,
-                          "vapor daemon install   # on a Mac; on Linux run vapord",
+                          "vapor daemon install   # Linux: vapord --state ~/.config/vapor/pool.json",
                           "vapor pool import",
                           "vapor claude   # or vapor codex, vapor agy",
                         ]}
@@ -237,7 +237,10 @@ export function HomePage() {
                 Tasks are sorted by what needs you: waiting on an answer first,
                 then working, then done.
               </li>
-              <li>Click a task to jump to its pane.</li>
+              <li>
+                Click a task to jump to its pane. Sessions you start yourself
+                with <code>vapor claude</code> are listed too.
+              </li>
               <li>
                 The same thing from a terminal:{" "}
                 <code>vapor dispatch --project api "fix the flaky sync test"</code>
@@ -426,8 +429,8 @@ export function HomePage() {
               One browser for all your agents, and none of it is your Chrome.
             </h2>
             <p className="section-lead">
-              Install it from the Vapor menu, or on its own. Any agent that can
-              run a command or speak MCP can use it.
+              It comes inside Vapor.app, and installs on its own without it.
+              Any agent that can run a command or speak MCP can use it.
             </p>
           </div>
 
@@ -539,17 +542,18 @@ export function HomePage() {
             <article className="col-card">
               <h3>Free</h3>
               <p>
-                The Mac app, the CLI, Vapor Browser, the Claude reset helper,
-                plugins, automatic switching and reset claiming. No sign-up, no
-                telemetry.
+                The Mac app with Vapor Browser inside, the CLI, the Claude
+                reset helper, plugins, automatic switching and reset claiming.
+                No sign-up, no telemetry.
               </p>
             </article>
             <article className="col-card">
               <h3>Vapor Pro · $10 a month</h3>
               <p>
-                For more than one machine. Cloud Relay lets the{" "}
-                <code>vapor</code> command on any of your machines see and send
-                tasks to the others, with no tunnels to set up.{" "}
+                For more than one machine. Sign in from the app's Settings
+                and pick any of your machines in the menu, or from the{" "}
+                <code>vapor</code> command, to see and send tasks there. No
+                tunnels to set up.{" "}
                 <Link to="/pricing" className="sl-link">
                   Pricing
                 </Link>
