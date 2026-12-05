@@ -25,7 +25,7 @@ import {
   createPropMaterial,
   updatePropLight,
 } from "./prop-lighting.js";
-import { SYNODIC_MONTH_DAYS, lunarAgeDaysAt, type SeascapeState } from "./seascape-sim.js";
+import { SYNODIC_MONTH_DAYS, type SeascapeState } from "./seascape-sim.js";
 import { SAIL_TAN, buildBoatGeometry, buildTown, frameAt, toWorld, type BuiltTown } from "./village-build.js";
 import { buildTownPlan, type TownPlan } from "./village-plan.js";
 import type { VillageReport } from "./village-report.js";
@@ -249,12 +249,13 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
   const cache = new Map<number, Conditions>();
   const toConditions = (state: SeascapeState): Conditions => ({
     daylight: Math.max(state.daylightFactor, state.goldenHourFactor * 0.7, state.twilightFactor * 0.3),
-    rain: (state as { rainAmount?: number }).rainAmount ?? state.stormActivity * 0.9,
+    // Snow keeps people in much as rain does; a squall without either still counts.
+    rain: Math.max(state.rainAmount, state.snowAmount * 0.8, state.stormActivity * 0.9),
     storm: state.stormActivity,
     fog: state.fogAmount,
     wind: state.windSpeedMps,
     // The lit fraction of the Moon's disc, from its age: 1 at full, whatever the sky is doing.
-    moon: (1 - Math.cos((lunarAgeDaysAt(state.worldMs) / SYNODIC_MONTH_DAYS) * Math.PI * 2)) / 2,
+    moon: (1 - Math.cos((state.lunarAgeDays / SYNODIC_MONTH_DAYS) * Math.PI * 2)) / 2,
     fire: islanderAt(state.worldMs).fire > 0.3,
   });
   let current: Conditions = { daylight: 1, rain: 0, storm: 0, fog: 0, wind: 4, moon: 0.5, fire: false };

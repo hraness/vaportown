@@ -9,6 +9,7 @@
  *   node scripts/seascape-capture.mjs --out=DIR [--shots=SPECS] [--width=1440]
  *     [--height=900] [--dpr=1] [--clip=x,y,w,h] [--wait=1200] [--software-webgl]
  *     [--habitat-days=N] [--journal] [--touch] [--town]
+ *     [--place=LAT,LON,UTC_OFFSET_MINUTES] [--date=YYYY-MM-DD] [--weather=KIND|FILE]
  *
  * SPECS is a comma-separated list of name@hour[:sea[:sky]], for example
  *   --shots=sunset@19.68:moderate:clear,fog@7.2:calm:fog
@@ -19,6 +20,12 @@
  * by on N earlier days, so the island's accumulated things show; --journal
  * opens the island journal before each shot; --touch emulates a phone;
  * --town takes the closer view of Vapor Town.
+ * --place gives the island a real place (use a made-up one), so the Sun and
+ * Moon are that latitude's on --date (default: the reference day); --weather
+ * adds a forecast for it, either a JSON file in the /api/weather shape or one
+ * of clear, cloud, fog, drizzle, rain, downpour, sleet, snow, blizzard,
+ * thunder. A forecast only shows under the "auto" sky, so name it in the shot:
+ *   --place=60,25,120 --date=2026-12-21 --weather=snow --shots=snow@14.2:calm:auto
  * Serves apps/web/dist/client itself unless VAPOR_URL names a running server.
  */
 import assert from "node:assert/strict";
@@ -83,6 +90,49 @@ const habitatDays = Number(arg("habitat-days", "0"));
 const openJournal = process.argv.includes("--journal");
 const townView = process.argv.includes("--town");
 const touch = process.argv.includes("--touch");
+const placeArg = arg("place", "");
+const place = placeArg
+  ? (() => {
+      const [latitudeDeg, longitudeDeg, utcOffsetMinutes = 0] = placeArg.split(",").map(Number);
+      assert.ok(Number.isFinite(latitudeDeg) && Number.isFinite(longitudeDeg), "--place needs LAT,LON[,OFFSET]");
+      return { latitudeDeg, longitudeDeg, utcOffsetMinutes };
+    })()
+  : null;
+const dateArg = arg("date", "");
+const dayMs = dateArg ? Date.parse(`${dateArg}T00:00:00Z`) : null;
+assert.ok(dayMs === null || Number.isFinite(dayMs), "--date must be YYYY-MM-DD");
+const weatherArg = arg("weather", "");
+assert.ok(!weatherArg || place, "--weather needs --place");
+
+// Hourly conditions for the named kinds, in the /api/weather shape.
+const WEATHER_KINDS = {
+  clear: { cloud: 0.05 },
+  cloud: { cloud: 0.8 },
+  fog: { cloud: 0.7, fog: 0.9, wind: 1.5 },
+  drizzle: { cloud: 0.95, rain: 0.2, wind: 3 },
+  rain: { cloud: 1, rain: 2.4, wind: 6 },
+  downpour: { cloud: 1, rain: 11, wind: 11 },
+  sleet: { cloud: 1, rain: 0.8, snow: 0.6, wind: 5, temp: 1 },
+  snow: { cloud: 1, snow: 0.9, wind: 2.5, temp: -3 },
+  blizzard: { cloud: 1, snow: 3.5, wind: 13, temp: -8 },
+  thunder: { cloud: 1, rain: 6, wind: 9, thunder: 0.9 },
+};
+async function forecastFor(startUtcMs) {
+  if (!weatherArg) return null;
+  const kind = WEATHER_KINDS[weatherArg];
+  if (!kind) return JSON.parse(await readFile(resolve(weatherArg), "utf8"));
+  const hour = { cloud: 0, fog: 0, rain: 0, snow: 0, wind: 4, windFrom: 250, thunder: 0, temp: 9, ...kind };
+  return {
+    v: 1,
+    source: "capture",
+    attribution: "Synthetic forecast for a capture",
+    licenseUrl: "",
+    cell: { lat: place.latitudeDeg, lon: place.longitudeDeg },
+    precise: false,
+    hours: Array.from({ length: 60 }, (_, i) => ({ t: startUtcMs + (i - 6) * 3_600_000, ...hour })),
+  };
+}
+
 const clipArg = arg("clip", "");
 const clip = clipArg
   ? (() => {
@@ -238,17 +288,16 @@ try {
 
   const report = [];
   for (const shot of shots) {
+    const shotDayMs = (dayMs ?? REFERENCE_WORLD_DAY_MS) + shot.days * 86_400_000;
+    const shotWorldMs = shotDayMs + shot.hour * 3_600_000;
+    const forecast = place
+      ? await forecastFor(shotWorldMs - place.utcOffsetMinutes * 60_000)
+      : null;
     const telemetry = await page.evaluate(
-      async ({ cfg, refMs, settleMs }) => {
-        if (cfg.days > 0) {
-          window.__VAPOR_SEASCAPE_SET__(cfg.hour, cfg.sea, cfg.sky);
-          window.__VAPOR_SEASCAPE_DEBUG__.setWorldMs(
-            refMs + cfg.days * 86_400_000 + cfg.hour * 3_600_000,
-            true,
-          );
-        } else {
-          window.__VAPOR_SEASCAPE_SET__(cfg.hour, cfg.sea, cfg.sky);
-        }
+      async ({ cfg, settleMs, where, weather, worldMs, moved }) => {
+        window.__VAPOR_SEASCAPE_SET__(cfg.hour, cfg.sea, cfg.sky);
+        if (where) window.__VAPOR_SEASCAPE_DEBUG__.setSurroundings(where, weather);
+        if (moved) window.__VAPOR_SEASCAPE_DEBUG__.setWorldMs(worldMs, true);
         await new Promise((r) => setTimeout(r, settleMs));
         for (let i = 0; i < 4; i++) {
           await new Promise((r) => requestAnimationFrame(r));
@@ -261,7 +310,14 @@ try {
         const telemetry = window.__VAPOR_SEASCAPE_TELEMETRY__ ?? null;
         return telemetry && { ...telemetry, town: window.__VAPOR_SEASCAPE_DEBUG__.town?.() ?? null };
       },
-      { cfg: shot, refMs: REFERENCE_WORLD_DAY_MS, settleMs: waitMs },
+      {
+        cfg: shot,
+        settleMs: waitMs,
+        where: place,
+        weather: forecast,
+        worldMs: shotWorldMs,
+        moved: shot.days > 0 || dayMs !== null,
+      },
     );
     report.push({ ...shot, telemetry });
     const file = join(outDir, `${shot.name}.png`);
@@ -291,6 +347,7 @@ try {
     const t = r.telemetry;
     console.log(
       `${r.name.padEnd(14)} ${t?.formattedClock ?? "--:--"} ${String(t?.phaseLabel ?? "").padEnd(18)} ` +
+        `${String(t?.weatherLabel ?? "").padEnd(16)} sun ${t?.sunElevationDeg ?? "?"}° ` +
         `frame ${t?.emaFrameMs ?? "?"}ms calls ${t?.drawCalls ?? "?"} tris ${t?.triangles ?? "?"}` +
         (t?.town
           ? ` · town ${t.town.outdoors}/${t.town.villagers} out, ${t.town.boatsOut} boats, ` +

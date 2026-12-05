@@ -185,6 +185,7 @@ void main() {
 export const SKY_DOME_FRAG = /* glsl */ `
 uniform vec3 uSunDir;
 uniform vec3 uMoonDir;
+uniform vec3 uMoonSunDir; // where the Sun stands as the Moon sees it: lights its phase
 uniform vec3 uPoleDir;
 uniform vec2 uNorthXZ;
 uniform vec2 uWindDir;
@@ -199,6 +200,7 @@ uniform float uGreenFlash;
 uniform float uCloudCover;
 uniform float uFog;
 uniform float uStorm;
+uniform float uWet; // rain or snow falling here: a closed, darker sky without the squall
 uniform float uAurora;
 uniform vec2 uLightning;
 uniform float uMeteorChance;
@@ -412,8 +414,9 @@ void main() {
 
   // Overcast and squalls grey the sky toward a flat, darker tone.
   float overcast = smoothstep(0.55, 1.0, uCloudCover);
+  float gloom = max(uStorm, uWet * 0.85);
   float skyLuma = dot(sky, vec3(0.3, 0.55, 0.15));
-  sky = mix(sky, vec3(skyLuma) * vec3(0.82, 0.88, 0.98) * (1.0 - 0.38 * uStorm), overcast * mix(0.62, 0.92, uStorm));
+  sky = mix(sky, vec3(skyLuma) * vec3(0.82, 0.88, 0.98) * (1.0 - 0.38 * gloom), overcast * mix(0.62, 0.92, gloom));
 
   // --- 2. Solar disk, limb darkening, green flash ------------------------
   float sunAngle = acos(clamp(sunCos, -1.0, 1.0));
@@ -437,7 +440,8 @@ void main() {
 
     float tightCorona = exp(-sunAngle * 60.0) * 1.10 + exp(-sunAngle * 17.0) * 0.26;
     vec3 coronaTint = mix(vec3(3.3, 1.80, 0.74), vec3(2.4, 2.35, 2.2), uDaylight);
-    float veil = 1.0 - overcast * 0.7;
+    // Cloud dims the disc; cloud that is raining or snowing hides it.
+    float veil = 1.0 - overcast * mix(0.7, 0.985, uWet);
     sky += coronaTint * tightCorona * diskHorizonClip * smoothstep(-0.035, 0.02, sunDir.y) * veil;
     sky += solarRadiance * diskEdge * diskHorizonClip * veil;
   }
@@ -584,7 +588,7 @@ void main() {
     if (moonAngle < MOON_RADIUS * 1.25) {
       float disk = (1.0 - smoothstep(1.0 - moonEdge, 1.0 + moonEdge, moonR)) * diskHorizonClip * moonUpVis;
       if (disk > 0.001) {
-        vec3 moonRadiance = shadeMoon(moonDisk / max(moonR, 1.0), moonRight, moonUp, moonDir, sunDir);
+        vec3 moonRadiance = shadeMoon(moonDisk / max(moonR, 1.0), moonRight, moonUp, moonDir, normalize(uMoonSunDir));
         // The dark limb is the sky itself by day and earthshine by night.
         // The air in front of the Moon still glows, so its light adds to the sky:
         // the dark limb stays sky-coloured by day and shows earthshine by night.
@@ -631,8 +635,11 @@ void main() {
 
       vec3 cloudCol = mix(nightCloud, goldCloud, smoothstep(-0.12, 0.04, sunDir.y));
       cloudCol = mix(cloudCol, dayCloud, uDaylight);
+      // Rain cloud is grey whatever the hour: only a little of the low Sun's colour gets through.
+      float cloudLuma = dot(cloudCol, vec3(0.3, 0.55, 0.15));
+      cloudCol = mix(cloudCol, vec3(cloudLuma) * vec3(0.92, 0.96, 1.03), uWet * 0.78);
       // Storm cloud is thick: dark slate bases, and lit from inside by sheet lightning.
-      cloudCol = mix(cloudCol, cloudCol * vec3(0.34, 0.38, 0.46), uStorm * (0.55 + 0.45 * (1.0 - litEdge)));
+      cloudCol = mix(cloudCol, cloudCol * vec3(0.34, 0.38, 0.46), gloom * (0.55 + 0.45 * (1.0 - litEdge)));
       if (uLightning.y > 0.003) {
         float flashAz = uLightning.x * 0.62;
         vec3 cellDir = normalize(vec3(sin(flashAz), 0.08, -cos(flashAz)));
@@ -665,7 +672,7 @@ void main() {
   hazeCol = mix(hazeCol, hazeGold, smoothstep(-0.06, 0.08, sunEl));
   hazeCol = mix(hazeCol, hazeDay, smoothstep(0.15, 0.44, sunEl));
   float hazeLuma = dot(hazeCol, vec3(0.3, 0.55, 0.15));
-  hazeCol = mix(hazeCol, vec3(hazeLuma) * vec3(0.84, 0.89, 0.98) * (1.0 - 0.3 * uStorm), overcast * mix(0.6, 0.92, uStorm));
+  hazeCol = mix(hazeCol, vec3(hazeLuma) * vec3(0.84, 0.89, 0.98) * (1.0 - 0.3 * gloom), overcast * mix(0.6, 0.92, gloom));
 
   if (elev < 0.0) {
     sky = mix(hazeCol, hazeCol * 0.58, (1.0 - smoothstep(-0.22, 0.0, elev)));

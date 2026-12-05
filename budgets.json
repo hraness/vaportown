@@ -9,10 +9,10 @@
       "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 -> 180 -> 130 kB after replacing react-aria-components with zero-dep WAI-ARIA primitives (measured 112.74 kB)."
     },
     "webgl_chunk_gzip_kb": {
-      "max": 232,
+      "max": 238,
       "unit": "kB",
       "goal": 150,
-      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB, then raised 215 -> 229 kB for the living seascape: real star catalog and celestial-sphere star field, selenographic Moon, weather, aurora and lightning sky, rough-sea glitter, world clock and habitat journal — measured 225 kB; then 229 -> 232 kB for the closer view of Vapor Town: its camera, control and caption, the journal's town entries and the terrain lookup the town is surveyed with — measured 230.2 kB on the Linux CI build, 228.5 kB on arm64 macOS). Everything not needed for the first frame is split into island_life_chunk_gzip_kb."
+      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB, then raised 215 -> 229 kB for the living seascape: real star catalog and celestial-sphere star field, selenographic Moon, weather, aurora and lightning sky, rough-sea glitter, world clock and habitat journal — measured 225 kB; then 229 -> 232 kB for the closer view of Vapor Town; then 232 -> 238 kB for the visitor's own sky and weather: real solar and lunar positions for a place, the forecast reader and its controls, and rain on the sea — measured 234.4 kB on arm64 macOS, ~236.2 kB on Linux CI). Everything not needed for the first frame is split into island_life_chunk_gzip_kb, and falling rain and snow into precipitation_chunk_gzip_kb."
     },
     "island_life_chunk_gzip_kb": {
       "max": 38,
@@ -20,11 +20,17 @@
       "goal": 30,
       "note": "Deferred island-life chunk (gzip): sailboat with XPBD cloth sails, islander and cabin, sea life, shared prop lighting, and Vapor Town (raised 13.5 -> 38 kB for the town: layout builder, discrete-event villager simulation, building and figure geometry — measured 35.4 kB). Loaded after the first complete scene frame, so it costs the first paint nothing."
     },
+    "precipitation_chunk_gzip_kb": {
+      "max": 2.6,
+      "unit": "kB",
+      "goal": 2.2,
+      "note": "Rain streaks and snow flakes (gzip), loaded the first time either falls."
+    },
     "worker_bundle_kb": {
-      "max": 365,
+      "max": 367,
       "unit": "kB",
       "goal": 260,
-      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB; raised 340 -> 365 kB when the guides served as /docs/*.md grew from five to ten, +20 kB of prose — measured 352.77 kB)."
+      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB; raised 340 -> 365 kB when the guides served as /docs/*.md grew from five to ten, +20 kB of prose — measured 352.77 kB; raised 365 -> 367 kB for the /api/weather MET Norway proxy with 0.25-degree grid snapping, edge caching, and per-cell upstream coalescing — measured 364.6 kB)."
     },
     "css_gzip_kb": {
       "max": 11.5,

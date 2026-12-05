@@ -41,6 +41,7 @@ import {
   UserPoolDO,
   type DurableObjectNamespaceLike,
 } from "./server/user-pool-do";
+import { handleWeatherRequest, type WeatherCacheLike } from "./server/weather";
 
 export { UserPoolDO };
 
@@ -67,6 +68,9 @@ export interface WorkerEnv {
   readonly APNS_TEAM_ID?: string;
   readonly APNS_BUNDLE_ID?: string;
   readonly RELAY_REQUIRE_SUBSCRIPTION?: string;
+  /** Optional test-only fetch and cache overrides for the forecast route. */
+  readonly __weatherFetch?: (input: string, init?: RequestInit) => Promise<Response>;
+  readonly __weatherCache?: WeatherCacheLike;
   /** Optional test-only fetch override for Stripe API calls. */
   readonly __fetchImpl?: typeof fetch;
   readonly __clock?: ClockPort;
@@ -302,6 +306,16 @@ export default {
         commitSha: env.COMMIT_SHA ?? "dev",
         auth: { mode: authMode, emailBindingReady },
       }, healthy ? 200 : 503);
+    }
+
+    // Forecast for the visitor's coarse grid cell, for the home page's seascape.
+    if (pathname === "/api/weather") {
+      const edgeCache = (globalThis as { caches?: { default?: WeatherCacheLike } }).caches?.default;
+      return handleWeatherRequest(request, {
+        fetch: env.__weatherFetch ?? ((input, init) => fetch(input, init)),
+        cache: env.__weatherCache ?? (typeof edgeCache?.match === "function" ? edgeCache : undefined),
+        now: () => env.__clock?.nowMs() ?? Date.now(),
+      });
     }
 
     if (pathname === "/api/analytics/config" && method === "GET") {
