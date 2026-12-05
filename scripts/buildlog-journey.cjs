@@ -47,7 +47,14 @@ async function context(browser, options) {
 
 async function open(page) {
   await page.goto(`${base}/buildlog`);
-  await page.getByRole('heading', { name: 'How the work moves.', exact: true }).waitFor();
+  try {
+    await page.getByRole('heading', { name: 'How the work moves.', exact: true }).waitFor();
+  } catch (error) {
+    await screenshot(page, '00-failed-dashboard.png');
+    console.error(JSON.stringify({ url: page.url(), title: await page.title(), pageErrors: exceptions,
+      body: (await page.locator('body').innerText()).slice(0, 1000) }));
+    throw error;
+  }
   await page.locator('.bl-metrics').waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
