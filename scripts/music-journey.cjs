@@ -201,6 +201,53 @@ async function run() {
     await page.waitForSelector('#field[data-playing="false"]', {timeout: 20000});
     assert.equal(await score(page), short.slice('/music/'.length), 'Nothing was added');
     assert.equal(await field(page, 'scenes'), '2');
+
+    // Autoplay switched on with five seconds left: too late to join in passing, so the player takes back what it
+    // had rendered past the end and the new scene still starts on its downbeat.
+    await page.goto(base + short);
+    await ready(page);
+    await tap(page, 'play');
+    await until(page, 7);
+    await page.locator('.switch').first().click();
+    await page.waitForSelector('#field[data-autoplay="true"][data-grown]', {timeout: 8000});
+    const late = await field(page, 'grown');
+    assert.ok(await time(page) < 11.5, 'The scene was written before the old ending');
+    await until(page, 13);
+    assert.equal(await field(page, 'playing'), 'true', 'The music carries on');
+    assert.equal(await field(page, 'scene'), late);
+    assert.ok(await sounding(page) > .01, 'The scene written late is heard');
+    assert.ok(await time(page) < 16, 'The clock did not jump');
+    await page.locator('.switch').first().click();
+    await page.waitForSelector('#field[data-autoplay="false"]');
+    await tap(page, 'play');
+    await page.waitForSelector('#field[data-playing="false"]');
+    await page.goto(base + short);                       // back to the link as it was written, autoplay off
+    await ready(page);
+
+    // A browser with its own language model is asked which way the piece goes; its answer is what gets written.
+    const modelled = await browser.newContext({viewport: {width: 1280, height: 800}});
+    await watch(modelled);
+    await modelled.addInitScript(() => {
+      window.musicPrompts = [];
+      window.LanguageModel = {
+        availability: async () => 'available',
+        create: async () => ({prompt: async text => { window.musicPrompts.push(text); return 'I would take number 2.'; }, destroy() {}})
+      };
+    });
+    const guided = await modelled.newPage();
+    guided.on('pageerror', error => { exceptions.push(error.message); console.error(error.message); });
+    await guided.goto(base + short);
+    await ready(guided);
+    await tap(guided, 'play');
+    await guided.waitForSelector('#field[data-grown]', {timeout: 15000});
+    const asked = await guided.evaluate(() => window.musicPrompts);
+    assert.equal(asked.length, 1);
+    assert.match(asked[0], /"Short Walk"[\s\S]*\n1\. \w+: [\s\S]*\n2\. (\w+): /);
+    const second = /\n2\. (\w+): /.exec(asked[0])[1];
+    assert.equal(await field(guided, 'chosen'), 'model');
+    assert.ok((await field(guided, 'grown')).startsWith(second), 'The model\u2019s choice was written: ' + await field(guided, 'grown') + ' for ' + second);
+    assert.match(await guided.locator('#status').textContent(), /model chose/);
+    await modelled.close();
     assert.equal(await field(page, 'grown'), null);
 
     // 4. The score is text. A slip is named as it is typed; a correction plays at once and becomes the link.

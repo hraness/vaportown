@@ -136,6 +136,8 @@ function setAuto(on, remember = true) {
   canvas.dataset.autoplay = String(on);
 }
 /** Ask the browser's own language model, when it has one, which way the music should go. */
+// Who chose the scene autoplay wrote last: the browser's own language model when it has one and answers in time, otherwise the engine.
+let chosenBy = 'engine';
 async function chooser(options, context) {
   const api = globalThis.LanguageModel;
   if (!api?.availability || await api.availability() !== 'available') throw new Error('no model');
@@ -146,6 +148,7 @@ async function chooser(options, context) {
     const answer = await Promise.race([session.prompt(prompt), new Promise((_, reject) => setTimeout(reject, 2500, new Error('slow')))]);
     const picked = Number(String(answer).match(/\d+/)?.[0]) - 1;
     if (!(picked >= 0 && picked < options.length)) throw new Error('no answer');
+    chosenBy = 'model';
     return picked;
   } finally { session.destroy?.(); }
 }
@@ -161,18 +164,21 @@ function take(step, seam) {
   roll.show(performance_, {bornFrom: seam - .01, clock: globalThis.performance.now() / 1000});
   roll.focus(focus);
   address(text); drawTimeline(); fit();
-  canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length); canvas.dataset.grown = step.scene;
-  say('Autoplay wrote ' + step.scene + ': ' + step.about);
+  canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length); canvas.dataset.grown = step.scene; canvas.dataset.chosen = chosenBy;
+  say((chosenBy === 'model' ? 'This browser\u2019s model chose ' : 'Autoplay wrote ') + step.scene + ': ' + step.about);
 }
 /** While playing: write the next scene early enough that it follows without a gap. */
 async function grow(now) {
   if (growing || !$('autoplay').checked || !playback.playing || text.length > budget) return;
   const seam = seamOf(performance_), lead = seam - now;
-  if (lead > 15 || lead < 9) return;                    // late enough that the new scene is seen arriving, early enough to join without a gap
+  // Late enough that the new scene is seen arriving. Nine seconds or more ahead it joins without a seam;
+  // closer than that (autoplay switched on near the end) the player takes back what it had rendered past the join.
+  if (lead > 15 || lead < 1.5) return;
   growing = true;
   try {
+    chosenBy = 'engine';
     const step = await evolve(text, {seed: randomSeed(), choose: globalThis.LanguageModel ? chooser : null});
-    if (disposed || step.text.length > budget + 400 || !playback.playing || playback.time > seam - 7) return;
+    if (disposed || step.text.length > budget + 400 || !playback.playing || playback.time > seam - .8) return;
     take(step, seam);
     playback.text = text; playback.extend(text);
   } catch (error) { console.warn(error); } finally { growing = false; }

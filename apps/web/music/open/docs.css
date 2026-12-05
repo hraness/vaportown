@@ -31,6 +31,8 @@ p, ul, ol { margin: 0 0 14px; }
 ul, ol { padding-left: 22px; }
 li { margin-bottom: 5px; }
 a { color: var(--accent); }
+/* Score text is read character by character: `---` is three steps, never one long dash. */
+code, textarea { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 code { font: 500 .9em/1.4 var(--font-mono); padding: 1px 5px; border-radius: 4px; background: #262626; color: #ffd9a0; overflow-wrap: anywhere; }
 pre { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--rule-on-dark); border-radius: 8px; background: #0f0f0f; overflow: auto; }
 pre code { padding: 0; background: none; color: var(--ink-light); font: 500 12.5px/1.6 var(--font-mono); overflow-wrap: normal; }

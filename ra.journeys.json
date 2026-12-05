@@ -125,7 +125,7 @@
         },
         {
           "action": "Turn Autoplay off, reopen the link, jump to its last scene and listen to the end.",
-          "expect": "The choice is remembered. The caption says the piece ends here, playback stops at the written end, and the address is unchanged.",
+          "expect": "The choice is remembered. The caption says the piece ends here, playback stops at the written end, and the address is unchanged. Switched back on with five seconds left, Autoplay still writes a scene that starts on its downbeat and the clock does not jump. In a browser that has its own language model, the model is asked which way the piece goes and its answer is the scene that is written.",
           "image": "03-ends.png"
         },
         {
