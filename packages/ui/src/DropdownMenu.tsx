@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
 import { AnchoredPopover } from "./primitives.js";
@@ -43,10 +43,45 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const initialItem = useRef<"first" | "last">("first");
+  const menuId = useId();
+
+  function enabledItems() {
+    return Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(
+      'button[role="menuitem"]:not(:disabled)',
+    ) ?? []);
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const items = enabledItems();
+    (initialItem.current === "last" ? items.at(-1) : items[0])?.focus();
+  }, [open]);
+
+  function handleMenuKeyDown(event: React.KeyboardEvent) {
+    const items = enabledItems();
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    let next: HTMLButtonElement | undefined;
+    if (event.key === "ArrowDown") next = items[(index + 1) % items.length];
+    else if (event.key === "ArrowUp") next = items[(index - 1 + items.length) % items.length];
+    else if (event.key === "Home") next = items[0];
+    else if (event.key === "End") next = items.at(-1);
+    else if (event.key === "Tab") {
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    if (next) {
+      event.preventDefault();
+      next.focus();
+      next.scrollIntoView({ block: "nearest" });
+    }
+  }
 
   function activateItem(item: DropdownItem) {
     if (item.disabled) return;
     setOpen(false);
+    triggerRef.current?.focus();
     if (item.onAction) {
       item.onAction();
       return;
@@ -71,7 +106,18 @@ export function DropdownMenu({
         data-active={triggerActive}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          initialItem.current = "first";
+          setOpen((prev) => !prev);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            initialItem.current = event.key === "ArrowUp" ? "last" : "first";
+            setOpen(true);
+          }
+        }}
       >
         {triggerGlyph && <NerdGlyph name={triggerGlyph} />}
         <span>{triggerLabel}</span>
@@ -85,7 +131,8 @@ export function DropdownMenu({
         offset={8}
         className="ui-popover"
       >
-        <div role="menu" className="ui-menu">
+        <div ref={menuRef} id={menuId} role="menu" aria-label={triggerLabel}
+          className="ui-menu" onKeyDown={handleMenuKeyDown}>
           {groups.map((group, gIdx) => (
             <div key={group.id} role="group" className="ui-menu-section">
               {gIdx > 0 && <div role="separator" className="ui-menu-sep" />}
@@ -97,6 +144,7 @@ export function DropdownMenu({
                   key={item.id}
                   type="button"
                   role="menuitem"
+                  tabIndex={-1}
                   disabled={item.disabled}
                   data-disabled={item.disabled ? "true" : undefined}
                   data-tone={item.tone ?? "default"}

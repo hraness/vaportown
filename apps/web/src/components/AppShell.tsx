@@ -5,7 +5,6 @@ import {
   ToastProvider,
   useGlobalShortcuts,
   useToast,
-  type BrandMenuAction,
   type CommandItem,
   type HeaderNavDropdown,
   type ShortcutHandlerBinding,
@@ -23,7 +22,6 @@ const ShortcutCheatsheet = lazy(() =>
 import { trackPageView } from "../lib/analytics";
 import {
   CANONICAL_VAPOR_ICON_PARAMS,
-  renderVaporIcon,
 } from "../lib/vapor-icon";
 import { VaporIconMark } from "./VaporMark";
 
@@ -196,20 +194,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onTrigger: () => go("/browser"),
       },
       {
-        id: "go-updates",
-        keys: "g u",
-        label: "Go to Updates",
-        group: "Navigation",
-        onTrigger: () => go("/updates"),
-      },
-      {
-        id: "go-vision",
-        keys: "g v",
-        label: "Go to Vision",
-        group: "Navigation",
-        onTrigger: () => go("/vision"),
-      },
-      {
         id: "go-download",
         keys: "g i",
         label: "Go to Download",
@@ -221,53 +205,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
   );
 
   useGlobalShortcuts(shortcutBindings);
-
-  const brandContextActions: readonly BrandMenuAction[] = useMemo(
-    () => [
-      {
-        id: "copy-install",
-        label: "Copy install command",
-        glyph: "copy",
-        onAction: () =>
-          void copyText(
-            INSTALL_CMD,
-            "Install command copied",
-            "Paste into any macOS ARM64 or Linux shell.",
-          ),
-      },
-      {
-        id: "copy-svg-mark",
-        label: "Copy Vapor SVG mark",
-        glyph: "copy",
-        onAction: () =>
-          void copyText(
-            renderVaporIcon(CANONICAL_VAPOR_ICON_PARAMS, "vapor-euler").svg,
-            "Vapor Euler Spiral SVG copied",
-            "Pure 1-color vector mark (currentColor).",
-          ),
-      },
-      {
-        id: "open-browser",
-        label: "Vapor Browser (/browser)",
-        glyph: "globe",
-        onAction: () => go("/browser"),
-      },
-      {
-        id: "open-llms",
-        label: "Machine-readable /llms.txt",
-        glyph: "fileCode",
-        onAction: () => go("/llms.txt"),
-      },
-      {
-        id: "open-github",
-        label: "github.com/hraness/vapor",
-        glyph: "external",
-        onAction: () =>
-          window.open(SITE_META.repoUrl, "_blank", "noopener,noreferrer"),
-      },
-    ],
-    [],
-  );
 
   const dropdowns: readonly HeaderNavDropdown[] = useMemo(
     () => [
@@ -295,113 +232,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
                 label: "/llms.txt",
                 description: "Index of all raw Markdown pages",
                 href: "/llms.txt",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "ecosystem-dd",
-        label: "Ecosystem",
-        active:
-          pathname === "/updates" ||
-          pathname === "/vision" ||
-          pathname === "/changelog" ||
-          pathname === "/download" || pathname === "/account" || pathname === "/device",
-        groups: [
-          {
-            id: "surfaces",
-            title: "vapor.town",
-            items: [
-              { id: "nav-account", label: "Account & Billing", description: "Vapor Pro subscription and connected devices", href: "/account" },
-              { id: "nav-device", label: "Pair Device", description: "Approve your Mac or iPhone pairing code", href: "/device" },
-              {
-                id: "nav-music-dd",
-                label: "Vapor Music",
-                description: "Play and guide a score composed in your browser",
-                href: "/music",
-              },
-              {
-                id: "nav-router-dd",
-                label: "Vapor Router",
-                description: "Subscription & device routing in any terminal",
-                shortcut: "g r",
-                href: "/router",
-              },
-              {
-                id: "nav-dispatch-dd",
-                label: "Vapor Dispatch",
-                description: "Floating calm dispatch & self-organizing Rex workspaces",
-                shortcut: "g p",
-                href: "/dispatch",
-              },
-              {
-                id: "nav-browser-dd",
-                label: "Vapor Browser",
-                description: "The browser for agents (standalone WKWebView + MCP)",
-                shortcut: "g w",
-                href: "/browser",
-              },
-              {
-                id: "nav-updates-dd",
-                label: "Updates",
-                description: "Release notes, essays, and engineering dispatches",
-                shortcut: "g u",
-                href: "/updates",
-              },
-              {
-                id: "nav-vision-dd",
-                label: "Vision",
-                description: "Why we are building the continuity layer",
-                shortcut: "g v",
-                href: "/vision",
-              },
-              {
-                id: "nav-changelog-dd",
-                label: "Changelog",
-                description: "Release notes across the Vapor suite",
-                href: "/changelog",
-              },
-              {
-                id: "nav-buildlog",
-                label: "Buildlog",
-                description: "Chronological multi-repo chronicle & swimlane",
-                shortcut: "g b",
-                href: "/buildlog",
-              },
-            ],
-          },
-          {
-            id: "repos",
-            title: "Repositories",
-            items: [
-              {
-                id: "repo-vapor",
-                label: "hraness/vapor",
-                description: "Subscription router & Rex task dispatcher",
-                href: "https://github.com/hraness/vapor",
-                external: true,
-              },
-              {
-                id: "repo-mac",
-                label: "hraness/vapor-mac",
-                description: "Vapor.app macOS 14+ menu bar companion",
-                href: "https://github.com/hraness/vapor-mac",
-                external: true,
-              },
-              {
-                id: "repo-browser",
-                label: "hraness/vapor-browser",
-                description: "Isolated macOS WKWebView browser & MCP daemon",
-                href: "https://github.com/hraness/vapor-browser",
-                external: true,
-              },
-              {
-                id: "repo-diagrams",
-                label: "hraness/vapor-diagrams",
-                description: "Zero-dependency SVG diagram engine",
-                href: "https://github.com/hraness/vapor-diagrams",
-                external: true,
               },
             ],
           },
@@ -467,30 +297,20 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onSelect: () => go("/buildlog"),
       },
       {
-        id: "cmd-updates",
-        label: "Updates (/updates)",
-        description: "Release notes, essays, and engineering dispatches",
+        id: "cmd-pricing",
+        label: "Pricing (/pricing)",
+        description: "Local tools and optional Vapor Pro",
         group: "Pages",
-        shortcut: "g u",
-        keywords: ["blog", "updates", "release", "news"],
-        onSelect: () => go("/updates"),
+        keywords: ["pricing", "subscription", "pro"],
+        onSelect: () => go("/pricing"),
       },
       {
-        id: "cmd-vision",
-        label: "Vision (/vision)",
-        description: "Why we are building the continuity layer for agent work",
+        id: "cmd-account",
+        label: "Account (/account)",
+        description: "Manage billing and connected devices",
         group: "Pages",
-        shortcut: "g v",
-        keywords: ["vision", "manifesto", "roadmap"],
-        onSelect: () => go("/vision"),
-      },
-      {
-        id: "cmd-changelog",
-        label: "Changelog (/changelog)",
-        description: "Versioned changes across the Vapor suite",
-        group: "Pages",
-        keywords: ["changelog", "releases", "v0.2"],
-        onSelect: () => go("/changelog"),
+        keywords: ["account", "billing", "pair", "device"],
+        onSelect: () => go("/account"),
       },
       {
         id: "cmd-download",
@@ -534,14 +354,6 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onSelect: () => setShortcutsOpen(true),
       },
       {
-        id: "cmd-llms",
-        label: "Open /llms.txt",
-        description: "Machine-readable Markdown documentation index",
-        group: "Endpoints",
-        keywords: ["agent", "ai", "markdown"],
-        onSelect: () => go("/llms.txt"),
-      },
-      {
         id: "cmd-github",
         label: "Open github.com/hraness/vapor",
         description: "Source code, CLI releases, and plugins",
@@ -563,9 +375,13 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={26} />
         }
         onBrandClick={() => go("/")}
-        brandContextActions={brandContextActions}
         links={[
-          { id: "nav-pricing", label: "Pricing", href: "/pricing", active: pathname === "/pricing" },
+          {
+            id: "nav-pricing",
+            label: "Pricing",
+            href: "/pricing",
+            active: pathname === "/pricing",
+          },
           {
             id: "nav-router",
             label: "Router",
@@ -582,24 +398,17 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             id: "nav-browser",
             label: "Browser",
             href: "/browser",
-            active: pathname === "/browser" || pathname === "/vapor-browser",
+            active: pathname === "/browser",
           },
           {
             id: "nav-music",
             label: "Music",
             href: "/music",
           },
-          {
-            id: "nav-buildlog",
-            label: "Buildlog",
-            href: "/buildlog",
-            active: pathname === "/buildlog",
-          },
         ]}
         dropdowns={dropdowns}
         onNavigate={go}
         onOpenCommandPalette={() => setCmdOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
         auxContent={
           <button
             type="button"
@@ -620,34 +429,23 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <span>Vapor · hraness © 2026</span>
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
-            <a href="/pricing" onClick={(e) => { e.preventDefault(); go("/pricing"); }}>Pricing</a>
-            <a href="/account" onClick={(e) => { e.preventDefault(); go("/account"); }}>Account</a>
-            <a href="/router" onClick={(e) => { e.preventDefault(); go("/router"); }}>
-              Router
-            </a>
-            <a href="/dispatch" onClick={(e) => { e.preventDefault(); go("/dispatch"); }}>
-              Dispatch
-            </a>
-            <a href="/browser" onClick={(e) => { e.preventDefault(); go("/browser"); }}>
-              Browser
-            </a>
-            <a href="/music">Music</a>
-            <a href="/updates" onClick={(e) => { e.preventDefault(); go("/updates"); }}>
-              Updates
-            </a>
-            <a href="/vision" onClick={(e) => { e.preventDefault(); go("/vision"); }}>
-              Vision
-            </a>
-            <a href="/changelog" onClick={(e) => { e.preventDefault(); go("/changelog"); }}>
-              Changelog
-            </a>
-            <a href="/buildlog" onClick={(e) => { e.preventDefault(); go("/buildlog"); }}>
-              Buildlog
-            </a>
-            <a href="/docs/getting-started" onClick={(e) => { e.preventDefault(); go("/docs/getting-started"); }}>
-              Docs
-            </a>
-            <a href="/llms.txt">/llms.txt</a>
+            {([
+              ["Docs", "/docs/getting-started"],
+              ["Buildlog", "/buildlog"],
+              ["Pricing", "/pricing"],
+              ["Account", "/account"],
+            ] as const).map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                onClick={(event) => {
+                  event.preventDefault();
+                  go(href);
+                }}
+              >
+                {label}
+              </a>
+            ))}
             <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">
               GitHub ↗
             </a>

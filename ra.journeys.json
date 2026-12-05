@@ -233,6 +233,58 @@
         "apps/web/src/routes/AuthPage.tsx",
         "apps/web/src/lib/auth-return.ts"
       ]
+    },
+    "navigate-vapor-town": {
+      "title": "Navigate guides, search and mobile menus and recover destinations",
+      "start": "Build first and serve scripts/serve-cloud-journeys.mjs outside the browser lease. Set VAPOR_URL to its loopback origin. Provision the lockfile browser with npx --no-install playwright-core install chromium; replay under host-run --lane=browser --mode=shared. Synthetic signed-out API replies and a disposable muted headless profile keep this journey read-only.",
+      "steps": [
+        {
+          "action": "Inspect desktop navigation, open Docs on roomy and compact desktops, inspect untouched rows, hover a guide, and reach the final row with the keyboard.",
+          "expect": "Every visible label and description meets WCAG AA against its computed background, the menu fits the viewport, and all guides are reachable without page overflow.",
+          "image": "01-docs-open.png"
+        },
+        {
+          "action": "Use Home, arrows and Enter in Docs; open Search above the selected guide with Cmd/Ctrl+K, dismiss Search, then dismiss Docs with Escape and from outside.",
+          "expect": "Guide selection reaches the real page. Closing Search returns to the selected guide; closing Docs restores its opener. The final guide stays reachable at 901px, including a 420px-tall browser.",
+          "image": "02-docs-compact.png"
+        },
+        {
+          "action": "Open Search, press Enter on Close and on a focused Router result, recover an empty query, then open Search over shortcuts with ? and Cmd/Ctrl+K.",
+          "expect": "Close does not execute a command, Enter activates the focused result, and a corrected query opens Getting Started. Only the top dialog owns focus and Escape; closing it restores shortcuts with scrolling still locked, and closing the final sheet restores the original focus and scroll state.",
+          "image": "03-search-recovery.png"
+        },
+        {
+          "action": "Open phone navigation, scroll every destination, wrap focus both ways, open Search over the drawer with Cmd/Ctrl+K, then dismiss each layer and use Download and Router.",
+          "expect": "The drawer fits the screen and all text is readable. Covered navigation is inert and hidden from assistive technology; Search returns focus to the drawer, final dismissal restores the opener, and navigation closes the drawer.",
+          "image": "04-phone-navigation.png"
+        },
+        {
+          "action": "Repeat navigation, Search, shortcuts and keyboard recovery on a 320px touch phone, then recover an unknown guide and retired routes.",
+          "expect": "Labels, descriptions and arbitrary queries wrap visibly without overflow, keyboard focus stays usable, and recovery reaches the real guide, Buildlog or homepage.",
+          "image": "05-narrow-navigation.png"
+        },
+        {
+          "action": "Open the homepage on a roomy desktop, wait for the rendered canvas, drag Orbit, release it, scroll with the wheel, toggle Done and Orbit, then resize and compare a roomy coarse-pointer screen.",
+          "expect": "Roomy desktops start in Orbit; actual drag changes the cursor to grabbing and release restores grab. Wheel input scrolls the page, explicit choices survive roomy resizing, and compact or coarse-pointer defaults remain locked.",
+          "image": "06-desktop-orbit.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/navigation-journey.mjs"
+      ],
+      "sources": [
+        "packages/ui/src/SiteHeader.tsx",
+        "packages/ui/src/DropdownMenu.tsx",
+        "packages/ui/src/CommandMenu.tsx",
+        "packages/ui/src/primitives.tsx",
+        "packages/ui/src/styles/ui.css",
+        "apps/web/src/components/AppShell.tsx",
+        "apps/web/src/router.tsx",
+        "packages/mockups/src/stages/StageWebGL.tsx",
+        "scripts/navigation-journey.mjs",
+        "scripts/navigation-assertions.mjs"
+      ]
     }
   }
 }

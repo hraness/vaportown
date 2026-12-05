@@ -20,11 +20,21 @@ export interface DocsPageProps {
 }
 
 export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
-  const doc = getDocBySlug(slug) ?? DOC_PAGES[0];
+  const doc = getDocBySlug(slug);
   const [viewMode, setViewMode] = useState<"editorial" | "markdown">("editorial");
 
   if (!doc) {
-    return null;
+    return (
+      <section className="panel t-paper">
+        <div className="panel-inner">
+          <h1 className="docs-title">Guide not found.</h1>
+          <p className="docs-desc">Choose a guide from the documentation index.</p>
+          <Link to="/docs/$slug" params={{ slug: "getting-started" }} className="btn btn-primary">
+            Browse documentation
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   const { prev, next } = getAdjacentDocs(doc.slug);
