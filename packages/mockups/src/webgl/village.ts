@@ -25,7 +25,7 @@ import {
   createPropMaterial,
   updatePropLight,
 } from "./prop-lighting.js";
-import type { SeascapeState } from "./seascape-sim.js";
+import { SYNODIC_MONTH_DAYS, lunarAgeDaysAt, type SeascapeState } from "./seascape-sim.js";
 import { SAIL_TAN, buildBoatGeometry, buildTown, frameAt, toWorld, type BuiltTown } from "./village-build.js";
 import { buildTownPlan, type TownPlan } from "./village-plan.js";
 import type { VillageReport } from "./village-report.js";
@@ -253,7 +253,8 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
     storm: state.stormActivity,
     fog: state.fogAmount,
     wind: state.windSpeedMps,
-    moon: state.moonIllumination,
+    // The lit fraction of the Moon's disc, from its age: 1 at full, whatever the sky is doing.
+    moon: (1 - Math.cos((lunarAgeDaysAt(state.worldMs) / SYNODIC_MONTH_DAYS) * Math.PI * 2)) / 2,
     fire: islanderAt(state.worldMs).fire > 0.3,
   });
   let current: Conditions = { daylight: 1, rain: 0, storm: 0, fog: 0, wind: 4, moon: 0.5, fire: false };
@@ -620,6 +621,8 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
     const festival = sim.festival(t);
     if (festoon) festoon.visible = festival.lit > 0.01;
     if (festival.lit > 0.01) {
+      // The square glows with the lanterns over it, so the dancers can be seen.
+      glows.add(centre[0], centre[1] + 2.2, centre[2], 30, 1.0, 0.66, 0.34, 0.34 * festival.lit * dusk);
       town.festoon.lights.forEach((light, i) => {
         const hue = i % 3;
         glows.add(light.x, light.y, light.z, 1.2, 1.0, hue === 0 ? 0.45 : 0.75, hue === 2 ? 0.55 : 0.25, festival.lit * (0.85 + 0.15 * Math.sin(elapsedSec * 2 + i)));

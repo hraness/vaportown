@@ -104,6 +104,24 @@ describe("Vapor Town on Pine Island", () => {
     assert.equal(at(27.4).outdoors, 0);
   });
 
+  it("keeps a festival on a fair full-moon night, and only then", () => {
+    const day = Math.floor(Date.UTC(2026, 11, 10) / DAY);
+    const t = day * DAY + 21 * HOUR;
+    const census = (moon: number, storm: number): { lit: number; acts: Set<string> } => {
+      const sim = new VillageSim(plan);
+      sim.advanceTo(t, (ms) => ({ ...fair(ms), moon, storm, rain: storm }));
+      const out = {} as AgentSample;
+      const acts = new Set(sim.villagers.map((v) => sim.sample(v.id, t, out).act as string));
+      return { lit: sim.festival(t).lit, acts };
+    };
+    const full = census(1, 0);
+    assert.equal(full.lit, 1);
+    assert.ok(full.acts.has("dance") && full.acts.has("music"), [...full.acts].join(","));
+    assert.equal(census(0.5, 0).lit, 0);
+    assert.equal(census(1, 0.9).lit, 0, "a squall calls the festival off");
+    assert.ok(!census(0.5, 0).acts.has("dance"));
+  });
+
   it("grows with the visitor and says so", () => {
     let habitat = newHabitat(0);
     assert.equal(habitatGrowth(habitat).town, 0);

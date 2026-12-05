@@ -18,6 +18,29 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "@hraness/ra";
 
+
+/** The showcase sits below the fold and starts only once it is on screen. */
+async function revealShowcase(page, timeout) {
+  const stage = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
+  await stage.waitFor({ state: "attached", timeout });
+  // Sections above load lazily and can move the stage: wait for their placeholders to go.
+  await page.waitForFunction(
+    () => !document.querySelector('.sl-desktop[aria-hidden="true"]'),
+    undefined,
+    { timeout },
+  );
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await stage.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    const settled = await stage.evaluate(async (element) => {
+      const before = element.getBoundingClientRect().top;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const after = element.getBoundingClientRect();
+      return Math.abs(after.top - before) < 1 && after.top < innerHeight && after.bottom > 0;
+    });
+    if (settled) return;
+  }
+  assert.fail("The 3D showcase never settled inside the viewport.");
+}
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CLIENT_DIST = resolve(ROOT, "apps/web/dist/client");
 const MIME_TYPES = {
@@ -117,6 +140,7 @@ try {
 
   const navStart = performance.now();
   await page.goto(origin);
+  await revealShowcase(page, timeoutMs);
 
   await page.waitForFunction(
     () => {

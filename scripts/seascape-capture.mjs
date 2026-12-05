@@ -40,6 +40,29 @@ const MIME_TYPES = {
   ".json": "application/json",
 };
 
+/** The showcase sits below the fold and starts only once it is on screen. */
+async function revealShowcase(page, timeout) {
+  const stage = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
+  await stage.waitFor({ state: "attached", timeout });
+  // Sections above load lazily and can move the stage: wait for their placeholders to go.
+  await page.waitForFunction(
+    () => !document.querySelector('.sl-desktop[aria-hidden="true"]'),
+    undefined,
+    { timeout },
+  );
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await stage.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    const settled = await stage.evaluate(async (element) => {
+      const before = element.getBoundingClientRect().top;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const after = element.getBoundingClientRect();
+      return Math.abs(after.top - before) < 1 && after.top < innerHeight && after.bottom > 0;
+    });
+    if (settled) return;
+  }
+  assert.fail("The 3D showcase never settled inside the viewport.");
+}
+
 const arg = (name, fallback) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ??
   fallback;
@@ -178,16 +201,23 @@ try {
   });
 
   await page.goto(origin);
-  await page.waitForFunction(
-    () => {
-      const c = document.querySelector(
-        'canvas[aria-label^="3D MacBook Air terminal mockup"]',
-      );
-      return c?.closest("[aria-busy]")?.getAttribute("aria-busy") === "false";
-    },
-    undefined,
-    { timeout: timeoutMs },
-  );
+  await revealShowcase(page, timeoutMs);
+  try {
+    await page.waitForFunction(
+      () => {
+        const c = document.querySelector(
+          'canvas[aria-label^="3D MacBook Air terminal mockup"]',
+        );
+        return c?.closest("[aria-busy]")?.getAttribute("aria-busy") === "false";
+      },
+      undefined,
+      { timeout: timeoutMs },
+    );
+  } catch (error) {
+    // Say what the page reported before giving up: a scene that never draws has usually thrown.
+    console.error(`The scene never finished its first frame.\nerrors:\n  ${errors.join("\n  ")}\nwarnings:\n  ${warnings.slice(0, 12).join("\n  ")}`);
+    throw error;
+  }
 
   const showcase = page.getByRole("region", {
     name: "Vapor 3D workstation showcase",

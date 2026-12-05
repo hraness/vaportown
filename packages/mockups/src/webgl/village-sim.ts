@@ -450,7 +450,7 @@ export class VillageSim {
     if (this.festivalDay !== day) {
       this.festivalDay = day;
       const evening = this.conditionsAt(hourOn(day, 20));
-      this.festivalOn = evening.moon > 0.965 && !foul(evening) && evening.fog < 0.6;
+      this.festivalOn = evening.moon > 0.98 && !foul(evening) && evening.fog < 0.6;
     }
     return this.festivalOn;
   }
