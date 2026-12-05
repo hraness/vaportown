@@ -89,6 +89,7 @@ $('try-play').onclick = async () => {
   await playback.play();
   $('try-play').textContent = 'Stop';
 };
+addEventListener('pagehide', event => { if (!event.persisted) playback?.dispose(); });
 read();
 
 // ---- the skill

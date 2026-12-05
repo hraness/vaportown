@@ -214,6 +214,7 @@ function frame() {
   if (i !== shownSection || chord?.name !== shownChord) {
     shownSection = i; shownChord = chord?.name;
     $('now').textContent = sec.name + (chord ? ' · ' + chord.name : '');
+    $('meta').textContent = [Math.round(sec.tempo) + ' bpm', sec.keyLabel, track.by && 'by ' + track.by].filter(Boolean).join(' · ');
     describeParts(i, sounding[i]);
     for (const cell of $('timeline').querySelectorAll('button')) cell.classList.toggle('current', Number(cell.dataset.index) === i);
     canvas.dataset.scene = sec.name;

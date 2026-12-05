@@ -369,9 +369,10 @@ export function createRoll(canvas) {
     const ink = [.95, .95, .94], mid = (stage.left + stage.right) / 2, wide = stage.right - stage.left;
     sections.forEach((sec, i) => {
       const bar = (sec.end - sec.start) / Math.max(1, sec.bars);
+      const beats = track.meter[1] === 8 && track.meter[0] % 3 === 0 ? track.meter[0] / 3 : track.meter[0];
       for (let b = 0; b < sec.bars; b++) {
         F.push(mid, sec.start + b * bar, wide, .012, ...ink, b ? .07 : .5, 0, .002, 0, 0, 0, 0, 0, 0);
-        for (let q = 1; q < 4 && bar / 4 > .25; q++) F.push(mid, sec.start + (b + q / 4) * bar, wide, .006, ...ink, .028, 0, .002, 0, 0, 0, 0, 0, 0);
+        for (let q = 1; q < beats && bar / beats > .25; q++) F.push(mid, sec.start + (b + q / beats) * bar, wide, .006, ...ink, .028, 0, .002, 0, 0, 0, 0, 0, 0);
       }
       const rail = stage.right + .45, written = sec.start >= bornFrom - .02;
       labels.push({kind: written ? 'scene written' : 'scene', text: sec.name, sub: sec.chords[0]?.name, t: sec.start, x: rail, lift: .14, colour: css(ink), min: .55});
