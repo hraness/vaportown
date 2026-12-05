@@ -443,7 +443,7 @@ function instrumentCaption(e) {
       : timbres[n.tone].name;
   const techniques = {
     pluck: 'Pluck',
-    strum: 'Strum',
+    strum: n.strumDirection ? (n.strumDirection === 'up' ? 'Upstroke' : 'Downstroke') : 'Strum',
     mute: 'Palm mute',
     prepared: 'Bead on string',
     snap: 'Snap',
@@ -452,7 +452,7 @@ function instrumentCaption(e) {
     slide: 'Slide',
     bend: 'Bend',
     portamento: 'Portamento',
-    legato: 'Broad bow',
+    legato: timbres[n.tone].id === 'glide-synth' ? 'Connected synth line' : 'Broad bow',
     flautando: 'Flautando',
     crescendo: 'Swelling bow',
     ponticello: 'Sul ponticello',

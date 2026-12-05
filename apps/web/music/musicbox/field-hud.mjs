@@ -270,7 +270,7 @@ export async function headsUp(T, scene, uniforms) {
           model === 'offline' ? 'Retry model' : model === 'ready' ? 'Local model' : 'Loading model';
       panel(left, y, cardW, band + (canShare ? 96 : 71), 7, field, 0.98);
       label(
-        fit(bar.rhythm?.name ?? bar.groove?.style ?? bar.arrangement, cardW - 65, 11),
+        fit(bar.writing ? bar.arrangement : (bar.rhythm?.name ?? bar.groove?.style ?? bar.arrangement), cardW - 65, 11),
         left + 12,
         y + 20,
         11,

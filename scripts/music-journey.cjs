@@ -95,8 +95,25 @@ async function run() {
     assert.equal(urls.filter(u => u.pathname.startsWith('/music-assets/')).length, 0);
     await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).click();
     await ready(page);
-    assert.match(page.url(), /\/music\/v15\./);
+    assert.match(page.url(), /\/music\/v16\./);
     assert.equal(await page.title(), 'Vapor Music · Vapor Town');
+    assert.match(await page.locator('#field').getAttribute('data-arrangement'),
+      /^(phase|nocturne|breakbeat|dialogue|chorale|counterpoint)$/);
+    const grain = await page.evaluate(async () => {
+      const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
+      const {barEffects, effectReader, parameterCount} = await import(new URL('effect-moves.mjs', app));
+      const {createBar} = await import(new URL('../../score.mjs', app));
+      const hit = {voice: 6, instrument: 'drum-kit', pitch: 38, velocity: 71, length: .1, at: 0};
+      const bar = createBar({notes: [{...hit, grain: {motion: 'reverse', seed: 8, amount: .4}},
+        {...hit, at: .25}]});
+      const memory = new Map(), event = barEffects(bar, 0, memory);
+      const first = event.events.find(e => e.column === 8);
+      const read = effectReader();
+      const active = time => read(event, time).values.has(first.slot);
+      return [first.touched, first.from, active(0), active(.25 * 60 / bar.qpm),
+        active(first.until + .01), parameterCount(15), parameterCount(16)];
+    });
+    assert.deepEqual(grain, [true, 0, true, true, false, 8, 9]);
     assert.deepEqual(await page.locator('#field').evaluate(el =>
       ['blend', 'harmony', 'density', 'atmosphere'].map(id => el.dataset[id])), ['3','3','3','1']);
     await tap(page, page.locator('#styles button').last());
@@ -137,7 +154,7 @@ async function run() {
     assert.equal(new URL(page.url()).pathname, signed);
     assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
     await tap(page, 'newscore');
-    await page.waitForURL(url => url.pathname.startsWith('/music/v15.') && url.pathname !== signed);
+    await page.waitForURL(url => url.pathname.startsWith('/music/v16.') && url.pathname !== signed);
     await ready(page);
     assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
     await page.getByRole('link', {name: 'Vapor Town', exact: true}).click();
@@ -148,6 +165,7 @@ async function run() {
     const mobile = await phone.newPage();
     await mobile.goto(base + oldTake);
     await ready(mobile, 'offline');
+    assert.equal(await mobile.locator('#field').getAttribute('data-arrangement'), null);
     assert.equal(new URL(mobile.url()).pathname, oldTake);
     const offlinePeak = await play(mobile);
     await tap(mobile, 'play');
