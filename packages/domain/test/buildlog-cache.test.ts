@@ -27,7 +27,7 @@ it("keeps rejected-session fingerprints private through migration, cache hits an
   const initialRequest = row("work on vapor private-body-marker");
   try {
     writeJson(join(fixture, "package.json"), { type: "module" });
-    for (const relative of ["scripts/buildlog.mjs", "packages/domain/src/buildlog.ts", "packages/domain/src/buildlog-transcript.ts"]) {
+    for (const relative of ["scripts/buildlog.mjs", "packages/domain/src/buildlog.ts", "packages/domain/src/buildlog-transcript.ts", "packages/domain/src/buildlog-providers.ts"]) {
       mkdirSync(dirname(join(fixture, relative)), { recursive: true });
       copyFileSync(join(root, relative), join(fixture, relative));
     }
@@ -40,6 +40,7 @@ it("keeps rejected-session fingerprints private through migration, cache hits an
     writeJson(join(fixture, "buildlog/commits.cache.json"), { commits: [], updatedAt: commitUpdated });
     writeJson(publicPath, {
       schemaVersion: 1, updatedAt: commitUpdated, commitCacheUpdatedAt: commitUpdated,
+      minimumTimestampMs: Date.parse("2026-12-04T11:50:00-04:00"),
       events: parseBuildlogTranscript(initialRequest, admittedKey, [], [], 0),
       watermarks: Object.fromEntries([[admittedKey, admittedPath], [rejectedKey, rejectedPath]].map(([key, path]) => [key, {
         mtimeMs: statSync(path!).mtimeMs, parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION,

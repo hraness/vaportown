@@ -1,12 +1,13 @@
 import type {
   BuildlogCommit,
   BuildlogPromptEvent,
+  BuildlogProvider,
   BuildlogPullRequest,
   BuildlogPullRequestReport,
   BuildlogRepo,
 } from "@vaportown/contracts";
 
-export const BUILDLOG_TRANSCRIPT_PARSER_VERSION = 2;
+export const BUILDLOG_TRANSCRIPT_PARSER_VERSION = 4;
 
 const VAPOR_REQUEST = /\bvapor(?:\.town|town|-(?:browser|mac|diagrams|plugin-claude-reset))?\b|\brex dispatch\b/i;
 const UNRELATED_REQUEST = /ohputer\.com|dawn website|dawn posthog|ra project from hraness|delete all the blog posts/i;
@@ -24,9 +25,13 @@ function contentOf(row: Row): string {
   return "";
 }
 
-function requestOf(row: Row): string | null {
+function requestOf(row: Row, nativeRequests = false): string | null {
   if (String(row.type).toUpperCase() !== "USER_INPUT") return null;
   const content = contentOf(row);
+  if (nativeRequests) {
+    const request = content.trim();
+    return request && !/^(?:\[Message\]|PR watch:|<SYSTEM)/i.test(request) ? request : null;
+  }
   const opening = "<USER_REQUEST>";
   const start = content.indexOf(opening);
   if (start < 0) return null;
@@ -36,6 +41,22 @@ function requestOf(row: Row): string | null {
   const request = content.slice(bodyStart, end).trim();
   if (!request || /^(?:\[Message\]|PR watch:|<SYSTEM)/i.test(request)) return null;
   return request;
+}
+
+function timestampOf(row: Row, nativeRequests: boolean): string {
+  const authoritative = typeof row.created_at === "string" ? row.created_at : "";
+  if (nativeRequests || !Number.isFinite(Date.parse(authoritative))) return authoritative;
+  const content = contentOf(row);
+  const requestStart = content.indexOf("<USER_REQUEST>");
+  const requestEnd = requestStart < 0 ? -1 : content.indexOf("</USER_REQUEST>", requestStart + "<USER_REQUEST>".length);
+  if (requestEnd < 0) return authoritative;
+  const metadataStart = content.indexOf("<ADDITIONAL_METADATA>", requestEnd + "</USER_REQUEST>".length);
+  if (metadataStart < 0) return authoritative;
+  const bodyStart = metadataStart + "<ADDITIONAL_METADATA>".length;
+  const metadataEnd = content.indexOf("</ADDITIONAL_METADATA>", bodyStart);
+  if (metadataEnd < 0) return authoritative;
+  const local = content.slice(bodyStart, metadataEnd).match(/The current local time is:\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))/)?.[1];
+  return local !== undefined && Date.parse(local) === Date.parse(authoritative) ? local : authoritative;
 }
 
 export function isVaporBuildlogRequest(request: string): boolean {
@@ -78,13 +99,17 @@ function deliveryReferences(
       refs.set(`${repo}#${number}`, { repo, number, observedAtMs });
     }
   };
-  for (const match of content.matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)\b/g)) {
-    const repo = repos.find((r) => r.github === match[1]);
-    if (repo) add(repo.id, Number(match[2]));
-  }
-  for (const match of content.matchAll(/\b([\w.-]+(?:\/[\w.-]+)?)#(\d+)\b/g)) {
-    const repo = repos.find((r) => r.id === match[1] || r.github === match[1]);
-    if (repo) add(repo.id, Number(match[2]));
+  for (const repo of repos) {
+    for (const prefix of [`https://github.com/${repo.github}/pull/`, `${repo.github}#`, `${repo.id}#`]) {
+      let from = 0;
+      for (let start = content.indexOf(prefix, from); start >= 0; start = content.indexOf(prefix, from)) {
+        from = start + prefix.length;
+        if (start > 0 && /[A-Za-z0-9_./-]/.test(content[start - 1]!)) continue;
+        let end = from;
+        while (end < content.length && end - from < 10 && content[end]! >= "0" && content[end]! <= "9") end++;
+        if (end > from && !/[A-Za-z0-9_]/.test(content[end] ?? "")) add(repo.id, Number(content.slice(from, end)));
+      }
+    }
   }
   for (const match of content.matchAll(/\b[0-9a-f]{7,40}\b/g)) {
     const matching = commits.filter((c) => c.sha.startsWith(match[0]));
@@ -105,6 +130,7 @@ export function parseBuildlogTranscript(
   repos: readonly BuildlogRepo[],
   commits: readonly BuildlogCommit[],
   minimumTimestampMs: number,
+  options: { readonly provider?: BuildlogProvider; readonly initialScope?: boolean; readonly nativeRequests?: boolean } = {},
 ): readonly BuildlogPromptEvent[] {
   const rows = readRows(raw);
   if (rows.some((row) => String(row.source).toLowerCase() === "subagent" ||
@@ -120,16 +146,15 @@ export function parseBuildlogTranscript(
   };
   const turns: Turn[] = [];
   let current: Turn | null = null;
-  let vaporScope = false;
+  let vaporScope = options.initialScope ?? false;
   for (const row of rows) {
-    const request = requestOf(row);
+    const request = requestOf(row, options.nativeRequests);
     if (request !== null) {
       current = null;
       if (UNRELATED_REQUEST.test(request)) { vaporScope = false; continue; }
       if (isVaporBuildlogRequest(request)) vaporScope = true;
       if (!vaporScope) continue;
-      const local = contentOf(row).match(/The current local time is:\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))/)?.[1];
-      const timestamp = local ?? (typeof row.created_at === "string" ? row.created_at : "");
+      const timestamp = timestampOf(row, options.nativeRequests ?? false);
       const timestampMs = Date.parse(timestamp);
       if (!Number.isFinite(timestampMs) || timestampMs < minimumTimestampMs) continue;
       const suffix = Number.isInteger(row.step_index) ? `:${row.step_index}` : "";
@@ -141,6 +166,7 @@ export function parseBuildlogTranscript(
           timestampMs,
           words: request.split(/\s+/).length,
           chars: request.length,
+          provider: options.provider ?? "antigravity",
         },
         endMs: timestampMs,
         toolCalls: 0,

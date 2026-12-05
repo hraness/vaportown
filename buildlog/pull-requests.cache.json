@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T01:08:34.907Z",
+  "updatedAt": "2026-12-05T02:17:17.974Z",
   "pullRequests": [
     {
       "repo": "vapor",
@@ -276,6 +276,39 @@
       "insertions": 177,
       "deletions": 22,
       "filesChanged": 1
+    },
+    {
+      "repo": "vapor",
+      "number": 36,
+      "url": "https://github.com/hraness/vapor/pull/36",
+      "createdAt": "2026-12-05T01:19:57Z",
+      "mergedAt": "2026-12-05T01:22:52Z",
+      "mergeCommitSha": "906027ad511c2240efb62b1425f9c8e9cc920c8c",
+      "insertions": 2496,
+      "deletions": 85,
+      "filesChanged": 14
+    },
+    {
+      "repo": "vapor",
+      "number": 37,
+      "url": "https://github.com/hraness/vapor/pull/37",
+      "createdAt": "2026-12-05T01:33:56Z",
+      "mergedAt": "2026-12-05T01:37:55Z",
+      "mergeCommitSha": "ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+      "insertions": 137,
+      "deletions": 22,
+      "filesChanged": 2
+    },
+    {
+      "repo": "vapor",
+      "number": 38,
+      "url": "https://github.com/hraness/vapor/pull/38",
+      "createdAt": "2026-12-05T01:35:13Z",
+      "mergedAt": "2026-12-05T01:46:08Z",
+      "mergeCommitSha": "3cf1e459b91eff255030f49ad18ca90d6faddb75",
+      "insertions": 121,
+      "deletions": 34,
+      "filesChanged": 4
     },
     {
       "repo": "vapor-browser",
@@ -705,6 +738,28 @@
       "insertions": 1165,
       "deletions": 1185,
       "filesChanged": 15
+    },
+    {
+      "repo": "vapor-mac",
+      "number": 18,
+      "url": "https://github.com/hraness/vapor-mac/pull/18",
+      "createdAt": "2026-12-05T00:28:55Z",
+      "mergedAt": "2026-12-05T01:20:53Z",
+      "mergeCommitSha": "cc106015f933d6611ae0373c55342776589aa10a",
+      "insertions": 366,
+      "deletions": 328,
+      "filesChanged": 18
+    },
+    {
+      "repo": "vapor-mac",
+      "number": 19,
+      "url": "https://github.com/hraness/vapor-mac/pull/19",
+      "createdAt": "2026-12-05T01:16:27Z",
+      "mergedAt": "2026-12-05T01:42:49Z",
+      "mergeCommitSha": "1d9051ca894428a8f6b23048ab03bec9b4514d25",
+      "insertions": 200,
+      "deletions": 54,
+      "filesChanged": 10
     },
     {
       "repo": "vapor-plugin-claude-reset",
@@ -1365,6 +1420,50 @@
       "insertions": 5067,
       "deletions": 5,
       "filesChanged": 43
+    },
+    {
+      "repo": "vaportown",
+      "number": 59,
+      "url": "https://github.com/hraness/vaportown/pull/59",
+      "createdAt": "2026-12-05T01:09:55Z",
+      "mergedAt": "2026-12-05T01:11:19Z",
+      "mergeCommitSha": "9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
+      "insertions": 14,
+      "deletions": 3,
+      "filesChanged": 2
+    },
+    {
+      "repo": "vaportown",
+      "number": 60,
+      "url": "https://github.com/hraness/vaportown/pull/60",
+      "createdAt": "2026-12-05T01:20:28Z",
+      "mergedAt": "2026-12-05T01:24:18Z",
+      "mergeCommitSha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+      "insertions": 10995,
+      "deletions": 3771,
+      "filesChanged": 28
+    },
+    {
+      "repo": "vaportown",
+      "number": 62,
+      "url": "https://github.com/hraness/vaportown/pull/62",
+      "createdAt": "2026-12-05T01:29:49Z",
+      "mergedAt": "2026-12-05T01:31:53Z",
+      "mergeCommitSha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+      "insertions": 38,
+      "deletions": 2,
+      "filesChanged": 3
+    },
+    {
+      "repo": "vaportown",
+      "number": 63,
+      "url": "https://github.com/hraness/vaportown/pull/63",
+      "createdAt": "2026-12-05T01:49:02Z",
+      "mergedAt": "2026-12-05T01:56:54Z",
+      "mergeCommitSha": "69d8b97ad31d618afa6ae4d75e335a67ea218203",
+      "insertions": 96,
+      "deletions": 30,
+      "filesChanged": 11
     }
   ]
 }

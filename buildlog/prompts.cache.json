@@ -1,49 +1,78 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T01:09:00.445Z",
-  "commitCacheUpdatedAt": "2026-12-05T01:06:37.506Z",
+  "updatedAt": "2026-12-05T02:37:51.756Z",
+  "commitCacheUpdatedAt": "2026-12-05T02:00:27.046Z",
+  "minimumTimestampMs": 1796399400000,
   "watermarks": {
     "5413f3": {
       "mtimeMs": 1796430768316.0059,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796430691000,
       "promptCount": 3
     },
     "8172e9": {
       "mtimeMs": 1796428974132.3733,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796428541000,
       "promptCount": 17
     },
     "9672ac": {
       "mtimeMs": 1796406052117.815,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796405582000,
       "promptCount": 12
     },
     "d22e9f": {
       "mtimeMs": 1796430549471.2112,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796430041000,
       "promptCount": 32
     },
     "e6f043": {
       "mtimeMs": 1796430545013.6926,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796430171000,
       "promptCount": 26
     },
     "e78567": {
       "mtimeMs": 1796430796554.2527,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796429109000,
       "promptCount": 8
     },
     "efb899": {
       "mtimeMs": 1796428836650.176,
-      "parserVersion": 2,
+      "parserVersion": 4,
+      "provider": "antigravity",
       "lastTimestampMs": 1796428384000,
       "promptCount": 5
+    },
+    "397b50": {
+      "mtimeMs": 1796437988613.4695,
+      "parserVersion": 4,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796437806000,
+      "promptCount": 2
+    },
+    "codex:818c3a6a2ac222e91b19d748": {
+      "mtimeMs": 1796437034802,
+      "parserVersion": 4,
+      "provider": "codex",
+      "lastTimestampMs": 1796435745683,
+      "promptCount": 2
+    },
+    "codex:fe633e6f3155c3be305a0f4f": {
+      "mtimeMs": 1796432072905.619,
+      "parserVersion": 4,
+      "provider": "codex",
+      "lastTimestampMs": 1796432071667,
+      "promptCount": 1
     }
   },
   "events": [
@@ -54,6 +83,7 @@
       "timestampMs": 1796400320000,
       "words": 244,
       "chars": 1303,
+      "provider": "antigravity",
       "toolCalls": 5,
       "observedEndMs": 1796400349000,
       "turnDurationSec": 29
@@ -65,6 +95,7 @@
       "timestampMs": 1796400708000,
       "words": 77,
       "chars": 409,
+      "provider": "antigravity",
       "toolCalls": 9,
       "observedEndMs": 1796400913000,
       "turnDurationSec": 205
@@ -76,6 +107,7 @@
       "timestampMs": 1796401173000,
       "words": 96,
       "chars": 554,
+      "provider": "antigravity",
       "toolCalls": 3,
       "observedEndMs": 1796401396000,
       "turnDurationSec": 223
@@ -87,6 +119,7 @@
       "timestampMs": 1796401443000,
       "words": 11,
       "chars": 65,
+      "provider": "antigravity",
       "toolCalls": 2,
       "observedEndMs": 1796401453000,
       "turnDurationSec": 10
@@ -98,6 +131,7 @@
       "timestampMs": 1796401579000,
       "words": 28,
       "chars": 128,
+      "provider": "antigravity",
       "toolCalls": 63,
       "observedEndMs": 1796403237000,
       "turnDurationSec": 1658
@@ -109,6 +143,7 @@
       "timestampMs": 1796402492000,
       "words": 27,
       "chars": 141,
+      "provider": "antigravity",
       "toolCalls": 1,
       "observedEndMs": 1796402531000,
       "turnDurationSec": 39
@@ -120,6 +155,7 @@
       "timestampMs": 1796402626000,
       "words": 33,
       "chars": 176,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796402626000,
       "turnDurationSec": 0
@@ -131,6 +167,7 @@
       "timestampMs": 1796403612000,
       "words": 94,
       "chars": 498,
+      "provider": "antigravity",
       "toolCalls": 6,
       "observedEndMs": 1796403667000,
       "turnDurationSec": 55
@@ -142,6 +179,7 @@
       "timestampMs": 1796404373000,
       "words": 71,
       "chars": 360,
+      "provider": "antigravity",
       "toolCalls": 26,
       "observedEndMs": 1796404961000,
       "turnDurationSec": 588
@@ -153,6 +191,7 @@
       "timestampMs": 1796404977000,
       "words": 17,
       "chars": 94,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796404977000,
       "turnDurationSec": 0
@@ -164,6 +203,7 @@
       "timestampMs": 1796405025000,
       "words": 19,
       "chars": 116,
+      "provider": "antigravity",
       "toolCalls": 19,
       "observedEndMs": 1796405186000,
       "turnDurationSec": 161
@@ -175,6 +215,7 @@
       "timestampMs": 1796405352000,
       "words": 15,
       "chars": 67,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796405352000,
       "turnDurationSec": 0
@@ -186,6 +227,7 @@
       "timestampMs": 1796405454000,
       "words": 104,
       "chars": 600,
+      "provider": "antigravity",
       "toolCalls": 2,
       "observedEndMs": 1796405476000,
       "turnDurationSec": 22
@@ -197,6 +239,7 @@
       "timestampMs": 1796405497000,
       "words": 105,
       "chars": 596,
+      "provider": "antigravity",
       "toolCalls": 31,
       "observedEndMs": 1796405703000,
       "turnDurationSec": 206
@@ -208,6 +251,7 @@
       "timestampMs": 1796405582000,
       "words": 16,
       "chars": 90,
+      "provider": "antigravity",
       "toolCalls": 7,
       "observedEndMs": 1796406038000,
       "turnDurationSec": 456
@@ -219,6 +263,7 @@
       "timestampMs": 1796405971000,
       "words": 86,
       "chars": 466,
+      "provider": "antigravity",
       "toolCalls": 4,
       "observedEndMs": 1796405987000,
       "turnDurationSec": 16
@@ -230,6 +275,7 @@
       "timestampMs": 1796406240000,
       "words": 108,
       "chars": 628,
+      "provider": "antigravity",
       "toolCalls": 3,
       "observedEndMs": 1796406264000,
       "turnDurationSec": 24
@@ -241,6 +287,7 @@
       "timestampMs": 1796406388000,
       "words": 44,
       "chars": 245,
+      "provider": "antigravity",
       "toolCalls": 41,
       "observedEndMs": 1796407705000,
       "turnDurationSec": 1317,
@@ -259,6 +306,7 @@
       "timestampMs": 1796407898000,
       "words": 92,
       "chars": 479,
+      "provider": "antigravity",
       "toolCalls": 8,
       "observedEndMs": 1796408002000,
       "turnDurationSec": 104
@@ -270,6 +318,7 @@
       "timestampMs": 1796408024000,
       "words": 13,
       "chars": 71,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796408024000,
       "turnDurationSec": 0
@@ -281,6 +330,7 @@
       "timestampMs": 1796408163000,
       "words": 113,
       "chars": 647,
+      "provider": "antigravity",
       "toolCalls": 19,
       "observedEndMs": 1796408985000,
       "turnDurationSec": 822,
@@ -299,6 +349,7 @@
       "timestampMs": 1796408490000,
       "words": 181,
       "chars": 1021,
+      "provider": "antigravity",
       "toolCalls": 101,
       "observedEndMs": 1796409257000,
       "turnDurationSec": 767,
@@ -317,6 +368,7 @@
       "timestampMs": 1796409168000,
       "words": 165,
       "chars": 944,
+      "provider": "antigravity",
       "toolCalls": 41,
       "observedEndMs": 1796409918000,
       "turnDurationSec": 750,
@@ -345,6 +397,7 @@
       "timestampMs": 1796409303000,
       "words": 9,
       "chars": 49,
+      "provider": "antigravity",
       "toolCalls": 6,
       "observedEndMs": 1796409379000,
       "turnDurationSec": 76
@@ -356,6 +409,7 @@
       "timestampMs": 1796409391000,
       "words": 30,
       "chars": 146,
+      "provider": "antigravity",
       "toolCalls": 1,
       "observedEndMs": 1796409404000,
       "turnDurationSec": 13
@@ -367,6 +421,7 @@
       "timestampMs": 1796409682000,
       "words": 6,
       "chars": 21,
+      "provider": "antigravity",
       "toolCalls": 7,
       "observedEndMs": 1796409790000,
       "turnDurationSec": 108
@@ -378,6 +433,7 @@
       "timestampMs": 1796409828000,
       "words": 8,
       "chars": 45,
+      "provider": "antigravity",
       "toolCalls": 3,
       "observedEndMs": 1796409864000,
       "turnDurationSec": 36
@@ -389,6 +445,7 @@
       "timestampMs": 1796409941000,
       "words": 27,
       "chars": 153,
+      "provider": "antigravity",
       "toolCalls": 1,
       "observedEndMs": 1796409955000,
       "turnDurationSec": 14
@@ -400,6 +457,7 @@
       "timestampMs": 1796410757000,
       "words": 105,
       "chars": 567,
+      "provider": "antigravity",
       "toolCalls": 34,
       "observedEndMs": 1796412007000,
       "turnDurationSec": 1250,
@@ -438,6 +496,7 @@
       "timestampMs": 1796410929000,
       "words": 132,
       "chars": 763,
+      "provider": "antigravity",
       "toolCalls": 10,
       "observedEndMs": 1796411036000,
       "turnDurationSec": 107
@@ -449,6 +508,7 @@
       "timestampMs": 1796411170000,
       "words": 38,
       "chars": 223,
+      "provider": "antigravity",
       "toolCalls": 60,
       "observedEndMs": 1796411752000,
       "turnDurationSec": 582,
@@ -467,6 +527,7 @@
       "timestampMs": 1796411822000,
       "words": 4,
       "chars": 23,
+      "provider": "antigravity",
       "toolCalls": 14,
       "observedEndMs": 1796412116000,
       "turnDurationSec": 294,
@@ -485,6 +546,7 @@
       "timestampMs": 1796412184000,
       "words": 78,
       "chars": 448,
+      "provider": "antigravity",
       "toolCalls": 4,
       "observedEndMs": 1796412219000,
       "turnDurationSec": 35
@@ -496,6 +558,7 @@
       "timestampMs": 1796412329000,
       "words": 43,
       "chars": 266,
+      "provider": "antigravity",
       "toolCalls": 3,
       "observedEndMs": 1796412424000,
       "turnDurationSec": 95
@@ -507,6 +570,7 @@
       "timestampMs": 1796412533000,
       "words": 5,
       "chars": 22,
+      "provider": "antigravity",
       "toolCalls": 27,
       "observedEndMs": 1796413452000,
       "turnDurationSec": 919,
@@ -525,6 +589,7 @@
       "timestampMs": 1796412645000,
       "words": 119,
       "chars": 648,
+      "provider": "antigravity",
       "toolCalls": 52,
       "observedEndMs": 1796413727000,
       "turnDurationSec": 1082,
@@ -563,6 +628,7 @@
       "timestampMs": 1796413738000,
       "words": 99,
       "chars": 558,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796413738000,
       "turnDurationSec": 0
@@ -574,6 +640,7 @@
       "timestampMs": 1796413912000,
       "words": 21,
       "chars": 125,
+      "provider": "antigravity",
       "toolCalls": 26,
       "observedEndMs": 1796414886000,
       "turnDurationSec": 974,
@@ -592,6 +659,7 @@
       "timestampMs": 1796414161000,
       "words": 142,
       "chars": 797,
+      "provider": "antigravity",
       "toolCalls": 6,
       "observedEndMs": 1796414213000,
       "turnDurationSec": 52
@@ -603,6 +671,7 @@
       "timestampMs": 1796414440000,
       "words": 42,
       "chars": 237,
+      "provider": "antigravity",
       "toolCalls": 33,
       "observedEndMs": 1796415128000,
       "turnDurationSec": 688,
@@ -621,6 +690,7 @@
       "timestampMs": 1796414899000,
       "words": 22,
       "chars": 127,
+      "provider": "antigravity",
       "toolCalls": 13,
       "observedEndMs": 1796415364000,
       "turnDurationSec": 465,
@@ -644,6 +714,7 @@
       "timestampMs": 1796415452000,
       "words": 29,
       "chars": 137,
+      "provider": "antigravity",
       "toolCalls": 17,
       "observedEndMs": 1796415826000,
       "turnDurationSec": 374
@@ -655,6 +726,7 @@
       "timestampMs": 1796415531000,
       "words": 206,
       "chars": 1135,
+      "provider": "antigravity",
       "toolCalls": 16,
       "observedEndMs": 1796416130000,
       "turnDurationSec": 599,
@@ -673,6 +745,7 @@
       "timestampMs": 1796415899000,
       "words": 9,
       "chars": 44,
+      "provider": "antigravity",
       "toolCalls": 10,
       "observedEndMs": 1796416077000,
       "turnDurationSec": 178,
@@ -696,6 +769,7 @@
       "timestampMs": 1796416138000,
       "words": 41,
       "chars": 205,
+      "provider": "antigravity",
       "toolCalls": 5,
       "observedEndMs": 1796416214000,
       "turnDurationSec": 76
@@ -707,6 +781,7 @@
       "timestampMs": 1796416161000,
       "words": 50,
       "chars": 262,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796416161000,
       "turnDurationSec": 0
@@ -718,6 +793,7 @@
       "timestampMs": 1796416319000,
       "words": 55,
       "chars": 358,
+      "provider": "antigravity",
       "toolCalls": 15,
       "observedEndMs": 1796416648000,
       "turnDurationSec": 329
@@ -729,6 +805,7 @@
       "timestampMs": 1796416329000,
       "words": 6,
       "chars": 26,
+      "provider": "antigravity",
       "toolCalls": 19,
       "observedEndMs": 1796416586000,
       "turnDurationSec": 257,
@@ -762,6 +839,7 @@
       "timestampMs": 1796416673000,
       "words": 99,
       "chars": 505,
+      "provider": "antigravity",
       "toolCalls": 16,
       "observedEndMs": 1796417425000,
       "turnDurationSec": 752,
@@ -780,6 +858,7 @@
       "timestampMs": 1796416847000,
       "words": 128,
       "chars": 690,
+      "provider": "antigravity",
       "toolCalls": 12,
       "observedEndMs": 1796417103000,
       "turnDurationSec": 256
@@ -791,6 +870,7 @@
       "timestampMs": 1796417232000,
       "words": 12,
       "chars": 68,
+      "provider": "antigravity",
       "toolCalls": 11,
       "observedEndMs": 1796417486000,
       "turnDurationSec": 254
@@ -802,6 +882,7 @@
       "timestampMs": 1796417491000,
       "words": 10,
       "chars": 63,
+      "provider": "antigravity",
       "toolCalls": 15,
       "observedEndMs": 1796419023000,
       "turnDurationSec": 1532,
@@ -840,6 +921,7 @@
       "timestampMs": 1796417842000,
       "words": 125,
       "chars": 786,
+      "provider": "antigravity",
       "toolCalls": 47,
       "observedEndMs": 1796418754000,
       "turnDurationSec": 912,
@@ -858,6 +940,7 @@
       "timestampMs": 1796419252000,
       "words": 135,
       "chars": 693,
+      "provider": "antigravity",
       "toolCalls": 23,
       "observedEndMs": 1796420114000,
       "turnDurationSec": 862,
@@ -876,6 +959,7 @@
       "timestampMs": 1796419488000,
       "words": 220,
       "chars": 1190,
+      "provider": "antigravity",
       "toolCalls": 7,
       "observedEndMs": 1796419857000,
       "turnDurationSec": 369
@@ -887,6 +971,7 @@
       "timestampMs": 1796420098000,
       "words": 58,
       "chars": 322,
+      "provider": "antigravity",
       "toolCalls": 2,
       "observedEndMs": 1796420139000,
       "turnDurationSec": 41
@@ -898,6 +983,7 @@
       "timestampMs": 1796420513000,
       "words": 154,
       "chars": 841,
+      "provider": "antigravity",
       "toolCalls": 6,
       "observedEndMs": 1796420600000,
       "turnDurationSec": 87
@@ -909,6 +995,7 @@
       "timestampMs": 1796420711000,
       "words": 54,
       "chars": 308,
+      "provider": "antigravity",
       "toolCalls": 15,
       "observedEndMs": 1796421102000,
       "turnDurationSec": 391,
@@ -927,6 +1014,7 @@
       "timestampMs": 1796420853000,
       "words": 107,
       "chars": 611,
+      "provider": "antigravity",
       "toolCalls": 31,
       "observedEndMs": 1796421160000,
       "turnDurationSec": 307,
@@ -950,6 +1038,7 @@
       "timestampMs": 1796420869000,
       "words": 107,
       "chars": 643,
+      "provider": "antigravity",
       "toolCalls": 38,
       "observedEndMs": 1796422331000,
       "turnDurationSec": 1462,
@@ -983,6 +1072,7 @@
       "timestampMs": 1796421430000,
       "words": 137,
       "chars": 716,
+      "provider": "antigravity",
       "toolCalls": 18,
       "observedEndMs": 1796422016000,
       "turnDurationSec": 586,
@@ -1006,6 +1096,7 @@
       "timestampMs": 1796421534000,
       "words": 43,
       "chars": 241,
+      "provider": "antigravity",
       "toolCalls": 19,
       "observedEndMs": 1796421743000,
       "turnDurationSec": 209,
@@ -1024,6 +1115,7 @@
       "timestampMs": 1796421880000,
       "words": 78,
       "chars": 461,
+      "provider": "antigravity",
       "toolCalls": 14,
       "observedEndMs": 1796421968000,
       "turnDurationSec": 88
@@ -1035,6 +1127,7 @@
       "timestampMs": 1796422035000,
       "words": 29,
       "chars": 180,
+      "provider": "antigravity",
       "toolCalls": 63,
       "observedEndMs": 1796422644000,
       "turnDurationSec": 609,
@@ -1078,6 +1171,7 @@
       "timestampMs": 1796422393000,
       "words": 254,
       "chars": 1387,
+      "provider": "antigravity",
       "toolCalls": 20,
       "observedEndMs": 1796423195000,
       "turnDurationSec": 802,
@@ -1096,6 +1190,7 @@
       "timestampMs": 1796422625000,
       "words": 106,
       "chars": 546,
+      "provider": "antigravity",
       "toolCalls": 49,
       "observedEndMs": 1796424109000,
       "turnDurationSec": 1484,
@@ -1149,6 +1244,7 @@
       "timestampMs": 1796423009000,
       "words": 16,
       "chars": 79,
+      "provider": "antigravity",
       "toolCalls": 3,
       "observedEndMs": 1796423069000,
       "turnDurationSec": 60
@@ -1160,6 +1256,7 @@
       "timestampMs": 1796423108000,
       "words": 17,
       "chars": 77,
+      "provider": "antigravity",
       "toolCalls": 40,
       "observedEndMs": 1796423563000,
       "turnDurationSec": 455,
@@ -1193,6 +1290,7 @@
       "timestampMs": 1796423532000,
       "words": 134,
       "chars": 746,
+      "provider": "antigravity",
       "toolCalls": 21,
       "observedEndMs": 1796424380000,
       "turnDurationSec": 848,
@@ -1211,6 +1309,7 @@
       "timestampMs": 1796423627000,
       "words": 6,
       "chars": 20,
+      "provider": "antigravity",
       "toolCalls": 77,
       "observedEndMs": 1796424402000,
       "turnDurationSec": 775,
@@ -1244,6 +1343,7 @@
       "timestampMs": 1796424608000,
       "words": 4,
       "chars": 18,
+      "provider": "antigravity",
       "toolCalls": 8,
       "observedEndMs": 1796424642000,
       "turnDurationSec": 34
@@ -1255,6 +1355,7 @@
       "timestampMs": 1796424724000,
       "words": 88,
       "chars": 515,
+      "provider": "antigravity",
       "toolCalls": 22,
       "observedEndMs": 1796425900000,
       "turnDurationSec": 1176,
@@ -1278,6 +1379,7 @@
       "timestampMs": 1796424771000,
       "words": 5,
       "chars": 18,
+      "provider": "antigravity",
       "toolCalls": 124,
       "observedEndMs": 1796425900000,
       "turnDurationSec": 1129,
@@ -1316,6 +1418,7 @@
       "timestampMs": 1796425318000,
       "words": 207,
       "chars": 1077,
+      "provider": "antigravity",
       "toolCalls": 24,
       "observedEndMs": 1796426233000,
       "turnDurationSec": 915,
@@ -1334,6 +1437,7 @@
       "timestampMs": 1796425615000,
       "words": 140,
       "chars": 772,
+      "provider": "antigravity",
       "toolCalls": 105,
       "observedEndMs": 1796426363000,
       "turnDurationSec": 748
@@ -1345,6 +1449,7 @@
       "timestampMs": 1796425931000,
       "words": 2,
       "chars": 12,
+      "provider": "antigravity",
       "toolCalls": 4,
       "observedEndMs": 1796425979000,
       "turnDurationSec": 48
@@ -1356,6 +1461,7 @@
       "timestampMs": 1796426019000,
       "words": 62,
       "chars": 331,
+      "provider": "antigravity",
       "toolCalls": 32,
       "observedEndMs": 1796427469000,
       "turnDurationSec": 1450,
@@ -1374,6 +1480,7 @@
       "timestampMs": 1796426125000,
       "words": 7,
       "chars": 25,
+      "provider": "antigravity",
       "toolCalls": 71,
       "observedEndMs": 1796427041000,
       "turnDurationSec": 916,
@@ -1407,6 +1514,7 @@
       "timestampMs": 1796426338000,
       "words": 154,
       "chars": 825,
+      "provider": "antigravity",
       "toolCalls": 11,
       "observedEndMs": 1796426504000,
       "turnDurationSec": 166
@@ -1418,6 +1526,7 @@
       "timestampMs": 1796426562000,
       "words": 160,
       "chars": 891,
+      "provider": "antigravity",
       "toolCalls": 85,
       "observedEndMs": 1796427428000,
       "turnDurationSec": 866,
@@ -1436,6 +1545,7 @@
       "timestampMs": 1796426613000,
       "words": 22,
       "chars": 107,
+      "provider": "antigravity",
       "toolCalls": 32,
       "observedEndMs": 1796427046000,
       "turnDurationSec": 433,
@@ -1484,6 +1594,7 @@
       "timestampMs": 1796426937000,
       "words": 122,
       "chars": 643,
+      "provider": "antigravity",
       "toolCalls": 6,
       "observedEndMs": 1796426976000,
       "turnDurationSec": 39
@@ -1495,6 +1606,7 @@
       "timestampMs": 1796427251000,
       "words": 96,
       "chars": 530,
+      "provider": "antigravity",
       "toolCalls": 17,
       "observedEndMs": 1796427705000,
       "turnDurationSec": 454,
@@ -1513,6 +1625,7 @@
       "timestampMs": 1796427261000,
       "words": 2,
       "chars": 11,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796427262000,
       "turnDurationSec": 1,
@@ -1531,6 +1644,7 @@
       "timestampMs": 1796427316000,
       "words": 60,
       "chars": 286,
+      "provider": "antigravity",
       "toolCalls": 12,
       "observedEndMs": 1796427399000,
       "turnDurationSec": 83
@@ -1542,6 +1656,7 @@
       "timestampMs": 1796427405000,
       "words": 51,
       "chars": 284,
+      "provider": "antigravity",
       "toolCalls": 10,
       "observedEndMs": 1796427459000,
       "turnDurationSec": 54
@@ -1553,6 +1668,7 @@
       "timestampMs": 1796427445000,
       "words": 23,
       "chars": 113,
+      "provider": "antigravity",
       "toolCalls": 32,
       "observedEndMs": 1796427806000,
       "turnDurationSec": 361,
@@ -1571,6 +1687,7 @@
       "timestampMs": 1796427513000,
       "words": 61,
       "chars": 301,
+      "provider": "antigravity",
       "toolCalls": 4,
       "observedEndMs": 1796427557000,
       "turnDurationSec": 44
@@ -1582,6 +1699,7 @@
       "timestampMs": 1796427588000,
       "words": 29,
       "chars": 142,
+      "provider": "antigravity",
       "toolCalls": 43,
       "observedEndMs": 1796428263000,
       "turnDurationSec": 675,
@@ -1610,6 +1728,7 @@
       "timestampMs": 1796427760000,
       "words": 79,
       "chars": 404,
+      "provider": "antigravity",
       "toolCalls": 6,
       "observedEndMs": 1796427867000,
       "turnDurationSec": 107
@@ -1621,6 +1740,7 @@
       "timestampMs": 1796427902000,
       "words": 34,
       "chars": 170,
+      "provider": "antigravity",
       "toolCalls": 9,
       "observedEndMs": 1796428027000,
       "turnDurationSec": 125
@@ -1632,6 +1752,7 @@
       "timestampMs": 1796428180000,
       "words": 23,
       "chars": 127,
+      "provider": "antigravity",
       "toolCalls": 2,
       "observedEndMs": 1796428207000,
       "turnDurationSec": 27
@@ -1643,6 +1764,7 @@
       "timestampMs": 1796428201000,
       "words": 104,
       "chars": 562,
+      "provider": "antigravity",
       "toolCalls": 15,
       "observedEndMs": 1796429125000,
       "turnDurationSec": 924,
@@ -1661,6 +1783,7 @@
       "timestampMs": 1796428271000,
       "words": 4,
       "chars": 21,
+      "provider": "antigravity",
       "toolCalls": 62,
       "observedEndMs": 1796429102000,
       "turnDurationSec": 831
@@ -1672,6 +1795,7 @@
       "timestampMs": 1796428384000,
       "words": 102,
       "chars": 554,
+      "provider": "antigravity",
       "toolCalls": 28,
       "observedEndMs": 1796428827000,
       "turnDurationSec": 443,
@@ -1690,6 +1814,7 @@
       "timestampMs": 1796428489000,
       "words": 101,
       "chars": 543,
+      "provider": "antigravity",
       "toolCalls": 33,
       "observedEndMs": 1796429002000,
       "turnDurationSec": 513,
@@ -1708,6 +1833,7 @@
       "timestampMs": 1796428510000,
       "words": 2,
       "chars": 11,
+      "provider": "antigravity",
       "toolCalls": 0,
       "observedEndMs": 1796428510000,
       "turnDurationSec": 0
@@ -1719,6 +1845,7 @@
       "timestampMs": 1796428541000,
       "words": 6,
       "chars": 19,
+      "provider": "antigravity",
       "toolCalls": 34,
       "observedEndMs": 1796428962000,
       "turnDurationSec": 421,
@@ -1752,6 +1879,7 @@
       "timestampMs": 1796429109000,
       "words": 17,
       "chars": 288,
+      "provider": "antigravity",
       "toolCalls": 68,
       "observedEndMs": 1796430740000,
       "turnDurationSec": 1631
@@ -1763,6 +1891,7 @@
       "timestampMs": 1796429904000,
       "words": 236,
       "chars": 1331,
+      "provider": "antigravity",
       "toolCalls": 4,
       "observedEndMs": 1796429997000,
       "turnDurationSec": 93
@@ -1774,6 +1903,7 @@
       "timestampMs": 1796430041000,
       "words": 74,
       "chars": 398,
+      "provider": "antigravity",
       "toolCalls": 14,
       "observedEndMs": 1796430530000,
       "turnDurationSec": 489
@@ -1785,6 +1915,7 @@
       "timestampMs": 1796430171000,
       "words": 82,
       "chars": 426,
+      "provider": "antigravity",
       "toolCalls": 32,
       "observedEndMs": 1796430530000,
       "turnDurationSec": 359,
@@ -1803,9 +1934,102 @@
       "timestampMs": 1796430691000,
       "words": 109,
       "chars": 651,
+      "provider": "antigravity",
       "toolCalls": 5,
       "observedEndMs": 1796430767000,
       "turnDurationSec": 76
+    },
+    {
+      "id": "codex:fe633e6f3155c3be305a0f4f:1796432071667:11",
+      "sessionKey": "codex:fe633e6f3155c3be305a0f4f",
+      "timestamp": "2026-12-05T00:54:31.667Z",
+      "timestampMs": 1796432071667,
+      "words": 23,
+      "chars": 103,
+      "provider": "codex",
+      "toolCalls": 0,
+      "observedEndMs": 1796432072905,
+      "turnDurationSec": 1.238
+    },
+    {
+      "id": "codex:818c3a6a2ac222e91b19d748:1796432319360:11",
+      "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+      "timestamp": "2026-12-05T00:58:39.360Z",
+      "timestampMs": 1796432319360,
+      "words": 17,
+      "chars": 90,
+      "provider": "codex",
+      "toolCalls": 84,
+      "observedEndMs": 1796434561065,
+      "turnDurationSec": 2241.705,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 60,
+          "observedAtMs": 1796434561048
+        },
+        {
+          "repo": "vaportown",
+          "number": 62,
+          "observedAtMs": 1796434561048
+        }
+      ]
+    },
+    {
+      "id": "codex:818c3a6a2ac222e91b19d748:1796435745683:961",
+      "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+      "timestamp": "2026-12-05T01:55:45.683Z",
+      "timestampMs": 1796435745683,
+      "words": 74,
+      "chars": 434,
+      "provider": "codex",
+      "toolCalls": 21,
+      "observedEndMs": 1796437029682,
+      "turnDurationSec": 1283.999
+    },
+    {
+      "id": "397b50:1796436924000:0",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-04T22:15:24-04:00",
+      "timestampMs": 1796436924000,
+      "words": 62,
+      "chars": 344,
+      "provider": "antigravity",
+      "toolCalls": 110,
+      "observedEndMs": 1796437737000,
+      "turnDurationSec": 813
+    },
+    {
+      "id": "397b50:1796437806000:182",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-04T22:30:06-04:00",
+      "timestampMs": 1796437806000,
+      "words": 31,
+      "chars": 154,
+      "provider": "antigravity",
+      "toolCalls": 20,
+      "observedEndMs": 1796437975000,
+      "turnDurationSec": 169
+    }
+  ],
+  "sources": [
+    {
+      "provider": "antigravity",
+      "status": "recorded",
+      "promptCount": 105,
+      "sessionCount": 8
+    },
+    {
+      "provider": "codex",
+      "status": "recorded",
+      "promptCount": 3,
+      "sessionCount": 2
+    },
+    {
+      "provider": "claude",
+      "status": "ready",
+      "promptCount": 0,
+      "sessionCount": 0
     }
   ]
 }

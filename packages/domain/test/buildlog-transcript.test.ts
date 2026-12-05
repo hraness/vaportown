@@ -114,6 +114,18 @@ describe("private transcript projection", () => {
     assert.equal(events[0]!.turnDurationSec, 30);
   });
 
+  it("ignores quoted clocks inside AGY prompts and verifies transport metadata against created_at", () => {
+    const request = user("work on vapor; quoted: The current local time is: 2020-01-01T00:00:00Z");
+    request.content += "\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-12-04T12:00:00-04:00.\n</ADDITIONAL_METADATA>";
+    const events = parse(request);
+    assert.equal(events.length, 1);
+    assert.equal(events[0]!.timestamp, "2026-12-04T12:00:00-04:00");
+    assert.equal(events[0]!.timestampMs, START);
+    const mismatched = { ...request, content: request.content.replace("2026-12-04T12:00:00-04:00", "2020-01-01T00:00:00Z") };
+    assert.equal(parse(mismatched)[0]!.timestamp, at(0));
+    assert.equal(parse(mismatched)[0]!.timestampMs, START);
+  });
+
   it("uses step identity to distinguish two prompts with the same timestamp", () => {
     const events = parse(user("work on vapor", 0, 0), user("keep going", 0, 1));
     assert.equal(new Set(events.map((e) => e.id)).size, 2);

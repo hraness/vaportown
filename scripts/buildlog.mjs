@@ -19,9 +19,10 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileBuildlogDataset,
@@ -36,6 +37,12 @@ import {
   mergeBuildlogPullRequests,
   parseBuildlogTranscript,
 } from "../packages/domain/src/buildlog-transcript.ts";
+import {
+  inspectBuildlogProviderTranscript,
+  parseBuildlogClaudeTranscript,
+  parseBuildlogCodexTranscript,
+  summarizeBuildlogProviders,
+} from "../packages/domain/src/buildlog-providers.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BUILDLOG_DIR = resolve(ROOT, "buildlog");
@@ -291,105 +298,184 @@ function loadPromptsCache() {
   return readJson(PROMPTS_CACHE_PATH);
 }
 
-function cmdSyncPrompts(args) {
-  const brainIdx = args.indexOf("--brain-dir");
-  const brainDir = resolve(
-    brainIdx >= 0 && args[brainIdx + 1]
-      ? args[brainIdx + 1]
-      : process.env.AGY_BRAIN_DIR ?? resolve(homedir(), ".gemini/antigravity-cli/brain"),
-  );
-  if (!existsSync(brainDir)) throw new Error("The configured transcript directory is unavailable.");
+function optionValue(args, name) {
+  const index = args.indexOf(name);
+  return index >= 0 ? args[index + 1] : undefined;
+}
 
+function privateJson(path, value) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  chmodSync(path, 0o600);
+}
+
+function providerKey(provider, nativeId) {
+  return `${provider}:${createHash("sha256").update(`${provider}:${nativeId}`).digest("hex").slice(0, 24)}`;
+}
+
+function profileDirectories(family, child) {
+  const root = resolve(homedir(), ".local/state/diocles", family);
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && /^[a-f0-9]{64}$/.test(entry.name))
+    .map(entry => resolve(root, entry.name, child))
+    .filter(path => existsSync(path));
+}
+
+function sourceFiles(root) {
+  if (!existsSync(root)) return [];
+  const files = [];
+  const visit = path => {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      if (entry.isDirectory()) visit(resolve(path, entry.name));
+      else if (entry.isFile() && entry.name.endsWith(".jsonl") && !entry.name.startsWith("agent-")) files.push(resolve(path, entry.name));
+    }
+  };
+  visit(root);
+  return files;
+}
+
+function firstJsonRow(path) {
+  const fd = openSync(path, "r");
+  try {
+    const bytes = Buffer.alloc(512 * 1024);
+    const size = readSync(fd, bytes, 0, bytes.length, 0);
+    const firstLine = bytes.subarray(0, size).toString("utf8").split("\n", 1)[0];
+    try { return JSON.parse(firstLine); } catch { return {}; }
+  } finally { closeSync(fd); }
+}
+
+function cmdSyncPrompts(args) {
+  const minimumTimestampMs = Date.parse(optionValue(args, "--since") ?? "2026-12-04T11:50:00-04:00");
+  if (!Number.isFinite(minimumTimestampMs)) throw new Error("Invalid transcript --since timestamp.");
+  const brain = optionValue(args, "--brain-dir") ?? process.env.AGY_BRAIN_DIR;
+  const brainDir = resolve(brain ?? resolve(homedir(), ".gemini/antigravity-cli/brain"));
+  if (brain && !existsSync(brainDir)) throw new Error("The configured transcript directory is unavailable.");
+  // Explicit source roots are hermetic for replay fixtures and portable imports.
+  const explicit = Boolean(brain || optionValue(args, "--codex-dir") || optionValue(args, "--claude-dir"));
+  const codexRoots = optionValue(args, "--codex-dir") ? [resolve(optionValue(args, "--codex-dir"))] : explicit ? [] : [
+    resolve(homedir(), ".codex/sessions"), ...profileDirectories("codex-profiles", "home/sessions"),
+  ];
+  const claudeRoots = optionValue(args, "--claude-dir") ? [resolve(optionValue(args, "--claude-dir"))] : explicit ? [] : [
+    resolve(homedir(), ".claude/projects"), ...profileDirectories("claude-profiles", "config/projects"),
+  ];
   const cache = loadPromptsCache();
   const { repos } = readJson(REPOS_PATH);
   const commitCache = loadCache();
-  const { commits } = commitCache;
   const commitCacheChanged = cache.commitCacheUpdatedAt !== commitCache.updatedAt;
-  // Previously published sessions are admitted for this migration. New sessions
-  // must begin with an explicit Vapor-scoped owner request, not a tool mention.
-  const admitted = new Set(cache.events.map((event) => event.sessionKey));
-  const localCache = existsSync(LOCAL_TRANSCRIPTS_CACHE_PATH)
-    ? readJson(LOCAL_TRANSCRIPTS_CACHE_PATH)
-    : { watermarks: {} };
-  const nextWatermarks = {};
-  const localWatermarks = { ...localCache.watermarks };
-  // Migrate rejected-session fingerprints out of the public cache without
-  // rereading their bodies or exposing unrelated session activity in Git.
-  for (const [key, watermark] of Object.entries(cache.watermarks)) {
-    if (admitted.has(key)) {
-      nextWatermarks[key] = watermark;
-      delete localWatermarks[key];
-    } else {
-      localWatermarks[key] = {
-        mtimeMs: watermark.mtimeMs,
-        parserVersion: watermark.parserVersion,
-      };
+  const cutoffChanged = cache.minimumTimestampMs !== minimumTimestampMs;
+  const localCache = existsSync(LOCAL_TRANSCRIPTS_CACHE_PATH) ? readJson(LOCAL_TRANSCRIPTS_CACHE_PATH) : { watermarks: {} };
+  const admissions = { ...localCache.admissions };
+  const snapshotMs = Date.now();
+  for (const provider of ["codex", "claude"]) {
+    const nativeId = optionValue(args, `--admit-${provider}`);
+    if (nativeId) {
+      if (!/^[A-Za-z0-9-]{1,128}$/.test(nativeId)) throw new Error("Invalid private source admission identifier.");
+      admissions[providerKey(provider, nativeId)] = { throughTimestampMs: snapshotMs };
     }
   }
+  // Admission survives a narrower capture. It is authorization to inspect this
+  // source, not a public claim that it has samples in the selected time range.
+  const admitted = new Set([...(localCache.admittedSessions ?? []), ...cache.events.map(event => event.sessionKey)]);
   const eventsBySession = new Map();
   for (const event of cache.events) {
+    if (event.timestampMs < minimumTimestampMs) continue;
     const events = eventsBySession.get(event.sessionKey) ?? [];
-    events.push(event);
-    eventsBySession.set(event.sessionKey, events);
+    events.push(event); eventsBySession.set(event.sessionKey, events);
   }
-  let scanned = 0, skippedCached = 0;
-  const seenKeys = new Set();
-  for (const id of readdirSync(brainDir).sort()) {
-    const tpath = resolve(brainDir, id, ".system_generated/logs/transcript.jsonl");
-    if (!existsSync(tpath)) continue;
-    const stat = statSync(tpath);
-    const sessionKey = id.slice(0, 6);
-    if (seenKeys.has(sessionKey)) throw new Error("Transcript session-key collision; extend the anonymous key before syncing.");
-    seenKeys.add(sessionKey);
-    const previous = nextWatermarks[sessionKey] ?? localWatermarks[sessionKey];
-    if (previous?.mtimeMs === stat.mtimeMs && previous?.parserVersion === BUILDLOG_TRANSCRIPT_PARSER_VERSION &&
-      (!admitted.has(sessionKey) || !commitCacheChanged)) {
-      skippedCached += 1;
-      continue;
+  const nextWatermarks = {};
+  const localWatermarks = { ...localCache.watermarks };
+  for (const [key, watermark] of Object.entries(cache.watermarks)) {
+    const events = eventsBySession.get(key);
+    if (events?.length) {
+      nextWatermarks[key] = { ...watermark, promptCount: events.length, lastTimestampMs: events.at(-1).timestampMs };
+      delete localWatermarks[key];
     }
-    scanned += 1;
-    const raw = readFileSync(tpath, "utf8");
-    const events = admitted.has(sessionKey) || hasVaporBuildlogFirstRequest(raw)
-      ? parseBuildlogTranscript(raw, sessionKey, repos, commits, Date.parse("2026-12-04T11:50:00-04:00"))
-      : [];
-    // Replace a changed session's projection so enriched durations/references
-    // and scope corrections are not discarded by an append-only event merge.
-    eventsBySession.set(sessionKey, events);
-    if (events.length > 0) {
-      nextWatermarks[sessionKey] = {
-        mtimeMs: stat.mtimeMs,
-        parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION,
-        lastTimestampMs: events.at(-1).timestampMs,
-        promptCount: events.length,
-      };
-      delete localWatermarks[sessionKey];
+    else localWatermarks[key] = { mtimeMs: watermark.mtimeMs, parserVersion: watermark.parserVersion };
+  }
+  const descriptors = new Map();
+  const add = descriptor => {
+    const prior = descriptors.get(descriptor.key);
+    if (prior && prior.nativeId !== descriptor.nativeId) throw new Error("Anonymous transcript identity collision.");
+    if (!prior || (descriptor.actualMtimeMs ?? descriptor.mtimeMs) > (prior.actualMtimeMs ?? prior.mtimeMs)) descriptors.set(descriptor.key, descriptor);
+  };
+  if ((brain || !explicit) && existsSync(brainDir)) for (const id of readdirSync(brainDir).sort()) {
+    const path = resolve(brainDir, id, ".system_generated/logs/transcript.jsonl");
+    if (existsSync(path)) add({ provider: "antigravity", nativeId: id, key: id.slice(0, 6), path, mtimeMs: statSync(path).mtimeMs });
+  }
+  for (const [provider, roots] of [["codex", codexRoots], ["claude", claudeRoots]]) {
+    for (const path of new Set(roots.flatMap(sourceFiles))) {
+      const mtimeMs = statSync(path).mtimeMs;
+      const first = firstJsonRow(path);
+      const nativeId = provider === "codex" && first.type === "session_meta" && typeof first.payload?.id === "string"
+        ? first.payload.id : typeof first.sessionId === "string" ? first.sessionId : basename(path, ".jsonl");
+      const key = providerKey(provider, nativeId);
+      // A known or explicitly admitted source must be reprojected when the
+      // cutoff changes, even if its filesystem mtime predates that cutoff.
+      if (mtimeMs < minimumTimestampMs && !admitted.has(key) && !admissions[key]) continue;
+      // Explicit global-chat admissions are snapshots. Later file activity must
+      // neither enter the projection nor publish unrelated modification times.
+      add({ provider, nativeId, key, path, actualMtimeMs: mtimeMs,
+        mtimeMs: admissions[key] ? admissions[key].throughTimestampMs : mtimeMs });
+    }
+  }
+  const workspaceCache = new Map();
+  const inWorkspace = cwd => {
+    if (!cwd || !existsSync(resolve(cwd, ".git"))) return false;
+    if (!workspaceCache.has(cwd)) {
+      let url = "";
+      try { url = git(cwd, ["remote", "get-url", "origin"]).replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/"); } catch { /* A removed checkout is not authoritative. */ }
+      workspaceCache.set(cwd, repos.some(repo => url === `https://github.com/${repo.github}`));
+    }
+    return workspaceCache.get(cwd);
+  };
+  let scanned = 0, skippedCached = 0;
+  for (const source of [...descriptors.values()].sort((a, b) => a.key.localeCompare(b.key))) {
+    const previous = nextWatermarks[source.key] ?? localWatermarks[source.key];
+    const admissionChanged = admissions[source.key]?.throughTimestampMs !== localCache.admissions?.[source.key]?.throughTimestampMs;
+    if (previous?.mtimeMs === source.mtimeMs && previous?.parserVersion === BUILDLOG_TRANSCRIPT_PARSER_VERSION &&
+        (!admitted.has(source.key) || !commitCacheChanged) && !cutoffChanged && !admissionChanged) { skippedCached++; continue; }
+    scanned++;
+    const raw = readFileSync(source.path, "utf8");
+    let events = [];
+    if (source.provider === "antigravity") {
+      if (admitted.has(source.key) || hasVaporBuildlogFirstRequest(raw)) events = parseBuildlogTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs);
     } else {
-      delete nextWatermarks[sessionKey];
-      localWatermarks[sessionKey] = {
-        mtimeMs: stat.mtimeMs,
-        parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION,
-      };
+      const info = inspectBuildlogProviderTranscript(raw, source.provider);
+      const manual = admissions[source.key];
+      const workspace = inWorkspace(info.cwd);
+      const matchingIdentity = source.provider !== "codex" || info.nativeId === source.nativeId;
+      if (matchingIdentity && !info.excludedHistory && (info.hasExplicitVaporRequest || workspace || manual)) {
+        const parse = source.provider === "codex" ? parseBuildlogCodexTranscript : parseBuildlogClaudeTranscript;
+        events = parse(raw, source.key, repos, commitCache.commits, minimumTimestampMs, workspace || Boolean(manual),
+          manual ? manual.throughTimestampMs : Number.POSITIVE_INFINITY);
+      }
+    }
+    eventsBySession.set(source.key, events);
+    if (events.length) {
+      admitted.add(source.key);
+      nextWatermarks[source.key] = { mtimeMs: source.mtimeMs, parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION,
+        provider: source.provider, lastTimestampMs: events.at(-1).timestampMs, promptCount: events.length };
+      delete localWatermarks[source.key];
+    } else {
+      delete nextWatermarks[source.key];
+      localWatermarks[source.key] = { mtimeMs: source.mtimeMs, parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION };
     }
   }
   const events = [...eventsBySession.values()].flat().sort((a, b) => a.timestampMs - b.timestampMs || a.id.localeCompare(b.id));
+  const sources = summarizeBuildlogProviders(events);
   const changed = JSON.stringify(events) !== JSON.stringify(cache.events);
-  const watermarksChanged = JSON.stringify(nextWatermarks) !== JSON.stringify(cache.watermarks);
-  if (changed || watermarksChanged || commitCacheChanged || !existsSync(PROMPTS_CACHE_PATH)) {
-    writeJson(PROMPTS_CACHE_PATH, {
-      schemaVersion: 1,
-      updatedAt: changed ? new Date().toISOString() : cache.updatedAt,
-      commitCacheUpdatedAt: commitCache.updatedAt,
-      watermarks: nextWatermarks,
-      events,
-    });
+  if (changed || JSON.stringify(nextWatermarks) !== JSON.stringify(cache.watermarks) || commitCacheChanged || cutoffChanged ||
+      JSON.stringify(sources) !== JSON.stringify(cache.sources) || !existsSync(PROMPTS_CACHE_PATH)) {
+    writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed ? new Date().toISOString() : cache.updatedAt,
+      commitCacheUpdatedAt: commitCache.updatedAt, minimumTimestampMs, watermarks: nextWatermarks, events, sources });
   }
-  if (JSON.stringify(localWatermarks) !== JSON.stringify(localCache.watermarks)) {
-    mkdirSync(BUILDLOG_DIR, { recursive: true });
-    writeFileSync(LOCAL_TRANSCRIPTS_CACHE_PATH,
-      `${JSON.stringify({ schemaVersion: 1, watermarks: localWatermarks }, null, 2)}\n`,
-      { encoding: "utf8", mode: 0o600 });
-  }
+  const admittedSessions = [...admitted].sort();
+  const nextLocal = { schemaVersion: 2, watermarks: localWatermarks, admissions, admittedSessions };
+  if (JSON.stringify(localWatermarks) !== JSON.stringify(localCache.watermarks) || JSON.stringify(admissions) !== JSON.stringify(localCache.admissions ?? {}) ||
+      JSON.stringify(admittedSessions) !== JSON.stringify(localCache.admittedSessions ?? [])) privateJson(LOCAL_TRANSCRIPTS_CACHE_PATH, nextLocal);
   console.log(`Prompt cache ready: ${events.length} scoped parent prompts (${scanned} transcripts scanned, ${skippedCached} unchanged cache hits).`);
+  console.log(sources.map(source => `${source.provider}: ${source.promptCount} prompts / ${source.sessionCount} sessions (${source.status})`).join("; "));
 }
 
 function loadPullRequestsCache() {
@@ -459,6 +545,7 @@ function cmdBuild() {
     30,
     promptsCache.events,
     loadPullRequestsCache().pullRequests,
+    promptsCache.sources ?? [],
   );
 
   if (errors.length > 0) {
@@ -495,6 +582,7 @@ function cmdCheck() {
     30,
     promptsCache.events,
     loadPullRequestsCache().pullRequests,
+    promptsCache.sources ?? [],
   );
 
   const checkErrors = [...errors];

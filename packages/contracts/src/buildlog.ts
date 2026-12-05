@@ -29,6 +29,15 @@ export interface BuildlogCommitRef {
   readonly sha: string;
 }
 
+export type BuildlogProvider = "antigravity" | "codex" | "claude";
+
+export interface BuildlogProviderSource {
+  readonly provider: BuildlogProvider;
+  readonly status: "recorded" | "ready";
+  readonly promptCount: number;
+  readonly sessionCount: number;
+}
+
 export interface BuildlogPromptEvent {
   readonly id: string;
   readonly sessionKey: string;
@@ -36,6 +45,8 @@ export interface BuildlogPromptEvent {
   readonly timestampMs: number;
   readonly words: number;
   readonly chars: number;
+  /** Older published events omit this field and belong to Antigravity. */
+  readonly provider?: BuildlogProvider | undefined;
   readonly turnDurationSec?: number | undefined;
   readonly toolCalls?: number | undefined;
   readonly observedEndMs?: number | undefined;
@@ -143,6 +154,7 @@ export interface BuildlogOperatorTelemetry {
   readonly habits: readonly BuildlogHabitPattern[];
   readonly featuredQuotes: readonly BuildlogPromptQuote[];
   readonly attribution: BuildlogDeliveryAttribution;
+  readonly sources?: readonly BuildlogProviderSource[] | undefined;
 }
 
 export interface BuildlogSeriesPoint {
@@ -284,12 +296,15 @@ export interface BuildlogPromptSessionWatermark {
   readonly lastTimestampMs: number;
   readonly promptCount: number;
   readonly parserVersion?: number | undefined;
+  readonly provider?: BuildlogProvider | undefined;
 }
 
 export interface BuildlogPromptsCache {
   readonly schemaVersion: 1;
   readonly updatedAt: string;
   readonly commitCacheUpdatedAt?: string | undefined;
+  readonly minimumTimestampMs?: number | undefined;
   readonly watermarks: Readonly<Record<string, BuildlogPromptSessionWatermark>>;
   readonly events: readonly BuildlogPromptEvent[];
+  readonly sources?: readonly BuildlogProviderSource[] | undefined;
 }

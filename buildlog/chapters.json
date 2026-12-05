@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "meta": {
-    "title": "Vapor Buildlog",
-    "subtitle": "Six repositories, 137 indexed commits, and 103 scoped human prompts.",
-    "thesis": "The Vapor suite develops across a Rust router, native Mac tools, shared diagrams, and a public web surface. These chapters group the commits into strategic waves so the links retain their context: what changed, which constraint it addressed, and how work in one repository enabled another.",
+    "title": "The shape of a day’s work",
+    "subtitle": "A visual field note from 146 commits and 108 captured human prompts across the Vapor suite.",
+    "thesis": "Vapor develops across a router, native Mac tools, shared diagrams, and a public web surface. These waves preserve the decisions beneath the measurements: which constraint each change addressed, how a reusable boundary emerged, and how feedback changed what shipped.",
     "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
-    "updatedAt": "2026-12-04T21:11:20-04:00"
+    "updatedAt": "2026-12-04T22:23:25-04:00"
   },
   "chapters": [
     {
       "id": "01-laying-the-rails",
       "index": "01",
-      "title": "Laying the Rails: Core Router, Formal Bounds & Public Web",
+      "title": "Contracts before surfaces",
       "strategy": "Freeze contracts and build a fast, tiered verification pyramid first—so parallel agents can ship at full speed without architectural drift.",
       "narrative": [
-        "The build opens not with UI polish, but with hard boundaries. In under an hour, hraness/vapor moves from an empty workspace through Waves 0–3: frozen contracts, pure state-machine core, a Kani-checked VT emulator, multi-provider adapters for Claude Code, Codex, and Antigravity, TLA+ and Lean 4 proofs, a deterministic simulation harness (vapor-sim), the vapord pool daemon, an in-place PTY router, and a hybrid Ratatui + Kitty Graphics TUI.",
-        "Before the core even cools, two deliberate architectural splits happen. First, hraness/vaportown launches on Cloudflare Workers and D1 using the exact same zero-I/O domain boundary and 5% formal verification policy—proving the template transfers cleanly from Rust to TypeScript. Second, legacy local references are scrubbed and hraness/vapor-plugin-claude-reset breaks out as the first external lifecycle plugin, establishing the seam that keeps provider-specific automation out of the core daemon."
+        "The first wave establishes the parts that later work can depend on: provider contracts, a terminal state machine, a daemon, and an in-place router. The Rust workspace pairs those boundaries with model checks and deterministic fault tests. This gives subsequent interface work a concrete system to observe and exercise.",
+        "Two repository boundaries follow. The website adopts a pure-domain pattern of its own, while provider-specific lifecycle automation moves into a separate plugin. The useful decision is where change is allowed to happen: a provider workflow can evolve without becoming part of the router’s core responsibilities."
       ],
       "highlights": [
         {
@@ -101,8 +101,8 @@
           "sha": "1495d768469c04f8b70c10454158737bd79db1c5"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "prompts": [
         {
           "id": "w1-p1",
@@ -127,11 +127,11 @@
     {
       "id": "02-carving-the-perimeter",
       "index": "02",
-      "title": "Carving the Perimeter: WebKit Browser, Shared Diagrams & Tufte Clarity",
+      "title": "The borders become tools",
       "strategy": "Extract cross-cutting infrastructure into single-purpose repos, then run a synchronized design-clarity sweep across the entire fleet.",
       "narrative": [
-        "Once the core router and plugin seam exist, the suite fans outward to solve the next bottleneck: giving coding agents a fast, isolated browser and giving humans legible architecture diagrams. hraness/vapor-browser lands as a standalone macOS WKWebView daemon and MCP server—immediately backed by its own TLA+ spec and 100-seed DST suite—while vapor-plugin-claude-reset gets matching formal verification and MIT hygiene.",
-        "A classic agentic pattern shows up at 14:44 and repeats at 15:16 and 15:44: synchronized fleet sweeps. First, editorial READMEs and architecture SVGs land across three repos in the same minute. Thirty minutes later, those ad-hoc diagram generators are extracted into hraness/vapor-diagrams (a zero-dependency OpenMono Nerd inline SVG engine) and rolled back out to every repo, replacing Mermaid on vapor.town. Finally, after @vaportown/ui introduces the React Aria design system, a Tufte/Alexander clarity pass sweeps all five repos in fifteen minutes—stripping chartjunk, tightening optical glyph scale, and rewriting vapor.town in plain English."
+        "Agents need somewhere to browse, and people need a way to see what the system is doing. A native WebKit daemon supplies the browser boundary; architecture diagrams supply a shared explanation. Both become independently maintained tools with their own verification.",
+        "The diagrams begin as repeated work across repositories. Extracting them into a small SVG library turns each later correction into a reusable change. The accompanying writing pass narrows the public explanation around the jobs a person can perform. This is a recurring pattern in the capture: first solve a concrete need, then make the repeated part portable."
       ],
       "highlights": [
         {
@@ -258,8 +258,8 @@
           "sha": "22eb6dbedce08bebafcc395a84ab7955b827b662"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "prompts": [
         {
           "id": "w2-p1",
@@ -284,11 +284,11 @@
     {
       "id": "03-native-distribution-and-identity",
       "index": "03",
-      "title": "Native Distribution & Procedural Identity",
+      "title": "An identity, and a path to the Mac",
       "strategy": "Graduate from developer binaries to signed, notarized, auto-updating macOS apps—while forging a mathematical brand mark and 3D mockup studio in parallel.",
       "narrative": [
-        "This 66-minute window is the highest-concurrency surge of the day: 29 commits across all six repositories running on three parallel tracks. On the native macOS track, vapor-browser v1.2 adds an idle tab reaper, memory pressure monitoring, and .app packaging; both vapor-browser and vapor-plugin-claude-reset gain Apple-notarized GitHub Releases, zero-Xcode curl installers, and Sparkle 2 auto-updates via a shared macos-swiftpm-release workflow. At 16:48, hraness/vapor-mac (Vapor.app) is born as the native macOS 14+ menu bar companion with Linux-first Swift CI.",
-        "In parallel, vapor.town turns /lab into a generative workshop. A procedural calligraphy icon studio iterates through C-infinity wisps and Fresnel Clothoids before converging on the canonical Euler Spiral mark—which is then rolled out across all five repos in a single 60-second sweep at 17:02–17:03. Meanwhile, @vaportown/mockups lands a deterministic 2D and WebGL 3D studio rendering Liquid Glass Rex windows and exact character-cell TUIs, and a 4-repo CI caching sweep cuts PR turnaround times at 16:35."
+        "Native distribution becomes part of the product. App packaging, notarized releases, installers, and update support create a route from a source checkout to a Mac someone can keep using. A menu-bar companion gives the underlying pool and task state a persistent place on the desktop.",
+        "At the same time, the website becomes a workshop for the visual system. Procedural mark studies converge on the Euler Spiral; deterministic terminal and window mockups make interfaces reproducible. The shared mark and shared mockups let the public site, documentation, and native surfaces develop from the same visual references."
       ],
       "highlights": [
         {
@@ -445,8 +445,8 @@
           "sha": "c7f250008f9bb4d3630583e9682eb26d126ec427"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "prompts": [
         {
           "id": "w3-p1",
@@ -471,11 +471,11 @@
     {
       "id": "04-the-v02-rex-dispatch-pivot",
       "index": "04",
-      "title": "The v0.2 Pivot: Self-Organizing Rex Dispatch & Surface Restraint",
+      "title": "Dispatch joins routing",
       "strategy": "Elevate Vapor from a passive quota router into a self-organizing Rex task dispatcher—and strip internal engineering machinery off the public product surface.",
       "narrative": [
-        "Every ambitious build hits a moment where the product thesis sharpens. Here, Vapor stops describing itself merely as a subscription failover wrapper and claims its v0.2 identity: self-organizing Rex task dispatch paired with an in-place router that still works standalone in any terminal. Within twelve minutes (17:51–18:03), vapor, vapor-mac, vapor-diagrams, and vaportown all pivot together—shipping vapor dispatch, the Cmd+Shift+V quick-dispatch hotkey, TaskReducer, updated architecture diagrams, and aligned homepage copy.",
-        "Equally telling is what gets deleted. At 18:01, vaportown strips internal verification docs and formal-method marketing copy off the public site—keeping TLA+ and Lean 4 as engineering discipline rather than sales pitch. Iconography is audited and codified in AGENTS.md, adjacent watermarks are pruned down to a quiet single-plume fleuron, and the WebGL mockup studio evolves from an enclosed cabin into an open California coastal sunset pavilion."
+        "The product description becomes more precise. Dispatch decides where a task should go; the in-place router keeps an interactive session moving across subscriptions. The CLI, native companion, diagrams, and website begin describing those responsibilities together.",
+        "This shift also changes the public surface. Internal verification material moves out of the main product story, and the icon and watermark rules become more restrained. The engineering evidence remains in the repositories while the interface gives more space to what a person is trying to do."
       ],
       "highlights": [
         {
@@ -567,8 +567,8 @@
           "sha": "db9cba749059a046d594c647a8e46e9b0c3943ec"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "prompts": [
         {
           "id": "w4-p1",
@@ -593,11 +593,11 @@
     {
       "id": "05-fleet-wide-ratchets",
       "index": "05",
-      "title": "Fleet-Wide Ratchets: Budgets, Supply-Chain Gates & CI Speed",
+      "title": "Turn an improvement into a constraint",
       "strategy": "Make performance, bundle size, compiler strictness, and supply-chain hygiene permanent machine-enforced ratchets across every single repository.",
       "narrative": [
-        "Between 18:10 and 18:17, the clearest signature of parallel agentic operations appears on the swimlane: a vertical column cutting cleanly through all six repositories in seven minutes. Every repo receives SHA-pinned GitHub Actions, Dependabot cooldowns, strict compiler or zero-I/O dependency-boundary checks, and a code-enforced budgets.json that fails CI on regression and prompts maintainers to tighten caps whenever headroom exceeds 20%.",
-        "With the ratchet installed, the next 27 minutes become a relentless optimization loop. vaportown lazy-splits routes, Shiki grammars (-43% main client bundle gzip), doc-nav metadata, and modals; vapor, vapor-browser, and vapor-plugin-claude-reset path-gate heavy Kani/TLA+/Lean/macOS CI jobs so PRs stay under a minute; vapor-mac ships v0.3.0 (Vapor Browser companion UX and an editorial Activity log) and puts a CI latency budget on PoolReducer; and vapor adds route_dispatch property tests plus cargo-deny enforcement."
+        "A performance improvement is easiest to lose when it exists only in a conversation. This wave gives it a durable boundary: measured budgets, dependency checks, pinned CI actions, and repeatable checks across the suite. The thresholds make a later regression visible at the point of integration.",
+        "The following optimizations work within those boundaries. The website splits routes, syntax grammars, navigation metadata, and modals; native and core repositories reduce unnecessary CI work and improve their caches. A successful change can now leave behind both a smaller cost and a check that remembers it."
       ],
       "highlights": [
         {
@@ -722,8 +722,8 @@
           "sha": "966e2924c9dfae3e4cd11b05315c5eca3661d2b2"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "prompts": [
         {
           "id": "w5-p1",
@@ -748,11 +748,11 @@
     {
       "id": "06-observability-and-edge-hardening",
       "index": "06",
-      "title": "Observability, Dogfooding & Hardening the Edge",
+      "title": "Make the running system inspectable",
       "strategy": "Close the loop with full-stack self-diagnostics and tighten every remaining security, binary-size, and hygiene invariant until additions and deletions reach equilibrium.",
       "narrative": [
-        "Notice the diff ratio in the closing wave: +4,445 / -3,945—nearly 1:1 after starting the afternoon at 49:1. The system turns inward to inspect and harden itself. vapor ships vapor doctor [--json] for full-stack diagnostics across daemon, pool, and plugins, prunes unused dependencies, enables thin LTO with symbol stripping, and denies yanked crates. vapor-mac ships v0.3.1 with live observability, a deterministic scenario driver, and an agent-desktop dogfood harness while ratcheting PoolReducer p99 latency down to 50 microseconds.",
-        "Every remaining edge gets a guard rail before the day closes. vapor-diagrams locks in SVG XSS safety invariants; vaportown splits VaporMark and UI subpath lazy chunks and lands zero-jank incremental WebGL loading; and at 19:18, vapor, vapor-mac, and vapor-browser finish in unison with release hardening and verify-repo hygiene gates."
+        "The work turns toward observation. The core doctor command brings daemon, pool, and plugin diagnostics into one place. Native scenario drivers and desktop harnesses make selected interface states reproducible. Dependency pruning and release-size checks address costs that are easy to miss while concentrating on a feature.",
+        "The changes are smaller and more corrective than the initial construction. SVG safety checks, more selective loading, and release hygiene each address a specific boundary. They provide evidence for those boundaries; the next question is how the assembled system behaves during ordinary use."
       ],
       "highlights": [
         {
@@ -849,8 +849,8 @@
           "sha": "153a5824bdd4b3bdf715361243f6ef78999f8c73"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "prompts": [
         {
           "id": "w6-p1",
@@ -875,11 +875,11 @@
     {
       "id": "07-superlogical-convergence-and-buildlog",
       "index": "07",
-      "title": "The Superlogical Convergence, Visual QA & Recursive Buildlog",
+      "title": "Taste becomes a feedback loop",
       "strategy": "Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.",
       "narrative": [
-        "Several agent conversations overlap during this wave. In a 24-minute burst, vaportown drops react-aria-components entirely for zero-dependency WAI-ARIA primitives (-33% JS bundle, -82% modules), experiments with the Superlogical editorial aesthetic, then listens to the operator's gut check at 19:37 ('i kinda miss the old style') to synthesize the best of both worlds—restoring the Vapor Swiss-grid palette while preserving the new surfaces and 2D landing mockups. All five companion repos adopt the Ghostty/Superlogical README standard in unison at 19:29–19:30.",
-        "Meanwhile, vapor-mac races through v0.4.0 (obsidian FloatingPanel + headless Retina snapshot harness) and v0.5.0 (Rex-native matte charcoal UI + bundled OpenMono Nerd font), vapor enforces stripped release binary size budgets, vaportown wires ra visual journeys, and PR #47 lands this very /buildlog—closing the loop with a recursive chronicle of its own creation."
+        "The visual direction remains open to revision. The website experiments with an editorial treatment, then returns to the established Vapor palette after a concrete piece of operator feedback. Accessible primitives, the new surfaces, and the useful parts of the mockup work survive the change of direction.",
+        "The native companion continues its interface iterations while the web project adds visual journeys and this buildlog. The feedback is useful because it names what to retain as well as what to change. The resulting commits preserve that decision in the interface, the shared rules, and a replayable check."
       ],
       "prompts": [
         {
@@ -1000,17 +1000,17 @@
           "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e"
         }
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:55:00-04:00"
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00"
     },
     {
       "id": "08-public-surfaces-and-operating-feedback",
       "index": "08",
-      "title": "Making the Suite Legible, Tightening the Feedback Loop",
+      "title": "Explain the suite where people enter it",
       "strategy": "Explain the distinct products on the public site, keep improving measured performance, and turn the build process itself into usable feedback.",
       "narrative": [
-        "The next wave makes the product boundaries easier to understand. Dedicated Browser, Router, and Dispatch pages connect the native browser, subscription router, and Rex dispatcher to a shared story. The website adds a full-width 3D hero and launches Vapor Music as a separate instrument surface. On the native side, the browser gains its own icon and a clearer human handoff footer.",
-        "Operational work continues alongside the public surfaces. The core router and Swift tools tighten their performance ceilings, vapord orders projects by active Rex sessions, and visual QA catches small-screen glyph overlap and comment contrast. The first prompt telemetry reaches this buildlog; the operator then asks for a simpler view of shipping latency, change sizes, and session rhythm. The dashboard above responds by exposing measured distributions and their attribution coverage."
+        "Dedicated Browser, Router, and Dispatch pages make the product boundaries visible on the public site. The homepage connects them, a larger 3D scene gives the interface a setting, and Vapor Music adds a separate playable surface. The native browser gains a clearer icon and human handoff footer.",
+        "Operational work continues beside those surfaces: tighter performance ceilings, active-project ordering, narrow-screen corrections, and comment contrast. Prompt telemetry also arrives in the buildlog. The operator then asks for the measurements that would make the page more useful: delivery time, change sizes, and the rhythm of the conversations."
       ],
       "prompts": [
         {
@@ -1107,7 +1107,95 @@
         }
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T21:11:20-04:00"
+      "editedAt": "2026-12-04T22:23:25-04:00"
+    },
+    {
+      "id": "09-observation-and-operational-repair",
+      "index": "09",
+      "title": "Observation becomes another working surface",
+      "strategy": "Bring the recorded conversations and public delivery receipts into view, then keep the native operating state visible during real work.",
+      "narrative": [
+        "The buildlog begins measuring reported returns against actual GitHub merge times. It exposes ambiguous and missing links alongside the useful ones. A security analysis then finds an expensive pattern in the transcript reader; a focused correction replaces it with a bounded marker scan. The measuring tool goes through the same feedback loop as the products it describes.",
+        "The native tools also become easier to operate under load. Home combines dispatch with account usage, quotas remain visible during active work, and native Codex usage connections are initialized explicitly. Declarative routing and capability hooks extend the core boundary, while release qualification and the expanded Music surface continue in their own tracks."
+      ],
+      "prompts": [],
+      "highlights": [
+        {
+          "label": "Inspectable delivery metrics",
+          "detail": "Pairs observed human turns with exact public merge receipts and retains the attribution denominator.",
+          "repo": "vaportown",
+          "sha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+          "prNumber": 60
+        },
+        {
+          "label": "A bounded transcript reader",
+          "detail": "Replaces a backtracking-prone extraction pattern with linear marker scans and an adversarial regression.",
+          "repo": "vaportown",
+          "sha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+          "prNumber": 62
+        },
+        {
+          "label": "Initialize native Codex usage",
+          "detail": "Repairs provider usage connection setup at the native boundary.",
+          "repo": "vapor",
+          "sha": "ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+          "prNumber": 37
+        },
+        {
+          "label": "Keep quotas in sight",
+          "detail": "Retains visible account capacity during active work.",
+          "repo": "vapor-mac",
+          "sha": "1d9051ca894428a8f6b23048ab03bec9b4514d25",
+          "prNumber": 19
+        }
+      ],
+      "tags": [
+        "observability",
+        "buildlog",
+        "native-codex",
+        "routing",
+        "release-qualification"
+      ],
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "cc106015f933d6611ae0373c55342776589aa10a"
+        },
+        {
+          "repo": "vapor",
+          "sha": "906027ad511c2240efb62b1425f9c8e9cc920c8c"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42"
+        },
+        {
+          "repo": "vapor",
+          "sha": "ea0be6cf8b4424e2973df9aa52358c7b48c044c0"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "1d9051ca894428a8f6b23048ab03bec9b4514d25"
+        },
+        {
+          "repo": "vapor",
+          "sha": "3cf1e459b91eff255030f49ad18ca90d6faddb75"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "69d8b97ad31d618afa6ae4d75e335a67ea218203"
+        }
+      ],
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00"
     }
   ],
   "habits": [

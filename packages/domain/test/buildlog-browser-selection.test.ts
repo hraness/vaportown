@@ -6,8 +6,9 @@ import { dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { resolvePinnedBrowserPath } = require("../../../scripts/buildlog-browser.cjs") as {
+const { resolvePinnedBrowserPath, pinnedChromiumLaunchOptions } = require("../../../scripts/buildlog-browser.cjs") as {
   resolvePinnedBrowserPath: (candidate: string, revisions: readonly string[]) => Promise<string>;
+  pinnedChromiumLaunchOptions: () => { ignoreDefaultArgs: string[]; args: string[] };
 };
 
 async function fixture(t: TestContext) {
@@ -25,6 +26,18 @@ async function fixture(t: TestContext) {
 }
 
 describe("buildlog browser selection", () => {
+  it("merges the pinned browser's disabled features and mutes owned launches", () => {
+    const options = pinnedChromiumLaunchOptions();
+    assert.equal(options.ignoreDefaultArgs.length, 1);
+    assert.ok(options.ignoreDefaultArgs[0]?.startsWith("--disable-features="));
+    const disabled = options.args.filter(arg => arg.startsWith("--disable-features="));
+    assert.equal(disabled.length, 1);
+    const merged = new Set(disabled[0]?.slice("--disable-features=".length).split(","));
+    const original = options.ignoreDefaultArgs[0]?.slice("--disable-features=".length).split(",") ?? [];
+    for (const feature of [...original, "PaintHolding", "MacAppCodeSignClone"]) assert.ok(merged.has(feature));
+    assert.ok(options.args.includes("--mute-audio"));
+  });
+
   it("accepts the provisioned Playwright revision and returns its resolved executable", async t => {
     const files = await fixture(t);
     const executable = await files.file("chromium-1255/chrome-mac-arm64/chrome");
