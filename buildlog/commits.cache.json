@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T01:06:37.506Z",
+  "updatedAt": "2026-12-05T02:00:27.046Z",
   "watermarks": {
     "vapor": {
-      "lastSeenSha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
-      "lastSyncedAt": "2026-12-05T01:06:37.506Z",
-      "commitCount": 31
+      "lastSeenSha": "3cf1e459b91eff255030f49ad18ca90d6faddb75",
+      "lastSyncedAt": "2026-12-05T02:00:27.046Z",
+      "commitCount": 34
     },
     "vaportown": {
-      "lastSeenSha": "bf314061deef4ed95fafd799ee93d1d427d04c5d",
-      "lastSyncedAt": "2026-12-05T01:06:37.506Z",
-      "commitCount": 48
+      "lastSeenSha": "69d8b97ad31d618afa6ae4d75e335a67ea218203",
+      "lastSyncedAt": "2026-12-05T02:00:27.046Z",
+      "commitCount": 52
     },
     "vapor-plugin-claude-reset": {
       "lastSeenSha": "a8bb7d53771a169f5181f9e22096d89b97e26222",
@@ -28,9 +28,9 @@
       "commitCount": 9
     },
     "vapor-mac": {
-      "lastSeenSha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
-      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
-      "commitCount": 14
+      "lastSeenSha": "1d9051ca894428a8f6b23048ab03bec9b4514d25",
+      "lastSyncedAt": "2026-12-05T02:00:27.046Z",
+      "commitCount": 16
     }
   },
   "commits": [
@@ -1925,6 +1925,132 @@
       "deletions": 5,
       "commitUrl": "https://github.com/hraness/vaportown/commit/bf314061deef4ed95fafd799ee93d1d427d04c5d",
       "prUrl": "https://github.com/hraness/vaportown/pull/57"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
+      "shortSha": "9eab394",
+      "timestamp": "2026-12-04T21:11:17-04:00",
+      "timestampMs": 1796433077000,
+      "subject": "Keep listening-history imports local on the production CDN (#59)",
+      "prNumber": 59,
+      "filesChanged": 2,
+      "insertions": 14,
+      "deletions": 3,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
+      "prUrl": "https://github.com/hraness/vaportown/pull/59"
+    },
+    {
+      "repo": "vapor-mac",
+      "sha": "cc106015f933d6611ae0373c55342776589aa10a",
+      "shortSha": "cc10601",
+      "timestamp": "2026-12-04T21:20:52-04:00",
+      "timestampMs": 1796433652000,
+      "subject": "feat: unify Home with task dispatch and live account usage (#18)",
+      "prNumber": 18,
+      "filesChanged": 18,
+      "insertions": 366,
+      "deletions": 328,
+      "commitUrl": "https://github.com/hraness/vapor-mac/commit/cc106015f933d6611ae0373c55342776589aa10a",
+      "prUrl": "https://github.com/hraness/vapor-mac/pull/18"
+    },
+    {
+      "repo": "vapor",
+      "sha": "906027ad511c2240efb62b1425f9c8e9cc920c8c",
+      "shortSha": "906027a",
+      "timestamp": "2026-12-04T21:22:52-04:00",
+      "timestampMs": 1796433772000,
+      "subject": "feat: add declarative routing and bounded capability hooks (#36)",
+      "prNumber": 36,
+      "filesChanged": 14,
+      "insertions": 2496,
+      "deletions": 85,
+      "commitUrl": "https://github.com/hraness/vapor/commit/906027ad511c2240efb62b1425f9c8e9cc920c8c",
+      "prUrl": "https://github.com/hraness/vapor/pull/36"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+      "shortSha": "7dbb1f9",
+      "timestamp": "2026-12-04T21:24:17-04:00",
+      "timestampMs": 1796433857000,
+      "subject": "Make buildlog delivery and prompting metrics inspectable (#60)",
+      "prNumber": 60,
+      "filesChanged": 28,
+      "insertions": 10995,
+      "deletions": 3771,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+      "prUrl": "https://github.com/hraness/vaportown/pull/60"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+      "shortSha": "197b6b2",
+      "timestamp": "2026-12-04T21:31:52-04:00",
+      "timestampMs": 1796434312000,
+      "subject": "fix(buildlog): scan request markers without regex backtracking (#62)",
+      "prNumber": 62,
+      "filesChanged": 3,
+      "insertions": 38,
+      "deletions": 2,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+      "prUrl": "https://github.com/hraness/vaportown/pull/62"
+    },
+    {
+      "repo": "vapor",
+      "sha": "ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+      "shortSha": "ea0be6c",
+      "timestamp": "2026-12-04T21:37:55-04:00",
+      "timestampMs": 1796434675000,
+      "subject": "fix(providers): initialize native Codex usage connections (#37)",
+      "prNumber": 37,
+      "filesChanged": 2,
+      "insertions": 137,
+      "deletions": 22,
+      "commitUrl": "https://github.com/hraness/vapor/commit/ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+      "prUrl": "https://github.com/hraness/vapor/pull/37"
+    },
+    {
+      "repo": "vapor-mac",
+      "sha": "1d9051ca894428a8f6b23048ab03bec9b4514d25",
+      "shortSha": "1d9051c",
+      "timestamp": "2026-12-04T21:42:48-04:00",
+      "timestampMs": 1796434968000,
+      "subject": "fix: keep account quotas visible during active work (v0.6.1) (#19)",
+      "prNumber": 19,
+      "filesChanged": 10,
+      "insertions": 200,
+      "deletions": 54,
+      "commitUrl": "https://github.com/hraness/vapor-mac/commit/1d9051ca894428a8f6b23048ab03bec9b4514d25",
+      "prUrl": "https://github.com/hraness/vapor-mac/pull/19"
+    },
+    {
+      "repo": "vapor",
+      "sha": "3cf1e459b91eff255030f49ad18ca90d6faddb75",
+      "shortSha": "3cf1e45",
+      "timestamp": "2026-12-04T21:46:08-04:00",
+      "timestampMs": 1796435168000,
+      "subject": "fix(release): qualify native archives and publish v0.1.1 (#38)",
+      "prNumber": 38,
+      "filesChanged": 4,
+      "insertions": 121,
+      "deletions": 34,
+      "commitUrl": "https://github.com/hraness/vapor/commit/3cf1e459b91eff255030f49ad18ca90d6faddb75",
+      "prUrl": "https://github.com/hraness/vapor/pull/38"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "69d8b97ad31d618afa6ae4d75e335a67ea218203",
+      "shortSha": "69d8b97",
+      "timestamp": "2026-12-04T21:56:53-04:00",
+      "timestampMs": 1796435813000,
+      "subject": "Play the expanded Vapor Music edition and show its texture changes (#63)",
+      "prNumber": 63,
+      "filesChanged": 11,
+      "insertions": 96,
+      "deletions": 30,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/69d8b97ad31d618afa6ae4d75e335a67ea218203",
+      "prUrl": "https://github.com/hraness/vaportown/pull/63"
     }
   ]
 }

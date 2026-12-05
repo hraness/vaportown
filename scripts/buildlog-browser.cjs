@@ -4,6 +4,26 @@ const path = require('node:path');
 
 const installedChrome = /(?:^|[/\\])Applications[/\\](?:Google Chrome|Chromium)\.app(?:[/\\]|$)/i;
 
+// Playwright 1.65.1 supplies this switch itself. Replace it with its union,
+// rather than appending a second --disable-features switch (last one wins).
+const playwrightDisabledFeatures = [
+  'AvoidUnnecessaryBeforeUnloadCheckSync', 'DestroyProfileOnBrowserClose',
+  'HttpsUpgrades', 'HttpsFirstBalancedModeAutoEnable', 'LensOverlay', 'MediaRouter',
+  'PaintHolding', 'ThirdPartyStoragePartitioning', 'AvoidCorsURLLoaderRestartOnRedirect',
+  'TcpPortRandomizationWin', 'OptimizationHints', 'NetworkTimeServiceQuerying',
+  'AimEnabled', 'PreconnectToSearch', 'msForceBrowserSignIn',
+  'msEdgeUpdateLaunchServicesPreferredVersion',
+];
+const defaultDisabledFeatures = `--disable-features=${playwrightDisabledFeatures.join(',')}`;
+function pinnedChromiumLaunchOptions() {
+  assert.equal(require('playwright-core/package.json').version, '1.65.1',
+    'Review the merged Chromium switches when updating Playwright.');
+  return {
+    ignoreDefaultArgs: [defaultDisabledFeatures],
+    args: ['--mute-audio', `--disable-features=${[...new Set([...playwrightDisabledFeatures, 'PaintHolding', 'MacAppCodeSignClone'])].join(',')}`, '--enable-automation'],
+  };
+}
+
 async function resolvePinnedBrowserPath(candidate, revisions) {
   assert.doesNotMatch(candidate, installedChrome, 'Installed system Chrome cannot run this journey.');
   const executable = await fs.realpath(candidate).catch(error => {
@@ -15,4 +35,4 @@ async function resolvePinnedBrowserPath(candidate, revisions) {
   return executable;
 }
 
-module.exports = { resolvePinnedBrowserPath };
+module.exports = { resolvePinnedBrowserPath, pinnedChromiumLaunchOptions };

@@ -8,6 +8,7 @@ import type {
   BuildlogDeliveryAttribution,
   BuildlogOperatorStats,
   BuildlogPromptEvent,
+  BuildlogProviderSource,
   BuildlogPullRequest,
   BuildlogRepo,
   BuildlogRepoSummary,
@@ -463,6 +464,7 @@ export function compileBuildlogDataset(
   bucketMinutes = 30,
   promptEvents: readonly BuildlogPromptEvent[] = [],
   pullRequests: readonly BuildlogPullRequest[] = [],
+  sources: readonly BuildlogProviderSource[] = [],
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -641,6 +643,7 @@ export function compileBuildlogDataset(
             habits: chaptersFile.habits ?? [],
             featuredQuotes: chaptersFile.featuredQuotes ?? [],
             attribution: attributeBuildlogDeliveries(sortedCommits, promptEvents, pullRequests),
+            sources,
           },
         }
       : {}),
@@ -754,6 +757,21 @@ export function renderBuildlogMarkdown(
       "Delivery times use GitHub mergedAt and an exact indexed merge commit, with a delivery report in the same observed human turn. Ambiguous or historical mentions are excluded. Session and turn spans are elapsed observations, including waits. Diff volume includes generated and vendored text. Percentiles use linear interpolation.",
       "",
     );
+    if (dataset.operator.sources?.length) {
+      const names = { antigravity: "Antigravity", codex: "Codex", claude: "Claude" };
+      lines.push("### Captured Sources", "", "| Source | Human prompts | Sessions | Capture state |", "| :--- | ---: | ---: | :--- |");
+      for (const source of dataset.operator.sources) {
+        lines.push(`| ${names[source.provider]} | ${source.promptCount} | ${source.sessionCount} | ${source.status === "recorded" ? "Captured" : "Prepared; no captured activity"} |`);
+      }
+      lines.push("", "Empty sources have no estimated delivery or change-size measurements. Source populations differ in task mix and capture coverage. Native user-event mirrors, forked histories, system input, and tool results are excluded from human prompt counts.", "");
+    }
+    lines.push("### Reading the Capture", "",
+      `The median linked return reaches a merged PR in ${minutes(stats.medianPromptToMergeMin)}. The middle half spans ${minutes(stats.p25PromptToMergeMin)} to ${minutes(stats.p75PromptToMergeMin)}, and the 90th percentile reaches ${minutes(stats.p90PromptToMergeMin)}. The distribution preserves those differences alongside its sample size.`,
+      "",
+      "The visual edition keeps the whole capture in view while a smaller time window is explored. Its provider plots share their axes. A selected prompt connects its changed lines and word count to a scrubbable clock containing the recorded request, merge, report, and last observation. Generated text remains part of the diff and can account for much of an individual return.",
+      "",
+      "A prompt may begin a project, redirect an existing conversation, or authorize the next step. The measured turn can include work begun earlier. Open the linked PRs to understand that context. Raw conversations stay local; only timing, counts, and public delivery evidence enter the static capture.",
+      "");
   }
   lines.push("## Repositories", "");
 

@@ -7,7 +7,7 @@ This document encodes how `vapor.town/buildlog` is maintained so any future edit
 ```text
 buildlog/repos.json                   Tracked repositories, GitHub slugs, layers, and lane colors
 buildlog/commits.cache.json           Machine-owned incremental commit cache + per-repo watermarks
-buildlog/prompts.cache.json           Machine-owned anonymized prompt timing/word-count telemetry cache
+buildlog/prompts.cache.json           Machine-owned anonymous provider timing/count telemetry cache
 buildlog/chapters.json                Editor-owned narrative chapters, curated prompt quotes & habits
 scripts/buildlog.mjs                  Zero-dependency incremental sync, compiler, and integrity checker
 apps/web/src/data/buildlog.generated.json  Compiled lazy-loaded dataset for /buildlog
@@ -24,7 +24,7 @@ npm run buildlog:sync -- --fetch
 npm run buildlog:sync-prompts
 ```
 
-- `buildlog:sync-prompts` scans local `agy` transcripts incrementally by `mtimeMs` watermark, writing **only anonymous timing, counts, and public delivery references** (`sessionKey`, `timestamp`, `words`, `chars`, observed spans, tool-call counts, and repo/PR references) to `buildlog/prompts.cache.json`. Raw transcript bodies are never committed; verbatim quotes are explicitly curated and sanitized in `buildlog/chapters.json`.
+- `buildlog:sync-prompts` scans scoped local Antigravity, Codex, and Claude transcripts incrementally by source watermark, writing **only anonymous timing, counts, and public delivery references** (`sessionKey`, `timestamp`, `words`, `chars`, observed spans, tool-call counts, and repo/PR references) to `buildlog/prompts.cache.json`. Raw transcript bodies are never committed; verbatim quotes are explicitly curated and sanitized in `buildlog/chapters.json`.
 
 - For each repository in `buildlog/repos.json`, `scripts/buildlog.mjs` looks up its cached `lastSeenSha` watermark in `buildlog/commits.cache.json`.
 - If `origin/<branch>` matches `lastSeenSha`, the repo is skipped immediately (`[cached]`).
@@ -75,7 +75,7 @@ npm run budgets
 
 ## Delivery metrics and transcript evidence
 
-The dashboard leads with descriptive metrics, followed by a single-scale code-volume chart and inspectable PR examples. The narrative remains in a collapsible chronicle. Keep sample counts and attribution coverage visible whenever reporting a latency or change-size statistic.
+The visual essay combines descriptive metrics, focus-and-context code volume, provider distributions, and inspectable prompt traces. The chronological narrative remains available in the chronicle. Keep sample counts and attribution coverage visible whenever reporting a latency or change-size statistic.
 
 Refresh the source evidence before compiling:
 
@@ -91,7 +91,7 @@ npm run buildlog:check
 
 `buildlog/pull-requests.cache.json` stores public, immutable GitHub receipts: actual `mergedAt`, creation time, merge SHA, PR URL, text additions/deletions and file count. The sync batches only uncached PRs from the indexed manifest. A receipt must match the exact indexed main-branch merge SHA for that repo and PR; an unchanged verified receipt is never queried again.
 
-Prompt projections are refreshed when their transcript mtime, parser version, or commit-cache watermark changes. A changed projection replaces that session's cached events, so newly available spans and delivery references are retained. Newly discovered sessions must start with an explicit Vapor-scoped human request. Legacy admitted sessions begin contributing at their first explicit Vapor request; known unrelated topic switches suspend scope. System wakeups, subagent instructions, and references in tool output do not count as human prompts or delivery reports. Unrelated transcript fingerprints stay in ignored local state; tracked watermarks cover admitted Vapor sessions only.
+Prompt projections are refreshed when their transcript mtime, parser version, capture cutoff, or commit-cache watermark changes. A changed projection replaces that session's cached events, so newly available spans and delivery references are retained. Newly discovered sessions must start with an explicit Vapor-scoped human request. Legacy admitted sessions begin contributing at their first explicit Vapor request; known unrelated topic switches suspend scope. System wakeups, subagent instructions, and references in tool output do not count as human prompts or delivery reports. Unrelated transcript fingerprints stay in ignored local state; tracked watermarks cover admitted Vapor sessions only.
 
 A delivery needs a human turn that explicitly reports the public PR in assistant prose, with its real GitHub merge time between the prompt and the observed report/end of that turn. A PR links to at most one prompt. Multiple qualifying turns make it ambiguous and exclude it from latency and change-size distributions. No nearest-prompt or author-time fallback is allowed. This is observational attribution to a reported turn; it does not establish that the turn originated all the PR's work.
 
@@ -107,7 +107,7 @@ Metric definitions:
 
 Raw transcripts and local filesystem paths never enter the public feed. Curated quotes remain an explicit editorial decision. Avoid causal leverage claims such as total repository LOC divided by all prompt words: those populations do not establish that each word produced the counted code.
 
-## Replay the dashboard
+## Replay the essay
 
 Use the pinned `ra` package documented in `AGENTS.md`:
 
@@ -117,3 +117,35 @@ bunx --package https://github.com/hraness/ra/releases/download/v0.4.1/hraness-ra
 ```
 
 Serve a fresh build on a loopback origin outside browser lanes. Run the walk under `host-run --lane=browser --mode=shared`. The browser lane stays on this Mac and connects to that local server. It uses the exact Chromium revision provisioned by the locked Playwright package, logs its executable and version, mutes audio, disables browser cloning features, and closes its owned contexts and browser. The walk checks headline values against the public snapshot, interval/measure/repository controls, keyboard inspection, evidence sorting, empty-search recovery, commit links, and 320px layout, with checkpoint screenshots in the walk output directory.
+
+## A visual essay, with several levels of evidence
+
+The page is now a continuous field note. Keep its four questions in sequence: the rhythm of the captured day, the distribution of returns, one prompt’s observed clock, and the limits of the capture. Prose introduces a specific question; the adjacent figure lets the reader examine it. Headline readings stay near the opening, and the full chronicle remains available below.
+
+Design references and their concrete application:
+
+- [Edward Tufte, Sparkline theory and practice](https://www.edwardtufte.com/notebook/sparkline-theory-and-practice-edward-tufte/): integrate compact evidence with prose, retain variation, and keep annotations close to the observations. The opening sparkline, small multiples, source denominators, and margin notes follow this approach.
+- [Mike Bostock, Focus + Context](https://observablehq.com/@d3/focus-context) and [Object Constancy](https://bost.ocks.org/mike/constancy/): preserve the whole capture while changing the time window, keep shared domains across provider filters, and keep a selected prompt’s identity stable across its views. Motion is limited to meaningful state changes and respects reduced motion.
+- [Bartosz Ciechanowski, Bicycle](https://ciechanow.ski/bicycle/) and [Mechanical Watch](https://ciechanow.ski/mechanical-watch/): use an explanation followed by a small, direct manipulation. The observed-clock scrubber and artifact-composition toggle expose how a measurement is assembled. They use recorded landmarks and file evidence, with no invented work intervals.
+
+The volume explorer supports 5m through local calendar-day buckets, pointer brushing, keyboard window handles, a busiest-hour shortcut computed from 15-minute base buckets, and an explicit reset. Empty buckets remain. Source filtering changes the source readings and linked prompt selection while the distribution axes remain shared. Unlinked commits are never assigned to a provider by proximity.
+
+The distributions have different denominators: delivery latency is per linked PR; change size is grouped once per linked prompt. Each source gets a row, including the empty Claude row. Linear and log scales are explicitly labeled. The prompt scatter uses log10(1 + changed lines) vertically, includes generated and vendored text, and links its selected observation to the same inspector and trace.
+
+One immutable case is deliberately decomposed in the current capture: the 17-word Codex continuation links vaportown PRs #60 and #62, totaling 14,806 additions plus deletions. In the #60 merge diff, the two generated JSON feeds account for 7,298 changed lines; commits/prompts/pull-request caches account for 4,255. Other text, including #62’s parser repair, totals 3,253. Thus 11,553 / 14,806 = 78.0% is generated feeds and machine-owned caches. Verify with `git show 7dbb1f99cfb8614b356e7f249f4554fe2f576f7e --numstat` and the #62 receipt before editing the case. The figure appears only when that exact observed return is selected. Its point is to show what a large diff contains.
+
+The capture is a fingerprinted static JSON asset fetched once per page-module lifetime. Provider controls, zooming, and scrubbing reuse it; no transcript or GitHub query runs in the browser. A failed or malformed capture gets a retry and a Markdown fallback. The versioned asset URL keeps normal browser caching tied to the built snapshot.
+
+## Native provider readers
+
+`buildlog:sync-prompts` reads Antigravity, native Codex rollouts, and native Claude transcript stores, including supported profile-home locations. `--codex-dir` and `--claude-dir` can select explicit stores; `--since` defines the capture cutoff. Check `scripts/buildlog.mjs` for the exact supported root flags before using a custom layout.
+
+Codex/Claude use provider-prefixed hashed source identities; the existing Antigravity six-character aliases remain for historical quote references. Only explicit human requests and actual tool-call events contribute. Native timestamps are authoritative; a clock quoted inside a prompt cannot replace them. Antigravity’s local-offset representation is accepted only from its transport metadata when it matches the recorded event time. Display all providers through `timestampMs` plus the essay’s fixed display offset.
+
+First native session metadata controls parent/fork admission. Mirrored user events, copied child histories, instructions, tool results, automatic wakes, and resumed-context summaries are excluded. A session qualifies from an explicit first Vapor request or authoritative Vapor checkout context. A global chat can be explicitly admitted with `--admit-codex NATIVE_THREAD_ID` or `--admit-claude NATIVE_SESSION_ID` after its task scope is verified. The source identity and observation horizon stay in ignored, mode-0600 local state. Renew that explicit admission only for authorized continuation work; subsequent unrelated requests must not silently enter the capture.
+
+Projection identity includes the effective cutoff, parser version, commit-cache watermark, and source mtime. Changing the cutoff reprojects cached sources and removes out-of-window events even when a source has disappeared. Private source admissions persist independently of public sample presence, so restoring an earlier cutoff can recover deliberately admitted sessions. Warm cache-only replays preserve public bytes.
+
+A provider’s `ready` status means its reader is prepared and the current capture has no admitted prompt events. It does not qualify account authentication, installed app behavior, or provider performance. Keep Claude’s zero-capture measurements unavailable until genuine activity is captured. The synthetic Claude observations used by the browser journey never enter the tracked dataset or public feeds.
+
+The updated `inspect-buildlog` journey uses the real page with a deterministic browser-only fixture for all three providers, then verifies the normal anonymous snapshot. It covers source selection, shared scales, pointer and keyboard focus windows, observed trace landmarks, PR selection, the immutable composition case, capture retry, empty-search recovery, local-day conservation, and 320px reduced-motion interaction. Synthetic checkpoint filenames are marked explicitly; post only real-capture screenshots as production evidence.

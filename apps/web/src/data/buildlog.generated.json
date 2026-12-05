@@ -1,27 +1,27 @@
 {
   "schemaVersion": 1,
   "meta": {
-    "title": "Vapor Buildlog",
-    "subtitle": "Six repositories, 137 indexed commits, and 103 scoped human prompts.",
-    "thesis": "The Vapor suite develops across a Rust router, native Mac tools, shared diagrams, and a public web surface. These chapters group the commits into strategic waves so the links retain their context: what changed, which constraint it addressed, and how work in one repository enabled another.",
+    "title": "The shape of a day’s work",
+    "subtitle": "A visual field note from 146 commits and 108 captured human prompts across the Vapor suite.",
+    "thesis": "Vapor develops across a router, native Mac tools, shared diagrams, and a public web surface. These waves preserve the decisions beneath the measurements: which constraint each change addressed, how a reusable boundary emerged, and how feedback changed what shipped.",
     "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
-    "updatedAt": "2026-12-04T21:11:20-04:00"
+    "updatedAt": "2026-12-04T22:23:25-04:00"
   },
   "stats": {
-    "totalCommits": 137,
+    "totalCommits": 146,
     "totalRepos": 6,
-    "totalChapters": 8,
-    "coveredCommits": 137,
+    "totalChapters": 9,
+    "coveredCommits": 146,
     "unsummarizedCommits": 0,
     "spanStart": "2026-12-04T12:28:40-04:00",
-    "spanEnd": "2026-12-04T20:59:59-04:00",
+    "spanEnd": "2026-12-04T21:56:53-04:00",
     "spanStartMs": 1796401720000,
-    "spanEndMs": 1796432399000,
-    "spanMinutes": 511,
-    "commitsPerHour": 16.1,
-    "totalInsertions": 170179,
-    "totalDeletions": 32262,
-    "totalFilesChanged": 1035
+    "spanEndMs": 1796435813000,
+    "spanMinutes": 568,
+    "commitsPerHour": 15.4,
+    "totalInsertions": 184642,
+    "totalDeletions": 36591,
+    "totalFilesChanged": 1127
   },
   "repos": [
     {
@@ -33,12 +33,12 @@
         "layer": "core",
         "color": "#e85d2a"
       },
-      "commitCount": 31,
+      "commitCount": 34,
       "firstCommitMs": 1796401720000,
-      "lastCommitMs": 1796430375000,
-      "insertions": 39433,
-      "deletions": 2035,
-      "filesChanged": 195
+      "lastCommitMs": 1796435168000,
+      "insertions": 42187,
+      "deletions": 2176,
+      "filesChanged": 215
     },
     {
       "repo": {
@@ -49,12 +49,12 @@
         "layer": "web",
         "color": "#2d6a9f"
       },
-      "commitCount": 48,
+      "commitCount": 52,
       "firstCommitMs": 1796403428000,
-      "lastCommitMs": 1796432399000,
-      "insertions": 97307,
-      "deletions": 25650,
-      "filesChanged": 507
+      "lastCommitMs": 1796435813000,
+      "insertions": 108450,
+      "deletions": 29456,
+      "filesChanged": 551
     },
     {
       "repo": {
@@ -113,12 +113,12 @@
         "layer": "native",
         "color": "#2fa36b"
       },
-      "commitCount": 14,
+      "commitCount": 16,
       "firstCommitMs": 1796417290000,
-      "lastCommitMs": 1796428434000,
-      "insertions": 13316,
-      "deletions": 2126,
-      "filesChanged": 125
+      "lastCommitMs": 1796434968000,
+      "insertions": 13882,
+      "deletions": 2508,
+      "filesChanged": 153
     }
   ],
   "velocityBuckets": [
@@ -333,17 +333,39 @@
       "byRepo": {
         "vaportown": 1
       }
+    },
+    {
+      "startMs": 1796432400000,
+      "endMs": 1796434200000,
+      "label": "01:00",
+      "total": 4,
+      "byRepo": {
+        "vaportown": 2,
+        "vapor-mac": 1,
+        "vapor": 1
+      }
+    },
+    {
+      "startMs": 1796434200000,
+      "endMs": 1796436000000,
+      "label": "01:30",
+      "total": 5,
+      "byRepo": {
+        "vaportown": 2,
+        "vapor": 2,
+        "vapor-mac": 1
+      }
     }
   ],
   "chapters": [
     {
       "id": "01-laying-the-rails",
       "index": "01",
-      "title": "Laying the Rails: Core Router, Formal Bounds & Public Web",
+      "title": "Contracts before surfaces",
       "strategy": "Freeze contracts and build a fast, tiered verification pyramid first—so parallel agents can ship at full speed without architectural drift.",
       "narrative": [
-        "The build opens not with UI polish, but with hard boundaries. In under an hour, hraness/vapor moves from an empty workspace through Waves 0–3: frozen contracts, pure state-machine core, a Kani-checked VT emulator, multi-provider adapters for Claude Code, Codex, and Antigravity, TLA+ and Lean 4 proofs, a deterministic simulation harness (vapor-sim), the vapord pool daemon, an in-place PTY router, and a hybrid Ratatui + Kitty Graphics TUI.",
-        "Before the core even cools, two deliberate architectural splits happen. First, hraness/vaportown launches on Cloudflare Workers and D1 using the exact same zero-I/O domain boundary and 5% formal verification policy—proving the template transfers cleanly from Rust to TypeScript. Second, legacy local references are scrubbed and hraness/vapor-plugin-claude-reset breaks out as the first external lifecycle plugin, establishing the seam that keeps provider-specific automation out of the core daemon."
+        "The first wave establishes the parts that later work can depend on: provider contracts, a terminal state machine, a daemon, and an in-place router. The Rust workspace pairs those boundaries with model checks and deterministic fault tests. This gives subsequent interface work a concrete system to observe and exercise.",
+        "Two repository boundaries follow. The website adopts a pure-domain pattern of its own, while provider-specific lifecycle automation moves into a separate plugin. The useful decision is where change is allowed to happen: a provider workflow can evolve without becoming part of the router’s core responsibilities."
       ],
       "highlights": [
         {
@@ -399,8 +421,8 @@
         "cloudflare",
         "plugins"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T12:28:40-04:00",
       "windowEnd": "2026-12-04T14:07:59-04:00",
       "windowStartMs": 1796401720000,
@@ -571,11 +593,11 @@
     {
       "id": "02-carving-the-perimeter",
       "index": "02",
-      "title": "Carving the Perimeter: WebKit Browser, Shared Diagrams & Tufte Clarity",
+      "title": "The borders become tools",
       "strategy": "Extract cross-cutting infrastructure into single-purpose repos, then run a synchronized design-clarity sweep across the entire fleet.",
       "narrative": [
-        "Once the core router and plugin seam exist, the suite fans outward to solve the next bottleneck: giving coding agents a fast, isolated browser and giving humans legible architecture diagrams. hraness/vapor-browser lands as a standalone macOS WKWebView daemon and MCP server—immediately backed by its own TLA+ spec and 100-seed DST suite—while vapor-plugin-claude-reset gets matching formal verification and MIT hygiene.",
-        "A classic agentic pattern shows up at 14:44 and repeats at 15:16 and 15:44: synchronized fleet sweeps. First, editorial READMEs and architecture SVGs land across three repos in the same minute. Thirty minutes later, those ad-hoc diagram generators are extracted into hraness/vapor-diagrams (a zero-dependency OpenMono Nerd inline SVG engine) and rolled back out to every repo, replacing Mermaid on vapor.town. Finally, after @vaportown/ui introduces the React Aria design system, a Tufte/Alexander clarity pass sweeps all five repos in fifteen minutes—stripping chartjunk, tightening optical glyph scale, and rewriting vapor.town in plain English."
+        "Agents need somewhere to browse, and people need a way to see what the system is doing. A native WebKit daemon supplies the browser boundary; architecture diagrams supply a shared explanation. Both become independently maintained tools with their own verification.",
+        "The diagrams begin as repeated work across repositories. Extracting them into a small SVG library turns each later correction into a reusable change. The accompanying writing pass narrows the public explanation around the jobs a person can perform. This is a recurring pattern in the capture: first solve a concrete need, then make the repeated part portable."
       ],
       "highlights": [
         {
@@ -632,8 +654,8 @@
         "design-system",
         "clarity"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T14:12:44-04:00",
       "windowEnd": "2026-12-04T15:56:44-04:00",
       "windowStartMs": 1796407964000,
@@ -958,11 +980,11 @@
     {
       "id": "03-native-distribution-and-identity",
       "index": "03",
-      "title": "Native Distribution & Procedural Identity",
+      "title": "An identity, and a path to the Mac",
       "strategy": "Graduate from developer binaries to signed, notarized, auto-updating macOS apps—while forging a mathematical brand mark and 3D mockup studio in parallel.",
       "narrative": [
-        "This 66-minute window is the highest-concurrency surge of the day: 29 commits across all six repositories running on three parallel tracks. On the native macOS track, vapor-browser v1.2 adds an idle tab reaper, memory pressure monitoring, and .app packaging; both vapor-browser and vapor-plugin-claude-reset gain Apple-notarized GitHub Releases, zero-Xcode curl installers, and Sparkle 2 auto-updates via a shared macos-swiftpm-release workflow. At 16:48, hraness/vapor-mac (Vapor.app) is born as the native macOS 14+ menu bar companion with Linux-first Swift CI.",
-        "In parallel, vapor.town turns /lab into a generative workshop. A procedural calligraphy icon studio iterates through C-infinity wisps and Fresnel Clothoids before converging on the canonical Euler Spiral mark—which is then rolled out across all five repos in a single 60-second sweep at 17:02–17:03. Meanwhile, @vaportown/mockups lands a deterministic 2D and WebGL 3D studio rendering Liquid Glass Rex windows and exact character-cell TUIs, and a 4-repo CI caching sweep cuts PR turnaround times at 16:35."
+        "Native distribution becomes part of the product. App packaging, notarized releases, installers, and update support create a route from a source checkout to a Mac someone can keep using. A menu-bar companion gives the underlying pool and task state a persistent place on the desktop.",
+        "At the same time, the website becomes a workshop for the visual system. Procedural mark studies converge on the Euler Spiral; deterministic terminal and window mockups make interfaces reproducible. The shared mark and shared mockups let the public site, documentation, and native surfaces develop from the same visual references."
       ],
       "highlights": [
         {
@@ -1021,8 +1043,8 @@
         "brand",
         "webgl"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T16:08:03-04:00",
       "windowEnd": "2026-12-04T17:14:33-04:00",
       "windowStartMs": 1796414883000,
@@ -1450,11 +1472,11 @@
     {
       "id": "04-the-v02-rex-dispatch-pivot",
       "index": "04",
-      "title": "The v0.2 Pivot: Self-Organizing Rex Dispatch & Surface Restraint",
+      "title": "Dispatch joins routing",
       "strategy": "Elevate Vapor from a passive quota router into a self-organizing Rex task dispatcher—and strip internal engineering machinery off the public product surface.",
       "narrative": [
-        "Every ambitious build hits a moment where the product thesis sharpens. Here, Vapor stops describing itself merely as a subscription failover wrapper and claims its v0.2 identity: self-organizing Rex task dispatch paired with an in-place router that still works standalone in any terminal. Within twelve minutes (17:51–18:03), vapor, vapor-mac, vapor-diagrams, and vaportown all pivot together—shipping vapor dispatch, the Cmd+Shift+V quick-dispatch hotkey, TaskReducer, updated architecture diagrams, and aligned homepage copy.",
-        "Equally telling is what gets deleted. At 18:01, vaportown strips internal verification docs and formal-method marketing copy off the public site—keeping TLA+ and Lean 4 as engineering discipline rather than sales pitch. Iconography is audited and codified in AGENTS.md, adjacent watermarks are pruned down to a quiet single-plume fleuron, and the WebGL mockup studio evolves from an enclosed cabin into an open California coastal sunset pavilion."
+        "The product description becomes more precise. Dispatch decides where a task should go; the in-place router keeps an interactive session moving across subscriptions. The CLI, native companion, diagrams, and website begin describing those responsibilities together.",
+        "This shift also changes the public surface. Internal verification material moves out of the main product story, and the icon and watermark rules become more restrained. The engineering evidence remains in the repositories while the interface gives more space to what a person is trying to do."
       ],
       "highlights": [
         {
@@ -1512,8 +1534,8 @@
         "vapor-mac",
         "editorial-restraint"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T17:22:34-04:00",
       "windowEnd": "2026-12-04T18:04:45-04:00",
       "windowStartMs": 1796419354000,
@@ -1717,11 +1739,11 @@
     {
       "id": "05-fleet-wide-ratchets",
       "index": "05",
-      "title": "Fleet-Wide Ratchets: Budgets, Supply-Chain Gates & CI Speed",
+      "title": "Turn an improvement into a constraint",
       "strategy": "Make performance, bundle size, compiler strictness, and supply-chain hygiene permanent machine-enforced ratchets across every single repository.",
       "narrative": [
-        "Between 18:10 and 18:17, the clearest signature of parallel agentic operations appears on the swimlane: a vertical column cutting cleanly through all six repositories in seven minutes. Every repo receives SHA-pinned GitHub Actions, Dependabot cooldowns, strict compiler or zero-I/O dependency-boundary checks, and a code-enforced budgets.json that fails CI on regression and prompts maintainers to tighten caps whenever headroom exceeds 20%.",
-        "With the ratchet installed, the next 27 minutes become a relentless optimization loop. vaportown lazy-splits routes, Shiki grammars (-43% main client bundle gzip), doc-nav metadata, and modals; vapor, vapor-browser, and vapor-plugin-claude-reset path-gate heavy Kani/TLA+/Lean/macOS CI jobs so PRs stay under a minute; vapor-mac ships v0.3.0 (Vapor Browser companion UX and an editorial Activity log) and puts a CI latency budget on PoolReducer; and vapor adds route_dispatch property tests plus cargo-deny enforcement."
+        "A performance improvement is easiest to lose when it exists only in a conversation. This wave gives it a durable boundary: measured budgets, dependency checks, pinned CI actions, and repeatable checks across the suite. The thresholds make a later regression visible at the point of integration.",
+        "The following optimizations work within those boundaries. The website splits routes, syntax grammars, navigation metadata, and modals; native and core repositories reduce unnecessary CI work and improve their caches. A successful change can now leave behind both a smaller cost and a check that remembers it."
       ],
       "highlights": [
         {
@@ -1780,8 +1802,8 @@
         "performance",
         "ratchet"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T18:10:45-04:00",
       "windowEnd": "2026-12-04T18:44:56-04:00",
       "windowStartMs": 1796422245000,
@@ -2099,11 +2121,11 @@
     {
       "id": "06-observability-and-edge-hardening",
       "index": "06",
-      "title": "Observability, Dogfooding & Hardening the Edge",
+      "title": "Make the running system inspectable",
       "strategy": "Close the loop with full-stack self-diagnostics and tighten every remaining security, binary-size, and hygiene invariant until additions and deletions reach equilibrium.",
       "narrative": [
-        "Notice the diff ratio in the closing wave: +4,445 / -3,945—nearly 1:1 after starting the afternoon at 49:1. The system turns inward to inspect and harden itself. vapor ships vapor doctor [--json] for full-stack diagnostics across daemon, pool, and plugins, prunes unused dependencies, enables thin LTO with symbol stripping, and denies yanked crates. vapor-mac ships v0.3.1 with live observability, a deterministic scenario driver, and an agent-desktop dogfood harness while ratcheting PoolReducer p99 latency down to 50 microseconds.",
-        "Every remaining edge gets a guard rail before the day closes. vapor-diagrams locks in SVG XSS safety invariants; vaportown splits VaporMark and UI subpath lazy chunks and lands zero-jank incremental WebGL loading; and at 19:18, vapor, vapor-mac, and vapor-browser finish in unison with release hardening and verify-repo hygiene gates."
+        "The work turns toward observation. The core doctor command brings daemon, pool, and plugin diagnostics into one place. Native scenario drivers and desktop harnesses make selected interface states reproducible. Dependency pruning and release-size checks address costs that are easy to miss while concentrating on a feature.",
+        "The changes are smaller and more corrective than the initial construction. SVG safety checks, more selective loading, and release hygiene each address a specific boundary. They provide evidence for those boundaries; the next question is how the assembled system behaves during ordinary use."
       ],
       "highlights": [
         {
@@ -2162,8 +2184,8 @@
         "lto",
         "hardening"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T18:55:09-04:00",
       "windowEnd": "2026-12-04T19:18:56-04:00",
       "windowStartMs": 1796424909000,
@@ -2382,11 +2404,11 @@
     {
       "id": "07-superlogical-convergence-and-buildlog",
       "index": "07",
-      "title": "The Superlogical Convergence, Visual QA & Recursive Buildlog",
+      "title": "Taste becomes a feedback loop",
       "strategy": "Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.",
       "narrative": [
-        "Several agent conversations overlap during this wave. In a 24-minute burst, vaportown drops react-aria-components entirely for zero-dependency WAI-ARIA primitives (-33% JS bundle, -82% modules), experiments with the Superlogical editorial aesthetic, then listens to the operator's gut check at 19:37 ('i kinda miss the old style') to synthesize the best of both worlds—restoring the Vapor Swiss-grid palette while preserving the new surfaces and 2D landing mockups. All five companion repos adopt the Ghostty/Superlogical README standard in unison at 19:29–19:30.",
-        "Meanwhile, vapor-mac races through v0.4.0 (obsidian FloatingPanel + headless Retina snapshot harness) and v0.5.0 (Rex-native matte charcoal UI + bundled OpenMono Nerd font), vapor enforces stripped release binary size budgets, vaportown wires ra visual journeys, and PR #47 lands this very /buildlog—closing the loop with a recursive chronicle of its own creation."
+        "The visual direction remains open to revision. The website experiments with an editorial treatment, then returns to the established Vapor palette after a concrete piece of operator feedback. Accessible primitives, the new surfaces, and the useful parts of the mockup work survive the change of direction.",
+        "The native companion continues its interface iterations while the web project adds visual journeys and this buildlog. The feedback is useful because it names what to retain as well as what to change. The resulting commits preserve that decision in the interface, the shared rules, and a replayable check."
       ],
       "highlights": [
         {
@@ -2445,8 +2467,8 @@
         "buildlog",
         "binary-budgets"
       ],
-      "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:55:00-04:00",
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T19:29:31-04:00",
       "windowEnd": "2026-12-04T19:53:54-04:00",
       "windowStartMs": 1796426971000,
@@ -2680,11 +2702,11 @@
     {
       "id": "08-public-surfaces-and-operating-feedback",
       "index": "08",
-      "title": "Making the Suite Legible, Tightening the Feedback Loop",
+      "title": "Explain the suite where people enter it",
       "strategy": "Explain the distinct products on the public site, keep improving measured performance, and turn the build process itself into usable feedback.",
       "narrative": [
-        "The next wave makes the product boundaries easier to understand. Dedicated Browser, Router, and Dispatch pages connect the native browser, subscription router, and Rex dispatcher to a shared story. The website adds a full-width 3D hero and launches Vapor Music as a separate instrument surface. On the native side, the browser gains its own icon and a clearer human handoff footer.",
-        "Operational work continues alongside the public surfaces. The core router and Swift tools tighten their performance ceilings, vapord orders projects by active Rex sessions, and visual QA catches small-screen glyph overlap and comment contrast. The first prompt telemetry reaches this buildlog; the operator then asks for a simpler view of shipping latency, change sizes, and session rhythm. The dashboard above responds by exposing measured distributions and their attribution coverage."
+        "Dedicated Browser, Router, and Dispatch pages make the product boundaries visible on the public site. The homepage connects them, a larger 3D scene gives the interface a setting, and Vapor Music adds a separate playable surface. The native browser gains a clearer icon and human handoff footer.",
+        "Operational work continues beside those surfaces: tighter performance ceilings, active-project ordering, narrow-screen corrections, and comment contrast. Prompt telemetry also arrives in the buildlog. The operator then asks for the measurements that would make the page more useful: delivery time, change sizes, and the rhythm of the conversations."
       ],
       "highlights": [
         {
@@ -2735,7 +2757,7 @@
         "music"
       ],
       "editor": "Codex",
-      "editedAt": "2026-12-04T21:11:20-04:00",
+      "editedAt": "2026-12-04T22:23:25-04:00",
       "windowStart": "2026-12-04T19:59:05-04:00",
       "windowEnd": "2026-12-04T20:59:59-04:00",
       "windowStartMs": 1796428745000,
@@ -2907,41 +2929,232 @@
           "prUrl": "https://github.com/hraness/vaportown/pull/57"
         }
       ]
+    },
+    {
+      "id": "09-observation-and-operational-repair",
+      "index": "09",
+      "title": "Observation becomes another working surface",
+      "strategy": "Bring the recorded conversations and public delivery receipts into view, then keep the native operating state visible during real work.",
+      "narrative": [
+        "The buildlog begins measuring reported returns against actual GitHub merge times. It exposes ambiguous and missing links alongside the useful ones. A security analysis then finds an expensive pattern in the transcript reader; a focused correction replaces it with a bounded marker scan. The measuring tool goes through the same feedback loop as the products it describes.",
+        "The native tools also become easier to operate under load. Home combines dispatch with account usage, quotas remain visible during active work, and native Codex usage connections are initialized explicitly. Declarative routing and capability hooks extend the core boundary, while release qualification and the expanded Music surface continue in their own tracks."
+      ],
+      "highlights": [
+        {
+          "label": "Inspectable delivery metrics",
+          "detail": "Pairs observed human turns with exact public merge receipts and retains the attribution denominator.",
+          "repo": "vaportown",
+          "sha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+          "prNumber": 60
+        },
+        {
+          "label": "A bounded transcript reader",
+          "detail": "Replaces a backtracking-prone extraction pattern with linear marker scans and an adversarial regression.",
+          "repo": "vaportown",
+          "sha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+          "prNumber": 62
+        },
+        {
+          "label": "Initialize native Codex usage",
+          "detail": "Repairs provider usage connection setup at the native boundary.",
+          "repo": "vapor",
+          "sha": "ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+          "prNumber": 37
+        },
+        {
+          "label": "Keep quotas in sight",
+          "detail": "Retains visible account capacity during active work.",
+          "repo": "vapor-mac",
+          "sha": "1d9051ca894428a8f6b23048ab03bec9b4514d25",
+          "prNumber": 19
+        }
+      ],
+      "tags": [
+        "observability",
+        "buildlog",
+        "native-codex",
+        "routing",
+        "release-qualification"
+      ],
+      "editor": "Codex",
+      "editedAt": "2026-12-04T22:23:25-04:00",
+      "windowStart": "2026-12-04T21:11:17-04:00",
+      "windowEnd": "2026-12-04T21:56:53-04:00",
+      "windowStartMs": 1796433077000,
+      "windowEndMs": 1796435813000,
+      "durationMinutes": 46,
+      "commitCount": 9,
+      "reposTouched": [
+        "vaportown",
+        "vapor-mac",
+        "vapor"
+      ],
+      "insertions": 14463,
+      "deletions": 4329,
+      "filesChanged": 92,
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
+          "shortSha": "9eab394",
+          "timestamp": "2026-12-04T21:11:17-04:00",
+          "timestampMs": 1796433077000,
+          "subject": "Keep listening-history imports local on the production CDN (#59)",
+          "prNumber": 59,
+          "filesChanged": 2,
+          "insertions": 14,
+          "deletions": 3,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
+          "prUrl": "https://github.com/hraness/vaportown/pull/59"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "cc106015f933d6611ae0373c55342776589aa10a",
+          "shortSha": "cc10601",
+          "timestamp": "2026-12-04T21:20:52-04:00",
+          "timestampMs": 1796433652000,
+          "subject": "feat: unify Home with task dispatch and live account usage (#18)",
+          "prNumber": 18,
+          "filesChanged": 18,
+          "insertions": 366,
+          "deletions": 328,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/cc106015f933d6611ae0373c55342776589aa10a",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/18"
+        },
+        {
+          "repo": "vapor",
+          "sha": "906027ad511c2240efb62b1425f9c8e9cc920c8c",
+          "shortSha": "906027a",
+          "timestamp": "2026-12-04T21:22:52-04:00",
+          "timestampMs": 1796433772000,
+          "subject": "feat: add declarative routing and bounded capability hooks (#36)",
+          "prNumber": 36,
+          "filesChanged": 14,
+          "insertions": 2496,
+          "deletions": 85,
+          "commitUrl": "https://github.com/hraness/vapor/commit/906027ad511c2240efb62b1425f9c8e9cc920c8c",
+          "prUrl": "https://github.com/hraness/vapor/pull/36"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+          "shortSha": "7dbb1f9",
+          "timestamp": "2026-12-04T21:24:17-04:00",
+          "timestampMs": 1796433857000,
+          "subject": "Make buildlog delivery and prompting metrics inspectable (#60)",
+          "prNumber": 60,
+          "filesChanged": 28,
+          "insertions": 10995,
+          "deletions": 3771,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+          "prUrl": "https://github.com/hraness/vaportown/pull/60"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+          "shortSha": "197b6b2",
+          "timestamp": "2026-12-04T21:31:52-04:00",
+          "timestampMs": 1796434312000,
+          "subject": "fix(buildlog): scan request markers without regex backtracking (#62)",
+          "prNumber": 62,
+          "filesChanged": 3,
+          "insertions": 38,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+          "prUrl": "https://github.com/hraness/vaportown/pull/62"
+        },
+        {
+          "repo": "vapor",
+          "sha": "ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+          "shortSha": "ea0be6c",
+          "timestamp": "2026-12-04T21:37:55-04:00",
+          "timestampMs": 1796434675000,
+          "subject": "fix(providers): initialize native Codex usage connections (#37)",
+          "prNumber": 37,
+          "filesChanged": 2,
+          "insertions": 137,
+          "deletions": 22,
+          "commitUrl": "https://github.com/hraness/vapor/commit/ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+          "prUrl": "https://github.com/hraness/vapor/pull/37"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "1d9051ca894428a8f6b23048ab03bec9b4514d25",
+          "shortSha": "1d9051c",
+          "timestamp": "2026-12-04T21:42:48-04:00",
+          "timestampMs": 1796434968000,
+          "subject": "fix: keep account quotas visible during active work (v0.6.1) (#19)",
+          "prNumber": 19,
+          "filesChanged": 10,
+          "insertions": 200,
+          "deletions": 54,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/1d9051ca894428a8f6b23048ab03bec9b4514d25",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/19"
+        },
+        {
+          "repo": "vapor",
+          "sha": "3cf1e459b91eff255030f49ad18ca90d6faddb75",
+          "shortSha": "3cf1e45",
+          "timestamp": "2026-12-04T21:46:08-04:00",
+          "timestampMs": 1796435168000,
+          "subject": "fix(release): qualify native archives and publish v0.1.1 (#38)",
+          "prNumber": 38,
+          "filesChanged": 4,
+          "insertions": 121,
+          "deletions": 34,
+          "commitUrl": "https://github.com/hraness/vapor/commit/3cf1e459b91eff255030f49ad18ca90d6faddb75",
+          "prUrl": "https://github.com/hraness/vapor/pull/38"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "69d8b97ad31d618afa6ae4d75e335a67ea218203",
+          "shortSha": "69d8b97",
+          "timestamp": "2026-12-04T21:56:53-04:00",
+          "timestampMs": 1796435813000,
+          "subject": "Play the expanded Vapor Music edition and show its texture changes (#63)",
+          "prNumber": 63,
+          "filesChanged": 11,
+          "insertions": 96,
+          "deletions": 30,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/69d8b97ad31d618afa6ae4d75e335a67ea218203",
+          "prUrl": "https://github.com/hraness/vaportown/pull/63"
+        }
+      ]
     }
   ],
   "operator": {
     "stats": {
-      "totalPrompts": 103,
-      "uniqueSessions": 7,
-      "totalWords": 7382,
-      "avgPromptWords": 71.66990291262135,
-      "medianWords": 58,
-      "shortPromptsPct": 20,
-      "avgSessionMinutes": 216.85714285714283,
-      "medianSessionMinutes": 95.3,
-      "avgPromptsPerSession": 14.714285714285714,
-      "observedTurns": 103,
-      "medianTurnCookSec": 294,
-      "avgTurnCookSec": 435.2135922330097,
-      "p90TurnCookSec": 1060.3999999999996,
-      "totalToolCalls": 2274,
-      "avgToolCallsPerPrompt": 22.07766990291262,
-      "matchedMergesCount": 93,
-      "medianPromptToMergeMin": 7.866666666666666,
-      "p25PromptToMergeMin": 4.95,
-      "p75PromptToMergeMin": 13.216666666666667,
-      "p90PromptToMergeMin": 16.659999999999997,
-      "shippingPromptsCount": 43,
-      "medianLinesPerShippingPrompt": 1895,
-      "avgLinesPerShippingPrompt": 2926.279069767442,
-      "maxSinglePromptLines": 10000,
-      "maxSinglePromptWords": 160,
+      "totalPrompts": 108,
+      "uniqueSessions": 10,
+      "totalWords": 7589,
+      "avgPromptWords": 70.26851851851852,
+      "medianWords": 56.5,
+      "shortPromptsPct": 19,
+      "avgSessionMinutes": 161.40426666666664,
+      "medianSessionMinutes": 75.93601666666666,
+      "avgPromptsPerSession": 10.8,
+      "observedTurns": 108,
+      "medianTurnCookSec": 300.5,
+      "avgTurnCookSec": 456.8142777777778,
+      "p90TurnCookSec": 1143.1,
+      "totalToolCalls": 2509,
+      "avgToolCallsPerPrompt": 23.23148148148148,
+      "matchedMergesCount": 95,
+      "medianPromptToMergeMin": 8.266666666666667,
+      "p25PromptToMergeMin": 5.25,
+      "p75PromptToMergeMin": 13.358333333333334,
+      "p90PromptToMergeMin": 16.843333333333334,
+      "shippingPromptsCount": 44,
+      "medianLinesPerShippingPrompt": 2025,
+      "avgLinesPerShippingPrompt": 3196.2727272727275,
+      "maxSinglePromptLines": 14806,
+      "maxSinglePromptWords": 17,
       "rapidBurstsUnder2m": 31,
       "fastestCrossSessionSwitchSec": 10,
       "peakConcurrentSessions": 5,
       "peakConcurrentAt": "19:18",
-      "linesAddedPerPrompt": 1652,
-      "linesAddedPerWord": 23.1,
+      "linesAddedPerPrompt": 1710,
+      "linesAddedPerWord": 24.3,
       "peakLinesPerMin15m": 1342,
       "peakLinesPerMinAt": "13:08"
     },
@@ -2953,6 +3166,7 @@
         "timestampMs": 1796400320000,
         "words": 244,
         "chars": 1303,
+        "provider": "antigravity",
         "toolCalls": 5,
         "observedEndMs": 1796400349000,
         "turnDurationSec": 29
@@ -2964,6 +3178,7 @@
         "timestampMs": 1796400708000,
         "words": 77,
         "chars": 409,
+        "provider": "antigravity",
         "toolCalls": 9,
         "observedEndMs": 1796400913000,
         "turnDurationSec": 205
@@ -2975,6 +3190,7 @@
         "timestampMs": 1796401173000,
         "words": 96,
         "chars": 554,
+        "provider": "antigravity",
         "toolCalls": 3,
         "observedEndMs": 1796401396000,
         "turnDurationSec": 223
@@ -2986,6 +3202,7 @@
         "timestampMs": 1796401443000,
         "words": 11,
         "chars": 65,
+        "provider": "antigravity",
         "toolCalls": 2,
         "observedEndMs": 1796401453000,
         "turnDurationSec": 10
@@ -2997,6 +3214,7 @@
         "timestampMs": 1796401579000,
         "words": 28,
         "chars": 128,
+        "provider": "antigravity",
         "toolCalls": 63,
         "observedEndMs": 1796403237000,
         "turnDurationSec": 1658
@@ -3008,6 +3226,7 @@
         "timestampMs": 1796402492000,
         "words": 27,
         "chars": 141,
+        "provider": "antigravity",
         "toolCalls": 1,
         "observedEndMs": 1796402531000,
         "turnDurationSec": 39
@@ -3019,6 +3238,7 @@
         "timestampMs": 1796402626000,
         "words": 33,
         "chars": 176,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796402626000,
         "turnDurationSec": 0
@@ -3030,6 +3250,7 @@
         "timestampMs": 1796403612000,
         "words": 94,
         "chars": 498,
+        "provider": "antigravity",
         "toolCalls": 6,
         "observedEndMs": 1796403667000,
         "turnDurationSec": 55
@@ -3041,6 +3262,7 @@
         "timestampMs": 1796404373000,
         "words": 71,
         "chars": 360,
+        "provider": "antigravity",
         "toolCalls": 26,
         "observedEndMs": 1796404961000,
         "turnDurationSec": 588
@@ -3052,6 +3274,7 @@
         "timestampMs": 1796404977000,
         "words": 17,
         "chars": 94,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796404977000,
         "turnDurationSec": 0
@@ -3063,6 +3286,7 @@
         "timestampMs": 1796405025000,
         "words": 19,
         "chars": 116,
+        "provider": "antigravity",
         "toolCalls": 19,
         "observedEndMs": 1796405186000,
         "turnDurationSec": 161
@@ -3074,6 +3298,7 @@
         "timestampMs": 1796405352000,
         "words": 15,
         "chars": 67,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796405352000,
         "turnDurationSec": 0
@@ -3085,6 +3310,7 @@
         "timestampMs": 1796405454000,
         "words": 104,
         "chars": 600,
+        "provider": "antigravity",
         "toolCalls": 2,
         "observedEndMs": 1796405476000,
         "turnDurationSec": 22
@@ -3096,6 +3322,7 @@
         "timestampMs": 1796405497000,
         "words": 105,
         "chars": 596,
+        "provider": "antigravity",
         "toolCalls": 31,
         "observedEndMs": 1796405703000,
         "turnDurationSec": 206
@@ -3107,6 +3334,7 @@
         "timestampMs": 1796405582000,
         "words": 16,
         "chars": 90,
+        "provider": "antigravity",
         "toolCalls": 7,
         "observedEndMs": 1796406038000,
         "turnDurationSec": 456
@@ -3118,6 +3346,7 @@
         "timestampMs": 1796405971000,
         "words": 86,
         "chars": 466,
+        "provider": "antigravity",
         "toolCalls": 4,
         "observedEndMs": 1796405987000,
         "turnDurationSec": 16
@@ -3129,6 +3358,7 @@
         "timestampMs": 1796406240000,
         "words": 108,
         "chars": 628,
+        "provider": "antigravity",
         "toolCalls": 3,
         "observedEndMs": 1796406264000,
         "turnDurationSec": 24
@@ -3140,6 +3370,7 @@
         "timestampMs": 1796406388000,
         "words": 44,
         "chars": 245,
+        "provider": "antigravity",
         "toolCalls": 41,
         "observedEndMs": 1796407705000,
         "turnDurationSec": 1317,
@@ -3158,6 +3389,7 @@
         "timestampMs": 1796407898000,
         "words": 92,
         "chars": 479,
+        "provider": "antigravity",
         "toolCalls": 8,
         "observedEndMs": 1796408002000,
         "turnDurationSec": 104
@@ -3169,6 +3401,7 @@
         "timestampMs": 1796408024000,
         "words": 13,
         "chars": 71,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796408024000,
         "turnDurationSec": 0
@@ -3180,6 +3413,7 @@
         "timestampMs": 1796408163000,
         "words": 113,
         "chars": 647,
+        "provider": "antigravity",
         "toolCalls": 19,
         "observedEndMs": 1796408985000,
         "turnDurationSec": 822,
@@ -3198,6 +3432,7 @@
         "timestampMs": 1796408490000,
         "words": 181,
         "chars": 1021,
+        "provider": "antigravity",
         "toolCalls": 101,
         "observedEndMs": 1796409257000,
         "turnDurationSec": 767,
@@ -3216,6 +3451,7 @@
         "timestampMs": 1796409168000,
         "words": 165,
         "chars": 944,
+        "provider": "antigravity",
         "toolCalls": 41,
         "observedEndMs": 1796409918000,
         "turnDurationSec": 750,
@@ -3244,6 +3480,7 @@
         "timestampMs": 1796409303000,
         "words": 9,
         "chars": 49,
+        "provider": "antigravity",
         "toolCalls": 6,
         "observedEndMs": 1796409379000,
         "turnDurationSec": 76
@@ -3255,6 +3492,7 @@
         "timestampMs": 1796409391000,
         "words": 30,
         "chars": 146,
+        "provider": "antigravity",
         "toolCalls": 1,
         "observedEndMs": 1796409404000,
         "turnDurationSec": 13
@@ -3266,6 +3504,7 @@
         "timestampMs": 1796409682000,
         "words": 6,
         "chars": 21,
+        "provider": "antigravity",
         "toolCalls": 7,
         "observedEndMs": 1796409790000,
         "turnDurationSec": 108
@@ -3277,6 +3516,7 @@
         "timestampMs": 1796409828000,
         "words": 8,
         "chars": 45,
+        "provider": "antigravity",
         "toolCalls": 3,
         "observedEndMs": 1796409864000,
         "turnDurationSec": 36
@@ -3288,6 +3528,7 @@
         "timestampMs": 1796409941000,
         "words": 27,
         "chars": 153,
+        "provider": "antigravity",
         "toolCalls": 1,
         "observedEndMs": 1796409955000,
         "turnDurationSec": 14
@@ -3299,6 +3540,7 @@
         "timestampMs": 1796410757000,
         "words": 105,
         "chars": 567,
+        "provider": "antigravity",
         "toolCalls": 34,
         "observedEndMs": 1796412007000,
         "turnDurationSec": 1250,
@@ -3337,6 +3579,7 @@
         "timestampMs": 1796410929000,
         "words": 132,
         "chars": 763,
+        "provider": "antigravity",
         "toolCalls": 10,
         "observedEndMs": 1796411036000,
         "turnDurationSec": 107
@@ -3348,6 +3591,7 @@
         "timestampMs": 1796411170000,
         "words": 38,
         "chars": 223,
+        "provider": "antigravity",
         "toolCalls": 60,
         "observedEndMs": 1796411752000,
         "turnDurationSec": 582,
@@ -3366,6 +3610,7 @@
         "timestampMs": 1796411822000,
         "words": 4,
         "chars": 23,
+        "provider": "antigravity",
         "toolCalls": 14,
         "observedEndMs": 1796412116000,
         "turnDurationSec": 294,
@@ -3384,6 +3629,7 @@
         "timestampMs": 1796412184000,
         "words": 78,
         "chars": 448,
+        "provider": "antigravity",
         "toolCalls": 4,
         "observedEndMs": 1796412219000,
         "turnDurationSec": 35
@@ -3395,6 +3641,7 @@
         "timestampMs": 1796412329000,
         "words": 43,
         "chars": 266,
+        "provider": "antigravity",
         "toolCalls": 3,
         "observedEndMs": 1796412424000,
         "turnDurationSec": 95
@@ -3406,6 +3653,7 @@
         "timestampMs": 1796412533000,
         "words": 5,
         "chars": 22,
+        "provider": "antigravity",
         "toolCalls": 27,
         "observedEndMs": 1796413452000,
         "turnDurationSec": 919,
@@ -3424,6 +3672,7 @@
         "timestampMs": 1796412645000,
         "words": 119,
         "chars": 648,
+        "provider": "antigravity",
         "toolCalls": 52,
         "observedEndMs": 1796413727000,
         "turnDurationSec": 1082,
@@ -3462,6 +3711,7 @@
         "timestampMs": 1796413738000,
         "words": 99,
         "chars": 558,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796413738000,
         "turnDurationSec": 0
@@ -3473,6 +3723,7 @@
         "timestampMs": 1796413912000,
         "words": 21,
         "chars": 125,
+        "provider": "antigravity",
         "toolCalls": 26,
         "observedEndMs": 1796414886000,
         "turnDurationSec": 974,
@@ -3491,6 +3742,7 @@
         "timestampMs": 1796414161000,
         "words": 142,
         "chars": 797,
+        "provider": "antigravity",
         "toolCalls": 6,
         "observedEndMs": 1796414213000,
         "turnDurationSec": 52
@@ -3502,6 +3754,7 @@
         "timestampMs": 1796414440000,
         "words": 42,
         "chars": 237,
+        "provider": "antigravity",
         "toolCalls": 33,
         "observedEndMs": 1796415128000,
         "turnDurationSec": 688,
@@ -3520,6 +3773,7 @@
         "timestampMs": 1796414899000,
         "words": 22,
         "chars": 127,
+        "provider": "antigravity",
         "toolCalls": 13,
         "observedEndMs": 1796415364000,
         "turnDurationSec": 465,
@@ -3543,6 +3797,7 @@
         "timestampMs": 1796415452000,
         "words": 29,
         "chars": 137,
+        "provider": "antigravity",
         "toolCalls": 17,
         "observedEndMs": 1796415826000,
         "turnDurationSec": 374
@@ -3554,6 +3809,7 @@
         "timestampMs": 1796415531000,
         "words": 206,
         "chars": 1135,
+        "provider": "antigravity",
         "toolCalls": 16,
         "observedEndMs": 1796416130000,
         "turnDurationSec": 599,
@@ -3572,6 +3828,7 @@
         "timestampMs": 1796415899000,
         "words": 9,
         "chars": 44,
+        "provider": "antigravity",
         "toolCalls": 10,
         "observedEndMs": 1796416077000,
         "turnDurationSec": 178,
@@ -3595,6 +3852,7 @@
         "timestampMs": 1796416138000,
         "words": 41,
         "chars": 205,
+        "provider": "antigravity",
         "toolCalls": 5,
         "observedEndMs": 1796416214000,
         "turnDurationSec": 76
@@ -3606,6 +3864,7 @@
         "timestampMs": 1796416161000,
         "words": 50,
         "chars": 262,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796416161000,
         "turnDurationSec": 0
@@ -3617,6 +3876,7 @@
         "timestampMs": 1796416319000,
         "words": 55,
         "chars": 358,
+        "provider": "antigravity",
         "toolCalls": 15,
         "observedEndMs": 1796416648000,
         "turnDurationSec": 329
@@ -3628,6 +3888,7 @@
         "timestampMs": 1796416329000,
         "words": 6,
         "chars": 26,
+        "provider": "antigravity",
         "toolCalls": 19,
         "observedEndMs": 1796416586000,
         "turnDurationSec": 257,
@@ -3661,6 +3922,7 @@
         "timestampMs": 1796416673000,
         "words": 99,
         "chars": 505,
+        "provider": "antigravity",
         "toolCalls": 16,
         "observedEndMs": 1796417425000,
         "turnDurationSec": 752,
@@ -3679,6 +3941,7 @@
         "timestampMs": 1796416847000,
         "words": 128,
         "chars": 690,
+        "provider": "antigravity",
         "toolCalls": 12,
         "observedEndMs": 1796417103000,
         "turnDurationSec": 256
@@ -3690,6 +3953,7 @@
         "timestampMs": 1796417232000,
         "words": 12,
         "chars": 68,
+        "provider": "antigravity",
         "toolCalls": 11,
         "observedEndMs": 1796417486000,
         "turnDurationSec": 254
@@ -3701,6 +3965,7 @@
         "timestampMs": 1796417491000,
         "words": 10,
         "chars": 63,
+        "provider": "antigravity",
         "toolCalls": 15,
         "observedEndMs": 1796419023000,
         "turnDurationSec": 1532,
@@ -3739,6 +4004,7 @@
         "timestampMs": 1796417842000,
         "words": 125,
         "chars": 786,
+        "provider": "antigravity",
         "toolCalls": 47,
         "observedEndMs": 1796418754000,
         "turnDurationSec": 912,
@@ -3757,6 +4023,7 @@
         "timestampMs": 1796419252000,
         "words": 135,
         "chars": 693,
+        "provider": "antigravity",
         "toolCalls": 23,
         "observedEndMs": 1796420114000,
         "turnDurationSec": 862,
@@ -3775,6 +4042,7 @@
         "timestampMs": 1796419488000,
         "words": 220,
         "chars": 1190,
+        "provider": "antigravity",
         "toolCalls": 7,
         "observedEndMs": 1796419857000,
         "turnDurationSec": 369
@@ -3786,6 +4054,7 @@
         "timestampMs": 1796420098000,
         "words": 58,
         "chars": 322,
+        "provider": "antigravity",
         "toolCalls": 2,
         "observedEndMs": 1796420139000,
         "turnDurationSec": 41
@@ -3797,6 +4066,7 @@
         "timestampMs": 1796420513000,
         "words": 154,
         "chars": 841,
+        "provider": "antigravity",
         "toolCalls": 6,
         "observedEndMs": 1796420600000,
         "turnDurationSec": 87
@@ -3808,6 +4078,7 @@
         "timestampMs": 1796420711000,
         "words": 54,
         "chars": 308,
+        "provider": "antigravity",
         "toolCalls": 15,
         "observedEndMs": 1796421102000,
         "turnDurationSec": 391,
@@ -3826,6 +4097,7 @@
         "timestampMs": 1796420853000,
         "words": 107,
         "chars": 611,
+        "provider": "antigravity",
         "toolCalls": 31,
         "observedEndMs": 1796421160000,
         "turnDurationSec": 307,
@@ -3849,6 +4121,7 @@
         "timestampMs": 1796420869000,
         "words": 107,
         "chars": 643,
+        "provider": "antigravity",
         "toolCalls": 38,
         "observedEndMs": 1796422331000,
         "turnDurationSec": 1462,
@@ -3882,6 +4155,7 @@
         "timestampMs": 1796421430000,
         "words": 137,
         "chars": 716,
+        "provider": "antigravity",
         "toolCalls": 18,
         "observedEndMs": 1796422016000,
         "turnDurationSec": 586,
@@ -3905,6 +4179,7 @@
         "timestampMs": 1796421534000,
         "words": 43,
         "chars": 241,
+        "provider": "antigravity",
         "toolCalls": 19,
         "observedEndMs": 1796421743000,
         "turnDurationSec": 209,
@@ -3923,6 +4198,7 @@
         "timestampMs": 1796421880000,
         "words": 78,
         "chars": 461,
+        "provider": "antigravity",
         "toolCalls": 14,
         "observedEndMs": 1796421968000,
         "turnDurationSec": 88
@@ -3934,6 +4210,7 @@
         "timestampMs": 1796422035000,
         "words": 29,
         "chars": 180,
+        "provider": "antigravity",
         "toolCalls": 63,
         "observedEndMs": 1796422644000,
         "turnDurationSec": 609,
@@ -3977,6 +4254,7 @@
         "timestampMs": 1796422393000,
         "words": 254,
         "chars": 1387,
+        "provider": "antigravity",
         "toolCalls": 20,
         "observedEndMs": 1796423195000,
         "turnDurationSec": 802,
@@ -3995,6 +4273,7 @@
         "timestampMs": 1796422625000,
         "words": 106,
         "chars": 546,
+        "provider": "antigravity",
         "toolCalls": 49,
         "observedEndMs": 1796424109000,
         "turnDurationSec": 1484,
@@ -4048,6 +4327,7 @@
         "timestampMs": 1796423009000,
         "words": 16,
         "chars": 79,
+        "provider": "antigravity",
         "toolCalls": 3,
         "observedEndMs": 1796423069000,
         "turnDurationSec": 60
@@ -4059,6 +4339,7 @@
         "timestampMs": 1796423108000,
         "words": 17,
         "chars": 77,
+        "provider": "antigravity",
         "toolCalls": 40,
         "observedEndMs": 1796423563000,
         "turnDurationSec": 455,
@@ -4092,6 +4373,7 @@
         "timestampMs": 1796423532000,
         "words": 134,
         "chars": 746,
+        "provider": "antigravity",
         "toolCalls": 21,
         "observedEndMs": 1796424380000,
         "turnDurationSec": 848,
@@ -4110,6 +4392,7 @@
         "timestampMs": 1796423627000,
         "words": 6,
         "chars": 20,
+        "provider": "antigravity",
         "toolCalls": 77,
         "observedEndMs": 1796424402000,
         "turnDurationSec": 775,
@@ -4143,6 +4426,7 @@
         "timestampMs": 1796424608000,
         "words": 4,
         "chars": 18,
+        "provider": "antigravity",
         "toolCalls": 8,
         "observedEndMs": 1796424642000,
         "turnDurationSec": 34
@@ -4154,6 +4438,7 @@
         "timestampMs": 1796424724000,
         "words": 88,
         "chars": 515,
+        "provider": "antigravity",
         "toolCalls": 22,
         "observedEndMs": 1796425900000,
         "turnDurationSec": 1176,
@@ -4177,6 +4462,7 @@
         "timestampMs": 1796424771000,
         "words": 5,
         "chars": 18,
+        "provider": "antigravity",
         "toolCalls": 124,
         "observedEndMs": 1796425900000,
         "turnDurationSec": 1129,
@@ -4215,6 +4501,7 @@
         "timestampMs": 1796425318000,
         "words": 207,
         "chars": 1077,
+        "provider": "antigravity",
         "toolCalls": 24,
         "observedEndMs": 1796426233000,
         "turnDurationSec": 915,
@@ -4233,6 +4520,7 @@
         "timestampMs": 1796425615000,
         "words": 140,
         "chars": 772,
+        "provider": "antigravity",
         "toolCalls": 105,
         "observedEndMs": 1796426363000,
         "turnDurationSec": 748
@@ -4244,6 +4532,7 @@
         "timestampMs": 1796425931000,
         "words": 2,
         "chars": 12,
+        "provider": "antigravity",
         "toolCalls": 4,
         "observedEndMs": 1796425979000,
         "turnDurationSec": 48
@@ -4255,6 +4544,7 @@
         "timestampMs": 1796426019000,
         "words": 62,
         "chars": 331,
+        "provider": "antigravity",
         "toolCalls": 32,
         "observedEndMs": 1796427469000,
         "turnDurationSec": 1450,
@@ -4273,6 +4563,7 @@
         "timestampMs": 1796426125000,
         "words": 7,
         "chars": 25,
+        "provider": "antigravity",
         "toolCalls": 71,
         "observedEndMs": 1796427041000,
         "turnDurationSec": 916,
@@ -4306,6 +4597,7 @@
         "timestampMs": 1796426338000,
         "words": 154,
         "chars": 825,
+        "provider": "antigravity",
         "toolCalls": 11,
         "observedEndMs": 1796426504000,
         "turnDurationSec": 166
@@ -4317,6 +4609,7 @@
         "timestampMs": 1796426562000,
         "words": 160,
         "chars": 891,
+        "provider": "antigravity",
         "toolCalls": 85,
         "observedEndMs": 1796427428000,
         "turnDurationSec": 866,
@@ -4335,6 +4628,7 @@
         "timestampMs": 1796426613000,
         "words": 22,
         "chars": 107,
+        "provider": "antigravity",
         "toolCalls": 32,
         "observedEndMs": 1796427046000,
         "turnDurationSec": 433,
@@ -4383,6 +4677,7 @@
         "timestampMs": 1796426937000,
         "words": 122,
         "chars": 643,
+        "provider": "antigravity",
         "toolCalls": 6,
         "observedEndMs": 1796426976000,
         "turnDurationSec": 39
@@ -4394,6 +4689,7 @@
         "timestampMs": 1796427251000,
         "words": 96,
         "chars": 530,
+        "provider": "antigravity",
         "toolCalls": 17,
         "observedEndMs": 1796427705000,
         "turnDurationSec": 454,
@@ -4412,6 +4708,7 @@
         "timestampMs": 1796427261000,
         "words": 2,
         "chars": 11,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796427262000,
         "turnDurationSec": 1,
@@ -4430,6 +4727,7 @@
         "timestampMs": 1796427316000,
         "words": 60,
         "chars": 286,
+        "provider": "antigravity",
         "toolCalls": 12,
         "observedEndMs": 1796427399000,
         "turnDurationSec": 83
@@ -4441,6 +4739,7 @@
         "timestampMs": 1796427405000,
         "words": 51,
         "chars": 284,
+        "provider": "antigravity",
         "toolCalls": 10,
         "observedEndMs": 1796427459000,
         "turnDurationSec": 54
@@ -4452,6 +4751,7 @@
         "timestampMs": 1796427445000,
         "words": 23,
         "chars": 113,
+        "provider": "antigravity",
         "toolCalls": 32,
         "observedEndMs": 1796427806000,
         "turnDurationSec": 361,
@@ -4470,6 +4770,7 @@
         "timestampMs": 1796427513000,
         "words": 61,
         "chars": 301,
+        "provider": "antigravity",
         "toolCalls": 4,
         "observedEndMs": 1796427557000,
         "turnDurationSec": 44
@@ -4481,6 +4782,7 @@
         "timestampMs": 1796427588000,
         "words": 29,
         "chars": 142,
+        "provider": "antigravity",
         "toolCalls": 43,
         "observedEndMs": 1796428263000,
         "turnDurationSec": 675,
@@ -4509,6 +4811,7 @@
         "timestampMs": 1796427760000,
         "words": 79,
         "chars": 404,
+        "provider": "antigravity",
         "toolCalls": 6,
         "observedEndMs": 1796427867000,
         "turnDurationSec": 107
@@ -4520,6 +4823,7 @@
         "timestampMs": 1796427902000,
         "words": 34,
         "chars": 170,
+        "provider": "antigravity",
         "toolCalls": 9,
         "observedEndMs": 1796428027000,
         "turnDurationSec": 125
@@ -4531,6 +4835,7 @@
         "timestampMs": 1796428180000,
         "words": 23,
         "chars": 127,
+        "provider": "antigravity",
         "toolCalls": 2,
         "observedEndMs": 1796428207000,
         "turnDurationSec": 27
@@ -4542,6 +4847,7 @@
         "timestampMs": 1796428201000,
         "words": 104,
         "chars": 562,
+        "provider": "antigravity",
         "toolCalls": 15,
         "observedEndMs": 1796429125000,
         "turnDurationSec": 924,
@@ -4560,6 +4866,7 @@
         "timestampMs": 1796428271000,
         "words": 4,
         "chars": 21,
+        "provider": "antigravity",
         "toolCalls": 62,
         "observedEndMs": 1796429102000,
         "turnDurationSec": 831
@@ -4571,6 +4878,7 @@
         "timestampMs": 1796428384000,
         "words": 102,
         "chars": 554,
+        "provider": "antigravity",
         "toolCalls": 28,
         "observedEndMs": 1796428827000,
         "turnDurationSec": 443,
@@ -4589,6 +4897,7 @@
         "timestampMs": 1796428489000,
         "words": 101,
         "chars": 543,
+        "provider": "antigravity",
         "toolCalls": 33,
         "observedEndMs": 1796429002000,
         "turnDurationSec": 513,
@@ -4607,6 +4916,7 @@
         "timestampMs": 1796428510000,
         "words": 2,
         "chars": 11,
+        "provider": "antigravity",
         "toolCalls": 0,
         "observedEndMs": 1796428510000,
         "turnDurationSec": 0
@@ -4618,6 +4928,7 @@
         "timestampMs": 1796428541000,
         "words": 6,
         "chars": 19,
+        "provider": "antigravity",
         "toolCalls": 34,
         "observedEndMs": 1796428962000,
         "turnDurationSec": 421,
@@ -4651,6 +4962,7 @@
         "timestampMs": 1796429109000,
         "words": 17,
         "chars": 288,
+        "provider": "antigravity",
         "toolCalls": 68,
         "observedEndMs": 1796430740000,
         "turnDurationSec": 1631
@@ -4662,6 +4974,7 @@
         "timestampMs": 1796429904000,
         "words": 236,
         "chars": 1331,
+        "provider": "antigravity",
         "toolCalls": 4,
         "observedEndMs": 1796429997000,
         "turnDurationSec": 93
@@ -4673,6 +4986,7 @@
         "timestampMs": 1796430041000,
         "words": 74,
         "chars": 398,
+        "provider": "antigravity",
         "toolCalls": 14,
         "observedEndMs": 1796430530000,
         "turnDurationSec": 489
@@ -4684,6 +4998,7 @@
         "timestampMs": 1796430171000,
         "words": 82,
         "chars": 426,
+        "provider": "antigravity",
         "toolCalls": 32,
         "observedEndMs": 1796430530000,
         "turnDurationSec": 359,
@@ -4702,9 +5017,82 @@
         "timestampMs": 1796430691000,
         "words": 109,
         "chars": 651,
+        "provider": "antigravity",
         "toolCalls": 5,
         "observedEndMs": 1796430767000,
         "turnDurationSec": 76
+      },
+      {
+        "id": "codex:fe633e6f3155c3be305a0f4f:1796432071667:11",
+        "sessionKey": "codex:fe633e6f3155c3be305a0f4f",
+        "timestamp": "2026-12-05T00:54:31.667Z",
+        "timestampMs": 1796432071667,
+        "words": 23,
+        "chars": 103,
+        "provider": "codex",
+        "toolCalls": 0,
+        "observedEndMs": 1796432072905,
+        "turnDurationSec": 1.238
+      },
+      {
+        "id": "codex:818c3a6a2ac222e91b19d748:1796432319360:11",
+        "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+        "timestamp": "2026-12-05T00:58:39.360Z",
+        "timestampMs": 1796432319360,
+        "words": 17,
+        "chars": 90,
+        "provider": "codex",
+        "toolCalls": 84,
+        "observedEndMs": 1796434561065,
+        "turnDurationSec": 2241.705,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 60,
+            "observedAtMs": 1796434561048
+          },
+          {
+            "repo": "vaportown",
+            "number": 62,
+            "observedAtMs": 1796434561048
+          }
+        ]
+      },
+      {
+        "id": "codex:818c3a6a2ac222e91b19d748:1796435745683:961",
+        "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+        "timestamp": "2026-12-05T01:55:45.683Z",
+        "timestampMs": 1796435745683,
+        "words": 74,
+        "chars": 434,
+        "provider": "codex",
+        "toolCalls": 21,
+        "observedEndMs": 1796437029682,
+        "turnDurationSec": 1283.999
+      },
+      {
+        "id": "397b50:1796436924000:0",
+        "sessionKey": "397b50",
+        "timestamp": "2026-12-04T22:15:24-04:00",
+        "timestampMs": 1796436924000,
+        "words": 62,
+        "chars": 344,
+        "provider": "antigravity",
+        "toolCalls": 110,
+        "observedEndMs": 1796437737000,
+        "turnDurationSec": 813
+      },
+      {
+        "id": "397b50:1796437806000:182",
+        "sessionKey": "397b50",
+        "timestamp": "2026-12-04T22:30:06-04:00",
+        "timestampMs": 1796437806000,
+        "words": 31,
+        "chars": 154,
+        "provider": "antigravity",
+        "toolCalls": 20,
+        "observedEndMs": 1796437975000,
+        "turnDurationSec": 169
       }
     ],
     "habits": [
@@ -6474,11 +6862,67 @@
             "filesChanged": 3
           },
           "minutesToMerge": 4.316666666666666
+        },
+        {
+          "promptId": "codex:818c3a6a2ac222e91b19d748:1796432319360:11",
+          "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+          "promptTimestamp": "2026-12-05T00:58:39.360Z",
+          "promptWords": 17,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 60,
+            "url": "https://github.com/hraness/vaportown/pull/60",
+            "createdAt": "2026-12-05T01:20:28Z",
+            "mergedAt": "2026-12-05T01:24:18Z",
+            "mergeCommitSha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+            "insertions": 10995,
+            "deletions": 3771,
+            "filesChanged": 28
+          },
+          "minutesToMerge": 25.644
+        },
+        {
+          "promptId": "codex:818c3a6a2ac222e91b19d748:1796432319360:11",
+          "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+          "promptTimestamp": "2026-12-05T00:58:39.360Z",
+          "promptWords": 17,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 62,
+            "url": "https://github.com/hraness/vaportown/pull/62",
+            "createdAt": "2026-12-05T01:29:49Z",
+            "mergedAt": "2026-12-05T01:31:53Z",
+            "mergeCommitSha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+            "insertions": 38,
+            "deletions": 2,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 33.227333333333334
         }
       ],
-      "verifiedPullRequests": 124,
+      "verifiedPullRequests": 133,
       "ambiguousPullRequests": 4,
-      "unlinkedPullRequests": 27
-    }
+      "unlinkedPullRequests": 34
+    },
+    "sources": [
+      {
+        "provider": "antigravity",
+        "status": "recorded",
+        "promptCount": 105,
+        "sessionCount": 8
+      },
+      {
+        "provider": "codex",
+        "status": "recorded",
+        "promptCount": 3,
+        "sessionCount": 2
+      },
+      {
+        "provider": "claude",
+        "status": "ready",
+        "promptCount": 0,
+        "sessionCount": 0
+      }
+    ]
   }
 }

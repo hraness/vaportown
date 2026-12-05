@@ -15,9 +15,12 @@
  *     Generates ephemeral gitignored apps/web/wrangler.deploy.jsonc from
  *     apps/web/wrangler.jsonc overlaid with production env vars, applies additive
  *     remote D1 migrations, builds & deploys the Worker, verifies
- *     GET ${APP_ORIGIN}/api/health returns 200 OK, and writes a deploy receipt.
+ *     GET ${APP_ORIGIN}/api/health identifies the exact candidate and live email
+ *     binding readiness, and writes a deploy receipt.
  */
 
+import { buildDeployWranglerConfig } from './deploy-config.mjs';
+import { verifyHealth } from './deploy-health.mjs';
 import { createHash } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -240,64 +243,6 @@ async function loadBaseWrangler() {
   return parseJsonc(raw);
 }
 
-function buildDeployWranglerConfig(baseConfig, env, sourceSha) {
-  const config = structuredClone(baseConfig);
-  config.account_id = env.accountId;
-
-  if (Array.isArray(config.d1_databases) && config.d1_databases.length > 0) {
-    const idx = config.d1_databases.findIndex((db) => db.binding === 'DB');
-    const targetIdx = idx >= 0 ? idx : 0;
-    config.d1_databases[targetIdx] = {
-      ...config.d1_databases[targetIdx],
-      database_id: env.databaseId,
-      database_name: env.databaseName,
-      migrations_dir:
-        config.d1_databases[targetIdx].migrations_dir ?? '../../packages/db/migrations',
-    };
-  } else {
-    config.d1_databases = [
-      {
-        binding: 'DB',
-        database_name: env.databaseName,
-        database_id: env.databaseId,
-        migrations_dir: '../../packages/db/migrations',
-      },
-    ];
-  }
-
-  config.vars = {
-    ...(config.vars ?? {}),
-    APP_ORIGIN: env.appOrigin,
-    EMAIL_FROM: env.emailFrom,
-    AUTH_MODE: 'live',
-    COMMIT_SHA: sourceSha,
-    ...(env.posthogToken ? { POSTHOG_TOKEN: env.posthogToken } : {}),
-    ...(env.stripePriceId ? { STRIPE_PRICE_ID: env.stripePriceId } : {}),
-    ...(env.stripePortalConfigId ? { STRIPE_PORTAL_CONFIG_ID: env.stripePortalConfigId } : {}),
-    ...(env.apnsKeyId ? { APNS_KEY_ID: env.apnsKeyId } : {}),
-    ...(env.apnsTeamId ? { APNS_TEAM_ID: env.apnsTeamId } : {}),
-    ...(env.apnsBundleId ? { APNS_BUNDLE_ID: env.apnsBundleId } : {}),
-  };
-
-  if (!config.durable_objects) {
-    config.durable_objects = {
-      bindings: [{ name: 'USER_POOL_DO', class_name: 'UserPoolDO' }],
-    };
-  }
-  if (!config.migrations) {
-    config.migrations = [{ tag: 'v1', new_sqlite_classes: ['UserPoolDO'] }];
-  }
-
-  if (env.customDomain) {
-    config.routes = [
-      { pattern: env.customDomain, custom_domain: true },
-      { pattern: `www.${env.customDomain}`, custom_domain: true },
-    ];
-  }
-
-  return config;
-}
-
 async function collectMigrationManifest(baseConfig) {
   const migrationsRel =
     baseConfig.d1_databases?.[0]?.migrations_dir ?? '../../packages/db/migrations';
@@ -326,41 +271,11 @@ async function writeReceipt(receiptPath, payload) {
   await writeFile(fullPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
 }
 
-async function verifyHealth(appOrigin) {
-  const healthUrl = `${appOrigin}/api/health`;
-  const maxAttempts = 6;
-  let lastStatus = null;
-  let lastError = null;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const res = await fetch(healthUrl, {
-        method: 'GET',
-        headers: { 'user-agent': 'vaportown-deploy-verifier/1.0' },
-      });
-      lastStatus = res.status;
-      if (res.status === 200) {
-        const body = await res.text();
-        return { url: healthUrl, status: res.status, attempt, body: body.slice(0, 512) };
-      }
-      lastError = `HTTP ${res.status}`;
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
-    }
-
-    if (attempt < maxAttempts) {
-      await new Promise((r) => setTimeout(r, 2500));
-    }
-  }
-
-  throw new Error(
-    `Health check failed for ${healthUrl} after ${maxAttempts} attempts (lastStatus=${lastStatus}, lastError=${lastError})`,
-  );
-}
-
 async function runPreflight() {
   const env = readDeployEnv();
   const baseConfig = await loadBaseWrangler();
+  const deployConfig = buildDeployWranglerConfig(baseConfig, env, await getHeadSha());
+  const emailBinding = deployConfig.send_email.find((binding) => binding.name === 'SEND_EMAIL');
   const { stdout: wranglerVersion } = await runCmd('npx', ['--no-install', 'wrangler', '--version']);
   await runCmd('npx', ['--no-install', 'wrangler', 'whoami']);
 
@@ -374,6 +289,7 @@ async function runPreflight() {
         appOrigin: env.appOrigin,
         customDomain: env.customDomain,
         wranglerVersion,
+        emailBinding: { name: emailBinding.name, allowedSenderAddresses: emailBinding.allowed_sender_addresses },
       },
       null,
       2,
@@ -505,7 +421,7 @@ async function runDeploy(args) {
     }
 
     console.log(`Verifying health at ${env.appOrigin}/api/health...`);
-    receipt.health = await verifyHealth(env.appOrigin);
+    receipt.health = await verifyHealth(env.appOrigin, targetSha);
     receipt.status = 'ok';
     receipt.completedAt = new Date().toISOString();
     console.log(`Deploy succeeded (${receipt.health.url} -> HTTP ${receipt.health.status}).`);
