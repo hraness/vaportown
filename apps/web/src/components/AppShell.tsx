@@ -295,12 +295,28 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "ecosystem-dd",
         label: "Ecosystem",
-        active: pathname === "/lab" || pathname === "/auth",
+        active:
+          pathname === "/lab" ||
+          pathname === "/auth" ||
+          pathname === "/account" ||
+          pathname === "/device",
         groups: [
           {
             id: "surfaces",
             title: "vapor.town",
             items: [
+              {
+                id: "nav-account",
+                label: "Account & Billing",
+                description: "Vapor Pro subscription & connected devices",
+                href: "/account",
+              },
+              {
+                id: "nav-device",
+                label: "Pair Device",
+                description: "Approve Mac CLI or Vapor iOS pairing code",
+                href: "/device",
+              },
               {
                 id: "nav-buildlog",
                 label: "Buildlog",
@@ -404,6 +420,30 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onSelect: () => go("/changelog"),
       },
       {
+        id: "cmd-pricing",
+        label: "Pricing (/pricing)",
+        description: "Vapor Pro ($10/mo) — Cloud Relay, Vapor iOS & APNs alerts",
+        group: "Pages",
+        keywords: ["pricing", "pro", "billing", "stripe", "relay", "ios"],
+        onSelect: () => go("/pricing"),
+      },
+      {
+        id: "cmd-account",
+        label: "Account (/account)",
+        description: "Manage Vapor Pro billing and paired Macs & iOS devices",
+        group: "Pages",
+        keywords: ["account", "billing", "devices", "subscription", "portal"],
+        onSelect: () => go("/account"),
+      },
+      {
+        id: "cmd-device",
+        label: "Pair Device (/device)",
+        description: "Approve a vapor login or Vapor iOS pairing code",
+        group: "Pages",
+        keywords: ["device", "pair", "login", "code", "ios", "mac"],
+        onSelect: () => go("/device"),
+      },
+      {
         id: "cmd-download",
         label: "Download (/download)",
         description: "Install Vapor.app, vapor CLI, vapord, and plugins",
@@ -495,6 +535,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         brandContextActions={brandContextActions}
         links={[
           {
+            id: "nav-pricing",
+            label: "Pricing",
+            href: "/pricing",
+            active: pathname === "/pricing",
+          },
+          {
             id: "nav-updates",
             label: "Updates",
             href: "/updates",
@@ -537,6 +583,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <span>Vapor · hraness © 2026</span>
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
+            <a href="/pricing" onClick={(e) => { e.preventDefault(); go("/pricing"); }}>
+              Pricing
+            </a>
+            <a href="/account" onClick={(e) => { e.preventDefault(); go("/account"); }}>
+              Account
+            </a>
             <a href="/updates" onClick={(e) => { e.preventDefault(); go("/updates"); }}>
               Updates
             </a>

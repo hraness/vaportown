@@ -22,5 +22,19 @@
       "database_name": "vaportown-dev",
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_POOL_DO",
+        "class_name": "UserPoolDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserPoolDO"]
+    }
   ]
 }

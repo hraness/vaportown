@@ -19,7 +19,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -129,6 +129,15 @@ function readDeployEnv() {
   const emailFrom = process.env.EMAIL_FROM?.trim() ?? '';
   const customDomain = process.env.CF_CUSTOM_DOMAIN?.trim() ?? '';
   const posthogToken = process.env.POSTHOG_TOKEN?.trim() ?? '';
+  const stripePriceId = process.env.STRIPE_PRICE_ID?.trim() ?? '';
+  const stripePortalConfigId = process.env.STRIPE_PORTAL_CONFIG_ID?.trim() ?? '';
+  const apnsKeyId = process.env.APNS_KEY_ID?.trim() ?? '';
+  const apnsTeamId = process.env.APNS_TEAM_ID?.trim() ?? '';
+  const apnsBundleId = process.env.APNS_BUNDLE_ID?.trim() ?? '';
+
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
+  const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? '';
+  const apnsKeyP8 = process.env.APNS_KEY_P8?.trim() ?? '';
 
   const errors = [];
   if (!token) errors.push('CLOUDFLARE_API_TOKEN is required');
@@ -167,7 +176,46 @@ function readDeployEnv() {
     emailFrom,
     customDomain: customDomain || null,
     posthogToken: posthogToken || null,
+    stripePriceId: stripePriceId || null,
+    stripePortalConfigId: stripePortalConfigId || null,
+    apnsKeyId: apnsKeyId || null,
+    apnsTeamId: apnsTeamId || null,
+    apnsBundleId: apnsBundleId || null,
+    secrets: {
+      ...(stripeSecretKey ? { STRIPE_SECRET_KEY: stripeSecretKey } : {}),
+      ...(stripeWebhookSecret ? { STRIPE_WEBHOOK_SECRET: stripeWebhookSecret } : {}),
+      ...(apnsKeyP8 ? { APNS_KEY_P8: apnsKeyP8 } : {}),
+    },
   };
+}
+
+function runCmdWithStdin(cmd, args, stdinText, opts = {}) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(cmd, args, {
+      cwd: opts.cwd ?? ROOT,
+      env: { ...process.env, CI: 'true', ...(opts.env ?? {}) },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString('utf8');
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString('utf8');
+    });
+    child.on('error', rejectPromise);
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolvePromise({ stdout: stdout.trim(), stderr: stderr.trim() });
+      } else {
+        rejectPromise(
+          new Error(`${cmd} ${args.join(' ')} exited with code ${code}: ${stderr.trim() || stdout.trim()}`),
+        );
+      }
+    });
+    child.stdin.end(stdinText);
+  });
 }
 
 async function runCmd(cmd, args, opts = {}) {
@@ -221,10 +269,24 @@ function buildDeployWranglerConfig(baseConfig, env, sourceSha) {
     ...(config.vars ?? {}),
     APP_ORIGIN: env.appOrigin,
     EMAIL_FROM: env.emailFrom,
-    AUTH_MODE: 'production',
+    AUTH_MODE: 'live',
     COMMIT_SHA: sourceSha,
     ...(env.posthogToken ? { POSTHOG_TOKEN: env.posthogToken } : {}),
+    ...(env.stripePriceId ? { STRIPE_PRICE_ID: env.stripePriceId } : {}),
+    ...(env.stripePortalConfigId ? { STRIPE_PORTAL_CONFIG_ID: env.stripePortalConfigId } : {}),
+    ...(env.apnsKeyId ? { APNS_KEY_ID: env.apnsKeyId } : {}),
+    ...(env.apnsTeamId ? { APNS_TEAM_ID: env.apnsTeamId } : {}),
+    ...(env.apnsBundleId ? { APNS_BUNDLE_ID: env.apnsBundleId } : {}),
   };
+
+  if (!config.durable_objects) {
+    config.durable_objects = {
+      bindings: [{ name: 'USER_POOL_DO', class_name: 'UserPoolDO' }],
+    };
+  }
+  if (!config.migrations) {
+    config.migrations = [{ tag: 'v1', new_sqlite_classes: ['UserPoolDO'] }];
+  }
 
   if (env.customDomain) {
     config.routes = [
@@ -430,6 +492,17 @@ async function runDeploy(args) {
       ['--no-install', 'wrangler', 'deploy', '--config', DEPLOY_WRANGLER_PATH],
       { cwd: WEB_DIR },
     );
+
+    const secretNames = Object.keys(env.secrets ?? {});
+    if (secretNames.length > 0) {
+      console.log(`Syncing ${secretNames.length} Worker secret(s) (${secretNames.join(', ')})...`);
+      await runCmdWithStdin(
+        'npx',
+        ['--no-install', 'wrangler', 'secret', 'bulk', '--config', DEPLOY_WRANGLER_PATH],
+        JSON.stringify(env.secrets),
+        { cwd: WEB_DIR },
+      );
+    }
 
     console.log(`Verifying health at ${env.appOrigin}/api/health...`);
     receipt.health = await verifyHealth(env.appOrigin);
