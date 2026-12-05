@@ -34,6 +34,8 @@ export interface MockupStageProps {
   readonly initialThemeId?: string | undefined;
   readonly initialMode?: RenderMode | undefined;
   readonly autoPlay?: boolean | undefined;
+  readonly variant?: "studio" | "hero" | undefined;
+  readonly requireDragToggle?: boolean | undefined;
 }
 
 type PlaybackSpeed = 0.5 | 1 | 2;
@@ -81,6 +83,8 @@ export function MockupStage({
   initialThemeId,
   initialMode = "3d",
   autoPlay = true,
+  variant = "studio",
+  requireDragToggle,
 }: MockupStageProps) {
   const [scenarioId, setScenarioId] = useState<string>(
     () => initialScenarioId ?? DEFAULT_SCENARIO_ID,
@@ -311,6 +315,44 @@ export function MockupStage({
       Loading WebGL stage…
     </div>
   );
+
+  if (variant === "hero") {
+    return (
+      <div
+        className="vt-mockup-hero-stage"
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "clamp(340px, 66vh, 680px)",
+          background: "#e6b88e",
+          overflow: "hidden",
+        }}
+      >
+        <Suspense
+          fallback={
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                background:
+                  "linear-gradient(180deg, #b88b76 0%, #e6b88e 58%, #c79a74 100%)",
+              }}
+              aria-hidden="true"
+            />
+          }
+        >
+          <LazyStageWebGL
+            scene={scene}
+            theme={theme}
+            cameraPreset={cameraPreset}
+            onCameraPresetChange={setCameraPreset}
+            requireDragToggle={requireDragToggle ?? true}
+            hideCallout
+          />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div
