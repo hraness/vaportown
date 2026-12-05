@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import {
+  MIN_ORBIT_DRAG_DISTANCE_PX,
+  createOrbitControlState,
+  getOrbitButtonAction,
+  stepOrbitControlState,
+} from "../orbit-control-machine.js";
 import type {
   CameraPreset,
   EvaluatedScene,
@@ -138,26 +144,39 @@ export function StageWebGL({
   const [sceneReady, setSceneReady] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const orbitChoiceRef = useRef<boolean | null>(null);
-  const [dragEnabled, setDragEnabled] = useState(
-    () => !requireDragToggle ||
-      (typeof window !== "undefined" && window.matchMedia(ROOMY_DESKTOP_ORBIT).matches),
+  const [orbitState, dispatchOrbit] = useReducer(
+    stepOrbitControlState,
+    undefined,
+    () =>
+      createOrbitControlState(
+        requireDragToggle,
+        typeof window !== "undefined" &&
+          window.matchMedia(ROOMY_DESKTOP_ORBIT).matches,
+      ),
   );
+  const dragEnabled = orbitState.dragEnabled;
+  const orbitAction = getOrbitButtonAction(orbitState);
   const dragEnabledRef = useRef<boolean>(dragEnabled);
   dragEnabledRef.current = dragEnabled;
 
   useEffect(() => {
+    const roomyDesktop = window.matchMedia(ROOMY_DESKTOP_ORBIT);
+    dispatchOrbit({
+      type: "config-changed",
+      requireDragToggle,
+      isRoomyDesktop: roomyDesktop.matches,
+    });
     if (!requireDragToggle) {
-      setDragEnabled(true);
       return;
     }
-    const roomyDesktop = window.matchMedia(ROOMY_DESKTOP_ORBIT);
-    const updateDefault = () => {
-      setDragEnabled(roomyDesktop.matches && orbitChoiceRef.current !== false);
+    const onViewportChange = () => {
+      dispatchOrbit({
+        type: "viewport-changed",
+        isRoomyDesktop: roomyDesktop.matches,
+      });
     };
-    updateDefault();
-    roomyDesktop.addEventListener("change", updateDefault);
-    return () => roomyDesktop.removeEventListener("change", updateDefault);
+    roomyDesktop.addEventListener("change", onViewportChange);
+    return () => roomyDesktop.removeEventListener("change", onViewportChange);
   }, [requireDragToggle]);
 
   // Viewport-proximity deferred mount: avoid blocking main thread until user scrolls near stage
@@ -524,12 +543,39 @@ export function StageWebGL({
     }
 
     // OrbitControls user interaction: drag always cancels preset tween immediately
+    let activeOrbitGesture = false;
+    const pointerStarts = new Map<number, { x: number; y: number }>();
+
+    const onCanvasPointerDown = (e: PointerEvent): void => {
+      if (!dragEnabledRef.current) return;
+      pointerStarts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    };
+
+    const onWindowPointerMove = (e: PointerEvent): void => {
+      if (!activeOrbitGesture || !dragEnabledRef.current) return;
+      const start = pointerStarts.get(e.pointerId);
+      if (
+        start &&
+        Math.hypot(e.clientX - start.x, e.clientY - start.y) >=
+          MIN_ORBIT_DRAG_DISTANCE_PX
+      ) {
+        dispatchOrbit({ type: "dragged" });
+      }
+    };
+
+    const onWindowPointerEnd = (e: PointerEvent): void => {
+      pointerStarts.delete(e.pointerId);
+    };
+
     const onControlsStart = (): void => {
       presetTweenTarget = null;
+      activeOrbitGesture = true;
       setIsDragging(true);
     };
 
     const onControlsEnd = (): void => {
+      activeOrbitGesture = false;
+      pointerStarts.clear();
       setIsDragging(false);
     };
 
@@ -545,6 +591,18 @@ export function StageWebGL({
       setWebglError("WebGL context was lost.");
     };
 
+    canvas.addEventListener("pointerdown", onCanvasPointerDown, {
+      capture: true,
+    });
+    window.addEventListener("pointermove", onWindowPointerMove, {
+      passive: true,
+    });
+    window.addEventListener("pointerup", onWindowPointerEnd, {
+      passive: true,
+    });
+    window.addEventListener("pointercancel", onWindowPointerEnd, {
+      passive: true,
+    });
     controls.addEventListener("start", onControlsStart);
     controls.addEventListener("end", onControlsEnd);
     canvas.addEventListener("dblclick", onDoubleClick);
@@ -598,6 +656,12 @@ export function StageWebGL({
       controls.removeEventListener("end", onControlsEnd);
       controls.dispose();
 
+      canvas.removeEventListener("pointerdown", onCanvasPointerDown, {
+        capture: true,
+      });
+      window.removeEventListener("pointermove", onWindowPointerMove);
+      window.removeEventListener("pointerup", onWindowPointerEnd);
+      window.removeEventListener("pointercancel", onWindowPointerEnd);
       canvas.removeEventListener("dblclick", onDoubleClick);
       canvas.removeEventListener("webglcontextlost", onContextLost);
 
@@ -616,6 +680,8 @@ export function StageWebGL({
     const setDragEnabledControl = (enabled: boolean): void => {
       controls.enabled = enabled;
       if (!enabled) {
+        activeOrbitGesture = false;
+        pointerStarts.clear();
         setIsDragging(false);
       }
     };
@@ -725,20 +791,20 @@ export function StageWebGL({
         />
       )}
 
-      {requireDragToggle && !webglError ? (
+      {orbitAction !== "hidden" && !webglError ? (
         <button
           type="button"
-          aria-pressed={dragEnabled}
           aria-label={
-            dragEnabled
-              ? "Disable 3D drag orbit to scroll page"
+            orbitAction === "lock"
+              ? "Lock 3D drag orbit"
               : "Enable 3D drag orbit"
           }
-          title={dragEnabled ? "Finish orbiting" : "Drag to orbit 3D view"}
-          onClick={() => setDragEnabled((prev) => {
-            orbitChoiceRef.current = !prev;
-            return !prev;
-          })}
+          title={
+            orbitAction === "lock"
+              ? "Lock 3D orbit"
+              : "Drag to orbit 3D view"
+          }
+          onClick={() => dispatchOrbit({ type: "toggle" })}
           style={{
             position: "absolute",
             top: "14px",
@@ -749,13 +815,18 @@ export function StageWebGL({
             gap: "7px",
             padding: "7px 12px",
             borderRadius: "9999px",
-            border: dragEnabled
-              ? "1px solid rgba(255, 200, 128, 0.72)"
-              : "1px solid rgba(255, 255, 255, 0.22)",
-            background: dragEnabled
-              ? "rgba(24, 28, 40, 0.86)"
-              : "rgba(15, 18, 26, 0.64)",
-            color: dragEnabled ? "#ffe3b8" : "rgba(255, 255, 255, 0.92)",
+            border:
+              orbitAction === "lock"
+                ? "1px solid rgba(255, 200, 128, 0.72)"
+                : "1px solid rgba(255, 255, 255, 0.22)",
+            background:
+              orbitAction === "lock"
+                ? "rgba(24, 28, 40, 0.86)"
+                : "rgba(15, 18, 26, 0.64)",
+            color:
+              orbitAction === "lock"
+                ? "#ffe3b8"
+                : "rgba(255, 255, 255, 0.92)",
             backdropFilter: "blur(10px)",
             WebkitBackdropFilter: "blur(10px)",
             boxShadow: "0 4px 16px rgba(0, 0, 0, 0.24)",
@@ -763,22 +834,24 @@ export function StageWebGL({
             fontWeight: 600,
             letterSpacing: "0.02em",
             cursor: "pointer",
-            transition: "background 160ms ease, border-color 160ms ease, color 160ms ease",
+            transition:
+              "background 160ms ease, border-color 160ms ease, color 160ms ease",
           }}
         >
-          {dragEnabled ? (
+          {orbitAction === "lock" ? (
             <svg
               width="14"
               height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.1"
+              strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M20 6 9 17l-5-5" />
+              <rect x="5" y="11" width="14" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
           ) : (
             <svg
@@ -798,7 +871,7 @@ export function StageWebGL({
               <path d="m8 9-3 3 3 3" />
             </svg>
           )}
-          <span>{dragEnabled ? "Done" : "Orbit"}</span>
+          <span>{orbitAction === "lock" ? "Lock" : "Orbit"}</span>
         </button>
       ) : null}
 

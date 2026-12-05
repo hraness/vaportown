@@ -341,8 +341,8 @@
           "image": "05-narrow-navigation.png"
         },
         {
-          "action": "Open the homepage on a roomy desktop, wait for the rendered canvas, drag Orbit, release it, scroll with the wheel, toggle Done and Orbit, then resize and compare a roomy coarse-pointer screen.",
-          "expect": "Roomy desktops start in Orbit; actual drag changes the cursor to grabbing and release restores grab. Wheel input scrolls the page, explicit choices survive roomy resizing, and compact or coarse-pointer defaults remain locked.",
+          "action": "Open the homepage on a roomy desktop, wait for the rendered canvas, drag Orbit, release it, scroll with the wheel, toggle Lock and Orbit, drag again, then resize and compare a roomy coarse-pointer screen.",
+          "expect": "Roomy desktops start unlocked with no hero button until dragged; actual drag changes the cursor to grabbing, release restores grab, and Lock appears. Wheel input scrolls the page, clicking Lock shows Orbit, clicking Orbit hides the button until dragged again, explicit Lock choices survive roomy resizing, and compact or coarse-pointer defaults remain locked.",
           "image": "06-desktop-orbit.png"
         }
       ],
@@ -358,6 +358,7 @@
         "packages/ui/src/styles/ui.css",
         "apps/web/src/components/AppShell.tsx",
         "apps/web/src/router.tsx",
+        "packages/mockups/src/orbit-control-machine.ts",
         "packages/mockups/src/stages/StageWebGL.tsx",
         "scripts/navigation-journey.mjs",
         "scripts/navigation-assertions.mjs"
