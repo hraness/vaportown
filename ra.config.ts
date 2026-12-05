@@ -30,6 +30,7 @@ export default {
   },
   states: {
     home: "/",
+    buildlog: "/buildlog",
     music: "/music",
     "docs-getting-started": "/docs/getting-started",
     "docs-rex-dispatch": "/docs/rex-task-dispatch",

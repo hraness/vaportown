@@ -36,6 +36,51 @@ export interface BuildlogPromptEvent {
   readonly timestampMs: number;
   readonly words: number;
   readonly chars: number;
+  readonly turnDurationSec?: number | undefined;
+  readonly toolCalls?: number | undefined;
+  readonly observedEndMs?: number | undefined;
+  readonly reportedPullRequests?: readonly BuildlogPullRequestReport[] | undefined;
+}
+
+export interface BuildlogPullRequestReport {
+  readonly repo: string;
+  readonly number: number;
+  readonly observedAtMs: number;
+}
+
+/** Immutable, public GitHub evidence, fetched once after a pull request merges. */
+export interface BuildlogPullRequest {
+  readonly repo: string;
+  readonly number: number;
+  readonly url: string;
+  readonly createdAt: string;
+  readonly mergedAt: string;
+  readonly mergeCommitSha: string;
+  readonly insertions: number;
+  readonly deletions: number;
+  readonly filesChanged: number;
+}
+
+export interface BuildlogPullRequestsCache {
+  readonly schemaVersion: 1;
+  readonly updatedAt: string;
+  readonly pullRequests: readonly BuildlogPullRequest[];
+}
+
+export interface BuildlogDelivery {
+  readonly promptId: string;
+  readonly sessionKey: string;
+  readonly promptTimestamp: string;
+  readonly promptWords: number;
+  readonly pullRequest: BuildlogPullRequest;
+  readonly minutesToMerge: number;
+}
+
+export interface BuildlogDeliveryAttribution {
+  readonly deliveries: readonly BuildlogDelivery[];
+  readonly verifiedPullRequests: number;
+  readonly ambiguousPullRequests: number;
+  readonly unlinkedPullRequests: number;
 }
 
 export interface BuildlogPromptQuote {
@@ -60,8 +105,28 @@ export interface BuildlogOperatorStats {
   readonly totalPrompts: number;
   readonly uniqueSessions: number;
   readonly totalWords: number;
+  readonly avgPromptWords: number;
   readonly medianWords: number;
   readonly shortPromptsPct: number;
+  readonly avgSessionMinutes: number | null;
+  readonly medianSessionMinutes: number | null;
+  readonly avgPromptsPerSession: number;
+  readonly observedTurns: number;
+  readonly medianTurnCookSec: number | null;
+  readonly avgTurnCookSec: number | null;
+  readonly p90TurnCookSec: number | null;
+  readonly totalToolCalls: number;
+  readonly avgToolCallsPerPrompt: number;
+  readonly matchedMergesCount: number;
+  readonly medianPromptToMergeMin: number | null;
+  readonly p25PromptToMergeMin: number | null;
+  readonly p75PromptToMergeMin: number | null;
+  readonly p90PromptToMergeMin: number | null;
+  readonly shippingPromptsCount: number;
+  readonly medianLinesPerShippingPrompt: number | null;
+  readonly avgLinesPerShippingPrompt: number | null;
+  readonly maxSinglePromptLines: number | null;
+  readonly maxSinglePromptWords: number | null;
   readonly rapidBurstsUnder2m: number;
   readonly fastestCrossSessionSwitchSec: number;
   readonly peakConcurrentSessions: number;
@@ -77,6 +142,7 @@ export interface BuildlogOperatorTelemetry {
   readonly events: readonly BuildlogPromptEvent[];
   readonly habits: readonly BuildlogHabitPattern[];
   readonly featuredQuotes: readonly BuildlogPromptQuote[];
+  readonly attribution: BuildlogDeliveryAttribution;
 }
 
 export interface BuildlogSeriesPoint {
@@ -217,11 +283,13 @@ export interface BuildlogPromptSessionWatermark {
   readonly mtimeMs: number;
   readonly lastTimestampMs: number;
   readonly promptCount: number;
+  readonly parserVersion?: number | undefined;
 }
 
 export interface BuildlogPromptsCache {
   readonly schemaVersion: 1;
   readonly updatedAt: string;
+  readonly commitCacheUpdatedAt?: string | undefined;
   readonly watermarks: Readonly<Record<string, BuildlogPromptSessionWatermark>>;
   readonly events: readonly BuildlogPromptEvent[];
 }

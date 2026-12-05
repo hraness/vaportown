@@ -1,26 +1,26 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T23:56:48.946Z",
+  "updatedAt": "2026-12-05T01:06:37.506Z",
   "watermarks": {
     "vapor": {
-      "lastSeenSha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
-      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
-      "commitCount": 29
+      "lastSeenSha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+      "lastSyncedAt": "2026-12-05T01:06:37.506Z",
+      "commitCount": 31
     },
     "vaportown": {
-      "lastSeenSha": "5e7776798521144bb1423eca17410eadec632f84",
-      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
-      "commitCount": 42
+      "lastSeenSha": "bf314061deef4ed95fafd799ee93d1d427d04c5d",
+      "lastSyncedAt": "2026-12-05T01:06:37.506Z",
+      "commitCount": 48
     },
     "vapor-plugin-claude-reset": {
-      "lastSeenSha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
-      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
-      "commitCount": 15
+      "lastSeenSha": "a8bb7d53771a169f5181f9e22096d89b97e26222",
+      "lastSyncedAt": "2026-12-05T01:06:37.506Z",
+      "commitCount": 16
     },
     "vapor-browser": {
-      "lastSeenSha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
-      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
-      "commitCount": 17
+      "lastSeenSha": "8283ba141cfe80db5538fa92c42b488200029de8",
+      "lastSyncedAt": "2026-12-05T01:06:37.506Z",
+      "commitCount": 19
     },
     "vapor-diagrams": {
       "lastSeenSha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
@@ -1771,6 +1771,160 @@
       "deletions": 1185,
       "commitUrl": "https://github.com/hraness/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
       "prUrl": "https://github.com/hraness/vapor-mac/pull/17"
+    },
+    {
+      "repo": "vapor-browser",
+      "sha": "d6baa0926ea3826addde1dd0eacfdff6553234ac",
+      "shortSha": "d6baa09",
+      "timestamp": "2026-12-04T19:59:05-04:00",
+      "timestampMs": 1796428745000,
+      "subject": "feat: add macOS app icon and high-legibility human handoff footer (v0.3.0) (#19)",
+      "prNumber": 19,
+      "filesChanged": 15,
+      "insertions": 966,
+      "deletions": 57,
+      "commitUrl": "https://github.com/hraness/vapor-browser/commit/d6baa0926ea3826addde1dd0eacfdff6553234ac",
+      "prUrl": "https://github.com/hraness/vapor-browser/pull/19"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "2e9f8d59be0a34c2eeec4725454f19becc0c1514",
+      "shortSha": "2e9f8d5",
+      "timestamp": "2026-12-04T19:59:18-04:00",
+      "timestampMs": 1796428758000,
+      "subject": "feat(web): add /browser landing page, highlight Vapor.app & modes of use, and strip non-production surface links (#51)",
+      "prNumber": 51,
+      "filesChanged": 6,
+      "insertions": 476,
+      "deletions": 98,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/2e9f8d59be0a34c2eeec4725454f19becc0c1514",
+      "prUrl": "https://github.com/hraness/vaportown/pull/51"
+    },
+    {
+      "repo": "vapor",
+      "sha": "b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
+      "shortSha": "b6d2dab",
+      "timestamp": "2026-12-04T19:59:26-04:00",
+      "timestampMs": 1796428766000,
+      "subject": "perf(budgets): ratchet binary size, dispatch p99, and VT throughput ceilings (#34)",
+      "prNumber": 34,
+      "filesChanged": 1,
+      "insertions": 11,
+      "deletions": 11,
+      "commitUrl": "https://github.com/hraness/vapor/commit/b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
+      "prUrl": "https://github.com/hraness/vapor/pull/34"
+    },
+    {
+      "repo": "vapor-browser",
+      "sha": "8283ba141cfe80db5538fa92c42b488200029de8",
+      "shortSha": "8283ba1",
+      "timestamp": "2026-12-04T19:59:54-04:00",
+      "timestampMs": 1796428794000,
+      "subject": "perf(budgets): ratchet swift_test_ms ceiling from 15s to 6s (#20)",
+      "prNumber": 20,
+      "filesChanged": 1,
+      "insertions": 3,
+      "deletions": 3,
+      "commitUrl": "https://github.com/hraness/vapor-browser/commit/8283ba141cfe80db5538fa92c42b488200029de8",
+      "prUrl": "https://github.com/hraness/vapor-browser/pull/20"
+    },
+    {
+      "repo": "vapor-plugin-claude-reset",
+      "sha": "a8bb7d53771a169f5181f9e22096d89b97e26222",
+      "shortSha": "a8bb7d5",
+      "timestamp": "2026-12-04T19:59:58-04:00",
+      "timestampMs": 1796428798000,
+      "subject": "perf(budgets): ratchet swift_test_ms ceiling from 15s to 6s (#16)",
+      "prNumber": 16,
+      "filesChanged": 1,
+      "insertions": 3,
+      "deletions": 3,
+      "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/a8bb7d53771a169f5181f9e22096d89b97e26222",
+      "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/16"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "dbeecddf8869b6dff5c255c53eada06a60041cad",
+      "shortSha": "dbeecdd",
+      "timestamp": "2026-12-04T20:02:03-04:00",
+      "timestampMs": 1796428923000,
+      "subject": "fix(ui): resolve ra check glyph overlap on mobile and code comment WCAG contrast (#52)",
+      "prNumber": 52,
+      "filesChanged": 2,
+      "insertions": 22,
+      "deletions": 0,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/dbeecddf8869b6dff5c255c53eada06a60041cad",
+      "prUrl": "https://github.com/hraness/vaportown/pull/52"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
+      "shortSha": "159472c",
+      "timestamp": "2026-12-04T20:03:04-04:00",
+      "timestampMs": 1796428984000,
+      "subject": "feat(buildlog): add multi-granularity code velocity charts, agy prompt telemetry, and operator habits (#53)",
+      "prNumber": 53,
+      "filesChanged": 14,
+      "insertions": 7094,
+      "deletions": 146,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
+      "prUrl": "https://github.com/hraness/vaportown/pull/53"
+    },
+    {
+      "repo": "vapor",
+      "sha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+      "shortSha": "14aa083",
+      "timestamp": "2026-12-04T20:26:15-04:00",
+      "timestampMs": 1796430375000,
+      "subject": "feat(vapord): sort GET /v1/projects by active Rex session then recent mtime (#35)",
+      "prNumber": 35,
+      "filesChanged": 1,
+      "insertions": 177,
+      "deletions": 22,
+      "commitUrl": "https://github.com/hraness/vapor/commit/14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+      "prUrl": "https://github.com/hraness/vapor/pull/35"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+      "shortSha": "3527d2a",
+      "timestamp": "2026-12-04T20:26:49-04:00",
+      "timestampMs": 1796430409000,
+      "subject": "feat(web): add /router and /dispatch landing pages and unifying homepage narrative (#54)",
+      "prNumber": 54,
+      "filesChanged": 7,
+      "insertions": 911,
+      "deletions": 66,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+      "prUrl": "https://github.com/hraness/vaportown/pull/54"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
+      "shortSha": "d44d22f",
+      "timestamp": "2026-12-04T20:27:09-04:00",
+      "timestampMs": 1796430429000,
+      "subject": "feat(web): mount full-width 3D hero above Meet Vapor with mobile-safe top-right orbit toggle (#55)",
+      "prNumber": 55,
+      "filesChanged": 3,
+      "insertions": 185,
+      "deletions": 4,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
+      "prUrl": "https://github.com/hraness/vaportown/pull/55"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "bf314061deef4ed95fafd799ee93d1d427d04c5d",
+      "shortSha": "bf31406",
+      "timestamp": "2026-12-04T20:59:59-04:00",
+      "timestampMs": 1796432399000,
+      "subject": "Launch Vapor Music at /music (#57)",
+      "prNumber": 57,
+      "filesChanged": 43,
+      "insertions": 5067,
+      "deletions": 5,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/bf314061deef4ed95fafd799ee93d1d427d04c5d",
+      "prUrl": "https://github.com/hraness/vaportown/pull/57"
     }
   ]
 }

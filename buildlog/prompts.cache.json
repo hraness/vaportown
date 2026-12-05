@@ -1,1946 +1,1811 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T23:59:00.221Z",
+  "updatedAt": "2026-12-05T01:09:00.445Z",
+  "commitCacheUpdatedAt": "2026-12-05T01:06:37.506Z",
   "watermarks": {
-    "103399": {
-      "mtimeMs": 1796402484432.025,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "117811": {
-      "mtimeMs": 1796414605413.3857,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "202114": {
-      "mtimeMs": 1795052080621.2344,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "600476": {
-      "mtimeMs": 1795176158187.4773,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "773419": {
-      "mtimeMs": 1796418282605.3486,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "911227": {
-      "mtimeMs": 1795135038282.0286,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "934719": {
-      "mtimeMs": 1796411952785.3245,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "936573": {
-      "mtimeMs": 1796270880925.6367,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "002216": {
-      "mtimeMs": 1795096335618.9604,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "02dede": {
-      "mtimeMs": 1796414374303.6208,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "04c0d1": {
-      "mtimeMs": 1796405986624.0366,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "090759": {
-      "mtimeMs": 1796427474863.9102,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "0936c4": {
-      "mtimeMs": 1794945861000.6501,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "0a8d4d": {
-      "mtimeMs": 1796422035036.5842,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "0ad6d9": {
-      "mtimeMs": 1796408854351.1838,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "0bb605": {
-      "mtimeMs": 1796399847731.2563,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "0fe917": {
-      "mtimeMs": 1796420823798.6187,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "11e9ee": {
-      "mtimeMs": 1796415970809.891,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1515b3": {
-      "mtimeMs": 1796423818466.9841,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "174d5a": {
-      "mtimeMs": 1796423472679.68,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1a9021": {
-      "mtimeMs": 1796414786280.068,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1aae95": {
-      "mtimeMs": 1796405890471.0264,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1b4e1d": {
-      "mtimeMs": 1796421778627.92,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1b742c": {
-      "mtimeMs": 1796415967321.5876,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1c3624": {
-      "mtimeMs": 1796417818596.8118,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "1f1c6a": {
-      "mtimeMs": 1796336497409.2332,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "209a2d": {
-      "mtimeMs": 1796270785608.4373,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "211da8": {
-      "mtimeMs": 1796408527417.6765,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "23e4fc": {
-      "mtimeMs": 1796418121197.6804,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "23fcde": {
-      "mtimeMs": 1796423989429.957,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "275ac6": {
-      "mtimeMs": 1796420875481.205,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "28914b": {
-      "mtimeMs": 1796402085847.1619,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "29d5da": {
-      "mtimeMs": 1796411277706.0884,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "2a8586": {
-      "mtimeMs": 1796414827843.268,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "2d32df": {
-      "mtimeMs": 1796318058983.0808,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3101f5": {
-      "mtimeMs": 1796424015690.163,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3243c4": {
-      "mtimeMs": 1796418380952.1414,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "33bcb4": {
-      "mtimeMs": 1796402028581.5122,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "36260d": {
-      "mtimeMs": 1796408469824.5574,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3941bb": {
-      "mtimeMs": 1796414682930.4448,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3cf62f": {
-      "mtimeMs": 1796273968514.6877,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3d727f": {
-      "mtimeMs": 1796416637489.5295,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3e5aa5": {
-      "mtimeMs": 1796406864805.2227,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3f2685": {
-      "mtimeMs": 1796414189019.4941,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3f2bb0": {
-      "mtimeMs": 1796424057556.932,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "3f97c3": {
-      "mtimeMs": 1796423817593.203,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "404fa2": {
-      "mtimeMs": 1796408434163.0505,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "40c733": {
-      "mtimeMs": 1796402194062.049,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "41d848": {
-      "mtimeMs": 1796423196711.159,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "41f5ac": {
-      "mtimeMs": 1796420792498.4646,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "423e14": {
-      "mtimeMs": 1796422948350.8196,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "45c4b5": {
-      "mtimeMs": 1796427465434.499,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "45ef9b": {
-      "mtimeMs": 1796404787094.6064,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "48e51b": {
-      "mtimeMs": 1794748827171.408,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "4a2432": {
-      "mtimeMs": 1796418448228.385,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "4d41c5": {
-      "mtimeMs": 1796421473402.2578,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "4e6de4": {
-      "mtimeMs": 1796270438385.7056,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "4ee01c": {
-      "mtimeMs": 1796412872960.8367,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "5044cb": {
-      "mtimeMs": 1796403768933.1333,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "50f05e": {
-      "mtimeMs": 1796417194697.8486,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "51d8ce": {
-      "mtimeMs": 1796400918936.4167,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
     "5413f3": {
-      "mtimeMs": 1796428730411.2598,
-      "lastTimestampMs": 1796428489000,
-      "promptCount": 2
-    },
-    "54900d": {
-      "mtimeMs": 1796399751633.598,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "584e26": {
-      "mtimeMs": 1796418460242.722,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "5ae882": {
-      "mtimeMs": 1796270393951.477,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "5b985e": {
-      "mtimeMs": 1796425863735.4656,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "5c9e85": {
-      "mtimeMs": 1795050480472.7056,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "5d7557": {
-      "mtimeMs": 1796426656616.221,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "60a8c5": {
-      "mtimeMs": 1796403725864.2654,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "61ef14": {
-      "mtimeMs": 1796405696977.087,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "63b19d": {
-      "mtimeMs": 1796407352294.052,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "6654b1": {
-      "mtimeMs": 1795045549503.3035,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "67018b": {
-      "mtimeMs": 1796270306224.747,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "6a40dd": {
-      "mtimeMs": 1796403012898.1985,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "6db7c9": {
-      "mtimeMs": 1796421712134.9395,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "6dc0dc": {
-      "mtimeMs": 1796426490828.4995,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "6e5ca8": {
-      "mtimeMs": 1796271113066.6724,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "6e8633": {
-      "mtimeMs": 1796420840579.101,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "70ba28": {
-      "mtimeMs": 1796412651023.4236,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7263b2": {
-      "mtimeMs": 1796419850042.5237,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "72e646": {
-      "mtimeMs": 1796420903797.9316,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "73098f": {
-      "mtimeMs": 1795113618362.5874,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "73b24c": {
-      "mtimeMs": 1795393212711.8574,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "75d86d": {
-      "mtimeMs": 1796401335530.6208,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "76b36f": {
-      "mtimeMs": 1796417642226.3738,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "76ce46": {
-      "mtimeMs": 1795125450677.8271,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7898d0": {
-      "mtimeMs": 1796416498008.686,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "794a58": {
-      "mtimeMs": 1796414763765.863,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7ac1eb": {
-      "mtimeMs": 1796419851099.7593,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7c9eac": {
-      "mtimeMs": 1795123693942.0376,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7e5865": {
-      "mtimeMs": 1795125450982.4253,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7f8965": {
-      "mtimeMs": 1796423347296.3308,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7fbcd1": {
-      "mtimeMs": 1796409515921.7915,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7fc633": {
-      "mtimeMs": 1796419691646.5457,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "7fddad": {
-      "mtimeMs": 1796402064194.127,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "80a9a7": {
-      "mtimeMs": 1796413284386.6365,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "810b93": {
-      "mtimeMs": 1796399960495.659,
-      "lastTimestampMs": 0,
-      "promptCount": 0
+      "mtimeMs": 1796430768316.0059,
+      "parserVersion": 2,
+      "lastTimestampMs": 1796430691000,
+      "promptCount": 3
     },
     "8172e9": {
-      "mtimeMs": 1796428740171.513,
+      "mtimeMs": 1796428974132.3733,
+      "parserVersion": 2,
       "lastTimestampMs": 1796428541000,
-      "promptCount": 44
-    },
-    "81a03e": {
-      "mtimeMs": 1795128967476.6848,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "83aef0": {
-      "mtimeMs": 1796409397183.1812,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "843f2a": {
-      "mtimeMs": 1796426485630.9175,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "8a6942": {
-      "mtimeMs": 1796404831756.7844,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "8a911c": {
-      "mtimeMs": 1795092892522.9812,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "8b1c96": {
-      "mtimeMs": 1795096521395.4312,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "8b3be6": {
-      "mtimeMs": 1796423689140.4575,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "8e7f27": {
-      "mtimeMs": 1796401936424.2585,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "908e5e": {
-      "mtimeMs": 1796270622232.9568,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "90e8d8": {
-      "mtimeMs": 1796422589445.1501,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "91d1cf": {
-      "mtimeMs": 1796414053515.8213,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "950ce3": {
-      "mtimeMs": 1795128787899.006,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "95e936": {
-      "mtimeMs": 1796418931044.1973,
-      "lastTimestampMs": 0,
-      "promptCount": 0
+      "promptCount": 17
     },
     "9672ac": {
       "mtimeMs": 1796406052117.815,
+      "parserVersion": 2,
       "lastTimestampMs": 1796405582000,
-      "promptCount": 13
-    },
-    "96a2b2": {
-      "mtimeMs": 1796402803138.455,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "9840fd": {
-      "mtimeMs": 1794972162807.6714,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "9a59c7": {
-      "mtimeMs": 1796273725886.2969,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "a20210": {
-      "mtimeMs": 1796425604918.3372,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "a3c108": {
-      "mtimeMs": 1796406821843.3552,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "a522d8": {
-      "mtimeMs": 1796426509109.415,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "a8842b": {
-      "mtimeMs": 1796427363974.673,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "a9b4b3": {
-      "mtimeMs": 1796399862823.9946,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "a9fe42": {
-      "mtimeMs": 1795128844258.968,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "adad62": {
-      "mtimeMs": 1796415972110.4028,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b2e52a": {
-      "mtimeMs": 1796418180478.4744,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b3bede": {
-      "mtimeMs": 1796407262138.025,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b47bcb": {
-      "mtimeMs": 1796417001416.6006,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b48bc7": {
-      "mtimeMs": 1796415078466.7925,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b5709b": {
-      "mtimeMs": 1796428249963.76,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b57a72": {
-      "mtimeMs": 1795113619185.3042,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b69836": {
-      "mtimeMs": 1795105575300.4255,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b7793b": {
-      "mtimeMs": 1796421791948.0718,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b823a5": {
-      "mtimeMs": 1796406772513.719,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "b977be": {
-      "mtimeMs": 1796425404127.6384,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "bba99d": {
-      "mtimeMs": 1796422874266.2988,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "bbd114": {
-      "mtimeMs": 1796423700322.8052,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "bf9745": {
-      "mtimeMs": 1796414800955.978,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "bfa9b8": {
-      "mtimeMs": 1795382643175.13,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "c0a2af": {
-      "mtimeMs": 1795113543467.4385,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "c6007e": {
-      "mtimeMs": 1796316114792.8994,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "c6463f": {
-      "mtimeMs": 1796272009269.5693,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ca9c6b": {
-      "mtimeMs": 1795099900337.472,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "cd0ed6": {
-      "mtimeMs": 1796421757642.9417,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "cd81bf": {
-      "mtimeMs": 1795098420615.109,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ced605": {
-      "mtimeMs": 1796421527527.871,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "d106df": {
-      "mtimeMs": 1796412427176.6611,
-      "lastTimestampMs": 0,
-      "promptCount": 0
+      "promptCount": 12
     },
     "d22e9f": {
-      "mtimeMs": 1796428645738.4255,
-      "lastTimestampMs": 1796428201000,
-      "promptCount": 30
-    },
-    "d22f92": {
-      "mtimeMs": 1796403752840.82,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "d403e1": {
-      "mtimeMs": 1796415089479.8245,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "d51190": {
-      "mtimeMs": 1796304255803.2153,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "d51c8c": {
-      "mtimeMs": 1796404789067.624,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "d770b7": {
-      "mtimeMs": 1796407096079.104,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "d80b8d": {
-      "mtimeMs": 1796416946704.8416,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "dbf570": {
-      "mtimeMs": 1796417934606.6172,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "de0e29": {
-      "mtimeMs": 1796403891990.4153,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "de13cb": {
-      "mtimeMs": 1796417605104.9316,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "dfb92c": {
-      "mtimeMs": 1796425570745.3179,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "e05922": {
-      "mtimeMs": 1796428738230.3472,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "e0e247": {
-      "mtimeMs": 1796413111720.559,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "e13784": {
-      "mtimeMs": 1796422774641.727,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "e1ea44": {
-      "mtimeMs": 1796311638137.7864,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "e43689": {
-      "mtimeMs": 1796402781625.442,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "e526ab": {
-      "mtimeMs": 1796417098085.391,
-      "lastTimestampMs": 0,
-      "promptCount": 0
+      "mtimeMs": 1796430549471.2112,
+      "parserVersion": 2,
+      "lastTimestampMs": 1796430041000,
+      "promptCount": 32
     },
     "e6f043": {
-      "mtimeMs": 1796427716915.0193,
-      "lastTimestampMs": 1796427251000,
-      "promptCount": 25
+      "mtimeMs": 1796430545013.6926,
+      "parserVersion": 2,
+      "lastTimestampMs": 1796430171000,
+      "promptCount": 26
     },
     "e78567": {
-      "mtimeMs": 1796428736502.0972,
-      "lastTimestampMs": 1796428271000,
-      "promptCount": 7
-    },
-    "e8c6f4": {
-      "mtimeMs": 1796419781484.7349,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ea45cc": {
-      "mtimeMs": 1795132720283.1633,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "eb289a": {
-      "mtimeMs": 1796409470254.8647,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ebc327": {
-      "mtimeMs": 1796426128901.912,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ec46ca": {
-      "mtimeMs": 1796409708953.7156,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ec7ca0": {
-      "mtimeMs": 1796318388411.0215,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ecceaf": {
-      "mtimeMs": 1796418908893.5342,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "edc036": {
-      "mtimeMs": 1796421686377.6843,
-      "lastTimestampMs": 0,
-      "promptCount": 0
+      "mtimeMs": 1796430796554.2527,
+      "parserVersion": 2,
+      "lastTimestampMs": 1796429109000,
+      "promptCount": 8
     },
     "efb899": {
-      "mtimeMs": 1796428731269.574,
+      "mtimeMs": 1796428836650.176,
+      "parserVersion": 2,
       "lastTimestampMs": 1796428384000,
       "promptCount": 5
-    },
-    "f151de": {
-      "mtimeMs": 1796403792990.738,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f1d91e": {
-      "mtimeMs": 1795132679230.5266,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f1f4b7": {
-      "mtimeMs": 1796419551755.2278,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f5b7f1": {
-      "mtimeMs": 1795084072854.4636,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f65d5a": {
-      "mtimeMs": 1796421148942.3096,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f698fe": {
-      "mtimeMs": 1796425237754.4949,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f7c002": {
-      "mtimeMs": 1796419581369.3608,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f88ddf": {
-      "mtimeMs": 1796421365086.1848,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "f8b5fc": {
-      "mtimeMs": 1795134354676.9187,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "fb5259": {
-      "mtimeMs": 1796411201410.321,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "fd2d9a": {
-      "mtimeMs": 1794756535158.4023,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "fd61df": {
-      "mtimeMs": 1795048606979.5537,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "fe8793": {
-      "mtimeMs": 1796270506179.4844,
-      "lastTimestampMs": 0,
-      "promptCount": 0
-    },
-    "ff1e7b": {
-      "mtimeMs": 1796273964313,
-      "lastTimestampMs": 0,
-      "promptCount": 0
     }
   },
   "events": [
     {
-      "id": "9672ac:1796399547000",
-      "sessionKey": "9672ac",
-      "timestamp": "2026-12-04T11:52:27-04:00",
-      "timestampMs": 1796399547000,
-      "words": 131,
-      "chars": 706
-    },
-    {
-      "id": "9672ac:1796400320000",
+      "id": "9672ac:1796400320000:24",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T12:05:20-04:00",
       "timestampMs": 1796400320000,
       "words": 244,
-      "chars": 1303
+      "chars": 1303,
+      "toolCalls": 5,
+      "observedEndMs": 1796400349000,
+      "turnDurationSec": 29
     },
     {
-      "id": "9672ac:1796400708000",
+      "id": "9672ac:1796400708000:33",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T12:11:48-04:00",
       "timestampMs": 1796400708000,
       "words": 77,
-      "chars": 409
+      "chars": 409,
+      "toolCalls": 9,
+      "observedEndMs": 1796400913000,
+      "turnDurationSec": 205
     },
     {
-      "id": "8172e9:1796400926000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:15:26-04:00",
-      "timestampMs": 1796400926000,
-      "words": 40,
-      "chars": 229
-    },
-    {
-      "id": "9672ac:1796401173000",
+      "id": "9672ac:1796401173000:52",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T12:19:33-04:00",
       "timestampMs": 1796401173000,
       "words": 96,
-      "chars": 554
+      "chars": 554,
+      "toolCalls": 3,
+      "observedEndMs": 1796401396000,
+      "turnDurationSec": 223
     },
     {
-      "id": "8172e9:1796401308000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:21:48-04:00",
-      "timestampMs": 1796401308000,
-      "words": 58,
-      "chars": 352
-    },
-    {
-      "id": "8172e9:1796401410000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:23:30-04:00",
-      "timestampMs": 1796401410000,
-      "words": 7,
-      "chars": 49
-    },
-    {
-      "id": "9672ac:1796401443000",
+      "id": "9672ac:1796401443000:61",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T12:24:03-04:00",
       "timestampMs": 1796401443000,
       "words": 11,
-      "chars": 65
+      "chars": 65,
+      "toolCalls": 2,
+      "observedEndMs": 1796401453000,
+      "turnDurationSec": 10
     },
     {
-      "id": "9672ac:1796401579000",
+      "id": "9672ac:1796401579000:67",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T12:26:19-04:00",
       "timestampMs": 1796401579000,
       "words": 28,
-      "chars": 128
+      "chars": 128,
+      "toolCalls": 63,
+      "observedEndMs": 1796403237000,
+      "turnDurationSec": 1658
     },
     {
-      "id": "8172e9:1796401710000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:28:30-04:00",
-      "timestampMs": 1796401710000,
-      "words": 45,
-      "chars": 261
-    },
-    {
-      "id": "8172e9:1796401844000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:30:44-04:00",
-      "timestampMs": 1796401844000,
-      "words": 8,
-      "chars": 52
-    },
-    {
-      "id": "8172e9:1796401910000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:31:50-04:00",
-      "timestampMs": 1796401910000,
-      "words": 15,
-      "chars": 88
-    },
-    {
-      "id": "8172e9:1796401981000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:33:01-04:00",
-      "timestampMs": 1796401981000,
-      "words": 15,
-      "chars": 80
-    },
-    {
-      "id": "8172e9:1796402168000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T12:36:08-04:00",
-      "timestampMs": 1796402168000,
-      "words": 182,
-      "chars": 1009
-    },
-    {
-      "id": "8172e9:1796402492000",
+      "id": "8172e9:1796402492000:60",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T12:41:32-04:00",
       "timestampMs": 1796402492000,
       "words": 27,
-      "chars": 141
+      "chars": 141,
+      "toolCalls": 1,
+      "observedEndMs": 1796402531000,
+      "turnDurationSec": 39
     },
     {
-      "id": "8172e9:1796402626000",
+      "id": "8172e9:1796402626000:64",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T12:43:46-04:00",
       "timestampMs": 1796402626000,
       "words": 33,
-      "chars": 176
+      "chars": 176,
+      "toolCalls": 0,
+      "observedEndMs": 1796402626000,
+      "turnDurationSec": 0
     },
     {
-      "id": "9672ac:1796403612000",
+      "id": "9672ac:1796403612000:174",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:00:12-04:00",
       "timestampMs": 1796403612000,
       "words": 94,
-      "chars": 498
+      "chars": 498,
+      "toolCalls": 6,
+      "observedEndMs": 1796403667000,
+      "turnDurationSec": 55
     },
     {
-      "id": "9672ac:1796404373000",
+      "id": "9672ac:1796404373000:187",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:12:53-04:00",
       "timestampMs": 1796404373000,
       "words": 71,
-      "chars": 360
+      "chars": 360,
+      "toolCalls": 26,
+      "observedEndMs": 1796404961000,
+      "turnDurationSec": 588
     },
     {
-      "id": "9672ac:1796404977000",
+      "id": "9672ac:1796404977000:232",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:22:57-04:00",
       "timestampMs": 1796404977000,
       "words": 17,
-      "chars": 94
+      "chars": 94,
+      "toolCalls": 0,
+      "observedEndMs": 1796404977000,
+      "turnDurationSec": 0
     },
     {
-      "id": "8172e9:1796404993000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T13:23:13-04:00",
-      "timestampMs": 1796404993000,
-      "words": 10,
-      "chars": 38
-    },
-    {
-      "id": "9672ac:1796405025000",
+      "id": "9672ac:1796405025000:234",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:23:45-04:00",
       "timestampMs": 1796405025000,
       "words": 19,
-      "chars": 116
+      "chars": 116,
+      "toolCalls": 19,
+      "observedEndMs": 1796405186000,
+      "turnDurationSec": 161
     },
     {
-      "id": "8172e9:1796405312000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T13:28:32-04:00",
-      "timestampMs": 1796405312000,
-      "words": 4,
-      "chars": 21
-    },
-    {
-      "id": "9672ac:1796405352000",
+      "id": "9672ac:1796405352000:265",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:29:12-04:00",
       "timestampMs": 1796405352000,
       "words": 15,
-      "chars": 67
+      "chars": 67,
+      "toolCalls": 0,
+      "observedEndMs": 1796405352000,
+      "turnDurationSec": 0
     },
     {
-      "id": "9672ac:1796405454000",
+      "id": "9672ac:1796405454000:267",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:30:54-04:00",
       "timestampMs": 1796405454000,
       "words": 104,
-      "chars": 600
+      "chars": 600,
+      "toolCalls": 2,
+      "observedEndMs": 1796405476000,
+      "turnDurationSec": 22
     },
     {
-      "id": "d22e9f:1796405497000",
+      "id": "d22e9f:1796405497000:0",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T13:31:37-04:00",
       "timestampMs": 1796405497000,
       "words": 105,
-      "chars": 596
+      "chars": 596,
+      "toolCalls": 31,
+      "observedEndMs": 1796405703000,
+      "turnDurationSec": 206
     },
     {
-      "id": "9672ac:1796405582000",
+      "id": "9672ac:1796405582000:272",
       "sessionKey": "9672ac",
       "timestamp": "2026-12-04T13:33:02-04:00",
       "timestampMs": 1796405582000,
       "words": 16,
-      "chars": 90
+      "chars": 90,
+      "toolCalls": 7,
+      "observedEndMs": 1796406038000,
+      "turnDurationSec": 456
     },
     {
-      "id": "d22e9f:1796405971000",
+      "id": "d22e9f:1796405971000:47",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T13:39:31-04:00",
       "timestampMs": 1796405971000,
       "words": 86,
-      "chars": 466
+      "chars": 466,
+      "toolCalls": 4,
+      "observedEndMs": 1796405987000,
+      "turnDurationSec": 16
     },
     {
-      "id": "8172e9:1796405982000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T13:39:42-04:00",
-      "timestampMs": 1796405982000,
-      "words": 2,
-      "chars": 13
-    },
-    {
-      "id": "d22e9f:1796406240000",
+      "id": "d22e9f:1796406240000:54",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T13:44:00-04:00",
       "timestampMs": 1796406240000,
       "words": 108,
-      "chars": 628
+      "chars": 628,
+      "toolCalls": 3,
+      "observedEndMs": 1796406264000,
+      "turnDurationSec": 24
     },
     {
-      "id": "d22e9f:1796406388000",
+      "id": "d22e9f:1796406388000:60",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T13:46:28-04:00",
       "timestampMs": 1796406388000,
       "words": 44,
-      "chars": 245
+      "chars": 245,
+      "toolCalls": 41,
+      "observedEndMs": 1796407705000,
+      "turnDurationSec": 1317,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 1,
+          "observedAtMs": 1796407705000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796406454000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T13:47:34-04:00",
-      "timestampMs": 1796406454000,
-      "words": 114,
-      "chars": 687
-    },
-    {
-      "id": "8172e9:1796407032000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T13:57:12-04:00",
-      "timestampMs": 1796407032000,
-      "words": 14,
-      "chars": 81
-    },
-    {
-      "id": "8172e9:1796407315000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T14:01:55-04:00",
-      "timestampMs": 1796407315000,
-      "words": 13,
-      "chars": 61
-    },
-    {
-      "id": "8172e9:1796407395000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T14:03:15-04:00",
-      "timestampMs": 1796407395000,
-      "words": 34,
-      "chars": 171
-    },
-    {
-      "id": "d22e9f:1796407898000",
+      "id": "d22e9f:1796407898000:134",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T14:11:38-04:00",
       "timestampMs": 1796407898000,
       "words": 92,
-      "chars": 479
+      "chars": 479,
+      "toolCalls": 8,
+      "observedEndMs": 1796408002000,
+      "turnDurationSec": 104
     },
     {
-      "id": "d22e9f:1796408024000",
+      "id": "d22e9f:1796408024000:151",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T14:13:44-04:00",
       "timestampMs": 1796408024000,
       "words": 13,
-      "chars": 71
+      "chars": 71,
+      "toolCalls": 0,
+      "observedEndMs": 1796408024000,
+      "turnDurationSec": 0
     },
     {
-      "id": "d22e9f:1796408163000",
+      "id": "d22e9f:1796408163000:153",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T14:16:03-04:00",
       "timestampMs": 1796408163000,
       "words": 113,
-      "chars": 647
+      "chars": 647,
+      "toolCalls": 19,
+      "observedEndMs": 1796408985000,
+      "turnDurationSec": 822,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 1,
+          "observedAtMs": 1796408985000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796408490000",
+      "id": "e6f043:1796408490000:0",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T14:21:30-04:00",
       "timestampMs": 1796408490000,
       "words": 181,
-      "chars": 1021
+      "chars": 1021,
+      "toolCalls": 101,
+      "observedEndMs": 1796409257000,
+      "turnDurationSec": 767,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 3,
+          "observedAtMs": 1796409243000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796408642000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T14:24:02-04:00",
-      "timestampMs": 1796408642000,
-      "words": 24,
-      "chars": 127
-    },
-    {
-      "id": "8172e9:1796408799000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T14:26:39-04:00",
-      "timestampMs": 1796408799000,
-      "words": 1,
-      "chars": 4
-    },
-    {
-      "id": "d22e9f:1796409168000",
+      "id": "d22e9f:1796409168000:191",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T14:32:48-04:00",
       "timestampMs": 1796409168000,
       "words": 165,
-      "chars": 944
+      "chars": 944,
+      "toolCalls": 41,
+      "observedEndMs": 1796409918000,
+      "turnDurationSec": 750,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 2,
+          "observedAtMs": 1796409918000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 1,
+          "observedAtMs": 1796409918000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 2,
+          "observedAtMs": 1796409918000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796409303000",
+      "id": "e6f043:1796409303000:149",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T14:35:03-04:00",
       "timestampMs": 1796409303000,
       "words": 9,
-      "chars": 49
+      "chars": 49,
+      "toolCalls": 6,
+      "observedEndMs": 1796409379000,
+      "turnDurationSec": 76
     },
     {
-      "id": "e6f043:1796409391000",
+      "id": "e6f043:1796409391000:160",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T14:36:31-04:00",
       "timestampMs": 1796409391000,
       "words": 30,
-      "chars": 146
+      "chars": 146,
+      "toolCalls": 1,
+      "observedEndMs": 1796409404000,
+      "turnDurationSec": 13
     },
     {
-      "id": "e6f043:1796409682000",
+      "id": "e6f043:1796409682000:164",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T14:41:22-04:00",
       "timestampMs": 1796409682000,
       "words": 6,
-      "chars": 21
+      "chars": 21,
+      "toolCalls": 7,
+      "observedEndMs": 1796409790000,
+      "turnDurationSec": 108
     },
     {
-      "id": "e6f043:1796409828000",
+      "id": "e6f043:1796409828000:179",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T14:43:48-04:00",
       "timestampMs": 1796409828000,
       "words": 8,
-      "chars": 45
+      "chars": 45,
+      "toolCalls": 3,
+      "observedEndMs": 1796409864000,
+      "turnDurationSec": 36
     },
     {
-      "id": "e6f043:1796409941000",
+      "id": "e6f043:1796409941000:186",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T14:45:41-04:00",
       "timestampMs": 1796409941000,
       "words": 27,
-      "chars": 153
+      "chars": 153,
+      "toolCalls": 1,
+      "observedEndMs": 1796409955000,
+      "turnDurationSec": 14
     },
     {
-      "id": "d22e9f:1796410757000",
+      "id": "d22e9f:1796410757000:257",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T14:59:17-04:00",
       "timestampMs": 1796410757000,
       "words": 105,
-      "chars": 567
+      "chars": 567,
+      "toolCalls": 34,
+      "observedEndMs": 1796412007000,
+      "turnDurationSec": 1250,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 3,
+          "observedAtMs": 1796412007000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 2,
+          "observedAtMs": 1796412007000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 3,
+          "observedAtMs": 1796412007000
+        },
+        {
+          "repo": "vaportown",
+          "number": 5,
+          "observedAtMs": 1796412007000
+        },
+        {
+          "repo": "vaportown",
+          "number": 6,
+          "observedAtMs": 1796412007000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796410929000",
+      "id": "e6f043:1796410929000:190",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T15:02:09-04:00",
       "timestampMs": 1796410929000,
       "words": 132,
-      "chars": 763
+      "chars": 763,
+      "toolCalls": 10,
+      "observedEndMs": 1796411036000,
+      "turnDurationSec": 107
     },
     {
-      "id": "e6f043:1796411170000",
+      "id": "e6f043:1796411170000:206",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T15:06:10-04:00",
       "timestampMs": 1796411170000,
       "words": 38,
-      "chars": 223
+      "chars": 223,
+      "toolCalls": 60,
+      "observedEndMs": 1796411752000,
+      "turnDurationSec": 582,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 6,
+          "observedAtMs": 1796411752000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796411822000",
+      "id": "e6f043:1796411822000:290",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T15:17:02-04:00",
       "timestampMs": 1796411822000,
       "words": 4,
-      "chars": 23
+      "chars": 23,
+      "toolCalls": 14,
+      "observedEndMs": 1796412116000,
+      "turnDurationSec": 294,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 7,
+          "observedAtMs": 1796412105000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796412184000",
+      "id": "d22e9f:1796412184000:320",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T15:23:04-04:00",
       "timestampMs": 1796412184000,
       "words": 78,
-      "chars": 448
+      "chars": 448,
+      "toolCalls": 4,
+      "observedEndMs": 1796412219000,
+      "turnDurationSec": 35
     },
     {
-      "id": "d22e9f:1796412329000",
+      "id": "d22e9f:1796412329000:327",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T15:25:29-04:00",
       "timestampMs": 1796412329000,
       "words": 43,
-      "chars": 266
+      "chars": 266,
+      "toolCalls": 3,
+      "observedEndMs": 1796412424000,
+      "turnDurationSec": 95
     },
     {
-      "id": "d22e9f:1796412533000",
+      "id": "d22e9f:1796412533000:335",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T15:28:53-04:00",
       "timestampMs": 1796412533000,
       "words": 5,
-      "chars": 22
+      "chars": 22,
+      "toolCalls": 27,
+      "observedEndMs": 1796413452000,
+      "turnDurationSec": 919,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 3,
+          "observedAtMs": 1796413452000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796412645000",
+      "id": "e6f043:1796412645000:322",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T15:30:45-04:00",
       "timestampMs": 1796412645000,
       "words": 119,
-      "chars": 648
+      "chars": 648,
+      "toolCalls": 52,
+      "observedEndMs": 1796413727000,
+      "turnDurationSec": 1082,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 4,
+          "observedAtMs": 1796413727000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 4,
+          "observedAtMs": 1796413727000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 1,
+          "observedAtMs": 1796413727000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 4,
+          "observedAtMs": 1796413727000
+        },
+        {
+          "repo": "vaportown",
+          "number": 8,
+          "observedAtMs": 1796413727000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796413738000",
+      "id": "d22e9f:1796413738000:384",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T15:48:58-04:00",
       "timestampMs": 1796413738000,
       "words": 99,
-      "chars": 558
+      "chars": 558,
+      "toolCalls": 0,
+      "observedEndMs": 1796413738000,
+      "turnDurationSec": 0
     },
     {
-      "id": "8172e9:1796413863000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T15:51:03-04:00",
-      "timestampMs": 1796413863000,
-      "words": 61,
-      "chars": 369
-    },
-    {
-      "id": "d22e9f:1796413912000",
+      "id": "d22e9f:1796413912000:386",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T15:51:52-04:00",
       "timestampMs": 1796413912000,
       "words": 21,
-      "chars": 125
+      "chars": 125,
+      "toolCalls": 26,
+      "observedEndMs": 1796414886000,
+      "turnDurationSec": 974,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 5,
+          "observedAtMs": 1796414886000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796414161000",
+      "id": "e6f043:1796414161000:407",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T15:56:01-04:00",
       "timestampMs": 1796414161000,
       "words": 142,
-      "chars": 797
+      "chars": 797,
+      "toolCalls": 6,
+      "observedEndMs": 1796414213000,
+      "turnDurationSec": 52
     },
     {
-      "id": "e6f043:1796414440000",
+      "id": "e6f043:1796414440000:417",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T16:00:40-04:00",
       "timestampMs": 1796414440000,
       "words": 42,
-      "chars": 237
+      "chars": 237,
+      "toolCalls": 33,
+      "observedEndMs": 1796415128000,
+      "turnDurationSec": 688,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 11,
+          "observedAtMs": 1796415087000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796414570000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T16:02:50-04:00",
-      "timestampMs": 1796414570000,
-      "words": 70,
-      "chars": 392
-    },
-    {
-      "id": "d22e9f:1796414899000",
+      "id": "d22e9f:1796414899000:435",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:08:19-04:00",
       "timestampMs": 1796414899000,
       "words": 22,
-      "chars": 127
+      "chars": 127,
+      "toolCalls": 13,
+      "observedEndMs": 1796415364000,
+      "turnDurationSec": 465,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 6,
+          "observedAtMs": 1796415358000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 5,
+          "observedAtMs": 1796415358000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796415452000",
+      "id": "d22e9f:1796415452000:464",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:17:32-04:00",
       "timestampMs": 1796415452000,
       "words": 29,
-      "chars": 137
+      "chars": 137,
+      "toolCalls": 17,
+      "observedEndMs": 1796415826000,
+      "turnDurationSec": 374
     },
     {
-      "id": "e6f043:1796415531000",
+      "id": "e6f043:1796415531000:483",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T16:18:51-04:00",
       "timestampMs": 1796415531000,
       "words": 206,
-      "chars": 1135
+      "chars": 1135,
+      "toolCalls": 16,
+      "observedEndMs": 1796416130000,
+      "turnDurationSec": 599,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 12,
+          "observedAtMs": 1796416130000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796415746000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T16:22:26-04:00",
-      "timestampMs": 1796415746000,
-      "words": 91,
-      "chars": 494
-    },
-    {
-      "id": "d22e9f:1796415899000",
+      "id": "d22e9f:1796415899000:502",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:24:59-04:00",
       "timestampMs": 1796415899000,
       "words": 9,
-      "chars": 44
+      "chars": 44,
+      "toolCalls": 10,
+      "observedEndMs": 1796416077000,
+      "turnDurationSec": 178,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 8,
+          "observedAtMs": 1796416077000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 6,
+          "observedAtMs": 1796416077000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796416138000",
+      "id": "e6f043:1796416138000:516",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T16:28:58-04:00",
       "timestampMs": 1796416138000,
       "words": 41,
-      "chars": 205
+      "chars": 205,
+      "toolCalls": 5,
+      "observedEndMs": 1796416214000,
+      "turnDurationSec": 76
     },
     {
-      "id": "d22e9f:1796416161000",
+      "id": "d22e9f:1796416161000:524",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:29:21-04:00",
       "timestampMs": 1796416161000,
       "words": 50,
-      "chars": 262
+      "chars": 262,
+      "toolCalls": 0,
+      "observedEndMs": 1796416161000,
+      "turnDurationSec": 0
     },
     {
-      "id": "d22e9f:1796416319000",
+      "id": "d22e9f:1796416319000:526",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:31:59-04:00",
       "timestampMs": 1796416319000,
       "words": 55,
-      "chars": 358
+      "chars": 358,
+      "toolCalls": 15,
+      "observedEndMs": 1796416648000,
+      "turnDurationSec": 329
     },
     {
-      "id": "e6f043:1796416329000",
+      "id": "e6f043:1796416329000:528",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T16:32:09-04:00",
       "timestampMs": 1796416329000,
       "words": 6,
-      "chars": 26
+      "chars": 26,
+      "toolCalls": 19,
+      "observedEndMs": 1796416586000,
+      "turnDurationSec": 257,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 5,
+          "observedAtMs": 1796416586000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 9,
+          "observedAtMs": 1796416586000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 7,
+          "observedAtMs": 1796416586000
+        },
+        {
+          "repo": "vaportown",
+          "number": 14,
+          "observedAtMs": 1796416586000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796416461000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T16:34:21-04:00",
-      "timestampMs": 1796416461000,
-      "words": 29,
-      "chars": 165
-    },
-    {
-      "id": "e6f043:1796416673000",
+      "id": "e6f043:1796416673000:562",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T16:37:53-04:00",
       "timestampMs": 1796416673000,
       "words": 99,
-      "chars": 505
+      "chars": 505,
+      "toolCalls": 16,
+      "observedEndMs": 1796417425000,
+      "turnDurationSec": 752,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 17,
+          "observedAtMs": 1796417385000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796416847000",
+      "id": "d22e9f:1796416847000:557",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:40:47-04:00",
       "timestampMs": 1796416847000,
       "words": 128,
-      "chars": 690
+      "chars": 690,
+      "toolCalls": 12,
+      "observedEndMs": 1796417103000,
+      "turnDurationSec": 256
     },
     {
-      "id": "8172e9:1796416948000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T16:42:28-04:00",
-      "timestampMs": 1796416948000,
-      "words": 55,
-      "chars": 319
-    },
-    {
-      "id": "d22e9f:1796417232000",
+      "id": "d22e9f:1796417232000:580",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:47:12-04:00",
       "timestampMs": 1796417232000,
       "words": 12,
-      "chars": 68
+      "chars": 68,
+      "toolCalls": 11,
+      "observedEndMs": 1796417486000,
+      "turnDurationSec": 254
     },
     {
-      "id": "d22e9f:1796417491000",
+      "id": "d22e9f:1796417491000:601",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T16:51:31-04:00",
       "timestampMs": 1796417491000,
       "words": 10,
-      "chars": 63
+      "chars": 63,
+      "toolCalls": 15,
+      "observedEndMs": 1796419023000,
+      "turnDurationSec": 1532,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 6,
+          "observedAtMs": 1796418134000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 10,
+          "observedAtMs": 1796419023000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 2,
+          "observedAtMs": 1796419023000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 1,
+          "observedAtMs": 1796418923000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 8,
+          "observedAtMs": 1796419023000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796417842000",
+      "id": "e6f043:1796417842000:599",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T16:57:22-04:00",
       "timestampMs": 1796417842000,
       "words": 125,
-      "chars": 786
+      "chars": 786,
+      "toolCalls": 47,
+      "observedEndMs": 1796418754000,
+      "turnDurationSec": 912,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 19,
+          "observedAtMs": 1796418754000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796417908000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T16:58:28-04:00",
-      "timestampMs": 1796417908000,
-      "words": 69,
-      "chars": 366
-    },
-    {
-      "id": "8172e9:1796418447000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T17:07:27-04:00",
-      "timestampMs": 1796418447000,
-      "words": 4,
-      "chars": 15
-    },
-    {
-      "id": "e6f043:1796419252000",
+      "id": "e6f043:1796419252000:685",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T17:20:52-04:00",
       "timestampMs": 1796419252000,
       "words": 135,
-      "chars": 693
+      "chars": 693,
+      "toolCalls": 23,
+      "observedEndMs": 1796420114000,
+      "turnDurationSec": 862,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 21,
+          "observedAtMs": 1796420114000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796419488000",
+      "id": "d22e9f:1796419488000:647",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T17:24:48-04:00",
       "timestampMs": 1796419488000,
       "words": 220,
-      "chars": 1190
+      "chars": 1190,
+      "toolCalls": 7,
+      "observedEndMs": 1796419857000,
+      "turnDurationSec": 369
     },
     {
-      "id": "8172e9:1796419598000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T17:26:38-04:00",
-      "timestampMs": 1796419598000,
-      "words": 81,
-      "chars": 457
-    },
-    {
-      "id": "d22e9f:1796420098000",
+      "id": "d22e9f:1796420098000:665",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T17:34:58-04:00",
       "timestampMs": 1796420098000,
       "words": 58,
-      "chars": 322
+      "chars": 322,
+      "toolCalls": 2,
+      "observedEndMs": 1796420139000,
+      "turnDurationSec": 41
     },
     {
-      "id": "8172e9:1796420256000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T17:37:36-04:00",
-      "timestampMs": 1796420256000,
-      "words": 45,
-      "chars": 244
-    },
-    {
-      "id": "e6f043:1796420513000",
+      "id": "e6f043:1796420513000:734",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T17:41:53-04:00",
       "timestampMs": 1796420513000,
       "words": 154,
-      "chars": 841
+      "chars": 841,
+      "toolCalls": 6,
+      "observedEndMs": 1796420600000,
+      "turnDurationSec": 87
     },
     {
-      "id": "8172e9:1796420611000",
-      "sessionKey": "8172e9",
-      "timestamp": "2026-12-04T17:43:31-04:00",
-      "timestampMs": 1796420611000,
-      "words": 72,
-      "chars": 393
-    },
-    {
-      "id": "e6f043:1796420711000",
+      "id": "e6f043:1796420711000:744",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T17:45:11-04:00",
       "timestampMs": 1796420711000,
       "words": 54,
-      "chars": 308
+      "chars": 308,
+      "toolCalls": 15,
+      "observedEndMs": 1796421102000,
+      "turnDurationSec": 391,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 24,
+          "observedAtMs": 1796421102000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796420853000",
+      "id": "8172e9:1796420853000:1247",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T17:47:33-04:00",
       "timestampMs": 1796420853000,
       "words": 107,
-      "chars": 611
+      "chars": 611,
+      "toolCalls": 31,
+      "observedEndMs": 1796421160000,
+      "turnDurationSec": 307,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 9,
+          "observedAtMs": 1796421160000
+        },
+        {
+          "repo": "vaportown",
+          "number": 25,
+          "observedAtMs": 1796421160000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796420869000",
+      "id": "d22e9f:1796420869000:670",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T17:47:49-04:00",
       "timestampMs": 1796420869000,
       "words": 107,
-      "chars": 643
+      "chars": 643,
+      "toolCalls": 38,
+      "observedEndMs": 1796422331000,
+      "turnDurationSec": 1462,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 8,
+          "observedAtMs": 1796421820000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 4,
+          "observedAtMs": 1796421468000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 4,
+          "observedAtMs": 1796422043000
+        },
+        {
+          "repo": "vaportown",
+          "number": 5,
+          "observedAtMs": 1796420884000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796421430000",
+      "id": "e6f043:1796421430000:785",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T17:57:10-04:00",
       "timestampMs": 1796421430000,
       "words": 137,
-      "chars": 716
+      "chars": 716,
+      "toolCalls": 18,
+      "observedEndMs": 1796422016000,
+      "turnDurationSec": 586,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 27,
+          "observedAtMs": 1796422016000
+        },
+        {
+          "repo": "vaportown",
+          "number": 28,
+          "observedAtMs": 1796422016000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796421534000",
+      "id": "8172e9:1796421534000:1296",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T17:58:54-04:00",
       "timestampMs": 1796421534000,
       "words": 43,
-      "chars": 241
+      "chars": 241,
+      "toolCalls": 19,
+      "observedEndMs": 1796421743000,
+      "turnDurationSec": 209,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 27,
+          "observedAtMs": 1796421743000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796421880000",
+      "id": "8172e9:1796421880000:1328",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:04:40-04:00",
       "timestampMs": 1796421880000,
       "words": 78,
-      "chars": 461
+      "chars": 461,
+      "toolCalls": 14,
+      "observedEndMs": 1796421968000,
+      "turnDurationSec": 88
     },
     {
-      "id": "8172e9:1796422035000",
+      "id": "8172e9:1796422035000:1350",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:07:15-04:00",
       "timestampMs": 1796422035000,
       "words": 29,
-      "chars": 180
+      "chars": 180,
+      "toolCalls": 63,
+      "observedEndMs": 1796422644000,
+      "turnDurationSec": 609,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 10,
+          "observedAtMs": 1796422644000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 12,
+          "observedAtMs": 1796422644000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 5,
+          "observedAtMs": 1796422644000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 6,
+          "observedAtMs": 1796422644000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 10,
+          "observedAtMs": 1796422644000
+        },
+        {
+          "repo": "vaportown",
+          "number": 29,
+          "observedAtMs": 1796422644000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796422393000",
+      "id": "e6f043:1796422393000:828",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T18:13:13-04:00",
       "timestampMs": 1796422393000,
       "words": 254,
-      "chars": 1387
+      "chars": 1387,
+      "toolCalls": 20,
+      "observedEndMs": 1796423195000,
+      "turnDurationSec": 802,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 39,
+          "observedAtMs": 1796423195000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796422625000",
+      "id": "d22e9f:1796422625000:757",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T18:17:05-04:00",
       "timestampMs": 1796422625000,
       "words": 106,
-      "chars": 546
+      "chars": 546,
+      "toolCalls": 49,
+      "observedEndMs": 1796424109000,
+      "turnDurationSec": 1484,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 8,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor",
+          "number": 21,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor",
+          "number": 23,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor",
+          "number": 25,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 4,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 4,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 5,
+          "observedAtMs": 1796424109000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 10,
+          "observedAtMs": 1796424109000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796423009000",
+      "id": "8172e9:1796423009000:1445",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:23:29-04:00",
       "timestampMs": 1796423009000,
       "words": 16,
-      "chars": 79
+      "chars": 79,
+      "toolCalls": 3,
+      "observedEndMs": 1796423069000,
+      "turnDurationSec": 60
     },
     {
-      "id": "8172e9:1796423108000",
+      "id": "8172e9:1796423108000:1453",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:25:08-04:00",
       "timestampMs": 1796423108000,
       "words": 17,
-      "chars": 77
+      "chars": 77,
+      "toolCalls": 40,
+      "observedEndMs": 1796423563000,
+      "turnDurationSec": 455,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 22,
+          "observedAtMs": 1796423563000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 15,
+          "observedAtMs": 1796423563000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 13,
+          "observedAtMs": 1796423563000
+        },
+        {
+          "repo": "vaportown",
+          "number": 40,
+          "observedAtMs": 1796423563000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796423532000",
+      "id": "e6f043:1796423532000:875",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T18:32:12-04:00",
       "timestampMs": 1796423532000,
       "words": 134,
-      "chars": 746
+      "chars": 746,
+      "toolCalls": 21,
+      "observedEndMs": 1796424380000,
+      "turnDurationSec": 848,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 42,
+          "observedAtMs": 1796424380000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796423627000",
+      "id": "8172e9:1796423627000:1523",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:33:47-04:00",
       "timestampMs": 1796423627000,
       "words": 6,
-      "chars": 20
+      "chars": 20,
+      "toolCalls": 77,
+      "observedEndMs": 1796424402000,
+      "turnDurationSec": 775,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 24,
+          "observedAtMs": 1796424000000
+        },
+        {
+          "repo": "vapor",
+          "number": 26,
+          "observedAtMs": 1796424402000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 11,
+          "observedAtMs": 1796424402000
+        },
+        {
+          "repo": "vaportown",
+          "number": 41,
+          "observedAtMs": 1796424402000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796424608000",
+      "id": "8172e9:1796424608000:1647",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:50:08-04:00",
       "timestampMs": 1796424608000,
       "words": 4,
-      "chars": 18
+      "chars": 18,
+      "toolCalls": 8,
+      "observedEndMs": 1796424642000,
+      "turnDurationSec": 34
     },
     {
-      "id": "d22e9f:1796424724000",
+      "id": "d22e9f:1796424724000:860",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T18:52:04-04:00",
       "timestampMs": 1796424724000,
       "words": 88,
-      "chars": 515
+      "chars": 515,
+      "toolCalls": 22,
+      "observedEndMs": 1796425900000,
+      "turnDurationSec": 1176,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 28,
+          "observedAtMs": 1796425900000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 13,
+          "observedAtMs": 1796425900000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796424771000",
+      "id": "8172e9:1796424771000:1659",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T18:52:51-04:00",
       "timestampMs": 1796424771000,
       "words": 5,
-      "chars": 18
+      "chars": 18,
+      "toolCalls": 124,
+      "observedEndMs": 1796425900000,
+      "turnDurationSec": 1129,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 30,
+          "observedAtMs": 1796425900000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 16,
+          "observedAtMs": 1796425900000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 9,
+          "observedAtMs": 1796425900000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 13,
+          "observedAtMs": 1796425900000
+        },
+        {
+          "repo": "vaportown",
+          "number": 43,
+          "observedAtMs": 1796425900000
+        }
+      ]
     },
     {
-      "id": "e6f043:1796425318000",
+      "id": "e6f043:1796425318000:926",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T19:01:58-04:00",
       "timestampMs": 1796425318000,
       "words": 207,
-      "chars": 1077
+      "chars": 1077,
+      "toolCalls": 24,
+      "observedEndMs": 1796426233000,
+      "turnDurationSec": 915,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 44,
+          "observedAtMs": 1796426233000
+        }
+      ]
     },
     {
-      "id": "efb899:1796425615000",
+      "id": "efb899:1796425615000:0",
       "sessionKey": "efb899",
       "timestamp": "2026-12-04T19:06:55-04:00",
       "timestampMs": 1796425615000,
       "words": 140,
-      "chars": 772
+      "chars": 772,
+      "toolCalls": 105,
+      "observedEndMs": 1796426363000,
+      "turnDurationSec": 748
     },
     {
-      "id": "8172e9:1796425931000",
+      "id": "8172e9:1796425931000:1840",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T19:12:11-04:00",
       "timestampMs": 1796425931000,
       "words": 2,
-      "chars": 12
+      "chars": 12,
+      "toolCalls": 4,
+      "observedEndMs": 1796425979000,
+      "turnDurationSec": 48
     },
     {
-      "id": "d22e9f:1796426019000",
+      "id": "d22e9f:1796426019000:910",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T19:13:39-04:00",
       "timestampMs": 1796426019000,
       "words": 62,
-      "chars": 331
+      "chars": 331,
+      "toolCalls": 32,
+      "observedEndMs": 1796427469000,
+      "turnDurationSec": 1450,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 15,
+          "observedAtMs": 1796427469000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796426125000",
+      "id": "8172e9:1796426125000:1848",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T19:15:25-04:00",
       "timestampMs": 1796426125000,
       "words": 7,
-      "chars": 25
+      "chars": 25,
+      "toolCalls": 71,
+      "observedEndMs": 1796427041000,
+      "turnDurationSec": 916,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 31,
+          "observedAtMs": 1796427041000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 17,
+          "observedAtMs": 1796427041000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 14,
+          "observedAtMs": 1796427041000
+        },
+        {
+          "repo": "vaportown",
+          "number": 45,
+          "observedAtMs": 1796427041000
+        }
+      ]
     },
     {
-      "id": "e78567:1796426338000",
+      "id": "e78567:1796426338000:0",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:18:58-04:00",
       "timestampMs": 1796426338000,
       "words": 154,
-      "chars": 825
+      "chars": 825,
+      "toolCalls": 11,
+      "observedEndMs": 1796426504000,
+      "turnDurationSec": 166
     },
     {
-      "id": "5413f3:1796426562000",
+      "id": "5413f3:1796426562000:0",
       "sessionKey": "5413f3",
       "timestamp": "2026-12-04T19:22:42-04:00",
       "timestampMs": 1796426562000,
       "words": 160,
-      "chars": 891
+      "chars": 891,
+      "toolCalls": 85,
+      "observedEndMs": 1796427428000,
+      "turnDurationSec": 866,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 47,
+          "observedAtMs": 1796427428000
+        }
+      ]
     },
     {
-      "id": "efb899:1796426613000",
+      "id": "efb899:1796426613000:146",
       "sessionKey": "efb899",
       "timestamp": "2026-12-04T19:23:33-04:00",
       "timestampMs": 1796426613000,
       "words": 22,
-      "chars": 107
+      "chars": 107,
+      "toolCalls": 32,
+      "observedEndMs": 1796427046000,
+      "turnDurationSec": 433,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 32,
+          "observedAtMs": 1796427046000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 18,
+          "observedAtMs": 1796427046000
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 10,
+          "observedAtMs": 1796427046000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 16,
+          "observedAtMs": 1796427046000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 14,
+          "observedAtMs": 1796427046000
+        },
+        {
+          "repo": "vaportown",
+          "number": 45,
+          "observedAtMs": 1796427046000
+        },
+        {
+          "repo": "vaportown",
+          "number": 46,
+          "observedAtMs": 1796427046000
+        }
+      ]
     },
     {
-      "id": "e78567:1796426937000",
+      "id": "e78567:1796426937000:27",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:28:57-04:00",
       "timestampMs": 1796426937000,
       "words": 122,
-      "chars": 643
+      "chars": 643,
+      "toolCalls": 6,
+      "observedEndMs": 1796426976000,
+      "turnDurationSec": 39
     },
     {
-      "id": "e6f043:1796427251000",
+      "id": "e6f043:1796427251000:979",
       "sessionKey": "e6f043",
       "timestamp": "2026-12-04T19:34:11-04:00",
       "timestampMs": 1796427251000,
       "words": 96,
-      "chars": 530
+      "chars": 530,
+      "toolCalls": 17,
+      "observedEndMs": 1796427705000,
+      "turnDurationSec": 454,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 48,
+          "observedAtMs": 1796427705000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796427261000",
+      "id": "8172e9:1796427261000:1955",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T19:34:21-04:00",
       "timestampMs": 1796427261000,
       "words": 2,
-      "chars": 11
+      "chars": 11,
+      "toolCalls": 0,
+      "observedEndMs": 1796427262000,
+      "turnDurationSec": 1,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 45,
+          "observedAtMs": 1796427262000
+        }
+      ]
     },
     {
-      "id": "e78567:1796427316000",
+      "id": "e78567:1796427316000:39",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:35:16-04:00",
       "timestampMs": 1796427316000,
       "words": 60,
-      "chars": 286
+      "chars": 286,
+      "toolCalls": 12,
+      "observedEndMs": 1796427399000,
+      "turnDurationSec": 83
     },
     {
-      "id": "efb899:1796427405000",
+      "id": "efb899:1796427405000:201",
       "sessionKey": "efb899",
       "timestamp": "2026-12-04T19:36:45-04:00",
       "timestampMs": 1796427405000,
       "words": 51,
-      "chars": 284
+      "chars": 284,
+      "toolCalls": 10,
+      "observedEndMs": 1796427459000,
+      "turnDurationSec": 54
     },
     {
-      "id": "efb899:1796427445000",
+      "id": "efb899:1796427445000:216",
       "sessionKey": "efb899",
       "timestamp": "2026-12-04T19:37:25-04:00",
       "timestampMs": 1796427445000,
       "words": 23,
-      "chars": 113
+      "chars": 113,
+      "toolCalls": 32,
+      "observedEndMs": 1796427806000,
+      "turnDurationSec": 361,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 49,
+          "observedAtMs": 1796427806000
+        }
+      ]
     },
     {
-      "id": "e78567:1796427513000",
+      "id": "e78567:1796427513000:59",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:38:33-04:00",
       "timestampMs": 1796427513000,
       "words": 61,
-      "chars": 301
+      "chars": 301,
+      "toolCalls": 4,
+      "observedEndMs": 1796427557000,
+      "turnDurationSec": 44
     },
     {
-      "id": "8172e9:1796427588000",
+      "id": "8172e9:1796427588000:1957",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T19:39:48-04:00",
       "timestampMs": 1796427588000,
       "words": 29,
-      "chars": 142
+      "chars": 142,
+      "toolCalls": 43,
+      "observedEndMs": 1796428263000,
+      "turnDurationSec": 675,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 33,
+          "observedAtMs": 1796428263000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 15,
+          "observedAtMs": 1796428263000
+        },
+        {
+          "repo": "vaportown",
+          "number": 50,
+          "observedAtMs": 1796428263000
+        }
+      ]
     },
     {
-      "id": "d22e9f:1796427760000",
+      "id": "d22e9f:1796427760000:977",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T19:42:40-04:00",
       "timestampMs": 1796427760000,
       "words": 79,
-      "chars": 404
+      "chars": 404,
+      "toolCalls": 6,
+      "observedEndMs": 1796427867000,
+      "turnDurationSec": 107
     },
     {
-      "id": "e78567:1796427902000",
+      "id": "e78567:1796427902000:68",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:45:02-04:00",
       "timestampMs": 1796427902000,
       "words": 34,
-      "chars": 170
+      "chars": 170,
+      "toolCalls": 9,
+      "observedEndMs": 1796428027000,
+      "turnDurationSec": 125
     },
     {
-      "id": "e78567:1796428180000",
+      "id": "e78567:1796428180000:87",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:49:40-04:00",
       "timestampMs": 1796428180000,
       "words": 23,
-      "chars": 127
+      "chars": 127,
+      "toolCalls": 2,
+      "observedEndMs": 1796428207000,
+      "turnDurationSec": 27
     },
     {
-      "id": "d22e9f:1796428201000",
+      "id": "d22e9f:1796428201000:989",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T19:50:01-04:00",
       "timestampMs": 1796428201000,
       "words": 104,
-      "chars": 562
+      "chars": 562,
+      "toolCalls": 15,
+      "observedEndMs": 1796429125000,
+      "turnDurationSec": 924,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 19,
+          "observedAtMs": 1796428801000
+        }
+      ]
     },
     {
-      "id": "e78567:1796428271000",
+      "id": "e78567:1796428271000:92",
       "sessionKey": "e78567",
       "timestamp": "2026-12-04T19:51:11-04:00",
       "timestampMs": 1796428271000,
       "words": 4,
-      "chars": 21
+      "chars": 21,
+      "toolCalls": 62,
+      "observedEndMs": 1796429102000,
+      "turnDurationSec": 831
     },
     {
-      "id": "efb899:1796428384000",
+      "id": "efb899:1796428384000:268",
       "sessionKey": "efb899",
       "timestamp": "2026-12-04T19:53:04-04:00",
       "timestampMs": 1796428384000,
       "words": 102,
-      "chars": 554
+      "chars": 554,
+      "toolCalls": 28,
+      "observedEndMs": 1796428827000,
+      "turnDurationSec": 443,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 51,
+          "observedAtMs": 1796428827000
+        }
+      ]
     },
     {
-      "id": "5413f3:1796428489000",
+      "id": "5413f3:1796428489000:146",
       "sessionKey": "5413f3",
       "timestamp": "2026-12-04T19:54:49-04:00",
       "timestampMs": 1796428489000,
       "words": 101,
-      "chars": 543
+      "chars": 543,
+      "toolCalls": 33,
+      "observedEndMs": 1796429002000,
+      "turnDurationSec": 513,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 53,
+          "observedAtMs": 1796429002000
+        }
+      ]
     },
     {
-      "id": "8172e9:1796428510000",
+      "id": "8172e9:1796428510000:2024",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T19:55:10-04:00",
       "timestampMs": 1796428510000,
       "words": 2,
-      "chars": 11
+      "chars": 11,
+      "toolCalls": 0,
+      "observedEndMs": 1796428510000,
+      "turnDurationSec": 0
     },
     {
-      "id": "8172e9:1796428541000",
+      "id": "8172e9:1796428541000:2026",
       "sessionKey": "8172e9",
       "timestamp": "2026-12-04T19:55:41-04:00",
       "timestampMs": 1796428541000,
       "words": 6,
-      "chars": 19
+      "chars": 19,
+      "toolCalls": 34,
+      "observedEndMs": 1796428962000,
+      "turnDurationSec": 421,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 34,
+          "observedAtMs": 1796428962000
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 20,
+          "observedAtMs": 1796428962000
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "number": 16,
+          "observedAtMs": 1796428962000
+        },
+        {
+          "repo": "vaportown",
+          "number": 52,
+          "observedAtMs": 1796428962000
+        }
+      ]
+    },
+    {
+      "id": "e78567:1796429109000:186",
+      "sessionKey": "e78567",
+      "timestamp": "2026-12-04T20:05:09-04:00",
+      "timestampMs": 1796429109000,
+      "words": 17,
+      "chars": 288,
+      "toolCalls": 68,
+      "observedEndMs": 1796430740000,
+      "turnDurationSec": 1631
+    },
+    {
+      "id": "d22e9f:1796429904000:1024",
+      "sessionKey": "d22e9f",
+      "timestamp": "2026-12-04T20:18:24-04:00",
+      "timestampMs": 1796429904000,
+      "words": 236,
+      "chars": 1331,
+      "toolCalls": 4,
+      "observedEndMs": 1796429997000,
+      "turnDurationSec": 93
+    },
+    {
+      "id": "d22e9f:1796430041000:1024",
+      "sessionKey": "d22e9f",
+      "timestamp": "2026-12-04T20:20:41-04:00",
+      "timestampMs": 1796430041000,
+      "words": 74,
+      "chars": 398,
+      "toolCalls": 14,
+      "observedEndMs": 1796430530000,
+      "turnDurationSec": 489
+    },
+    {
+      "id": "e6f043:1796430171000:1019",
+      "sessionKey": "e6f043",
+      "timestamp": "2026-12-04T20:22:51-04:00",
+      "timestampMs": 1796430171000,
+      "words": 82,
+      "chars": 426,
+      "toolCalls": 32,
+      "observedEndMs": 1796430530000,
+      "turnDurationSec": 359,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 55,
+          "observedAtMs": 1796430530000
+        }
+      ]
+    },
+    {
+      "id": "5413f3:1796430691000:208",
+      "sessionKey": "5413f3",
+      "timestamp": "2026-12-04T20:31:31-04:00",
+      "timestampMs": 1796430691000,
+      "words": 109,
+      "chars": 651,
+      "toolCalls": 5,
+      "observedEndMs": 1796430767000,
+      "turnDurationSec": 76
     }
   ]
 }
