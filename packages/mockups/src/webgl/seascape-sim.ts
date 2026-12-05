@@ -13,7 +13,7 @@
 export type SeaStatePreset = "auto" | "calm" | "moderate" | "fresh";
 
 /** Sky and weather override. "auto" follows the island's own deterministic weather. */
-export type SkyPreset = "auto" | "clear" | "mist" | "fog" | "storm";
+export type SkyPreset = "auto" | "clear" | "mist" | "fog" | "rain" | "snow" | "storm";
 
 export type DiurnalPhaseId =
   | "midnight"
@@ -72,6 +72,8 @@ export const SKY_PRESETS: readonly {
   { id: "clear", label: "Clear" },
   { id: "mist", label: "Mist" },
   { id: "fog", label: "Fog" },
+  { id: "rain", label: "Rain" },
+  { id: "snow", label: "Snow" },
   { id: "storm", label: "Storm" },
 ] as const;
 
@@ -120,6 +122,13 @@ export interface SeascapeState {
   readonly sunElevationDeg: number;
   readonly sunAzimuthDeg: number;
   readonly moonDir: Vec3Tuple;
+  /**
+   * Where the Sun stands as seen from the Moon's disk: the direction that
+   * lights its phase. It equals sunDir on the island's own sky; under a real
+   * place the two bodies keep composed bearings, so the real elongation is
+   * carried here instead.
+   */
+  readonly moonSunDir: Vec3Tuple;
   readonly moonElevationDeg: number;
   readonly moonIllumination: number;
   readonly lunarAgeDays: number;
@@ -167,9 +176,16 @@ export interface SeascapeState {
   readonly vaporDensityScale: number;
   readonly bioluminescence: number;
 
-  // Weather (the island's own deterministic weather, or a Sky preset)
+  // Weather (the island's own deterministic weather, a Sky preset, or the
+  // visitor's local weather)
   readonly skyPreset: SkyPreset;
   readonly weatherLabel: string;
+  /** "local" while the visitor's real weather is what the island shows. */
+  readonly weatherSource: "island" | "local";
+  readonly rainAmount: number; // [0, 1] rain falling over the bay
+  readonly snowAmount: number; // [0, 1] snow falling over the bay
+  /** True when the sky follows a real place (latitude, date) rather than the composed summer sky. */
+  readonly realSky: boolean;
   readonly fogAmount: number; // [0, 1] marine-layer fog bank over the bay
   readonly cloudCover: number; // [0, 1] alto-cumulus coverage
   readonly stormActivity: number; // [0, 1] distant squall line with lightning
@@ -305,8 +321,13 @@ function classifyPhase(
   clockHour: number,
   sunElev: number,
   moonElev: number,
+  isMorningHalf: boolean,
+  nearTransit = false,
 ): { readonly id: DiurnalPhaseId; readonly label: string } {
-  const isMorningHalf = clockHour < SOLAR_NOON_CLOCK_HOUR;
+  // A real winter noon can be lower than the island's own late afternoon.
+  if (nearTransit && sunElev > 2.2) {
+    return { id: "midday", label: sunElev > 14 ? "Solar Noon" : "Low Noon Sun" };
+  }
   if (sunElev > 34) {
     return isMorningHalf
       ? { id: "morning", label: "Morning Sun" }
@@ -349,6 +370,36 @@ function classifyPhase(
     : { id: "midnight", label: "Starlit Night" };
 }
 
+/**
+ * Where the visitor is. With a place the Sun and Moon rise, climb and set as
+ * they really do there on that date; without one the island keeps its own
+ * composed early-summer sky.
+ */
+export interface SeascapePlace {
+  readonly latitudeDeg: number;
+  readonly longitudeDeg: number;
+  /** Minutes the visitor's wall clock is ahead of UTC (world time is that wall clock). */
+  readonly utcOffsetMinutes: number;
+}
+
+/**
+ * The visitor's real weather at one instant, already in the scene's units.
+ * `weight` says how much of the island's own weather it replaces, so a
+ * forecast can hand over smoothly where it ends.
+ */
+export interface LocalWeatherInput {
+  readonly weight: number;
+  readonly cloudCover: number;
+  readonly fogAmount: number;
+  readonly rainAmount: number;
+  readonly snowAmount: number;
+  readonly stormActivity: number;
+  readonly windSpeedMps: number;
+  /** Compass bearing the wind blows from, degrees clockwise from north. */
+  readonly windFromDeg: number;
+  readonly label: string;
+}
+
 export interface SeascapeEnv {
   /** Age of the moon in days since new; defaults to the reference lunation. */
   readonly lunarAgeDays?: number;
@@ -357,6 +408,10 @@ export interface SeascapeEnv {
   readonly skyPreset?: SkyPreset;
   /** Explicit weather, bypassing both the preset and the island's own weather. */
   readonly weather?: WeatherState;
+  /** Real astronomy for this place; needs worldMs. */
+  readonly place?: SeascapePlace;
+  /** Real weather to blend over the island's own while the sky preset is "auto". */
+  readonly localWeather?: LocalWeatherInput;
 }
 
 export function clockHourAt(worldMs: number): number {
@@ -395,6 +450,8 @@ export interface WeatherState {
   readonly cloudCover: number;
   readonly stormActivity: number;
   readonly auroraActivity: number;
+  readonly rainAmount: number;
+  readonly snowAmount: number;
   readonly label: string;
 }
 
@@ -410,8 +467,10 @@ function smoothNoise1(x: number): number {
   return lerp(hash1(i), hash1(i + 1), u);
 }
 
-function weatherLabel(fog: number, cloud: number, storm: number): string {
+function weatherLabel(fog: number, cloud: number, storm: number, rain = 0, snow = 0): string {
   if (storm > 0.4) return "Squall Offshore";
+  if (snow > 0.12) return snow > 0.6 ? "Heavy Snow" : "Snow";
+  if (rain > 0.12) return rain > 0.6 ? "Heavy Rain" : "Rain";
   if (fog > 0.62) return "Fog Bank";
   if (fog > 0.24) return "Sea Mist";
   if (cloud > 0.68) return "Overcast";
@@ -438,6 +497,8 @@ export function evaluateWeather(
   let fogAmount: number;
   let cloudCover: number;
   let stormActivity: number;
+  let rainAmount = 0;
+  let snowAmount = 0;
   switch (skyPreset) {
     case "clear":
       fogAmount = 0;
@@ -453,6 +514,18 @@ export function evaluateWeather(
       fogAmount = 1;
       cloudCover = 0.62;
       stormActivity = 0;
+      break;
+    case "rain":
+      fogAmount = 0.2;
+      cloudCover = 0.93;
+      stormActivity = 0;
+      rainAmount = 0.72;
+      break;
+    case "snow":
+      fogAmount = 0.26;
+      cloudCover = 0.9;
+      stormActivity = 0;
+      snowAmount = 0.78;
       break;
     case "storm":
       fogAmount = 0.18;
@@ -481,6 +554,11 @@ export function evaluateWeather(
       stormActivity =
         smoothstep(0.8, 0.93, smoothNoise1(hours / 19.0 + 50.1)) *
         smoothstep(0.35, 0.7, cloudCover);
+      // A band of rain comes through under solid cloud a few times a week.
+      rainAmount =
+        0.8 *
+        smoothstep(0.66, 0.9, smoothNoise1(hours / 6.7 + 23.9)) *
+        smoothstep(0.62, 0.92, cloudCover);
       break;
     }
   }
@@ -490,20 +568,59 @@ export function evaluateWeather(
     cloudCover: +cloudCover.toFixed(4),
     stormActivity: +stormActivity.toFixed(4),
     auroraActivity: +auroraActivity.toFixed(4),
-    label: weatherLabel(fogAmount, cloudCover, stormActivity),
+    rainAmount: +rainAmount.toFixed(4),
+    snowAmount: +snowAmount.toFixed(4),
+    label: weatherLabel(fogAmount, cloudCover, stormActivity, rainAmount, snowAmount),
+  };
+}
+
+/** The island's weather with the visitor's real weather laid over it by `weight`. */
+function blendLocalWeather(
+  island: WeatherState,
+  local: LocalWeatherInput,
+  weight: number,
+): WeatherState {
+  const unit = (v: number): number => (Number.isFinite(v) ? clamp(v, 0, 1) : 0);
+  const mix = (a: number, b: number): number => +lerp(a, unit(b), weight).toFixed(4);
+  return {
+    fogAmount: mix(island.fogAmount, local.fogAmount),
+    cloudCover: mix(island.cloudCover, local.cloudCover),
+    stormActivity: mix(island.stormActivity, local.stormActivity),
+    // The aurora is the island's own; real weather only decides whether cloud hides it.
+    auroraActivity: island.auroraActivity,
+    rainAmount: mix(island.rainAmount, local.rainAmount),
+    snowAmount: mix(island.snowAmount, local.snowAmount),
+    label: weight > 0.5 ? local.label : island.label,
   };
 }
 
 interface CelestialSample {
   readonly sun: ReturnType<typeof equatorialToWorld>;
   readonly moon: ReturnType<typeof equatorialToWorld>;
+  /** Hour angle that turns the star sphere (the island's composed sidereal clock). */
   readonly solarHourAngleRad: number;
   readonly moonIllumination: number;
+  /** Direction that lights the Moon's phase. */
+  readonly moonSunDir: Vec3Tuple;
+  /** True before the Sun's transit. */
+  readonly isMorning: boolean;
+  /** True within three quarters of an hour of the Sun's real transit (place only). */
+  readonly nearTransit: boolean;
+  /** Age of the Moon in days since new, from the real elongation when a place is given. */
+  readonly lunarAgeDays: number;
 }
 
-function computeCelestial(clockHour: number, lunarAgeDays: number): CelestialSample {
+function computeCelestial(
+  clockHour: number,
+  lunarAgeDays: number,
+  worldMs?: number,
+  place?: SeascapePlace,
+): CelestialSample {
   const solarHourAngleRad =
     ((clockHour - SOLAR_NOON_CLOCK_HOUR) / 24) * Math.PI * 2;
+  if (place && worldMs !== undefined) {
+    return computePlaceCelestial(worldMs, place, solarHourAngleRad);
+  }
   const sun = equatorialToWorld(SOLAR_DECLINATION_RAD, solarHourAngleRad);
 
   // The moon trails the sun eastward by its elongation, so it transits later each
@@ -523,7 +640,246 @@ function computeCelestial(clockHour: number, lunarAgeDays: number): CelestialSam
     1,
   );
   const moonIllumination = clamp(0.5 * (1 - sunDotMoon), 0.0, 1.0);
-  return { sun, moon, solarHourAngleRad, moonIllumination };
+  return {
+    sun,
+    moon,
+    solarHourAngleRad,
+    moonIllumination,
+    moonSunDir: sun.dir,
+    isMorning: clockHour < SOLAR_NOON_CLOCK_HOUR,
+    nearTransit: false,
+    lunarAgeDays,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A real place. Elevation and timing are the real ones for the visitor's
+// latitude, longitude and date: the Sun is up exactly as long as it is outside
+// their window, as high, and the Moon likewise. Bearings stay the island's.
+// Real azimuths would not survive the framing: the desk looks one way through
+// two narrow windows of open water, and a winter Sun sets 60° from where a
+// summer one does, so most sunsets and nearly every moonset would happen off
+// screen or behind the laptop. Each body therefore keeps the island's composed
+// track across the sky and moves along it in step with its real day: at its
+// real rising it stands where the island's rises, at its real transit due
+// south, at its real setting over the open water on the left.
+// ---------------------------------------------------------------------------
+
+/** Beyond this the Sun stops rising or setting for weeks, which the composed track cannot show. */
+export const MAX_PLACE_LATITUDE_DEG = 65;
+
+const TWO_PI = Math.PI * 2;
+const J2000_UNIX_DAYS = 10957.5;
+// Half the time each composed track spends above the horizon, as an hour angle.
+const COMPOSED_SOLAR_SEMI_ARC = Math.acos(-Math.tan(LAT_RAD) * Math.tan(SOLAR_DECLINATION_RAD));
+const COMPOSED_LUNAR_SEMI_ARC = Math.acos(-Math.tan(LAT_RAD) * Math.tan(LUNAR_DECLINATION_RAD));
+const COMPOSED_SOLAR_SET_BEARING =
+  equatorialToWorld(SOLAR_DECLINATION_RAD, COMPOSED_SOLAR_SEMI_ARC).azimuthDeg * DEG_TO_RAD - Math.PI;
+const COMPOSED_LUNAR_SET_BEARING =
+  equatorialToWorld(LUNAR_DECLINATION_RAD, COMPOSED_LUNAR_SEMI_ARC).azimuthDeg * DEG_TO_RAD - Math.PI;
+const ISLAND_POLE_DIR: Vec3Tuple = [
+  -COS_LAT * Math.sin(CAMERA_BEARING_RAD),
+  SIN_LAT,
+  -COS_LAT * Math.cos(CAMERA_BEARING_RAD),
+];
+// A body that barely sets (or barely rises) is paced as if each half of its
+// track lasted at least this long (about 2.7 hours), so it never races across
+// the sky: it simply rises part of the way along and sets before the end.
+const MIN_ARC_RAD = 0.7;
+
+function wrapPi(angleRad: number): number {
+  const wrapped = (((angleRad + Math.PI) % TWO_PI) + TWO_PI) % TWO_PI - Math.PI;
+  return wrapped;
+}
+
+/** True UTC milliseconds for an island instant at a place. */
+export function placeUtcMs(worldMs: number, place: SeascapePlace): number {
+  const offset = Number.isFinite(place.utcOffsetMinutes) ? clamp(place.utcOffsetMinutes, -840, 840) : 0;
+  return worldMs - offset * 60_000;
+}
+
+interface EquatorialPosition {
+  readonly raRad: number;
+  readonly decRad: number;
+  readonly eclipticLonRad: number;
+  readonly eclipticLatRad: number;
+}
+
+/** Low-precision solar position (Astronomical Almanac), good to about 0.01°. */
+function solarPosition(daysSinceJ2000: number): EquatorialPosition {
+  const n = daysSinceJ2000;
+  const meanLon = (280.46 + 0.9856474 * n) * DEG_TO_RAD;
+  const anomaly = (357.528 + 0.9856003 * n) * DEG_TO_RAD;
+  const lon = meanLon + (1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * DEG_TO_RAD;
+  const obliquity = (23.439 - 0.0000004 * n) * DEG_TO_RAD;
+  return {
+    raRad: Math.atan2(Math.cos(obliquity) * Math.sin(lon), Math.cos(lon)),
+    decRad: Math.asin(clamp(Math.sin(obliquity) * Math.sin(lon), -1, 1)),
+    eclipticLonRad: lon,
+    eclipticLatRad: 0,
+  };
+}
+
+/** Low-precision lunar position: the largest term of each series, good to about a degree. */
+function lunarPosition(daysSinceJ2000: number): EquatorialPosition {
+  const n = daysSinceJ2000;
+  const meanLon = (218.316 + 13.176396 * n) * DEG_TO_RAD;
+  const anomaly = (134.963 + 13.064993 * n) * DEG_TO_RAD;
+  const latArg = (93.272 + 13.22935 * n) * DEG_TO_RAD;
+  const lon = meanLon + 6.289 * DEG_TO_RAD * Math.sin(anomaly);
+  const lat = 5.128 * DEG_TO_RAD * Math.sin(latArg);
+  const obliquity = (23.439 - 0.0000004 * n) * DEG_TO_RAD;
+  const sinDec =
+    Math.sin(lat) * Math.cos(obliquity) + Math.cos(lat) * Math.sin(obliquity) * Math.sin(lon);
+  return {
+    raRad: Math.atan2(
+      Math.sin(lon) * Math.cos(obliquity) - Math.tan(lat) * Math.sin(obliquity),
+      Math.cos(lon),
+    ),
+    decRad: Math.asin(clamp(sinDec, -1, 1)),
+    eclipticLonRad: lon,
+    eclipticLatRad: lat,
+  };
+}
+
+/**
+ * Places a body on its composed track: real elevation, with the bearing the
+ * island's track has at the matching point of the body's real day.
+ */
+/** Identity inside ±0.9, then approaches ±1 smoothly without ever reaching it. */
+function easeIntoUnit(x: number): number {
+  const magnitude = Math.abs(x);
+  if (magnitude <= 0.9) return x;
+  return Math.sign(x) * (0.9 + 0.1 * Math.tanh((magnitude - 0.9) / 0.1));
+}
+
+function composedBody(
+  realDecRad: number,
+  realHourAngleRad: number,
+  sinLat: number,
+  cosLat: number,
+  composedDecRad: number,
+  setBearing: number,
+): ReturnType<typeof equatorialToWorld> {
+  const hourAngle = wrapPi(realHourAngleRad);
+  const sinAlt = clamp(
+    sinLat * Math.sin(realDecRad) + cosLat * Math.cos(realDecRad) * Math.cos(hourAngle),
+    -1,
+    1,
+  );
+  const altRad = Math.asin(sinAlt);
+  const tanProduct = (sinLat / Math.max(1e-6, cosLat)) * Math.tan(realDecRad);
+  const realSemiArc = clamp(Math.acos(clamp(-tanProduct, -1, 1)), MIN_ARC_RAD, Math.PI - MIN_ARC_RAD);
+  const magnitude = Math.abs(hourAngle);
+  // In step with the body's real day: it leaves the rising bearing at its real
+  // rising, stands south at its real transit and reaches the setting bearing
+  // at its real setting, at an even pace in between (and round the north by night).
+  const up = magnitude <= realSemiArc;
+  const dayFraction = up ? magnitude / realSemiArc : (magnitude - realSemiArc) / (Math.PI - realSemiArc);
+  const inStep = up ? dayFraction * setBearing : setBearing + dayFraction * (Math.PI - setBearing);
+  // Near the horizon the bearing is the one the island's track has at this
+  // very height, so a Sun three degrees up stands over the open water whether
+  // its real path is steep or as shallow as a northern winter's.
+  // (Eased toward the ends of the track: a body higher or lower than the
+  // island's ever goes slows to a stop there instead of hitting a wall.)
+  const hourAngleAtHeight = Math.acos(
+    easeIntoUnit((sinAlt - SIN_LAT * Math.sin(composedDecRad)) / (COS_LAT * Math.cos(composedDecRad))),
+  );
+  const atHeight =
+    (((equatorialToWorld(composedDecRad, hourAngleAtHeight).azimuthDeg * DEG_TO_RAD - Math.PI) % TWO_PI) + TWO_PI) %
+    TWO_PI;
+  const nearHorizon = up ? smoothstep(0.2, 0.5, dayFraction) : 1 - smoothstep(0.5, 0.8, dayFraction);
+  const bearing = lerp(inStep, Math.min(Math.PI, atHeight), nearHorizon);
+  const azimuthRad = Math.PI + (hourAngle < 0 ? -bearing : bearing);
+  const onTrack = { azimuthDeg: ((azimuthRad * RAD_TO_DEG) % 360 + 360) % 360 };
+  const relAz = onTrack.azimuthDeg * DEG_TO_RAD - CAMERA_BEARING_RAD;
+  const cosAlt = Math.cos(altRad);
+  return {
+    dir: normalize3(Math.sin(relAz) * cosAlt, sinAlt, -Math.cos(relAz) * cosAlt),
+    elevationDeg: altRad * RAD_TO_DEG,
+    azimuthDeg: onTrack.azimuthDeg,
+  };
+}
+
+function computePlaceCelestial(
+  worldMs: number,
+  place: SeascapePlace,
+  siderealHourAngleRad: number,
+): CelestialSample {
+  const latDeg = Number.isFinite(place.latitudeDeg)
+    ? clamp(place.latitudeDeg, -MAX_PLACE_LATITUDE_DEG, MAX_PLACE_LATITUDE_DEG)
+    : 0;
+  const lonRad = (Number.isFinite(place.longitudeDeg) ? place.longitudeDeg : 0) * DEG_TO_RAD;
+  const sinLat = Math.sin(latDeg * DEG_TO_RAD);
+  const cosLat = Math.cos(latDeg * DEG_TO_RAD);
+  const n = placeUtcMs(worldMs, place) / MS_PER_DAY - J2000_UNIX_DAYS;
+  // Greenwich mean sidereal time, then the local sidereal time at this longitude.
+  const localSidereal = (280.46061837 + 360.98564736629 * n) * DEG_TO_RAD + lonRad;
+
+  const sunAt = solarPosition(n);
+  const moonAt = lunarPosition(n);
+  const sunHourAngle = wrapPi(localSidereal - sunAt.raRad);
+  const sun = composedBody(
+    sunAt.decRad,
+    sunHourAngle,
+    sinLat,
+    cosLat,
+    SOLAR_DECLINATION_RAD,
+    COMPOSED_SOLAR_SET_BEARING,
+  );
+  const moon = composedBody(
+    moonAt.decRad,
+    localSidereal - moonAt.raRad,
+    sinLat,
+    cosLat,
+    LUNAR_DECLINATION_RAD,
+    COMPOSED_LUNAR_SET_BEARING,
+  );
+
+  // Real elongation of the Moon from the Sun: its phase and its age.
+  const lonDiff = moonAt.eclipticLonRad - sunAt.eclipticLonRad;
+  const cosElongation = clamp(Math.cos(moonAt.eclipticLatRad) * Math.cos(lonDiff), -1, 1);
+  const moonIllumination = clamp(0.5 * (1 - cosElongation), 0, 1);
+  const lunarAgeDays = ((((lonDiff % TWO_PI) + TWO_PI) % TWO_PI) / TWO_PI) * SYNODIC_MONTH_DAYS;
+
+  // The Moon's north-aligned disc basis in world space matches sky-shaders.ts;
+  // projecting the real equatorial Sun onto it gives a smooth, singularity-free
+  // limb direction even when composed sun.dir passes opposite moon.dir.
+  const m = moon.dir;
+  const poleDot = ISLAND_POLE_DIR[0] * m[0] + ISLAND_POLE_DIR[1] * m[1] + ISLAND_POLE_DIR[2] * m[2];
+  const moonUp = normalize3(
+    ISLAND_POLE_DIR[0] - m[0] * poleDot,
+    ISLAND_POLE_DIR[1] - m[1] * poleDot,
+    ISLAND_POLE_DIR[2] - m[2] * poleDot,
+  );
+  const moonRight: Vec3Tuple = [
+    m[1] * moonUp[2] - m[2] * moonUp[1],
+    m[2] * moonUp[0] - m[0] * moonUp[2],
+    m[0] * moonUp[1] - m[1] * moonUp[0],
+  ];
+  const dRa = sunAt.raRad - moonAt.raRad;
+  const cosDecS = Math.cos(sunAt.decRad);
+  const sinDecS = Math.sin(sunAt.decRad);
+  const cosDecM = Math.cos(moonAt.decRad);
+  const sinDecM = Math.sin(moonAt.decRad);
+  const cR = -cosDecS * Math.sin(dRa);
+  const cU = -sinDecM * cosDecS * Math.cos(dRa) + cosDecM * sinDecS;
+  const cM = cosDecM * cosDecS * Math.cos(dRa) + sinDecM * sinDecS;
+  const celX = m[0] * cM + moonRight[0] * cR + moonUp[0] * cU;
+  const celY = m[1] * cM + moonRight[1] * cR + moonUp[1] * cU;
+  const celZ = m[2] * cM + moonRight[2] * cR + moonUp[2] * cU;
+  const moonSunDir = normalize3(celX, celY, celZ);
+
+  return {
+    sun,
+    moon,
+    solarHourAngleRad: siderealHourAngleRad,
+    moonIllumination,
+    moonSunDir,
+    isMorning: sunHourAngle < 0,
+    nearTransit: Math.abs(sunHourAngle) < 0.1964,
+    lunarAgeDays,
+  };
 }
 
 /** Rotation from the equatorial star sphere to world space at a local sidereal angle. */
@@ -563,19 +919,33 @@ export function evaluateSeascapeState(
     env.worldMs !== undefined && Number.isFinite(env.worldMs)
       ? env.worldMs
       : REFERENCE_WORLD_DAY_MS + clockHour * MS_PER_HOUR;
-  const lunarAgeDays =
+  const meanLunarAgeDays =
     env.lunarAgeDays !== undefined && Number.isFinite(env.lunarAgeDays)
       ? ((env.lunarAgeDays % SYNODIC_MONTH_DAYS) + SYNODIC_MONTH_DAYS) %
         SYNODIC_MONTH_DAYS
       : lunarAgeDaysAt(worldMs);
   const skyPreset: SkyPreset = env.skyPreset ?? "clear";
-  const weather = env.weather ?? evaluateWeather(worldMs, skyPreset);
+  const islandWeather = env.weather ?? evaluateWeather(worldMs, skyPreset);
+  // The visitor's own weather takes over only from the island's own ("auto"):
+  // a chosen sky is a chosen sky.
+  const local =
+    env.localWeather && skyPreset === "auto" && env.weather === undefined
+      ? env.localWeather
+      : undefined;
+  const localWeight = local ? clamp(Number.isFinite(local.weight) ? local.weight : 0, 0, 1) : 0;
+  const weather = local && localWeight > 0 ? blendLocalWeather(islandWeather, local, localWeight) : islandWeather;
+  const weatherSource: SeascapeState["weatherSource"] = localWeight > 0.5 ? "local" : "island";
 
   // 1. Solar & Lunar Spherical Astronomy
-  const { sun, moon, solarHourAngleRad, moonIllumination } = computeCelestial(
+  const realSky = env.place !== undefined && env.worldMs !== undefined && Number.isFinite(env.worldMs);
+  const celestial = computeCelestial(
     clockHour,
-    lunarAgeDays,
+    meanLunarAgeDays,
+    realSky ? worldMs : undefined,
+    realSky ? env.place : undefined,
   );
+  const { sun, moon, solarHourAngleRad, moonIllumination } = celestial;
+  const lunarAgeDays = celestial.lunarAgeDays;
 
   // Local sidereal angle: one turn of the star sphere per day, continuous at 00:00.
   const twoPi = Math.PI * 2;
@@ -640,7 +1010,16 @@ export function evaluateSeascapeState(
 
   // Wind blows predominantly onshore from WNWbay toward ENE (+X, slightly +Z) in afternoon,
   // shifting gently toward along-shore NNW at night/dawn
-  const baseWindAzimuth = lerp(-0.22, 0.34, thermalCurve);
+  let baseWindAzimuth = lerp(-0.22, 0.34, thermalCurve);
+  if (local && localWeight > 0) {
+    // The real wind's bearing, as seen from the desk. The scene is composed for
+    // wind crossing from the left, so only how far it blows toward or away from
+    // the far shore is taken from the real one.
+    const toward = ((Number.isFinite(local.windFromDeg) ? local.windFromDeg : 270) + 180) * DEG_TO_RAD;
+    const rel = toward - CAMERA_BEARING_RAD;
+    const localAzimuth = clamp(Math.atan2(-Math.cos(rel), Math.max(0.25, Math.abs(Math.sin(rel)))), -0.8, 0.8);
+    baseWindAzimuth = lerp(baseWindAzimuth, localAzimuth, localWeight);
+  }
   const windAzimuthRad =
     baseWindAzimuth + Math.sin(safeElapsed * 0.11) * 0.08;
   const windDirXZ: readonly [number, number] = [
@@ -679,6 +1058,17 @@ export function evaluateSeascapeState(
         0.22,
         1.3,
       );
+      if (local && localWeight > 0) {
+        // The sea answers the real wind: a breeze of 5 m/s is a lively chop,
+        // 12 m/s and more is whitecaps to the horizon.
+        const realWind = clamp(Number.isFinite(local.windSpeedMps) ? local.windSpeedMps : 0, 0, 30);
+        windSpeedMps = lerp(windSpeedMps, realWind * (0.9 + 0.2 * gustStrength), localWeight);
+        waterTurbulence = lerp(
+          waterTurbulence,
+          clamp(0.22 + realWind * 0.085 + gustStrength * 0.1, 0.22, 1.3),
+          localWeight,
+        );
+      }
       break;
   }
 
@@ -700,7 +1090,10 @@ export function evaluateSeascapeState(
       noonBurnOff * 0.4 +
       dawnMistBoost * 0.9 +
       twilightFactor * 0.1 +
-      weather.fogAmount * 1.25,
+      weather.fogAmount * 1.25 +
+      // Falling rain and snow hang a veil over the far shore.
+      weather.rainAmount * 0.3 +
+      weather.snowAmount * 0.4,
     0.16,
     1.75,
   );
@@ -774,10 +1167,19 @@ export function evaluateSeascapeState(
     deepSunsetCol,
     lowHorizonBlend,
   );
-  const keyLightColor = lerpVec3(moonLightCol, solarColor, sunAboveBlend);
+  // Under rain or snow the light is the flat grey of a closed sky.
+  const wetDim = clamp(1.6 * Math.max(weather.rainAmount, weather.snowAmount * 0.7), 0, 1);
+  const clearKeyColor = lerpVec3(moonLightCol, solarColor, sunAboveBlend);
+  const keyLuma = 0.3 * clearKeyColor[0] + 0.55 * clearKeyColor[1] + 0.15 * clearKeyColor[2];
+  const keyLightColor: Vec3Tuple =
+    wetDim > 0
+      ? lerpVec3(clearKeyColor, [keyLuma * 0.5, keyLuma * 0.53, keyLuma * 0.58], wetDim * 0.92)
+      : clearKeyColor;
 
   const solarIntensity =
-    smoothstep(-2.2, 3.5, sunEl) * lerp(3.15, 3.85, smoothstep(8, 55, sunEl));
+    smoothstep(-2.2, 3.5, sunEl) *
+    lerp(3.15, 3.85, smoothstep(8, 55, sunEl)) *
+    (1 - 0.5 * wetDim);
   const lunarIntensity =
     (0.14 + 0.48 * moonUpFactor * moonIllumination) * (1 - sunAboveBlend);
   const keyLightIntensity = +(solarIntensity + lunarIntensity).toFixed(3);
@@ -791,6 +1193,16 @@ export function evaluateSeascapeState(
   let hemiSkyColor = lerpVec3(nightHemiSky, twilightHemiSky, smoothstep(-16, -5, sunEl));
   hemiSkyColor = lerpVec3(hemiSkyColor, goldenHemiSky, smoothstep(-4, 8, sunEl));
   hemiSkyColor = lerpVec3(hemiSkyColor, dayHemiSky, smoothstep(12, 38, sunEl));
+
+  if (wetDim > 0) {
+    // The sky that lights the shadows is grey cloud, not blue.
+    const hemiLuma = 0.3 * hemiSkyColor[0] + 0.55 * hemiSkyColor[1] + 0.15 * hemiSkyColor[2];
+    hemiSkyColor = lerpVec3(
+      hemiSkyColor,
+      [hemiLuma * 0.7, hemiLuma * 0.73, hemiLuma * 0.78],
+      wetDim * 0.85,
+    );
+  }
 
   const dayGround: Vec3Tuple = [0.46, 0.38, 0.3];
   const goldenGround: Vec3Tuple = [0.48, 0.34, 0.24];
@@ -821,6 +1233,12 @@ export function evaluateSeascapeState(
   fogColor = lerpVec3(fogColor, goldenFog, smoothstep(-3.5, 6.5, sunEl));
   fogColor = lerpVec3(fogColor, dayFog, smoothstep(14, 42, sunEl));
 
+  if (wetDim > 0) {
+    // Air full of rain or snow is grey at any hour.
+    const fogLuma = 0.3 * fogColor[0] + 0.55 * fogColor[1] + 0.15 * fogColor[2];
+    fogColor = lerpVec3(fogColor, [fogLuma * 0.86, fogLuma * 0.9, fogLuma * 0.97], wetDim * 0.8);
+  }
+
   const fogDensity = +(0.00072 + 0.00032 * vaporDensityScale).toFixed(6);
   const backdropCssHex = linearToHex(fogColor);
   const toneMappingExposure = +(
@@ -842,7 +1260,7 @@ export function evaluateSeascapeState(
   // Seabirds (Brown Pelicans & Western Gulls) forage from civil dawn (~-4°) through civil dusk (~-3°)
   const birdActivity = +(smoothstep(-4.5, 4.0, sunEl)).toFixed(3);
 
-  const phase = classifyPhase(clockHour, sunEl, moon.elevationDeg);
+  const phase = classifyPhase(clockHour, sunEl, moon.elevationDeg, celestial.isMorning, celestial.nearTransit);
 
   return {
     clockHour,
@@ -854,6 +1272,7 @@ export function evaluateSeascapeState(
     sunElevationDeg: +sun.elevationDeg.toFixed(3),
     sunAzimuthDeg: +sun.azimuthDeg.toFixed(2),
     moonDir: moon.dir,
+    moonSunDir: celestial.moonSunDir,
     moonElevationDeg: +moon.elevationDeg.toFixed(3),
     moonIllumination: +moonIllumination.toFixed(3),
     worldMs,
@@ -893,6 +1312,10 @@ export function evaluateSeascapeState(
     bioluminescence: +bioluminescence.toFixed(4),
     skyPreset,
     weatherLabel: weather.label,
+    weatherSource,
+    rainAmount: weather.rainAmount,
+    snowAmount: weather.snowAmount,
+    realSky,
     fogAmount: weather.fogAmount,
     cloudCover: weather.cloudCover,
     stormActivity: weather.stormActivity,
@@ -913,12 +1336,18 @@ export function evaluateSeascapeAt(
   elapsedSec = 0,
   seaStatePreset: SeaStatePreset = "auto",
   skyPreset: SkyPreset = "auto",
+  surroundings: {
+    readonly place?: SeascapePlace | null;
+    readonly localWeather?: LocalWeatherInput | null;
+  } = {},
 ): SeascapeState {
   const safeMs = Number.isFinite(worldMs) ? worldMs : REFERENCE_WORLD_DAY_MS;
   return evaluateSeascapeState(clockHourAt(safeMs), elapsedSec, seaStatePreset, {
     worldMs: safeMs,
     lunarAgeDays: lunarAgeDaysAt(safeMs),
     skyPreset,
+    ...(surroundings.place ? { place: surroundings.place } : {}),
+    ...(surroundings.localWeather ? { localWeather: surroundings.localWeather } : {}),
   });
 }
 
@@ -939,20 +1368,31 @@ const SEARCH_STEP_MS = 3 * 60_000;
  * occurs: the sun a few degrees above the sea for Sunset, a lit moon hanging low
  * in the dark for Moon, a moonless astronomical night for Stars. The moon's
  * phase is real, so Moon and Stars can be several days ahead.
+ *
+ * With a place the Sun and Moon are the real ones, and far enough north the
+ * scene asked for may not happen at all: a midsummer sky that never gets dark,
+ * a midwinter Sun that never climbs to its "sunset" height. The search is
+ * bounded, and when nothing qualifies it returns the nearest thing to it (the
+ * darkest hour of the white night, the low noon of the dark day), so every
+ * preset always goes somewhere sensible.
  */
 export function findNextOccurrence(
   presetId: TimePresetId,
   fromWorldMs: number,
   maxDays = 31,
+  place?: SeascapePlace | null,
 ): number {
   const start = Number.isFinite(fromWorldMs) ? fromWorldMs : REFERENCE_WORLD_DAY_MS;
-  const steps = Math.ceil((maxDays * MS_PER_DAY) / SEARCH_STEP_MS);
+  const days = Number.isFinite(maxDays) ? clamp(maxDays, 1, 62) : 31;
+  const steps = Math.ceil((days * MS_PER_DAY) / SEARCH_STEP_MS);
+  const where = place ?? undefined;
 
   const sample = (ms: number) => {
     const hour = clockHourAt(ms);
-    const c = computeCelestial(hour, lunarAgeDaysAt(ms));
+    const c = computeCelestial(hour, lunarAgeDaysAt(ms), where ? ms : undefined, where);
     return {
       hour,
+      morning: c.isMorning,
       sunEl: c.sun.elevationDeg,
       moonEl: c.moon.elevationDeg,
       illum: c.moonIllumination,
@@ -966,56 +1406,103 @@ export function findNextOccurrence(
     return t0 + clamp((target - v0) / span, 0, 1) * SEARCH_STEP_MS;
   };
 
+  // The nearest miss so far, for when the scene never quite happens.
+  let nearestMs = start;
+  let nearestScore = Number.POSITIVE_INFINITY;
+  const consider = (ms: number, score: number): void => {
+    if (score < nearestScore) {
+      nearestScore = score;
+      nearestMs = ms;
+    }
+  };
+  // Sun-height presets happen within two days or not this season, and then
+  // settle for the closest approach on the first day; the Moon and Stars look
+  // through the whole month, a little reluctant to go far.
+  const firstDaySteps = Math.ceil(MS_PER_DAY / SEARCH_STEP_MS);
+  const sunPreset = presetId !== "night" && presetId !== "milkyway";
+  const lastStep = sunPreset ? Math.min(steps, 2 * firstDaySteps) : steps;
+
   let prev = sample(start);
   if (presetId === "milkyway" && isStarfieldInstant(prev)) return start;
 
-  for (let i = 1; i <= steps; i++) {
+  for (let i = 1; i <= lastStep; i++) {
     const t = start + i * SEARCH_STEP_MS;
+    if (presetId === "milkyway") {
+      // Only one hour of the night can qualify: skip the astronomy elsewhere.
+      const hour = clockHourAt(t);
+      if (hour < 1.7 || hour > 2.7) continue;
+    }
     const cur = sample(t);
     const t0 = t - SEARCH_STEP_MS;
-    const morning = cur.hour < SOLAR_NOON_CLOCK_HOUR;
+    const daysAhead = (t - start) / MS_PER_DAY;
 
     switch (presetId) {
       case "dawn":
-        if (morning && prev.sunEl < 1.4 && cur.sunEl >= 1.4) {
+        if (cur.morning && prev.sunEl < 1.4 && cur.sunEl >= 1.4) {
           return refine(t0, prev.sunEl, cur.sunEl, 1.4);
         }
+        if (i <= firstDaySteps && cur.morning) consider(t, Math.abs(cur.sunEl - 1.4));
         break;
-      case "noon": {
-        const before = prev.hour - SOLAR_NOON_CLOCK_HOUR;
-        const after = cur.hour - SOLAR_NOON_CLOCK_HOUR;
-        if (before < 0 && after >= 0 && after < 1) {
-          return refine(t0, before, after, 0);
+      case "noon":
+        if (prev.morning && !cur.morning) {
+          // The Sun's transit falls between the two samples.
+          return where
+            ? t0 + SEARCH_STEP_MS / 2
+            : refine(t0, prev.hour - SOLAR_NOON_CLOCK_HOUR, cur.hour - SOLAR_NOON_CLOCK_HOUR, 0);
+        }
+        break;
+      case "sunset":
+        if (!cur.morning && prev.sunEl > 3.4 && cur.sunEl <= 3.4) {
+          return refine(t0, prev.sunEl, cur.sunEl, 3.4);
+        }
+        if (i <= firstDaySteps && !cur.morning) consider(t, Math.abs(cur.sunEl - 3.4));
+        break;
+      case "dusk":
+        if (!cur.morning && prev.sunEl > -5.0 && cur.sunEl <= -5.0) {
+          return refine(t0, prev.sunEl, cur.sunEl, -5.0);
+        }
+        if (i <= firstDaySteps && !cur.morning) consider(t, Math.abs(cur.sunEl + 5.0));
+        break;
+      case "night": {
+        const moonSetting = cur.illum >= 0.28 && prev.moonEl > 6.2 && cur.moonEl <= 6.2;
+        if (moonSetting && cur.sunEl < -12) {
+          return refine(t0, prev.moonEl, cur.moonEl, 6.2);
+        }
+        // A low lit Moon in the least-bright sky on offer; or, at high summer
+        // latitudes where the Moon never sets through 6.2° after sundown, any
+        // lit Moon above the horizon in twilight or night.
+        if (moonSetting && cur.sunEl < 0) {
+          consider(t, cur.sunEl + 12 + daysAhead * 0.5);
+        } else if (cur.illum >= 0.28 && cur.moonEl > 0.5 && cur.sunEl < 2) {
+          consider(t, 40 + cur.sunEl + Math.abs(cur.moonEl - 6.2) * 0.5 + daysAhead * 0.4);
         }
         break;
       }
-      case "sunset":
-        if (!morning && prev.sunEl > 3.4 && cur.sunEl <= 3.4) {
-          return refine(t0, prev.sunEl, cur.sunEl, 3.4);
-        }
-        break;
-      case "dusk":
-        if (!morning && prev.sunEl > -5.0 && cur.sunEl <= -5.0) {
-          return refine(t0, prev.sunEl, cur.sunEl, -5.0);
-        }
-        break;
-      case "night":
-        if (
-          cur.sunEl < -12 &&
-          cur.illum >= 0.28 &&
-          prev.moonEl > 6.2 &&
-          cur.moonEl <= 6.2
-        ) {
-          return refine(t0, prev.moonEl, cur.moonEl, 6.2);
-        }
-        break;
       case "milkyway":
         if (isStarfieldInstant(cur)) return t;
+        if (cur.hour >= 1.7 && cur.hour <= 2.7 && cur.sunEl < 0) {
+          // The darkest this hour gets, preferring the Moon down.
+          consider(t, cur.sunEl + 18 + (cur.moonEl < -6 ? 0 : 12) + daysAhead * 0.25);
+        }
         break;
     }
     prev = cur;
   }
-  return start;
+  if (presetId === "night" && where && nearestScore === Number.POSITIVE_INFINITY) {
+    for (let i = 0; i <= lastStep; i += 4) {
+      const t = start + i * SEARCH_STEP_MS;
+      const s = sample(t);
+      consider(t, s.sunEl + (s.illum >= 0.2 && s.moonEl > -0.5 ? 0 : 40));
+    }
+  }
+  if (presetId === "milkyway" && where && nearestScore === Number.POSITIVE_INFINITY) {
+    // Its hour is daylight here (a clock far from the Sun's): the darkest of the coming day.
+    for (let i = 0; i <= firstDaySteps; i += 4) {
+      const t = start + i * SEARCH_STEP_MS;
+      consider(t, sample(t).sunEl);
+    }
+  }
+  return nearestMs;
 }
 
 function isStarfieldInstant(s: {

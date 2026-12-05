@@ -244,6 +244,8 @@ uniform vec3 uIslandSurf[5];
 uniform vec3 uStackSurf[5];
 uniform vec4 uBoat; // xz position, xz heading of the sailboat
 uniform float uFlash; // sheet lightning, 0..1
+uniform float uRain; // rain falling on the water, 0..1
+uniform float uWetSky; // a sky closed by rain or snow, 0..1
 
 varying vec3 vWorldPos;
 
@@ -376,6 +378,21 @@ vec3 sampleDiurnalSky(vec3 dir, vec3 sunDir, vec3 moonDir, float daylight, float
   return col;
 }
 
+// One layer of raindrop rings on a unit grid: xy is the slope they give the
+// surface, z how strongly a ring crest shows.
+vec3 rainRings(vec2 p, float time) {
+  vec2 cell = floor(p);
+  vec2 local = fract(p) - 0.5;
+  float seed = hash21(cell);
+  vec2 drop = (vec2(hash21(cell + 7.1), hash21(cell + 13.7)) - 0.5) * 0.5;
+  float age = fract(time * (0.9 + 0.5 * seed) + seed * 9.0);
+  vec2 away = local - drop;
+  float r = length(away);
+  float ring = sin((r - age * 0.42) * 46.0) * (1.0 - smoothstep(0.0, 0.07, abs(r - age * 0.42)));
+  float life = (1.0 - age) * (1.0 - age);
+  return vec3(away / max(r, 1e-3) * ring * life, max(ring, 0.0) * life);
+}
+
 void main() {
   vec3 V = normalize(cameraPosition - vWorldPos);
   vec3 sunDir = normalize(uSunDir);
@@ -391,6 +408,17 @@ void main() {
   float hZ = oceanWaveHeight(vWorldPos.xz + vec2(0.0, eps), uTime, detailAtten, windDir, uSwellScale, uTurbulence);
 
   vec3 N = normalize(vec3(hC - hX, eps * 0.86, hC - hZ));
+  // Rain: each drop raises a ring that spreads and dies in under a second.
+  // Rings smaller than a pixel would only shimmer, so they fade with distance.
+  float rainPock = 0.0;
+  if (uRain > 0.01) {
+    float ringFade = 1.0 - smoothstep(1.2, 4.5, length(fwidth(vWorldPos.xz)));
+    if (ringFade > 0.01) {
+      vec3 rings = rainRings(vWorldPos.xz * 0.42, uTime) + rainRings(vWorldPos.xz * 0.27 + 17.3, uTime * 0.83 + 0.4);
+      N = normalize(N + vec3(rings.x, 0.0, rings.y) * uRain * ringFade * 0.55);
+      rainPock = rings.z * uRain * ringFade;
+    }
+  }
 
   // Diurnal Pacific water body: sapphire-emerald at noon -> twilight teal -> abyssal navy at night
   vec3 deepTrough = mix(
@@ -620,6 +648,13 @@ void main() {
   float fogFade = uFog * smoothstep(40.0, 330.0, dist) * 0.94;
   float totalHaze = clamp(max(max(distFade, edgeFade), 0.0), 0.0, 1.0);
   color = mix(color, horizonHaze, max(pow(totalHaze, 1.22), fogFade));
+  // Under rain the sea goes the grey of the sky it reflects, and each ring
+  // catches a little of that sky.
+  if (uWetSky > 0.01) {
+    float seaLuma = dot(color, vec3(0.3, 0.55, 0.15));
+    color = mix(color, vec3(seaLuma) * vec3(0.88, 0.94, 1.0), uWetSky * 0.72) * (1.0 - 0.2 * uWetSky);
+    color += horizonHaze * rainPock * 0.22;
+  }
   // Lightning in the squall: the sea throws the lit cloud back, most toward the horizon.
   color += vec3(0.20, 0.25, 0.38) * uFlash * (0.30 + 0.70 * smoothstep(110.0, 620.0, dist));
 
@@ -1865,6 +1900,9 @@ export function buildOceanDeck(
   const cloudDriftUniform = { value: new THREE.Vector2() };
   let lastCloudDriftSec = 0;
   let sailboatPresent = false;
+  const moonSunDirUniform = { value: normalizedSunDir.clone() };
+  const oceanRainUniform = { value: 0 };
+  const oceanWetSkyUniform = { value: 0 };
 
   // 1. 360° Full-Diurnal Sky Dome
   const skyGeo = reg.trackGeo(new THREE.SphereGeometry(1400, 48, 32));
@@ -1875,6 +1913,7 @@ export function buildOceanDeck(
       uniforms: {
         uSunDir: shared.uSunDir,
         uMoonDir: shared.uMoonDir,
+        uMoonSunDir: moonSunDirUniform,
         uWindDir: shared.uWindDir,
         uWindSpeed: shared.uWindSpeed,
         uCloudDrift: cloudDriftUniform,
@@ -1883,6 +1922,7 @@ export function buildOceanDeck(
         uNorthXZ: { value: new THREE.Vector2(NORTH_HORIZON_XZ[0], NORTH_HORIZON_XZ[1]) },
         uCloudCover: shared.uCloudCover,
         uStorm: { value: 0 },
+        uWet: { value: 0 },
         uAurora: { value: 0 },
         uLightning: { value: new THREE.Vector2(0, 0) },
         uMeteorChance: { value: 0.3 },
@@ -1904,6 +1944,7 @@ export function buildOceanDeck(
   );
   const skyPoleUniform = skyMat.uniforms["uPoleDir"] as { value: THREE.Vector3 };
   const skyStormUniform = skyMat.uniforms["uStorm"] as { value: number };
+  const skyWetUniform = skyMat.uniforms["uWet"] as { value: number };
   const skyAuroraUniform = skyMat.uniforms["uAurora"] as { value: number };
   const skyLightningUniform = skyMat.uniforms["uLightning"] as { value: THREE.Vector2 };
   const skyMeteorUniform = skyMat.uniforms["uMeteorChance"] as { value: number };
@@ -2010,6 +2051,8 @@ export function buildOceanDeck(
         uStackSurf: { value: stackSurfVecs },
         uBoat: { value: boatUniform },
         uFlash: oceanFlashUniform,
+        uRain: oceanRainUniform,
+        uWetSky: oceanWetSkyUniform,
       },
       fog: false,
       toneMapped: false,
@@ -2034,6 +2077,9 @@ export function buildOceanDeck(
 
     shared.uSunDir.value.set(seascape.sunDir[0], seascape.sunDir[1], seascape.sunDir[2]);
     shared.uMoonDir.value.set(seascape.moonDir[0], seascape.moonDir[1], seascape.moonDir[2]);
+    moonSunDirUniform.value.set(seascape.moonSunDir[0], seascape.moonSunDir[1], seascape.moonSunDir[2]);
+    // Snow settles on the water without a mark; rain pocks it.
+    oceanRainUniform.value = seascape.rainAmount;
     shared.uKeyDir.value.set(
       seascape.keyLightDir[0],
       seascape.keyLightDir[1],
@@ -2086,6 +2132,10 @@ export function buildOceanDeck(
     shared.uFog.value = seascape.fogAmount;
     shared.uMoonLight.value = seascape.moonIllumination;
     skyStormUniform.value = seascape.stormActivity;
+    // Steady rain already closes the sky; a downpour cannot close it further.
+    const wetSky = Math.min(1, 1.6 * Math.max(seascape.rainAmount, seascape.snowAmount * 0.7));
+    skyWetUniform.value = wetSky;
+    oceanWetSkyUniform.value = wetSky;
     skyAuroraUniform.value = seascape.auroraActivity;
     skyLightningUniform.value.set(seascape.lightningBearing, seascape.lightningFlash);
     // The sky offers a meteor every 23 s slot; shower nights fill most of them.

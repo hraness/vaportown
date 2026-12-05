@@ -34,6 +34,7 @@ export default defineConfig({
         status: 204,
       },
       "GET /api/analytics/config": { json: { enabled: false } },
+      "GET /api/weather": { json: { status: "unavailable", reason: "closed-world" } },
     },
   },
   states: {

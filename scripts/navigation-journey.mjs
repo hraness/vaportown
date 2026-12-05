@@ -29,6 +29,10 @@ const receipts = [];
 const errors = [];
 const consoleWarnings = [];
 let context;
+// The stub API has no forecast until a step supplies one: the island then
+// keeps its own sky and weather, which is also what a failed request gives.
+let weatherForecast = null;
+const weatherQueries = [];
 let activeState = "starting";
 let originalFailure;
 
@@ -97,6 +101,10 @@ async function freshPage(touch = false, graphics = false) {
       authenticated: false, authMode: "live", user: null, session: null, passkeys: [],
     } });
     if (url.pathname === "/api/analytics/config") return route.fulfill({ json: { enabled: false } });
+    if (url.pathname === "/api/weather") {
+      weatherQueries.push(url.search);
+      if (weatherForecast) return route.fulfill({ json: weatherForecast() });
+    }
     if (url.pathname.startsWith("/api/")) return route.fulfill({ status: 401, json: { ok: false, error: "UNAUTHORIZED" } });
     return route.continue();
   });
@@ -498,6 +506,63 @@ async function mockupOrbit(page) {
     const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
     return t && t.live === true && t.speed === 1;
   }, undefined, graphicsWait);
+  // The visitor's own sky and weather. No forecast is on offer yet, so the island shows its own.
+  const placeBtn = coastalControls.getByRole("button", { name: /^Whose sky and weather the island shows/ });
+  assert.match(await placeBtn.getAttribute("aria-label"),
+    /shows: the island's own\. Press to use your precise location\.$/,
+    "Without a forecast the island must say it shows its own sky.");
+  assert.equal(await page.evaluate(() => window.__VAPOR_SEASCAPE_TELEMETRY__?.weatherSource), "island",
+    "A stub or failed forecast must leave the island's own weather.");
+  // Recovery: the browser refuses the precise location, so the island falls
+  // back to the approximate place, says why, and shows that place's rain.
+  weatherForecast = () => ({
+    v: 1, source: "journey", attribution: "Synthetic forecast for the journey",
+    licenseUrl: "https://example.com/license", cell: { lat: 12.25, lon: 56.75 }, precise: false,
+    hours: Array.from({ length: 48 }, (_, i) => ({
+      t: Math.floor(Date.now() / 3_600_000) * 3_600_000 + (i - 3) * 3_600_000,
+      cloud: 1, fog: 0, rain: 9, snow: 0, wind: 7, windFrom: 240, thunder: 0, temp: 11,
+    })),
+  });
+  await placeBtn.click(graphicsWait);
+  await coastalControls.getByRole("button", { name: /shows: the approximate place near you\./ }).waitFor(graphicsWait);
+  assert.match(await placeBtn.getAttribute("title"), /location was not shared/,
+    "A refused location must be explained.");
+  // A forecast only replaces the island's own weather, so return the sky control to automatic.
+  for (let i = 0; i < 6; i++) await skyBtn.click(graphicsWait);
+  await page.waitForFunction(() => {
+    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
+    return t && t.weatherSource === "local" && t.realSky === true && t.placeMode === "approx" &&
+      t.rainAmount > 0.6 && t.weatherLabel === "Heavy rain";
+  }, undefined, graphicsWait);
+  assert.match(await skyBtn.innerText(), /^Local · Heavy rain$/, "Real weather must read as Local.");
+  // Allowed this time: only the grid cell leaves the browser.
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.3456, longitude: 56.789 });
+  await placeBtn.click(graphicsWait);
+  await coastalControls.getByRole("button", { name: /shows: your precise location\./ }).waitFor(graphicsWait);
+  for (let i = 0; i < 100 && !weatherQueries.includes("?lat=12.25&lon=56.75"); i++) await page.waitForTimeout(50);
+  assert.ok(weatherQueries.includes("?lat=12.25&lon=56.75"), "The precise request must carry the snapped cell.");
+  assert.ok(weatherQueries.every(query => !/12\.3|56\.78/.test(query)), "No exact coordinate may be sent.");
+  await journalBtn.click(graphicsWait);
+  await journal.waitFor(graphicsWait);
+  assert.match(await journal.innerText(), /follow your precise location[\s\S]*Synthetic forecast for the journey/,
+    "The journal must credit the forecast and say whose sky it is.");
+  await inspect(page, journal, "desktop-island-journal-local-weather");
+  await page.keyboard.press("Escape");
+  await journal.waitFor({ state: "hidden", ...graphicsWait });
+  // And off again: the island's own sky, with only the choice remembered.
+  await placeBtn.click(graphicsWait);
+  await coastalControls.getByRole("button", { name: /shows: the island's own\. Press to use the approximate place/ })
+    .waitFor(graphicsWait);
+  await page.waitForFunction(() => {
+    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
+    return t && t.weatherSource === "island" && t.realSky === false && t.placeMode === "island";
+  }, undefined, graphicsWait);
+  const remembered = await page.evaluate(() => localStorage.getItem("vapor.habitat") ?? "");
+  assert.equal(JSON.parse(remembered).traits["weather.mode"], "island", "The choice must be remembered.");
+  assert.ok(!/12\.[23]|56\.7/.test(remembered), "No position may be stored.");
+  weatherForecast = null;
+  await skyBtn.click(graphicsWait);
   await coastalControls.getByRole("button", { name: "Sunset", exact: true }).click(graphicsWait);
 
   await page.waitForFunction(() => {

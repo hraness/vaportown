@@ -44,7 +44,17 @@ import { buildDappledStudioEnvironment } from "../webgl/dappled-light.js";
 import { buildCozyDeskProps } from "../webgl/desk-props.js";
 import { buildGlassWithCaustics } from "../webgl/glass-caustics.js";
 import { buildMacBookPro } from "../webgl/macbook-geometry.js";
+import {
+  LOCAL_WEATHER_DEFAULT,
+  localTemperatureAt,
+  localWeatherAt,
+  parseLocalWeather,
+  placeOfWeather,
+  snapToWeatherGrid,
+  type LocalWeatherPayload,
+} from "../webgl/local-weather.js";
 import { buildOceanDeck } from "../webgl/ocean-deck.js";
+import type { PrecipitationAssembly } from "../webgl/precipitation.js";
 import {
   MS_PER_HOUR,
   REFERENCE_WORLD_DAY_MS,
@@ -53,11 +63,14 @@ import {
   TIME_OF_DAY_PRESETS,
   TIME_SPEEDS,
   evaluateSeascapeAt,
+  placeUtcMs,
   findNextOccurrence,
   worldWeekday,
   wrapClockHour,
   type SeaStatePreset,
   type SeascapeState,
+  type LocalWeatherInput,
+  type SeascapePlace,
   type SkyPreset,
   type TimePresetId,
 } from "../webgl/seascape-sim.js";
@@ -99,6 +112,11 @@ interface SeascapeTelemetry {
   readonly formattedClock: string;
   readonly phaseLabel: string;
   readonly weatherLabel: string;
+  readonly weatherSource: "island" | "local";
+  readonly placeMode: PlaceMode;
+  readonly realSky: boolean;
+  readonly rainAmount: number;
+  readonly snowAmount: number;
   readonly moonPhaseLabel: string;
   readonly fogAmount: number;
   readonly sunElevationDeg: number;
@@ -133,6 +151,11 @@ declare global {
       readonly setSpyglass: (on: boolean) => void;
       /** What is going on in town, once it has loaded. */
       readonly town: () => VillageReport | null;
+      /**
+       * Gives the island a place and a forecast (an /api/weather answer) for a
+       * capture, even while an hour is held; null for either removes it.
+       */
+      readonly setSurroundings: (place: SeascapePlace | null, weather?: unknown) => void;
     };
   }
 }
@@ -262,9 +285,51 @@ interface HudReadout {
   readonly phaseLabel: string;
   readonly tideLabel: string;
   readonly weatherLabel: string;
+  readonly weatherSource: "island" | "local";
   readonly moonPhaseLabel: string;
   readonly backdropCssHex: string;
 }
+
+/**
+ * Whose sky and weather the island shows: the approximate place the network
+ * implies, the visitor's own position (only after they press the button), or
+ * the island's own.
+ */
+type PlaceMode = "approx" | "precise" | "island";
+
+interface PlaceReadout {
+  readonly mode: PlaceMode;
+  /** True while a forecast for the visitor's place is in use. */
+  readonly active: boolean;
+  readonly attribution: string;
+  readonly licenseUrl: string;
+  /** Air temperature there now, if known. */
+  readonly temperatureC: number | null;
+  /** Why the chosen mode is not what is showing, if it is not. */
+  readonly note: string;
+}
+
+const PLACE_TRAIT = "weather.mode";
+const PLACE_MODE_ORDER: readonly PlaceMode[] = ["approx", "precise", "island"];
+const PLACE_LABELS: Record<PlaceMode, { readonly short: string; readonly long: string; readonly next: string }> = {
+  approx: {
+    short: "Near you",
+    long: "the approximate place near you",
+    next: "Press to use your precise location.",
+  },
+  precise: {
+    short: "My location",
+    long: "your precise location",
+    next: "Press to use the island's own sky and weather.",
+  },
+  island: {
+    short: "Island sky",
+    long: "the island's own",
+    next: "Press to use the approximate place near you.",
+  },
+};
+/** Forecasts are asked for again this often while the page is showing. */
+const WEATHER_REFRESH_MS = 30 * 60_000;
 
 /** Island wall-clock milliseconds: the visitor's local time read as if it were UTC. */
 function localWorldMs(): number {
@@ -279,6 +344,7 @@ function hudFromState(s: SeascapeState, worldMs: number): HudReadout {
     phaseLabel: s.phaseLabel,
     tideLabel: s.tideLabel,
     weatherLabel: s.weatherLabel,
+    weatherSource: s.weatherSource,
     moonPhaseLabel: s.moonPhaseLabel,
     backdropCssHex: s.backdropCssHex,
   };
@@ -299,6 +365,7 @@ interface WebGLController {
   readonly setSeaPreset: (sea: SeaStatePreset) => void;
   readonly setSkyPreset: (sky: SkyPreset) => void;
   readonly setSpyglass: (on: boolean, instant?: boolean) => void;
+  readonly cyclePlaceMode: () => void;
   readonly dispose: () => void;
 }
 
@@ -365,6 +432,14 @@ export function StageWebGL({
   const [spyCanPan, setSpyCanPan] = useState(false);
   const [spyDragging, setSpyDragging] = useState(false);
   const [townLine, setTownLine] = useState("Vapor Town");
+  const [placeReadout, setPlaceReadout] = useState<PlaceReadout>({
+    mode: LOCAL_WEATHER_DEFAULT === "off" ? "island" : "approx",
+    active: false,
+    attribution: "",
+    licenseUrl: "",
+    temperatureC: null,
+    note: "",
+  });
   const journalId = useId();
   const hudRef = useRef<HTMLDivElement | null>(null);
   const [hud, setHud] = useState<HudReadout>(() => {
@@ -645,12 +720,35 @@ export function StageWebGL({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     // Lightning lasts a few frames; a capture can hold a stroke to look at it.
     let heldLightning: readonly [flash: number, bearing: number] | null = null;
+    // The visitor's place and forecast, when there is one. A held hour keeps
+    // the island's own sky and weather (it is for inspection), unless a
+    // capture injected its own surroundings.
+    let placeMode: PlaceMode = LOCAL_WEATHER_DEFAULT === "off" ? "island" : "approx";
+    let weatherPayload: LocalWeatherPayload | null = null;
+    let place: SeascapePlace | null = null;
+    let injectedSurroundings = false;
+    let placeNote = "";
+    let sampledAtMs = Number.NaN;
+    let sampledWeather: LocalWeatherInput | null = null;
+    const surroundingsInUse = (): boolean =>
+      injectedSurroundings || (!isFrozen && placeMode !== "island");
+    const activePlace = (): SeascapePlace | null => (surroundingsInUse() ? place : null);
+    const localWeatherNow = (): LocalWeatherInput | null => {
+      if (!weatherPayload || !place || !surroundingsInUse()) return null;
+      // The forecast changes over hours: one look every twenty island seconds is plenty.
+      if (!(Math.abs(worldMs - sampledAtMs) < 20_000)) {
+        sampledAtMs = worldMs;
+        sampledWeather = localWeatherAt(weatherPayload, placeUtcMs(worldMs, place));
+      }
+      return sampledWeather;
+    };
     const evaluateNow = (): SeascapeState => {
       const state = evaluateSeascapeAt(
         worldMs,
         elapsedSec,
         seaPresetRef.current,
         skyPresetRef.current,
+        { place: activePlace(), localWeather: localWeatherNow() },
       );
       if (heldLightning) {
         return { ...state, lightningFlash: heldLightning[0], lightningBearing: heldLightning[1] };
@@ -738,6 +836,26 @@ export function StageWebGL({
     let studioEnv: ReturnType<typeof buildDappledStudioEnvironment> | null =
       null;
     let windTree: ReturnType<typeof buildWindTree> | null = null;
+
+    // Rain and snow load the first time either falls. Visitors who ask for
+    // reduced motion get the grey light and the veil without the falling.
+    let precipitation: PrecipitationAssembly | null = null;
+    let precipitationRequested = false;
+    const ensurePrecipitation = (): void => {
+      if (precipitationRequested || reducedMotion) return;
+      precipitationRequested = true;
+      void import("../webgl/precipitation.js")
+        .then(({ buildPrecipitation }) => {
+          if (disposed) return;
+          precipitation = buildPrecipitation(softwareRenderer ? "low" : qualityTier);
+          threeScene.add(precipitation.group);
+          needsImmediateRender = true;
+          startLoop();
+        })
+        .catch((error: unknown) => {
+          console.warn("Rain and snow did not load; the seascape continues without them.", error);
+        });
+    };
 
     const glassWorldPos = new THREE.Vector3(-1.94, 0.42, -0.15);
 
@@ -927,7 +1045,7 @@ export function StageWebGL({
         presetAtMs = null;
         setActiveTimePresetId(null);
       }
-      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}|${s.weatherLabel}`;
+      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}|${s.weatherLabel}|${s.weatherSource}`;
       if (forceHud || nextHudKey !== lastHudKey) {
         lastHudKey = nextHudKey;
         setHud(hudFromState(s, worldMs));
@@ -953,6 +1071,11 @@ export function StageWebGL({
         formattedClock: s.formattedClock,
         phaseLabel: s.phaseLabel,
         weatherLabel: s.weatherLabel,
+        weatherSource: s.weatherSource,
+        placeMode,
+        realSky: s.realSky,
+        rainAmount: s.rainAmount,
+        snowAmount: s.snowAmount,
         moonPhaseLabel: s.moonPhaseLabel,
         fogAmount: s.fogAmount,
         sunElevationDeg: s.sunElevationDeg,
@@ -1059,6 +1182,8 @@ export function StageWebGL({
       noteSightings(dt, latestSeascape);
       windTree?.update(elapsedSec, latestSeascape);
       volumetricVapor?.update(elapsedSec, latestSeascape);
+      if (latestSeascape.rainAmount > 0.01 || latestSeascape.snowAmount > 0.01) ensurePrecipitation();
+      precipitation?.update(elapsedSec, latestSeascape);
       deskProps.update(elapsedSec, latestSeascape);
       if (glass) {
         const sunTrans = windTree
@@ -1133,13 +1258,16 @@ export function StageWebGL({
       worldMs = nextMs;
       isLive = false;
       isFrozen = frozen;
+      sampledAtMs = Number.NaN;
+      islandLife?.weatherChanged();
       refreshNow();
+      publishPlace();
     };
 
     // A preset travels to the next time its scene really occurs on the island.
     const jumpToPreset = (id: TimePresetId): void => {
       const from = isFrozen ? worldMs : isLive ? localWorldMs() : worldMs;
-      const at = findNextOccurrence(id, from);
+      const at = findNextOccurrence(id, from, 31, activePlace());
       // Mark the new moment first: refreshing clears a preset the island has left.
       presetAtMs = at;
       setWorldMs(at, isFrozen);
@@ -1151,7 +1279,12 @@ export function StageWebGL({
       isFrozen = false;
       speedMultiplier = 1;
       worldMs = localWorldMs();
+      sampledAtMs = Number.NaN;
+      islandLife?.weatherChanged();
       refreshNow();
+      // Leaving a held hour: the visitor's own sky and weather come back.
+      if (!weatherAsked && placeMode !== "island") setPlaceMode(placeMode, false);
+      else publishPlace();
     };
 
     const setSpeedControl = (multiplier: number): void => {
@@ -1173,6 +1306,148 @@ export function StageWebGL({
       islandLife?.weatherChanged();
       refreshNow();
     };
+
+    // ---- The visitor's own sky and weather ----
+    const FORECAST_UNAVAILABLE_NOTE = "The forecast for your place is not available right now.";
+    const publishPlace = (): void => {
+      const inUse = weatherPayload !== null && place !== null && surroundingsInUse();
+      setPlaceReadout({
+        mode: placeMode,
+        active: inUse,
+        attribution: inUse ? (weatherPayload?.attribution ?? "") : "",
+        licenseUrl: inUse ? (weatherPayload?.licenseUrl ?? "") : "",
+        temperatureC: inUse ? localTemperatureAt(weatherPayload, Date.now()) : null,
+        note: placeNote,
+      });
+    };
+    const applyWeather = (payload: LocalWeatherPayload | null): void => {
+      weatherPayload = payload;
+      place = payload ? placeOfWeather(payload, -new Date().getTimezoneOffset()) : null;
+      sampledAtMs = Number.NaN;
+      islandLife?.weatherChanged();
+      publishPlace();
+      // Before the scene is assembled the first complete frame picks this up;
+      // drawing a partial scene now would only delay it.
+      if (sceneAssembled) refreshNow();
+    };
+    let weatherRequest = 0;
+    let weatherAsked = false;
+    const keepStillValidForecast = (): boolean =>
+      weatherPayload !== null && localWeatherAt(weatherPayload, Date.now()) !== null;
+    const requestWeather = (
+      position: { readonly lat: number; readonly lon: number } | null,
+      isRefresh = false,
+    ): void => {
+      const request = ++weatherRequest;
+      weatherAsked = true;
+      // Only a grid cell ever leaves the browser.
+      const query = position
+        ? `?lat=${snapToWeatherGrid(position.lat)}&lon=${snapToWeatherGrid(position.lon)}`
+        : "";
+      void fetch(`/api/weather${query}`, { headers: { accept: "application/json" } })
+        .then((response) => (response.ok ? response.text() : ""))
+        .then((body) => {
+          if (disposed || request !== weatherRequest || injectedSurroundings) return;
+          const payload = parseLocalWeather(body);
+          if (payload) {
+            if (placeNote === FORECAST_UNAVAILABLE_NOTE) placeNote = "";
+            applyWeather(payload);
+            return;
+          }
+          if (isRefresh && keepStillValidForecast()) return;
+          if (placeMode !== "island") {
+            placeNote = FORECAST_UNAVAILABLE_NOTE;
+          }
+          applyWeather(null);
+        })
+        .catch(() => {
+          if (disposed || request !== weatherRequest || injectedSurroundings) return;
+          if (isRefresh && keepStillValidForecast()) return;
+          placeNote = FORECAST_UNAVAILABLE_NOTE;
+          applyWeather(null);
+        });
+    };
+    /** Asks the browser for a position; `prompt` false never shows a permission dialog. */
+    const requestPrecise = (prompt: boolean, isRefresh = false): void => {
+      const fallBack = (note: string): void => {
+        if (disposed || placeMode !== "precise") return;
+        if (isRefresh && weatherPayload?.precise) {
+          requestWeather(weatherPayload.cell, true);
+          return;
+        }
+        placeMode = "approx";
+        placeNote = note;
+        changeHabitat((current) => setTrait(current, PLACE_TRAIT, "approx"));
+        requestWeather(null);
+      };
+      const locate = (): void => {
+        navigator.geolocation.getCurrentPosition(
+          (found) => {
+            if (disposed || placeMode !== "precise") return;
+            requestWeather({ lat: found.coords.latitude, lon: found.coords.longitude }, isRefresh);
+          },
+          () => fallBack("Your location was not shared, so the island uses the approximate place."),
+          { enableHighAccuracy: false, maximumAge: 60 * 60_000, timeout: 20_000 },
+        );
+      };
+      if (!("geolocation" in navigator)) {
+        fallBack("This browser cannot share a location, so the island uses the approximate place.");
+      } else if (prompt) {
+        locate();
+      } else {
+        // A return visit or background refresh: never re-prompt; keep any session cell already granted.
+        void (navigator.permissions?.query({ name: "geolocation" }) ?? Promise.reject(new Error("unsupported")))
+          .then((status) => {
+            if (status.state !== "granted") throw new Error("not granted");
+            locate();
+          })
+          .catch(() => {
+            if (disposed || placeMode !== "precise") return;
+            if (isRefresh && weatherPayload?.precise) {
+              requestWeather(weatherPayload.cell, true);
+              return;
+            }
+            // Not allowed any more: the approximate place, until they press again.
+            placeMode = "approx";
+            publishPlace();
+            requestWeather(null);
+          });
+      }
+    };
+    const setPlaceMode = (next: PlaceMode, fromVisitor: boolean): void => {
+      placeMode = next;
+      placeNote = "";
+      injectedSurroundings = false;
+      if (fromVisitor) changeHabitat((current) => setTrait(current, PLACE_TRAIT, next));
+      if (next === "island") {
+        weatherRequest++;
+        applyWeather(null);
+      } else if (next === "precise") {
+        publishPlace();
+        requestPrecise(fromVisitor);
+      } else {
+        publishPlace();
+        requestWeather(null);
+      }
+    };
+    const cyclePlaceMode = (): void => {
+      const index = PLACE_MODE_ORDER.indexOf(placeMode);
+      setPlaceMode(PLACE_MODE_ORDER[(index + 1) % PLACE_MODE_ORDER.length] ?? "approx", true);
+    };
+    {
+      const remembered = habitat.traits[PLACE_TRAIT];
+      if (remembered === "approx" || remembered === "precise" || remembered === "island") {
+        placeMode = remembered;
+      }
+      publishPlace();
+      if (!isFrozen && placeMode !== "island") setPlaceMode(placeMode, false);
+    }
+    const weatherTimer = window.setInterval(() => {
+      if (disposed || document.hidden || injectedSurroundings || isFrozen) return;
+      if (placeMode === "precise") requestPrecise(false, true);
+      else if (placeMode === "approx") requestWeather(null, true);
+      publishPlace();
+    }, WEATHER_REFRESH_MS);
 
     if (typeof window !== "undefined") {
       window.__VAPOR_SEASCAPE_SET__ = (
@@ -1209,6 +1484,17 @@ export function StageWebGL({
         holdLightning: (flash: number | null, bearing = 0) => {
           heldLightning = flash === null ? null : [Math.min(1, Math.max(0, flash)), bearing];
           needsImmediateRender = true;
+        },
+        setSurroundings: (nextPlace: SeascapePlace | null, weather?: unknown) => {
+          weatherRequest++;
+          placeNote = "";
+          injectedSurroundings = nextPlace !== null;
+          weatherPayload = nextPlace ? parseLocalWeather(weather) : null;
+          place = nextPlace;
+          sampledAtMs = Number.NaN;
+          islandLife?.weatherChanged();
+          publishPlace();
+          refreshNow();
         },
         goLive: () => {
           setLive(true);
@@ -1253,9 +1539,15 @@ export function StageWebGL({
           islandLife = buildIslandLife(qualityTier);
           threeScene.add(islandLife.group);
           islandLife.setGrowth(habitatGrowth(habitat));
-          islandLife.setForecast((atMs) =>
-            evaluateSeascapeAt(atMs, 0, seaPresetRef.current, skyPresetRef.current),
-          );
+          // The town plans around the sky to come: the visitor's own, when the island has it.
+          islandLife.setForecast((atMs) => {
+            const here = activePlace();
+            return evaluateSeascapeAt(atMs, 0, seaPresetRef.current, skyPresetRef.current, {
+              place: here,
+              localWeather:
+                weatherPayload && here ? localWeatherAt(weatherPayload, placeUtcMs(atMs, here)) : null,
+            });
+          });
           islandLife.update(elapsedSec, latestSeascape);
           oceanDeck?.setSailboatPresent(true);
           needsImmediateRender = true;
@@ -1460,6 +1752,7 @@ export function StageWebGL({
         capture: true,
       });
       window.removeEventListener("storage", onStorage);
+      window.clearInterval(weatherTimer);
       window.removeEventListener("pointermove", onWindowPointerMove);
       window.removeEventListener("pointerup", onWindowPointerEnd);
       window.removeEventListener("pointercancel", onWindowPointerEnd);
@@ -1472,6 +1765,7 @@ export function StageWebGL({
       islandLife?.dispose();
       windTree?.dispose();
       volumetricVapor?.dispose();
+      precipitation?.dispose();
       deskProps.dispose();
       macbook.dispose();
       glass?.dispose();
@@ -1521,6 +1815,7 @@ export function StageWebGL({
       setSeaPreset: setSeaPresetControl,
       setSkyPreset: setSkyPresetControl,
       setSpyglass: setSpyglassControl,
+      cyclePlaceMode,
       dispose,
     };
 
@@ -1617,6 +1912,8 @@ export function StageWebGL({
   const activeSkyLabel =
     SKY_PRESETS.find((s) => s.id === skyPreset)?.label ?? "Auto Sky";
   const activeSpeed = TIME_SPEEDS[speedIndex] ?? TIME_SPEEDS[0]!;
+  // What is showing, which is the island's own whenever no forecast is in use.
+  const shownPlaceMode: PlaceMode = placeReadout.active ? placeReadout.mode : "island";
   const clockReadout = `${hud.weekday} ${hud.formattedClock}`;
 
   const calloutAccent = scene.callout
@@ -1837,7 +2134,11 @@ export function StageWebGL({
                 type="button"
                 onClick={handleCycleSkyPreset}
                 aria-label={`Cycle sky and weather (${activeSkyLabel}, ${hud.weatherLabel})`}
-                title={`Weather: ${activeSkyLabel} · ${hud.weatherLabel} (click to cycle)`}
+                title={`Weather: ${activeSkyLabel} · ${hud.weatherLabel}${
+                  skyPreset === "auto" && hud.weatherSource === "local" && placeReadout.attribution
+                    ? ` · ${placeReadout.attribution}`
+                    : ""
+                } (click to cycle)`}
                 style={{
                   ...HUD_PILL,
                   border: "1px solid rgba(255, 255, 255, 0.16)",
@@ -1846,7 +2147,31 @@ export function StageWebGL({
                   padding: "3px 8px",
                 }}
               >
-                {skyPreset === "auto" ? `Auto · ${hud.weatherLabel}` : activeSkyLabel}
+                {skyPreset === "auto"
+                  ? `${hud.weatherSource === "local" ? "Local" : "Auto"} · ${hud.weatherLabel}`
+                  : activeSkyLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => controllerRef.current?.cyclePlaceMode()}
+                aria-label={`Whose sky and weather the island shows: ${PLACE_LABELS[shownPlaceMode].long}. ${PLACE_LABELS[placeReadout.mode].next}`}
+                title={
+                  placeReadout.note ||
+                  `The island's sky and weather follow ${PLACE_LABELS[shownPlaceMode].long}. ${PLACE_LABELS[placeReadout.mode].next}${
+                    placeReadout.active && placeReadout.attribution ? ` · ${placeReadout.attribution}` : ""
+                  }`
+                }
+                style={{
+                  ...HUD_PILL,
+                  border: placeReadout.active
+                    ? "1px solid rgba(160, 214, 255, 0.55)"
+                    : "1px solid rgba(255, 255, 255, 0.16)",
+                  backgroundColor: "rgba(22, 28, 38, 0.92)",
+                  color: "#dbeafe",
+                  padding: "3px 8px",
+                }}
+              >
+                {PLACE_LABELS[shownPlaceMode].short}
               </button>
               <button
                 type="button"
@@ -1949,6 +2274,33 @@ export function StageWebGL({
               <p style={{ margin: "4px 0 0", color: "#b8c4d6" }}>
                 {`Tonight: ${hud.moonPhaseLabel.toLowerCase()} moon. Kept in this browser only.`}
               </p>
+              <p style={{ margin: "4px 0 0", color: "#b8c4d6" }}>
+                {placeReadout.active
+                  ? `${hud.weatherSource === "local" ? "Sun, Moon and weather" : "Sun and Moon"} follow ${
+                      PLACE_LABELS[placeReadout.mode].long
+                    }${
+                      placeReadout.temperatureC === null ? "" : ` (${Math.round(placeReadout.temperatureC)}° there now)`
+                    }${
+                      hud.weatherSource === "local" ? "" : ", with the island's own weather"
+                    }. Only a grid square about 25 km across is ever sent, and nothing about it is kept.`
+                  : placeReadout.note || "Sun, Moon and weather are the island's own."}
+              </p>
+              {placeReadout.active && placeReadout.attribution ? (
+                <p style={{ margin: "4px 0 0", color: "#b8c4d6" }}>
+                  {placeReadout.licenseUrl ? (
+                    <a
+                      href={placeReadout.licenseUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      style={{ color: "#cfe3ff", textDecoration: "underline" }}
+                    >
+                      {placeReadout.attribution}
+                    </a>
+                  ) : (
+                    placeReadout.attribution
+                  )}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
