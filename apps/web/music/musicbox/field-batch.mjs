@@ -10,7 +10,7 @@ export function batch(
   fragment,
   uniforms,
   order,
-  {depth = false, write = false, add = false} = {}
+  {depth = false, write = false, add = false, dispose} = {}
 ) {
   const geometry = new T.InstancedBufferGeometry();
   geometry.setIndex(base.indices);
@@ -26,6 +26,7 @@ export function batch(
     blending: add ? T.AdditiveBlending : T.NormalBlending
   });
   const mesh = new T.Mesh(geometry, material);
+  if (dispose) material.addEventListener('dispose', dispose);
   mesh.frustumCulled = false;
   mesh.renderOrder = order;
   scene.add(mesh);

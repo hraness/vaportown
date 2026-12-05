@@ -5,6 +5,7 @@ import {trackInk} from './roll-edits.mjs';
 import {timbres} from './forms.mjs';
 import {feedPage} from './edit-feed.mjs';
 import {atmosphereStops} from './guide-preferences.mjs';
+import {instrumentIcon, makeInstrumentIcons} from './instrument-icons.mjs';
 
 export const blendOptions = [
   ['auto', 'Auto'],
@@ -20,21 +21,9 @@ export const textureGuides = [
   {id: 'atmosphere', name: 'Atmosphere', stops: atmosphereStops}
 ];
 const compactHeaders = ['Rm', 'Ec', 'Dr', 'Ft', 'Tr', 'Rg', 'Pk', 'Pd', 'Gr'];
-const shortPatch = {
-  'sine-sub': 'Sine sub', 'rubber-bass': 'Rubber', 'pulse-lead': 'Pulse', 'sync-lead': 'Sync',
-  'drawbar-keys': 'Organ', 'fm-keys': 'FM', 'glass-pluck': 'Glass', 'pwm-strings': 'PWM',
-  'air-pad': 'Air pad', 'grain-cloud': 'Grain', 'solo-voice': 'Solo', 'vocal-chop': 'Chops', 'poly-brass': 'Brass',
-  'shoegaze-guitar': 'Guitar', 'pulse-pluck': 'P pluck', 'sine-pluck': 'S pluck', 'analog-drone': 'Drone',
-  'acoustic-strum': 'Acoustic', 'electric-strum': 'Electric', 'glide-synth': 'Glide'
-};
-const compactNames = {2: 'L arp', 4: 'R arp', 12: 'Flute', 42: 'Hat', 46: 'Open H'};
-
 export function rackName(bar, lane, compact = false) {
-  const patch = lane.voice !== 6 && timbres[bar.palette[lane.voice]];
-  if (patch?.id) return compact ? (shortPatch[patch.id] ?? patch.name) : patch.name;
-  if (bar.edition >= 13 && lane.voice === 3 && patch?.family === 'bass')
-    return compact ? patch.name.replace(' bass', '').replace('Felt-muted', 'Felt') : patch.name;
-  return compact ? (compactNames[lane.id] ?? lane.name) : lane.name;
+  const icon = instrumentIcon(timbres[bar.palette[lane.voice]], lane);
+  return compact ? icon.shortLabel : icon.label;
 }
 
 // The same rectangle fits the camera and places the rack's text, controls and
@@ -125,9 +114,11 @@ void main() {
 // between attacks without rebuilding the labels or uploading knob geometry.
 export function makeRack(T, scene, uniforms) {
   const upload = batch(T, scene, quad, 3, vertex, fragment, uniforms, 1.5);
+  const drawIcons = makeInstrumentIcons(T, scene, uniforms);
   return function draw(state, tools) {
     if (state.legend || state.library || state.conductorOpen) {
       upload([]);
+      drawIcons([]);
       return;
     }
     const {panel, label, width, fit, target, rgb} = tools;
@@ -220,12 +211,12 @@ export function makeRack(T, scene, uniforms) {
     panel(x + ww - 17, cy, 8, 1.5, 1, soft);
     if (!rackOpen) panel(x + ww - 13.75, cy - 3.25, 1.5, 8, 1, soft);
     target('rack', x + 1, headY + 1, ww - 2, 27);
-    const dials = [];
+    const dials = [], icons = [];
     if (rackOpen) {
       const visible = bounds.visible;
       const inset = compact ? 6 : 10,
         bankW = (ww - inset * 2) / banks;
-      const labelW = compact ? Math.min(59, bankW * 0.3) : Math.min(92, bankW * 0.29);
+      const labelW = compact ? Math.min(65, bankW * 0.36) : Math.min(111, bankW * 0.34);
       const columns = parameterCount(bar.edition);
       const colW = (bankW - labelW - 3) / columns;
       const radius = Math.min(rowH * 0.83, colW * 0.86, 20);
@@ -251,12 +242,16 @@ export function makeRack(T, scene, uniforms) {
           opacity = group < 0 || g === group ? 1 : 0.34;
         const edited = state.recentEdits?.some((e) => e.voice === lane.voice);
         if (edited && lane.voice !== 6) panel(left, yy - 3, 2, 6, 1, color, 0.9);
-        const name = rackName(bar, lane, compact);
+        const icon = instrumentIcon(timbres[bar.palette[lane.voice]], lane);
+        const size = Math.min(compact ? 16 : 21, rowH + 1);
+        const iconX = left + 3, textX = iconX + size + 2, font = compact ? 8.5 : 10;
+        const room = left + labelW - textX - 2;
+        icons.push([icon.id, iconX, yy - size / 2, size, rgb(color), opacity]);
         label(
-          fit(name, labelW - 4, compact ? 8.5 : 10),
-          left + 4,
+          fit(width(icon.label, font) <= room ? icon.label : icon.shortLabel, room, font),
+          textX,
           yy + 3,
-          compact ? 8.5 : 10,
+          font,
           color,
           0,
           0,
@@ -312,5 +307,6 @@ export function makeRack(T, scene, uniforms) {
     }
     target('rack-surface', x, y, ww, hh);
     upload(dials);
+    drawIcons(icons);
   };
 }
