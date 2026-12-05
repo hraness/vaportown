@@ -1,3 +1,4 @@
+import {environmentHeight} from './environment-lane.mjs';
 import {editsFor} from './score-edits.mjs';
 import {editLifetime, glyphLift, recentRollEdits, trackInk} from './roll-edits.mjs';
 import {effectReader, parameters, lanes} from './effect-moves.mjs';
@@ -530,6 +531,7 @@ export async function createField(canvas, edition = 1) {
     scaleX: {value: 10},
     clock: {value: 0},
     stillKnobs: {value: Number(reducedMotion.matches)},
+    fieldGain: {value: 0}, fieldPan: {value: 0},
     started: {value: 0},
     nextPhrase: {value: -1000},
     focused: {value: -1},
@@ -623,9 +625,10 @@ export async function createField(canvas, edition = 1) {
     );
     return covered ? null : {x, y};
   }
+  let fieldSelected = false;
   function camera() {
     const scoreTop = h < 450 ? Math.min(60, h * .18) : rackGeometry.side ? 0 : 28;
-    const scoreHeight = rackGeometry.scoreH - scoreTop;
+    const scoreHeight = Math.max(45, rackGeometry.scoreH - scoreTop - (rackGeometry.fieldH ? environmentHeight(fieldSelected) : 0));
     const aspect = rackGeometry.scoreW / scoreHeight;
     // Give a wide screen a stronger side view. A tall phone can see the
     // same layers with a gentler yaw and a longer view down the keyboard.
@@ -656,8 +659,17 @@ export async function createField(canvas, edition = 1) {
     // Remap the fitted score into its part of the full canvas. Picking and
     // glyph projection use this same matrix, including after folding the rack.
     const sx = rackGeometry.scoreW / w, sy = scoreHeight / h;
+    let horizontal = 1, offset = 0;
+    if (rackGeometry.fieldH && !rackGeometry.side && w < 480 && scoreHeight < w * .64) {
+      // A tall portrait rack limits keyboard depth. Bring the two ends of the
+      // keyboard back into the available width while keeping every time and
+      // pitch projected by the same camera, including after a drag or selection.
+      const left = v.set(-lo, 0, 2.57).project(cam).x, right = v.set(lo, 0, 2.57).project(cam).x;
+      horizontal = Math.max(1, Math.min(2.25, 1.78 / (right - left)));
+      offset = -(left + right) * horizontal / 2;
+    }
     cam.projectionMatrix.premultiply(new T.Matrix4().set(
-      sx, 0, 0, sx - 1, 0, sy, 0, 1 - sy - 2 * scoreTop / h, 0, 0, 1, 0, 0, 0, 0, 1
+      sx * horizontal, 0, 0, sx - 1 + offset * sx, 0, sy, 0, 1 - sy - 2 * scoreTop / h, 0, 0, 1, 0, 0, 0, 0, 1
     ));
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     const positions = octavePositions.concat([0, 1, 2, 3, 4].map(kitX));
@@ -688,12 +700,13 @@ export async function createField(canvas, edition = 1) {
   function paint(frame, state) {
     const nw = canvas.clientWidth,
       nh = canvas.clientHeight;
-    const key = [nw, nh, state.rackOpen, frame.bar.palette.length, frame.bar.edition, state.blend !== undefined, state.harmony !== undefined].join('/');
+    fieldSelected = !!state.fieldSelection;
+    const key = [nw, nh, fieldSelected, state.rackOpen, frame.bar.palette.length, frame.bar.edition, state.blend !== undefined, state.harmony !== undefined].join('/');
     if (key !== layoutKey) {
       layoutKey = key;
       w = nw;
       h = nh;
-      rackGeometry = rackBounds(w, h, state.rackOpen, frame.bar.palette, state.blend !== undefined, state.harmony !== undefined);
+      rackGeometry = rackBounds(w, h, state.rackOpen, frame.bar.palette, state.blend !== undefined, state.harmony !== undefined, !!frame.environment);
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.65));
       renderer.setSize(w, h, false);
       canvas.dataset.viewport = w + 'x' + h;
@@ -757,7 +770,10 @@ export async function createField(canvas, edition = 1) {
             (e) => e.g === state.group && e.time <= now + 0.03 && now - e.time < Math.max(0.75, e.duration)
           )
         : null);
-    const detail = current ? instrumentCaption(current) : '';
+    const detail = current && !state.fieldSelection ? instrumentCaption(current) : '';
+    const env = frame.environment, reading = env?.live;
+    U.fieldGain.value = reading ? Math.max(0, Math.min(1, 1 + 20 * Math.log10(reading.gain) / 60)) : 0;
+    U.fieldPan.value = reading?.pan ?? 0;
     const recentEdits = trail.tracks, editCount = recentEdits.reduce((n, t) => n + t.count, 0);
     const editLabel = recentEdits.map(t => t.name + ' ' + t.count).join(', ');
     if (canvas.dataset.editTracks !== editLabel) {
@@ -769,7 +785,8 @@ export async function createField(canvas, edition = 1) {
       canvas.dataset.latestEdit = String(latest?.id ?? '');
       document.getElementById('edits').textContent = latest?.summary ?? 'Waiting for the first edit.';
     }
-    if (canvas.dataset.detail !== detail) canvas.dataset.detail = detail;
+    const description = state.fieldCaption || detail;
+    if (canvas.dataset.detail !== description) canvas.dataset.detail = description;
     const sounding = state.started ? records.findLast(r => r.start <= now) : null;
     const rack = readEffects(sounding?.effects, now);
     U.stillKnobs.value = Number(reducedMotion.matches);
@@ -806,13 +823,15 @@ export async function createField(canvas, edition = 1) {
       state.conduct?.at,
       state.conduct?.start,
       state.conductorOpen,
+      env?.start, env?.end, env?.clips.map(clip => clip.id + '.' + clip.end).join(','), reading?.kind,
+      state.fieldSelection, state.fieldCaption, state.started,
       state.conduct?.scoreView ? Math.floor(state.conduct.scoreView.time * 24) : -1,
       detail
     ].join('/');
     if (id !== previousState) {
       previousState = id;
       const previousTargets = targets;
-      targets = ui.layout({...state, w, h, bar, axes, detail, editCount, recentEdits, rack});
+      targets = ui.layout({...state, w, h, bar, axes, detail, editCount, recentEdits, rack, environment: env, time: now});
       if (targets !== previousTargets) {
         // The rack's surface covers all of its cells. Reserve the whole glyph at
         // every control, including Copy link when it appears on a paused phone.

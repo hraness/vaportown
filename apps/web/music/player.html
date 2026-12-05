@@ -27,7 +27,7 @@
         tabindex="0"
         role="application"
         aria-roledescription="interactive score"
-        aria-describedby="keys description note edits effects conductor"
+        aria-describedby="keys description note edits effects mixer-roster environment-readout conductor"
         aria-label="Three-dimensional piano roll. Pitch runs across the keyboard. Upcoming notes travel toward the keys. Drag to turn the view."
       ></canvas>
       <div class="semantics">
@@ -36,11 +36,14 @@
         <p id="keys">
           Tap a note to inspect it. Drag or hold Shift and press Left or Right to turn the view. Up and Down tilt. Home
           resets the view. Escape clears the selection. Space plays or pauses. New score starts another composition. Pause to copy a replay link or export the written bars as MIDI.
-          The feed under Effects keeps recent phrase edits. Pick a row for the note. New marks on the roll fade in each track’s colour. A plus marks an addition, a minus a removal, a slash a rewrite and a dot a change in touch or effects. The Effects grid follows the sounds as they play. Tap a knob to read its value. Style guides upcoming phrases between chamber music and the club groove. Harmony controls chord colour. Density controls how many parts and attacks fill each phrase. Pad layers sustained chords under the groove. Ambient brings in soft melodic exchanges and passing waves. Drone leaves the sustained tones on their own. A new listener starts one notch toward Club, with Colourful harmony, Layered density and a Light pad. Reload and New score keep your selected guides. History saves each new pair of bars on this device.
+          The feed under Effects keeps recent phrase edits. Pick a row for the note. New marks on the roll fade in each track’s colour. A plus marks an addition, a minus a removal, a slash a rewrite and a dot a change in touch or effects. The Effects grid follows the sounds as they play. Tap a knob to read its value. The Field sounds timeline shows the unpitched environment across two bars. Select a region to inspect its timing, or select Environment in the mixer for its channel gain and pan. Style guides upcoming phrases between chamber music and the club groove. Harmony controls chord colour. Density controls how many parts and attacks fill each phrase. Pad layers sustained chords under the groove. Ambient brings in soft melodic exchanges and passing waves. Drone leaves the sustained tones on their own. A new listener starts one notch toward Club, with Colourful harmony, Layered density and a Light pad. Reload and New score keep your selected guides. History saves each new pair of bars on this device.
         </p>
         <div id="edit-feed" role="group" aria-label="Recent edits"></div>
+        <div id="environment-events" role="group" aria-label="Field sounds timeline"></div>
+        <p id="environment-readout"></p><p id="mixer-roster"></p>
+        <button id="environment-channel" type="button" aria-describedby="environment-readout" hidden>Environment mixer</button>
         <p id="note"></p><p id="edits"></p><p id="effects"></p><p id="conductor"></p>
-        <button id="rack" type="button" aria-expanded="true" aria-controls="effects" hidden>Effects</button>
+        <button id="rack" type="button" aria-expanded="true" aria-controls="effects mixer-roster environment-readout" hidden>Effects</button>
         <div id="styles" role="group" aria-label="Style for upcoming phrases"></div>
         <input id="harmony" type="range" min="0" max="4" step="1" value="3" aria-label="Harmony" aria-valuetext="Colourful" hidden />
         <input id="density" type="range" min="0" max="4" step="1" value="3" aria-label="Density" aria-valuetext="Layered" hidden />

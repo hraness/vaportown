@@ -3,7 +3,9 @@ import {performEntry, pitchName} from './score-edits.mjs';
 import {barEffects} from './effect-moves.mjs';
 import {feedLimit, phraseEdits} from './edit-feed.mjs';
 import {namingCue} from './titles.mjs';
-import {makeInstrument} from '../../sound.mjs';
+import {makeInstrument, environmentRegions} from '../../sound.mjs';
+import {shoreOrigin} from './environment-timeline.mjs';
+import {environmentReading, environmentWindow} from './environment-lane.mjs';
 import {rehearsalContext, phrasePrint} from './phrase-dialogue.mjs';
 import {guideEditions, selectedGuides} from './guide-preferences.mjs';
 import {timbres} from './forms.mjs';
@@ -30,6 +32,26 @@ const cues = [
 const guideSetters = {blend: 'setBlend', harmony: 'setHarmony', density: 'setDensity', atmosphere: 'setAtmosphere'};
 function writtenGuides(score) {
   return selectedGuides(score, score.edition);
+}
+const themeActions = {recall: 'Recall the theme', displace: 'Displace the rhythm', fragment: 'Fragment the theme',
+  sequence: 'Sequence the pitches', stretch: 'Stretch the rhythm'};
+const arrivals = {'Half cadence': 'Linger on the dominant', 'Deceptive arrival': 'Interrupt the resolution',
+  'Plagal arrival': 'Resolve to the tonic'};
+export function performedDirections(bar) {
+  if (!bar?.motif || bar.edition < 17) return [];
+  const {technique, stage} = bar.motif, rows = [];
+  const notes = bar.notes.filter(n => n.motifRole === 'subject' || n.motifRole === 'answer');
+  if (notes.length) {
+    const quote = notes.some(n => n.motifSourcePitch !== undefined);
+    const value = quote ? 'Echo the previous theme' : stage === 'statement' && technique === 'recall'
+      ? 'Introduce the theme' : themeActions[technique];
+    if (value) rows.push({key: 'theme', label: 'Theme', value, groups: [...new Set(notes.map(groupOf))]});
+  }
+  const voice = bar.notes.find(n => n.motifRole === 'cadence');
+  const harmony = bar.harmony?.function;
+  // The existing harmony row already identifies a predominant or approach.
+  if (voice && arrivals[harmony]) rows.push({key: 'cadence', label: 'Cadence', value: arrivals[harmony], groups: [groupOf(voice)]});
+  return rows;
 }
 export function cueChanges(previous, upcoming, bar) {
   if (!upcoming || !bar) return [];
@@ -218,9 +240,11 @@ export class Player {
     this.preview = bars.slice(0, 2);
     let start = 0;
     const effects = new Map();
+    let previous;
     this.previewRecords = bars.map((bar) => {
       const end = start + (bar.beats * 60) / bar.qpm;
-      const record = {bar, start, end, effects: barEffects(bar, start, effects)};
+      const record = {bar, start, end, shoreStart: shoreOrigin(bar, start, previous), effects: barEffects(bar, start, effects)};
+      previous = record;
       start = end;
       return record;
     });
@@ -396,6 +420,7 @@ export class Player {
     this.ctx = null;
     this.pendingPair = this.prepared = this.rehearsed = this.naming = null;
     this.previewRecords = [];
+    this.fieldRecords = this.fieldRegions = this.fieldWindow = this.fieldBar = null;
     this.window = [];
     this.records.length = 0;
     this.past.length = 0;
@@ -544,6 +569,7 @@ export class Player {
             bar,
             start,
             end: this.nextAt,
+            shoreStart: shoreOrigin(bar, start, this.records.at(-1)),
             effects: barEffects(bar, start, this.effects ??= new Map()),
             writtenAt: pending.writtenAt,
             savedEdit: pending.cursor === 0 ? pending.savedEdit : null,
@@ -601,6 +627,8 @@ export class Player {
     const bar = frame.bar,
       next = queued?.bar;
     const instructions = cueChanges(rec?.plan, queued?.plan, next);
+    const performed = expanded ? performedDirections(bar) : [];
+    if (expanded && next) instructions.unshift(...performedDirections(next));
     const changes = [];
     if (next) {
       if (next.rhythm?.name !== bar.rhythm?.name && next.rhythm) changes.push(next.rhythm.name);
@@ -646,7 +674,7 @@ export class Player {
           }
         : null,
       working: !!(this.inFlight || this.naming),
-      heard,
+      performed, heard,
       source: rec?.planner ?? 'Opening',
       instructions,
       groups: [...new Set(instructions.flatMap((i) => i.groups))],
@@ -659,20 +687,24 @@ export class Player {
   frame() {
     const time = this.ctx?.currentTime ?? 0;
     const record = this.records.findLast((r) => r.start <= time) || this.records[0];
-    if (!record)
-      return {
-        bar: this.preview[0],
-        beat: 0,
-        time: 0,
-        records: this.previewRecords
-      };
-    return {
-      bar: record.bar,
-      beat: Math.max(0, ((time - record.start) * record.bar.qpm) / 60),
-      time,
-      records: this.window,
-      timeline: this.records
-    };
+    const records = record ? this.window : this.previewRecords;
+    const current = record ?? records[0];
+    let environment;
+    if (current.bar.edition >= 13) {
+      if (records !== this.fieldRecords) {
+        this.fieldRecords = records;
+        this.fieldRegions = environmentRegions(records);
+        this.fieldBar = null;
+      }
+      if (this.fieldBar !== current) {
+        this.fieldBar = current;
+        this.fieldWindow = environmentWindow(records, current, this.fieldRegions);
+      }
+      const readings = record && this.playing && this.ctx?.state === 'running' ? this.instrument.environmentAt(time) : [];
+      environment = {...this.fieldWindow, live: environmentReading(readings)};
+    }
+    return {bar: current.bar, beat: record ? Math.max(0, ((time - record.start) * record.bar.qpm) / 60) : 0,
+      time: record ? time : 0, records, timeline: record ? this.records : undefined, environment};
   }
   shareTake() {
     const time = this.ctx?.currentTime ?? 0;

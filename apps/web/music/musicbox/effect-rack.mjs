@@ -4,6 +4,7 @@ import {groupOf} from './production.mjs';
 import {trackInk} from './roll-edits.mjs';
 import {timbres} from './forms.mjs';
 import {feedPage} from './edit-feed.mjs';
+import {drawEnvironmentChannel} from './environment-lane.mjs';
 import {atmosphereStops} from './guide-preferences.mjs';
 import {instrumentIcon, makeInstrumentIcons} from './instrument-icons.mjs';
 
@@ -28,7 +29,7 @@ export function rackName(bar, lane, compact = false) {
 
 // The same rectangle fits the camera and places the rack's text, controls and
 // dials. Folding the rack gives its space back to the score.
-export function rackBounds(w, h, open, palette = 14, guided = true, texture = false) {
+export function rackBounds(w, h, open, palette = 14, guided = true, texture = false, environment = false) {
   // On a short landscape phone a bottom rack would cover the second toolbar
   // line (including Copy link) and leave only a few pixels for the keyboard.
   const shortLandscape = h < 350 && w > h;
@@ -49,18 +50,23 @@ export function rackBounds(w, h, open, palette = 14, guided = true, texture = fa
   // The complete effect matrix then keeps its original row height.
   const detached = texture && shortLandscape;
   const hasDrone = typeof palette === 'number' ? palette > 14 : palette[14] != null;
-  const guideH = texture ? (hasDrone ? 90 : 45) : 0;
-  const top = (guided ? 65 : 37) + (detached ? 0 : guideH);
-  const feedRows = h < 390 ? 1 : h < 650 ? 2 : compact ? 3 : 4;
-  const feedRowH = h < 390 ? 17 : compact ? 22 : 27;
-  const feedHeadH = h < 390 ? 16 : 27;
+  // On the shortest landscape screens put all three guide rows together
+  // beneath the roll so the mixer and edit feed fit down the right edge.
+  const detachedBlend = detached && guided && environment && h < 310;
+  const guideH = detachedBlend ? (hasDrone ? 96 : 65) : texture ? (hasDrone ? 90 : 45) : 0;
+  const top = detachedBlend ? 28 : (guided ? 65 : 37) + (detached ? 0 : guideH);
+  const shortPortrait = environment && !side && h < 600;
+  const feedRows = h < 390 || shortPortrait ? 1 : h < 650 ? 2 : compact ? 3 : 4;
+  const feedRowH = detachedBlend ? 15 : h < 390 ? 17 : shortPortrait ? 20 : compact ? 22 : 27;
+  const feedHeadH = h < 390 ? 16 : shortPortrait ? 23 : 27;
   const feedH = feedHeadH + feedRows * feedRowH + 3;
+  const fieldH = environment ? (h < 350 ? 20 : 25) : 0;
   const knobsRoom = side ? h - yTop - top - feedH - 25 : Math.floor(h * .52) - top - feedH - 22;
   const rowH = compact
-    ? Math.max(8, Math.min(16, Math.floor(knobsRoom / rows)))
-    : Math.max(10, Math.min(23, Math.floor(knobsRoom / rows)));
-  const feedY = top + 15 + rowH * rows;
-  const height = open ? feedY + feedH + 5 : top - 4;
+    ? Math.max(shortPortrait && h >= 500 ? 11 : 8, Math.min(16, Math.floor((knobsRoom - fieldH) / rows)))
+    : Math.max(10, Math.min(23, Math.floor((knobsRoom - fieldH) / rows)));
+  const feedY = top + 15 + rowH * rows + fieldH;
+  const height = open ? feedY + feedH + (detachedBlend ? 2 : 5) : top - 4;
   return {
     side,
     compact,
@@ -71,7 +77,7 @@ export function rackBounds(w, h, open, palette = 14, guided = true, texture = fa
     width,
     height,
     top,
-    detached, guideH,
+    detached, detachedBlend, guideH, fieldH,
     feedY, feedRows, feedRowH, feedHeadH,
     x: side ? w - edge - width : edge,
     y: side ? yTop : h - edge - height,
@@ -124,7 +130,7 @@ export function makeRack(T, scene, uniforms) {
     const {panel, label, width, fit, target, rgb} = tools;
     const {w, h, bar, group, rack, selectedSlot, rackOpen} = state;
     const guided = state.blend !== undefined;
-    const bounds = rackBounds(w, h, rackOpen, bar.palette, guided, state.harmony !== undefined);
+    const bounds = rackBounds(w, h, rackOpen, bar.palette, guided, state.harmony !== undefined, !!state.environment);
     const {x, y, width: ww, height: hh, banks, compact, rows, rowH, top} = bounds;
     const paper = '#171f1b',
       line = '#344139',
@@ -134,67 +140,70 @@ export function makeRack(T, scene, uniforms) {
     panel(x, y, ww, hh, 7, paper, 0.97);
     let headY = y;
     if (guided) {
+      const bx = bounds.detachedBlend ? 8 : x, by = bounds.detachedBlend ? h - 8 - bounds.guideH : y;
+      const bw = bounds.detachedBlend ? Math.min(ww, x - 16) : ww;
+      if (bounds.detachedBlend) panel(bx, by, bw, bounds.guideH, 6, paper, .97);
       const auto = state.blend === 'auto';
       const autoW = 45,
-        left = x + autoW + 14,
-        right = x + ww - 18,
+        left = bx + autoW + 14,
+        right = bx + bw - 18,
         step = (right - left) / 5;
-      panel(x + 5, y + 4, autoW - 3, 25, 5, auto ? '#3b4537' : '#202a23');
-      label('Auto', x + 5 + (autoW - 3) / 2, y + 20, 11, auto ? warm : soft, 0, 0, 'center');
-      target('blend-auto', x + 3, y + 1, autoW + 2, 31);
+      panel(bx + 5, by + 4, autoW - 3, 25, 5, auto ? '#3b4537' : '#202a23');
+      label('Auto', bx + 5 + (autoW - 3) / 2, by + 20, 11, auto ? warm : soft, 0, 0, 'center');
+      target('blend-auto', bx + 3, by + 1, autoW + 2, 31);
       // Each stop owns a hit area; the small marker under the line follows
       // the *sounding* bar while the ring above it marks the listener's target.
-      const cy = y + 16;
+      const cy = by + 16;
       panel(left + step * 0.5, cy - 1, step * 4, 2, 1, line);
       for (let i = 0; i < 5; i++) {
         const cx = left + (i + 0.5) * step,
           active = state.blend === i;
         if (active) panel(cx - 5, cy - 5, 10, 10, 5, warm);
         panel(cx - 2, cy - 2, 4, 4, 2, active ? paper : soft);
-        target('blend-' + i, left + i * step, y, step, 35);
+        target('blend-' + i, left + i * step, by, step, 33);
       }
       if (Number.isFinite(bar.pulseBlend)) {
         const actual = left + step * (0.5 + 4 * bar.pulseBlend);
         panel(actual - 2, cy + 5, 4, 2, 1, '#9bb7aa');
       }
-      label('Chamber', left + step * 0.5, y + 31, 9, soft, 0, 0, 'center');
-      label('Blend', left + step * 2.5, y + 31, 9, soft, 0, 0, 'center');
-      label('Club', left + step * 4.5, y + 31, 9, soft, 0, 0, 'center');
-      panel(x + 8, y + 37, ww - 16, 1, 0, line);
-      headY += 36;
+      label('Chamber', left + step * 0.5, by + 31, 9, soft, 0, 0, 'center');
+      label('Blend', left + step * 2.5, by + 31, 9, soft, 0, 0, 'center');
+      label('Club', left + step * 4.5, by + 31, 9, soft, 0, 0, 'center');
+      panel(bx + 8, by + (bounds.detachedBlend ? 33 : 37), bw - 16, 1, 0, line);
+      if (!bounds.detachedBlend) headY += 36;
     }
     if (bounds.guideH) {
-      const gx = bounds.detached ? 8 : x, gy = bounds.detached ? h - 8 - bounds.guideH : headY;
+      const gx = bounds.detached ? 8 : x, gy = bounds.detached ? h - 8 - bounds.guideH + (bounds.detachedBlend ? 34 : 0) : headY;
       const available = bounds.detached ? Math.min(ww, x - 16) : ww;
-      if (bounds.detached) panel(gx, gy, available, bounds.guideH, 7, paper, .97);
-      const col = available / 2;
-      panel(gx + col, gy + 7, 1, 31, 0, line);
+      if (bounds.detached && !bounds.detachedBlend) panel(gx, gy, available, bounds.guideH, 7, paper, .97);
+      const col = available / 2, stride = bounds.detachedBlend ? 31 : 45;
+      panel(gx + col, gy + 4, 1, stride - 8, 0, line);
       for (const [i, guide] of textureGuides.entries()) {
         const value = state[guide.id];
         if (value === undefined) continue;
         const wide = guide.id === 'atmosphere';
-        const rowY = gy + (wide ? 45 : 0);
+        const rowY = gy + (wide ? stride : 0);
         const left = gx + (wide ? 0 : i * col) + 6, span = (wide ? available : col) - 12;
-        const x0 = left + 8, x1 = left + span - 8, cy = rowY + 24;
+        const x0 = left + 8, x1 = left + span - 8, cy = rowY + (bounds.detachedBlend ? 16 : 24);
         if (wide) panel(left + 2, rowY + 1, span - 4, 1, 0, line);
-        label(guide.name, x0, rowY + 13, 11, text, 1);
+        label(guide.name, x0, rowY + (bounds.detachedBlend ? 10 : 13), 11, text, 1);
         const current = guide.stops[value];
         if (width(guide.name, 11) + width(current, 9) + 9 < x1 - x0)
-          label(current, x1, rowY + 13, 9, warm, 0, 0, 'right');
+          label(current, x1, rowY + (bounds.detachedBlend ? 10 : 13), 9, warm, 0, 0, 'right');
         panel(x0, cy - 1, x1 - x0, 2, 1, line);
         for (let j = 0; j < guide.stops.length; j++) {
           const cx = x0 + j / 4 * (x1 - x0);
           if (j === value) panel(cx - 4.5, cy - 4.5, 9, 9, 4.5, warm);
           panel(cx - 1.5, cy - 1.5, 3, 3, 1.5, j === value ? paper : soft);
           if (wide && j > 0 && j < 4 && (j === 2 || x1 - x0 >= 205))
-            label(guide.stops[j], cx, rowY + 39, 9, soft, 0, 0, 'center');
+            label(guide.stops[j], cx, rowY + stride - 6, 9, soft, 0, 0, 'center');
         }
         const heard = guide.id === 'harmony' ? bar.harmonyLevel : bar[guide.id];
         if (Number.isInteger(heard) && heard !== value)
           panel(x0 + heard / 4 * (x1 - x0) - 2, cy + 5, 4, 2, 1, '#9bb7aa');
-        label(guide.stops[0], x0, rowY + 39, 9, soft);
-        label(guide.stops[4], x1, rowY + 39, 9, soft, 0, 0, 'right');
-        target(guide.id, left, rowY + 1, span, 43);
+        label(guide.stops[0], x0, rowY + stride - 6, 9, soft);
+        label(guide.stops[4], x1, rowY + stride - 6, 9, soft, 0, 0, 'right');
+        target(guide.id, left, rowY + 1, span, stride - 2);
       }
       if (!bounds.detached) {
         headY += bounds.guideH;
@@ -279,6 +288,7 @@ export function makeRack(T, scene, uniforms) {
           if (f) target('knob-' + slot, cx - colW / 2, yy - rowH / 2, colW, rowH);
         }
       });
+      drawEnvironmentChannel(state, bounds, {...tools, icons, instrumentIcon});
       const fy = y + bounds.feedY;
       const page = feedPage(state.editFeed, state.feedAnchor, bounds.feedRows);
       panel(x + 8, fy, ww - 16, 1, 0, line);

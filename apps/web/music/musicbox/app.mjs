@@ -3,9 +3,9 @@ import {addressOf, currentEdition, readAddress} from './address.mjs';
 import {ListeningHistory, timeAgo} from './history.mjs';
 import {tunings} from './tuning.mjs';
 import {groupNames, groupsFor} from './production.mjs';
-import {blendOptions, textureGuides} from './effect-rack.mjs';
+import {blendOptions, textureGuides, rackName} from './effect-rack.mjs';
 import {freshGuides, rememberGuide} from './guide-storage.mjs';
-import {environmentNames} from './edit-feed.mjs';
+import {lanes} from './effect-moves.mjs';
 const $ = (id) => document.getElementById(id),
   canvas = $('field');
 // Canonicalize links read from the original on-device archive.
@@ -52,6 +52,7 @@ let field,
   legend = false,
   rackOpen = true,
   selectedSlot = -1,
+  fieldChoice, rosterBar,
   feedAnchor = null,
   drawnEdits = [],
   focusedEdits = null,
@@ -260,7 +261,7 @@ const buttons = new Map([
   ['history', $('history')],
   ['share', $('share')],
   ['midi', $('midi')],
-  ...['newscore', 'direction', 'retry', 'rack'].map((id) => [id, $(id)])
+  ...['newscore', 'direction', 'retry', 'rack', 'environment-channel'].map((id) => [id, $(id)])
 ]);
 const feedButtons = ['feed-newer', 'feed-older', ...Array.from({length: 4}, (_, i) => 'feed-row-' + i)];
 const guidePreviews = {};
@@ -319,6 +320,7 @@ function status(text) {
   if ($('status').textContent !== text) $('status').textContent = text;
 }
 function selectNote(event) {
+  fieldChoice = null;
   inspect = event;
   const caption = event ? field.describe(event) : '';
   $('note').textContent = caption;
@@ -374,7 +376,7 @@ function draw() {
     (frame.bar.position + 1) +
     ' of ' +
     frame.bar.totalBars +
-    (frame.bar.environment ? '. ' + environmentNames[frame.bar.environment.kind] + '.' : '.');
+    '.';
   if ($('description').textContent !== description) $('description').textContent = description;
   const conduct = player.direction(frame, conductorOpen);
   const blend = player.guide('blend');
@@ -406,6 +408,7 @@ function draw() {
     conduct.source +
     ' · ' +
     conduct.heard +
+    (conduct.performed.length ? '. ' + conduct.performed.map(i => i.value).join('. ') : '') +
     (conduct.at
       ? '. Bar ' +
         conduct.at +
@@ -438,6 +441,25 @@ function draw() {
   const harmony = frame.bar.harmony;
   const details = harmony ? report + '. ' + harmony.language + '. ' + harmony.function + '. ' + frame.bar.chord : report;
   if ($('conductor').textContent !== details) $('conductor').textContent = details;
+  const env = frame.environment;
+  const fieldStatus = env?.live?.caption ?? (started && !playing ? 'Playback paused.' : 'Quiet.');
+  const fieldText = env ? 'Environment mixer. ' + fieldStatus : '';
+  if ($('environment-readout').textContent !== fieldText) $('environment-readout').textContent = fieldText;
+  const kind = env?.live?.kind ?? '';
+  if (data.environment !== kind) data.environment = kind;
+  if (rosterBar !== frame.bar) {
+    rosterBar = frame.bar;
+    const names = lanes.filter(lane => frame.bar.palette[lane.voice] != null).map(lane => {
+      const name = rackName(frame.bar, lane);
+      return lane.name === name ? name : lane.name + ' · ' + name;
+    });
+    if (env) names.push('Environment');
+    $('mixer-roster').textContent = 'Mixer channels. ' + names.join('. ') + '.';
+  }
+  const presentChoice = fieldChoice && env?.clips.find(clip => clip.id === fieldChoice.id);
+  if (presentChoice) fieldChoice = presentChoice;
+  const fieldCaption = fieldChoice?.id === 'channel' ? fieldText : fieldChoice?.caption;
+  if (fieldCaption && $('note').textContent !== fieldCaption) $('note').textContent = fieldCaption;
   drawnEdits = focusedEdits ?? player.editFeed;
   const targets = field.paint(frame, {
     conduct,
@@ -451,7 +473,7 @@ function draw() {
     inspect,
     legend,
     rackOpen,
-    selectedSlot,
+    selectedSlot, fieldSelection: fieldChoice?.id, fieldCaption,
     blend: drag?.guide ?? blend,
     ...texture,
     editFeed: drawnEdits, feedAnchor,
@@ -463,12 +485,33 @@ function draw() {
   if (library && $('library').dataset.drawn !== String(library.revision)) syncLibrary();
   if (targets !== previousTargets) {
     previousTargets = targets;
+    const eventNav = $('environment-events');
+    const visible = targets.filter(t => t.id.startsWith('environment-event-'));
+    for (const b of [...eventNav.children]) if (!visible.some(t => t.id === b.id)) {
+      if (b === document.activeElement) canvas.focus({preventScroll: true});
+      buttons.delete(b.id);
+      b.remove();
+    }
+    for (const t of visible) {
+      let b = buttons.get(t.id);
+      if (!b) {
+        b = document.createElement('button');
+        b.id = t.id;
+        b.type = 'button';
+        b.onclick = () => act(t.id);
+        b.onfocus = () => { focus = t.id; invalidate(); };
+        b.onblur = () => { focus = ''; invalidate(); };
+        eventNav.append(b);
+        buttons.set(t.id, b);
+      }
+      b.textContent = t.caption;
+    }
     for (const id of [
       'share',
       'midi',
       'direction',
       ...feedButtons,
-      'rack',
+      'rack', 'environment-channel',
       ...blendOptions.map(([v]) => 'blend-' + v),
       ...textureGuides.map(({id}) => id),
       'group7',
@@ -486,6 +529,10 @@ function draw() {
       if (t.caption) b.setAttribute('aria-label', t.caption);
       Object.assign(b.style, {left: t.x + 'px', top: t.y + 'px', width: t.w + 'px', height: t.h + 'px'});
     }
+  }
+  for (const b of [$('environment-channel'), ...$('environment-events').children]) {
+    const pressed = String(b.id === (fieldChoice?.id === 'channel' ? 'environment-channel' : 'environment-event-' + fieldChoice?.id));
+    if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
   }
   if (pagedFrom) {
     const pager = pagedFrom;
@@ -582,6 +629,15 @@ async function act(id, entryId = previousTargets?.find(t => t.id === id)?.entryI
     const entry = (focusedEdits ?? player.editFeed).find(row => row.id === entryId);
     if (entry?.note) selectNote(field.feedNote(entry));
     else if (entry) status(entry.summary);
+  } else if (id === 'environment-channel' || id.startsWith('environment-event-')) {
+    const env = player.frame().environment;
+    const choice = id === 'environment-channel' ? {id: 'channel', caption: $('environment-readout').textContent}
+      : env?.clips.find(region => 'environment-event-' + region.id === id);
+    if (!choice) return;
+    fieldChoice = fieldChoice?.id === choice.id ? null : choice;
+    inspect = null;
+    $('note').textContent = fieldChoice?.caption ?? '';
+    status(fieldChoice?.caption ?? 'Selection cleared');
   } else if (id === 'rack') {
     rackOpen = !rackOpen;
   } else if (id.startsWith('knob-')) {
@@ -735,7 +791,7 @@ canvas.addEventListener('keydown', (e) => {
     else return;
   } else if (e.key === 'Home') {
     field.home();
-    inspect = null;
+    selectNote(null);
   } else if (e.key === 'Escape') selectNote(null);
   else return;
   focus = 'score';

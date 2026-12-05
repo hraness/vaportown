@@ -71,6 +71,156 @@ async function play(page) {
   return await peak.jsonValue();
 }
 
+async function fieldFixture(page, edition, seed, atmosphere) {
+  return page.evaluate(async ({edition, seed, atmosphere}) => {
+    const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
+    const {createScore, addressOf, midiFile} = await import(new URL('../../score.mjs', app));
+    const {environmentRegions, createInstrument} = await import(new URL('../../sound.mjs', app));
+    const score = createScore({edition, seed, blend: 3, harmony: 3, density: 3, atmosphere});
+    const bars = [...score.nextPair(), ...score.nextPair()];
+    let start = 0;
+    const records = bars.map(bar => {
+      const at = start;
+      start += bar.beats * 60 / bar.qpm;
+      return {bar, start: at};
+    });
+    const regions = environmentRegions(records);
+    const path = (await addressOf(score.take())).replace('/musicbox/', '/music/');
+    // The independent native render isolates the environmental channel, while
+    // the real player below renders the original, complete signed performance.
+    const ctx = new OfflineAudioContext(2, Math.ceil((start + .8) * 16000), 16000);
+    const instrument = createInstrument(ctx);
+    for (const {bar, start} of records) instrument.bar({...bar, notes: [], pedals: []}, start);
+    const first = regions[0], inside = first && (first.start + Math.min(first.end, start)) / 2;
+    const reading = first ? instrument.environmentAt(inside)[0] : null;
+    const out = await ctx.startRendering(), pcm = out.getChannelData(0);
+    const rms = time => {
+      const offset = Math.round(time * out.sampleRate), length = Math.min(1600, pcm.length - offset);
+      let sum = 0;
+      for (let i = offset; i < offset + length; i++) sum += pcm[i] ** 2;
+      return Math.sqrt(sum / length);
+    };
+    const body = first ? rms(inside) : rms(.3);
+    instrument.close();
+    const noField = bars.map(({environment, shoreSeed, ...bar}) => bar);
+    const equalMidi = String(midiFile(bars)) === String(midiFile(noField));
+    return {path, regions, body, reading, equalMidi};
+  }, {edition, seed, atmosphere});
+}
+
+async function walkField(page) {
+  const fixtures = [];
+  for (const [edition, seed, atmosphere, kind] of [
+    [17, 9, 3, 'brook'], [16, 3, 3, 'insects'], [16, 14, 3, 'wind'], [16, 12, 3, 'surf'],
+    [15, 2, 3, 'shore'], [14, 2, 3, 'shore'], [13, 2, 3, 'shore'], [17, 9, 0], [17, 9, 4]
+  ]) {
+    const f = await fieldFixture(page, edition, seed, atmosphere);
+    assert.ok(f.equalMidi);
+    if (kind) {
+      assert.equal(f.regions[0]?.kind, kind);
+      assert.equal(f.reading?.kind, kind);
+      assert.ok(f.reading.gain > 0 && f.body > .000005, JSON.stringify([edition, seed, f]));
+    } else {
+      assert.equal(f.regions.length, 0);
+      assert.equal(f.body, 0);
+    }
+    fixtures.push(f);
+  }
+  const [brook, insects, , , shore] = fixtures;
+  await page.goto(base + brook.path);
+  await ready(page);
+  const event = page.getByRole('button', {name: /^Brook, bar /}).first();
+  await event.waitFor();
+  assert.equal(await page.locator('#field').getAttribute('data-environment'), '');
+  const lane = await event.boundingBox(), canvas = await page.locator('#field').boundingBox();
+  let pitched = false;
+  for (const dy of [15, 23, 32]) {
+    for (const x of [.29, .45, .57, .70]) {
+      await page.touchscreen.tap(canvas.x + canvas.width * x, lane.y - dy);
+      if (/[A-G][#♭♯]?\d/.test(await page.locator('#note').textContent())) { pitched = true; break; }
+    }
+    if (pitched) break;
+  }
+  assert.ok(pitched, 'An exposed pitched note above the unpitched timeline can still be picked');
+  await tap(page, event);
+  await page.waitForSelector('#environment-events button[aria-pressed="true"]', {timeout: 4000});
+  assert.match(await page.locator('#note').textContent(), /Brook, bar 2, beat .*seconds, pan .*right/);
+  await image(page, '06-environment-score.png');
+  await tap(page, event);
+  await play(page);
+  await page.waitForSelector('#field[data-environment="brook"]');
+  const reading = await page.locator('#environment-readout').textContent();
+  assert.match(reading, /Brook.*gain -\d+ dB.*right/);
+  await image(page, '07-environment-mixer.png');
+  await page.waitForSelector('#field[data-environment=""]');
+  await tap(page, 'play');
+  await page.waitForSelector('#field[data-playing="false"]');
+  assert.match(await page.locator('#environment-readout').textContent(), /paused/i);
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('Replay link in address bar'));
+  const revision = new URL(page.url()).pathname;
+  await page.reload();
+  await ready(page);
+  assert.equal(new URL(page.url()).pathname, revision);
+  await page.goto(base + shore.path);
+  await ready(page);
+  assert.ok(await page.getByRole('button', {name: /^Shore wash, bar /}).count());
+  await play(page);
+  await page.waitForSelector('#field[data-environment="shore"]');
+  assert.match(await page.locator('#environment-readout').textContent(), /Shore wash.*gain/);
+  await page.goBack();
+  await page.waitForURL(url => url.pathname === revision);
+  await ready(page);
+  assert.equal(new URL(page.url()).pathname, revision);
+  assert.equal(await page.locator('#field').getAttribute('data-environment'), '');
+  for (const rest of fixtures.slice(-2)) {
+    await page.goto(base + rest.path);
+    await ready(page);
+    assert.equal(await page.locator('#environment-events button').count(), 0);
+    await tap(page, 'environment-channel');
+    await page.waitForFunction(() => document.getElementById('note').textContent.includes('Quiet'), undefined, {timeout: 4000});
+  }
+  await page.goto(base + insects.path);
+  await ready(page);
+  await page.setViewportSize({width: 480, height: 280});
+  await page.waitForSelector('#field[data-viewport^="480x"]');
+  for (const control of ['rack', 'environment-channel', 'harmony', 'atmosphere']) {
+    const rect = await page.locator('#' + control).boundingBox();
+    assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= 280 && rect.x >= 0 && rect.x + rect.width <= 480, control);
+  }
+  await tap(page, 'environment-channel');
+  await page.waitForFunction(() => document.getElementById('note').textContent.includes('Quiet'));
+  await page.setViewportSize({width: 320, height: 568});
+  return {reading, audible: fixtures.slice(0, 7).map(f => [f.reading.kind, Number(f.body.toFixed(6))]),
+    rests: fixtures.slice(-2).map(f => f.body)};
+}
+
+async function walkMotif(desktop, signedPage) {
+  const fixture = await signedPage.evaluate(async () => {
+    const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
+    const {createScore, addressOf} = await import(new URL('../../score.mjs', app));
+    const {performedDirections} = await import(new URL('player.mjs', app));
+    const written = seed => createScore({edition: 17, seed, blend: 3, harmony: 3, density: 3, atmosphere: 1});
+    const score = written(2), bars = Array.from({length: 4}, () => score.nextPair()).flat();
+    const response = written(5).nextPair()[1];
+    return {path: (await addressOf(score.take())).replace('/musicbox/', '/music/'),
+      statements: [bars[0], bars[1], bars[2], bars[5], bars[6], bars[7], response].map(bar => performedDirections(bar).map(row => row.value))};
+  });
+  assert.deepEqual(fixture.statements, [['Introduce the theme'], [], ['Sequence the pitches'],
+    ['Fragment the theme'], [], ['Interrupt the resolution'], ['Echo the previous theme']]);
+  await desktop.goto(base + fixture.path);
+  await ready(desktop);
+  await tap(desktop, 'direction');
+  await desktop.waitForFunction(() => document.getElementById('conductor').textContent.includes('Introduce the theme'));
+  await play(desktop);
+  await desktop.waitForFunction(() => document.getElementById('field').dataset.bar === '5' &&
+    document.getElementById('conductor').textContent.includes('Fragment the theme') &&
+    document.getElementById('conductor').textContent.includes('Predominant'), undefined, {timeout: 35000});
+  await image(desktop, '08-phrase-direction.png');
+  await desktop.waitForFunction(() => document.getElementById('field').dataset.bar === '7' &&
+    document.getElementById('conductor').textContent.includes('Interrupt the resolution'), undefined, {timeout: 15000});
+  await tap(desktop, 'play');
+}
+
 async function run() {
   const browser = await pw[engine].launch(engine === 'chromium' ? {
     executablePath: process.env.VAPOR_CHROMIUM || pw.chromium.executablePath(),
@@ -95,7 +245,7 @@ async function run() {
     assert.equal(urls.filter(u => u.pathname.startsWith('/music-assets/')).length, 0);
     await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).click();
     await ready(page);
-    assert.match(page.url(), /\/music\/v16\./);
+    assert.match(page.url(), /\/music\/v17\./);
     assert.equal(await page.title(), 'Vapor Music · Vapor Town');
     assert.match(await page.locator('#field').getAttribute('data-arrangement'),
       /^(phase|nocturne|breakbeat|dialogue|chorale|counterpoint)$/);
@@ -154,7 +304,7 @@ async function run() {
     assert.equal(new URL(page.url()).pathname, signed);
     assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
     await tap(page, 'newscore');
-    await page.waitForURL(url => url.pathname.startsWith('/music/v16.') && url.pathname !== signed);
+    await page.waitForURL(url => url.pathname.startsWith('/music/v17.') && url.pathname !== signed);
     await ready(page);
     assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
     await page.getByRole('link', {name: 'Vapor Town', exact: true}).click();
@@ -192,10 +342,12 @@ async function run() {
     await mobile.getByRole('button', {name: 'Reload score'}).click();
     await ready(mobile);
     assert.equal(new URL(mobile.url()).pathname, restoredScore);
+    const field = await walkField(mobile);
+    await walkMotif(page, mobile);
     assert.deepEqual(urls.filter(u => u.hostname.endsWith('portal.toys')), []);
     assert.deepEqual(exceptions, []);
     assert.ok(urls.some(u => u.pathname.endsWith('/three.mjs')));
-    console.log(JSON.stringify({engine, peak, offlinePeak, midiBytes: midi.length, disposed, model: 'online/offline/recovered', phone: '320x568'}));
+    console.log(JSON.stringify({engine, field, peak, offlinePeak, midiBytes: midi.length, disposed, model: 'online/offline/recovered', phone: '320x568'}));
   } finally { await browser.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
