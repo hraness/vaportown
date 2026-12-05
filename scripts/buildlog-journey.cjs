@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const pw = require('playwright-core');
-const { resolvePinnedBrowserPath } = require('./buildlog-browser.cjs');
+const { resolvePinnedBrowserPath, pinnedChromiumLaunchOptions } = require('./buildlog-browser.cjs');
 const { createBuildlogEssayFixture } = require('./fixtures/buildlog-essay-fixture.cjs');
 const {
   createBuildlogEssayAnalysis, selectBuildlogEssayProvider, computeMultiMetricSeries,
@@ -341,9 +341,16 @@ async function recoverChronicle(page, feed, quote) {
 async function run() {
   const { executable, version } = await browserExecutable();
   const browser = await pw.chromium.launch({ executablePath: executable, headless: true,
-    args: ['--mute-audio', '--disable-features=PaintHolding,MacAppCodeSignClone'] });
+    ...pinnedChromiumLaunchOptions() });
   try {
     assert.equal(browser.version(), version, 'Launched browser must match the pinned browser version.');
+    const commandLine = await browser.newBrowserCDPSession();
+    try {
+      const { arguments: args } = await commandLine.send('Browser.getBrowserCommandLine');
+      assert.equal(args.filter(arg => arg.startsWith('--disable-features=')).length, 1);
+      assert.ok(args.includes(pinnedChromiumLaunchOptions().args[1]));
+      assert.ok(args.includes('--mute-audio'));
+    } finally { await commandLine.detach(); }
     console.log(JSON.stringify({ executable, browserVersion: browser.version() }));
     const desktop = await context(browser, { viewport: { width: 1280, height: 900 } });
     const page = await desktop.newPage();
