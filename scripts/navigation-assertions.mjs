@@ -89,6 +89,7 @@ export async function assertVerticalAlignment(page, scope = null) {
     touch: false,
     tapTarget: 24,
     scroll: false,
+    scripts: false,
   });
   const offCenter = inspection.findings.filter(finding => finding.kind === "off-center");
   assert.deepEqual(offCenter, [], "Elements are vertically misaligned.");
