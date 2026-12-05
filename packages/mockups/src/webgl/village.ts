@@ -79,6 +79,15 @@ const HAIRS: readonly Rgb[] = [
 const STRAW: Rgb = [0.3, 0.24, 0.11];
 const CAP: Rgb = [0.05, 0.06, 0.08];
 const OILSKIN: Rgb = [0.27, 0.2, 0.04];
+const GINGER: Rgb = [0.26, 0.13, 0.05];
+const CREAM: Rgb = [0.3, 0.26, 0.2];
+const SOOT: Rgb = [0.1, 0.1, 0.11];
+const DOG_COAT: Rgb = [0.14, 0.09, 0.05];
+const DOG_LEGS: Rgb = [0.24, 0.2, 0.15];
+const FLEECE: Rgb = [0.29, 0.28, 0.25];
+const BLACK_FACE: Rgb = [0.05, 0.045, 0.04];
+const WHITE_FACE: Rgb = [0.27, 0.26, 0.23];
+const NO_COLOR: Rgb = [0, 0, 0];
 /** How tall a grown villager stands, in scene units. */
 const FIGURE_HEIGHT = 3.4;
 
@@ -263,6 +272,9 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
     return conditions;
   };
 
+  const fold = plan.buildings.find((b) => b.kind === "fold");
+  const inside = { awake: 0, total: 0 };
+
   // ---- Per-frame scratch ---------------------------------------------------------------
   const sample = {} as AgentSample;
   const scratch = {} as AgentSample;
@@ -367,7 +379,7 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
         animals.add(
           sample.x, sample.y, sample.z, sample.hx, sample.hz, 0.62, sample.speed > 0 ? 0 : -0.14,
           stride, -stride, -stride, stride, 0, 0,
-          villager.id % 2 ? [0.26, 0.13, 0.05] : [0.1, 0.1, 0.11], villager.id % 2 ? [0.3, 0.26, 0.2] : [0.1, 0.1, 0.11], [0, 0, 0], 0,
+          villager.id % 2 ? GINGER : SOOT, villager.id % 2 ? CREAM : SOOT, NO_COLOR, 0,
         );
         continue;
       }
@@ -383,7 +395,7 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
             scratch.x + rx * 1.0 - scratch.hx * 0.5, scratch.y, scratch.z + rz * 1.0 - scratch.hz * 0.5,
             scratch.hx, scratch.hz, 1.05, moving ? 0 : -0.22,
             stride, -stride, moving ? -stride : -1.2, moving ? stride : -1.2, 0, 0,
-            [0.14, 0.09, 0.05], [0.24, 0.2, 0.15], [0, 0, 0], 0,
+            DOG_COAT, DOG_LEGS, NO_COLOR, 0,
           );
         }
       }
@@ -514,7 +526,6 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
 
     // ---- The flock -------------------------------------------------------------------------
     const flockOut = sim.flock(t, scratch);
-    const fold = plan.buildings.find((b) => b.kind === "fold");
     if (fold) {
       const foldFrame = frameAt(fold.x, fold.y, fold.z, fold.facing);
       const moving = flockOut && scratch.speed > 0;
@@ -535,15 +546,13 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
           sz = tmp.z;
           sy = tmp.y;
         }
-        const graze = Math.sin(elapsedSec * 0.21 + i * 1.3);
         const face = moving ? Math.atan2(scratch.hx, scratch.hz) : i * 1.7 + Math.sin(elapsedSec * 0.03 + i) * 1.2;
         const stride = moving ? Math.sin(elapsedSec * 6 + i) * 0.6 : 0;
         animals.add(
           sx, sy, sz, Math.sin(face), Math.cos(face), 1.5, flockOut || dark === false ? 0 : -0.3,
           stride, -stride, -stride, stride, 0, 0,
-          [0.29, 0.28, 0.25], i % 4 === 0 ? [0.05, 0.045, 0.04] : [0.27, 0.26, 0.23], [0, 0, 0], 0,
+          FLEECE, i % 4 === 0 ? BLACK_FACE : WHITE_FACE, NO_COLOR, 0,
         );
-        void graze;
       }
     }
 
@@ -567,7 +576,7 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
     for (const built of town.buildings) {
       const b = built.building;
       if (b.stage > level) continue;
-      const inside = sim.occupants(b.place);
+      sim.occupants(b.place, inside);
       // A household keeps a lamp burning for a while after its last one has turned in.
       const lightsOut = 21.9 + hash(b.id, 17) * 1.7;
       const lampOn = inside.awake > 0 || (inside.total > 0 && hour > 17 && hour < lightsOut);

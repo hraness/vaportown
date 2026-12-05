@@ -1328,7 +1328,10 @@ export class VillageSim {
   }
 
   /** How many people are awake inside a place, and how many are there at all. */
-  occupants(place: number): { awake: number; total: number } {
+  occupants(
+    place: number,
+    out: { awake: number; total: number } = { awake: 0, total: 0 },
+  ): { awake: number; total: number } {
     let awake = 0;
     let total = 0;
     for (const agent of this.agents) {
@@ -1336,7 +1339,9 @@ export class VillageSim {
       total += 1;
       if (agent.act !== "sleep") awake += 1;
     }
-    return { awake, total };
+    out.awake = awake;
+    out.total = total;
+    return out;
   }
 
   /** Whether someone is selling at a stall, so its awning is up. */

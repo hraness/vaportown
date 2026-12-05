@@ -177,7 +177,6 @@ class RigBuilder {
 
 const NONE: Rgb = [0, 0, 0];
 const SHOE: Rgb = [0.045, 0.035, 0.03];
-const STRAW: Rgb = [0.3, 0.24, 0.11];
 const CRATE_WOOD: Rgb = [0.2, 0.13, 0.07];
 const ROD_WOOD: Rgb = [0.1, 0.07, 0.045];
 const OILSKIN: Rgb = [0.05, 0.055, 0.07];
@@ -214,7 +213,6 @@ function buildPersonRig(): THREE.InstancedBufferGeometry {
   b.box(ROD, OWN, ROD_WOOD, 0.5, 2.95, 3.4, 0.03, 0.9, 0.03);
   b.box(UMBRELLA, OWN, ROD_WOOD, 0.34, 3.2, 0.2, 0.05, 1.5, 0.05);
   b.box(UMBRELLA, OWN, OILSKIN, 0.34, 4.05, 0.2, 2.3, 0.42, 2.3, 0, 0, 0.12, 0.12);
-  void STRAW;
   return b.build();
 }
 
@@ -311,13 +309,32 @@ function buildField(
     add: (x, y, z, hx, hz, scale, lift, limbA, limbB, limbC, limbD, leanAngle, flags, t, b, h, skin) => {
       if (used >= capacity) return;
       const i = used++;
-      pos.set([x, y, z], i * 3);
-      frame.set([hx, hz, scale, lift], i * 4);
-      limbs.set([limbA, limbB, limbC, limbD], i * 4);
-      lean.set([leanAngle, flags], i * 2);
-      top.set(t, i * 3);
-      bottom.set(b, i * 3);
-      hair.set([h[0], h[1], h[2], skin], i * 4);
+      // Written element by element: this runs for every figure on every frame.
+      const i3 = i * 3;
+      const i4 = i * 4;
+      pos[i3] = x;
+      pos[i3 + 1] = y;
+      pos[i3 + 2] = z;
+      frame[i4] = hx;
+      frame[i4 + 1] = hz;
+      frame[i4 + 2] = scale;
+      frame[i4 + 3] = lift;
+      limbs[i4] = limbA;
+      limbs[i4 + 1] = limbB;
+      limbs[i4 + 2] = limbC;
+      limbs[i4 + 3] = limbD;
+      lean[i * 2] = leanAngle;
+      lean[i * 2 + 1] = flags;
+      top[i3] = t[0];
+      top[i3 + 1] = t[1];
+      top[i3 + 2] = t[2];
+      bottom[i3] = b[0];
+      bottom[i3 + 1] = b[1];
+      bottom[i3 + 2] = b[2];
+      hair[i4] = h[0];
+      hair[i4 + 1] = h[1];
+      hair[i4 + 2] = h[2];
+      hair[i4 + 3] = skin;
     },
     end: () => {
       geometry.instanceCount = used;
