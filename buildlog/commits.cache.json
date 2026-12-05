@@ -1,36 +1,36 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T23:27:09.539Z",
+  "updatedAt": "2026-12-04T23:56:48.946Z",
   "watermarks": {
     "vapor": {
-      "lastSeenSha": "e45226ae20364ff973b7ae1b2c7166e8306273fc",
-      "lastSyncedAt": "2026-12-04T23:27:09.539Z",
-      "commitCount": 27
+      "lastSeenSha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
+      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
+      "commitCount": 29
     },
     "vaportown": {
-      "lastSeenSha": "35e21b4b184ea55c02f010a370baf6263f86fca0",
-      "lastSyncedAt": "2026-12-04T23:27:09.539Z",
-      "commitCount": 36
+      "lastSeenSha": "5e7776798521144bb1423eca17410eadec632f84",
+      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
+      "commitCount": 42
     },
     "vapor-plugin-claude-reset": {
-      "lastSeenSha": "4da2f7ea7d9058b44d3ad18d18edf64b93df9452",
-      "lastSyncedAt": "2026-12-04T23:27:09.539Z",
-      "commitCount": 13
+      "lastSeenSha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
+      "commitCount": 15
     },
     "vapor-browser": {
-      "lastSeenSha": "153a5824bdd4b3bdf715361243f6ef78999f8c73",
-      "lastSyncedAt": "2026-12-04T23:27:09.539Z",
-      "commitCount": 16
+      "lastSeenSha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
+      "commitCount": 17
     },
     "vapor-diagrams": {
-      "lastSeenSha": "31705f3c40b5afdc0879e1111d16865f5ab628b7",
-      "lastSyncedAt": "2026-12-04T23:27:09.539Z",
-      "commitCount": 8
+      "lastSeenSha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
+      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
+      "commitCount": 9
     },
     "vapor-mac": {
-      "lastSeenSha": "2fc846769d7a69f321737716b8e20523f93ccafa",
-      "lastSyncedAt": "2026-12-04T23:27:09.539Z",
-      "commitCount": 11
+      "lastSeenSha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+      "lastSyncedAt": "2026-12-04T23:56:48.946Z",
+      "commitCount": 14
     }
   },
   "commits": [
@@ -1561,6 +1561,216 @@
       "deletions": 1,
       "commitUrl": "https://github.com/hraness/vapor-browser/commit/153a5824bdd4b3bdf715361243f6ef78999f8c73",
       "prUrl": "https://github.com/hraness/vapor-browser/pull/17"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "c9fc4ed62b56f273d8802ef552d5349540345bf8",
+      "shortSha": "c9fc4ed",
+      "timestamp": "2026-12-04T19:29:31-04:00",
+      "timestampMs": 1796426971000,
+      "subject": "feat(web): adopt Superlogical editorial design language, 2D landing mockups, and blog/vision/changelog/download surfaces (#46)",
+      "prNumber": 46,
+      "filesChanged": 17,
+      "insertions": 1700,
+      "deletions": 553,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/c9fc4ed62b56f273d8802ef552d5349540345bf8",
+      "prUrl": "https://github.com/hraness/vaportown/pull/46"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+      "shortSha": "9e02c83",
+      "timestamp": "2026-12-04T19:29:50-04:00",
+      "timestampMs": 1796426990000,
+      "subject": "perf(ui): replace react-aria-components with zero-dep WAI-ARIA primitives (-33% JS bundle, -82% modules) (#45)",
+      "prNumber": 45,
+      "filesChanged": 15,
+      "insertions": 593,
+      "deletions": 456,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/9e02c8386fc65c572bc89906fae38d82db955fff",
+      "prUrl": "https://github.com/hraness/vaportown/pull/45"
+    },
+    {
+      "repo": "vapor",
+      "sha": "b29915d22a55d00809e20e1b8e876e245cf4b880",
+      "shortSha": "b29915d",
+      "timestamp": "2026-12-04T19:29:57-04:00",
+      "timestampMs": 1796426997000,
+      "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#32)",
+      "prNumber": 32,
+      "filesChanged": 1,
+      "insertions": 24,
+      "deletions": 9,
+      "commitUrl": "https://github.com/hraness/vapor/commit/b29915d22a55d00809e20e1b8e876e245cf4b880",
+      "prUrl": "https://github.com/hraness/vapor/pull/32"
+    },
+    {
+      "repo": "vapor-mac",
+      "sha": "a4dad2537846adcba1f88b745771980686065ae2",
+      "shortSha": "a4dad25",
+      "timestamp": "2026-12-04T19:30:03-04:00",
+      "timestampMs": 1796427003000,
+      "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#16)",
+      "prNumber": 16,
+      "filesChanged": 1,
+      "insertions": 20,
+      "deletions": 2,
+      "commitUrl": "https://github.com/hraness/vapor-mac/commit/a4dad2537846adcba1f88b745771980686065ae2",
+      "prUrl": "https://github.com/hraness/vapor-mac/pull/16"
+    },
+    {
+      "repo": "vapor-browser",
+      "sha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+      "shortSha": "ac3fad6",
+      "timestamp": "2026-12-04T19:30:08-04:00",
+      "timestampMs": 1796427008000,
+      "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#18)",
+      "prNumber": 18,
+      "filesChanged": 1,
+      "insertions": 20,
+      "deletions": 11,
+      "commitUrl": "https://github.com/hraness/vapor-browser/commit/ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+      "prUrl": "https://github.com/hraness/vapor-browser/pull/18"
+    },
+    {
+      "repo": "vapor-diagrams",
+      "sha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
+      "shortSha": "01d5eca",
+      "timestamp": "2026-12-04T19:30:13-04:00",
+      "timestampMs": 1796427013000,
+      "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#10)",
+      "prNumber": 10,
+      "filesChanged": 1,
+      "insertions": 20,
+      "deletions": 2,
+      "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/01d5eca0f702cfca876a1e7f773130b79afc281c",
+      "prUrl": "https://github.com/hraness/vapor-diagrams/pull/10"
+    },
+    {
+      "repo": "vapor-plugin-claude-reset",
+      "sha": "0ac709a29f4f79035151d112c6e838ad9edb960a",
+      "shortSha": "0ac709a",
+      "timestamp": "2026-12-04T19:30:18-04:00",
+      "timestampMs": 1796427018000,
+      "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#14)",
+      "prNumber": 14,
+      "filesChanged": 1,
+      "insertions": 20,
+      "deletions": 8,
+      "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/0ac709a29f4f79035151d112c6e838ad9edb960a",
+      "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/14"
+    },
+    {
+      "repo": "vapor-mac",
+      "sha": "d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+      "shortSha": "d1944c9",
+      "timestamp": "2026-12-04T19:34:17-04:00",
+      "timestampMs": 1796427257000,
+      "subject": "feat: v0.4.0 custom obsidian FloatingPanel macOS UI and headless Retina snapshot harness (#15)",
+      "prNumber": 15,
+      "filesChanged": 12,
+      "insertions": 2407,
+      "deletions": 769,
+      "commitUrl": "https://github.com/hraness/vapor-mac/commit/d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+      "prUrl": "https://github.com/hraness/vapor-mac/pull/15"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+      "shortSha": "ba6aa48",
+      "timestamp": "2026-12-04T19:35:54-04:00",
+      "timestampMs": 1796427354000,
+      "subject": "feat(buildlog): add /buildlog multi-repo chronicle, incremental cache pipeline, and editorial playbook (#47)",
+      "prNumber": 47,
+      "filesChanged": 22,
+      "insertions": 9998,
+      "deletions": 2,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+      "prUrl": "https://github.com/hraness/vaportown/pull/47"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "db139488c08e2bc248bff03d8aacec532b4bc69b",
+      "shortSha": "db13948",
+      "timestamp": "2026-12-04T19:40:02-04:00",
+      "timestampMs": 1796427602000,
+      "subject": "feat(mockups): tight head-on centered framing, 5-tier needle-textured pines, dual-flank islands & merino felt mat (#48)",
+      "prNumber": 48,
+      "filesChanged": 3,
+      "insertions": 690,
+      "deletions": 236,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/db139488c08e2bc248bff03d8aacec532b4bc69b",
+      "prUrl": "https://github.com/hraness/vaportown/pull/48"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+      "shortSha": "06cc2de",
+      "timestamp": "2026-12-04T19:43:24-04:00",
+      "timestampMs": 1796427804000,
+      "subject": "fix(web): restore Vapor Swiss-grid palette/header, fix 2D mockup CSS loading, and visually verify landing (#49)",
+      "prNumber": 49,
+      "filesChanged": 9,
+      "insertions": 629,
+      "deletions": 935,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+      "prUrl": "https://github.com/hraness/vaportown/pull/49"
+    },
+    {
+      "repo": "vapor-plugin-claude-reset",
+      "sha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+      "shortSha": "6dfb138",
+      "timestamp": "2026-12-04T19:44:40-04:00",
+      "timestampMs": 1796427880000,
+      "subject": "feat(ci): add verify-repo hygiene gate, Swift test budget gate, and pin release checkout (#15)",
+      "prNumber": 15,
+      "filesChanged": 5,
+      "insertions": 96,
+      "deletions": 5,
+      "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+      "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/15"
+    },
+    {
+      "repo": "vapor",
+      "sha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
+      "shortSha": "a39078f",
+      "timestamp": "2026-12-04T19:48:23-04:00",
+      "timestampMs": 1796428103000,
+      "subject": "perf(ci): enforce stripped release binary size budgets for vapor and vapord (#33)",
+      "prNumber": 33,
+      "filesChanged": 2,
+      "insertions": 17,
+      "deletions": 0,
+      "commitUrl": "https://github.com/hraness/vapor/commit/a39078fe20cc4ab09e6d249728acdf5267d14d07",
+      "prUrl": "https://github.com/hraness/vapor/pull/33"
+    },
+    {
+      "repo": "vaportown",
+      "sha": "5e7776798521144bb1423eca17410eadec632f84",
+      "shortSha": "5e77767",
+      "timestamp": "2026-12-04T19:48:33-04:00",
+      "timestampMs": 1796428113000,
+      "subject": "feat(qa): add ra visual/journey config for vapor.town surfaces (#50)",
+      "prNumber": 50,
+      "filesChanged": 2,
+      "insertions": 44,
+      "deletions": 0,
+      "commitUrl": "https://github.com/hraness/vaportown/commit/5e7776798521144bb1423eca17410eadec632f84",
+      "prUrl": "https://github.com/hraness/vaportown/pull/50"
+    },
+    {
+      "repo": "vapor-mac",
+      "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+      "shortSha": "9f8bc3b",
+      "timestamp": "2026-12-04T19:53:54-04:00",
+      "timestampMs": 1796428434000,
+      "subject": "feat: v0.5.0 Rex-native matte charcoal UI and bundled OpenMono Nerd font (#17)",
+      "prNumber": 17,
+      "filesChanged": 15,
+      "insertions": 1165,
+      "deletions": 1185,
+      "commitUrl": "https://github.com/hraness/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+      "prUrl": "https://github.com/hraness/vapor-mac/pull/17"
     }
   ]
 }

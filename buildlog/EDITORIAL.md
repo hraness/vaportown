@@ -7,7 +7,8 @@ This document encodes how `vapor.town/buildlog` is maintained so any future edit
 ```text
 buildlog/repos.json                   Tracked repositories, GitHub slugs, layers, and lane colors
 buildlog/commits.cache.json           Machine-owned incremental commit cache + per-repo watermarks
-buildlog/chapters.json                Editor-owned narrative chapters (strategic waves)
+buildlog/prompts.cache.json           Machine-owned anonymized prompt timing/word-count telemetry cache
+buildlog/chapters.json                Editor-owned narrative chapters, curated prompt quotes & habits
 scripts/buildlog.mjs                  Zero-dependency incremental sync, compiler, and integrity checker
 apps/web/src/data/buildlog.generated.json  Compiled lazy-loaded dataset for /buildlog
 apps/web/public/buildlog.json         Static edge JSON feed
@@ -16,11 +17,14 @@ apps/web/public/buildlog.md           Static edge Markdown feed for humans & LLM
 
 ## Step-by-Step Workflow to Extend the Buildlog
 
-### 1. Sync only new commits (never re-query known history)
+### 1. Sync only new commits & prompt telemetry (never re-query known history)
 
 ```sh
 npm run buildlog:sync -- --fetch
+npm run buildlog:sync-prompts
 ```
+
+- `buildlog:sync-prompts` scans local `agy` transcripts incrementally by `mtimeMs` watermark, writing **only anonymized timing/word-count events** (`sessionKey`, `timestamp`, `words`, `chars`) to `buildlog/prompts.cache.json`. Raw transcript bodies are never committed; verbatim quotes are explicitly curated and sanitized in `buildlog/chapters.json`.
 
 - For each repository in `buildlog/repos.json`, `scripts/buildlog.mjs` looks up its cached `lastSeenSha` watermark in `buildlog/commits.cache.json`.
 - If `origin/<branch>` matches `lastSeenSha`, the repo is skipped immediately (`[cached]`).

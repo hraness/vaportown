@@ -29,6 +29,70 @@ export interface BuildlogCommitRef {
   readonly sha: string;
 }
 
+export interface BuildlogPromptEvent {
+  readonly id: string;
+  readonly sessionKey: string;
+  readonly timestamp: string;
+  readonly timestampMs: number;
+  readonly words: number;
+  readonly chars: number;
+}
+
+export interface BuildlogPromptQuote {
+  readonly id: string;
+  readonly timestamp: string;
+  readonly sessionKey: string;
+  readonly quote: string;
+  readonly words: number;
+  readonly outcome: string;
+  readonly habit: string;
+}
+
+export interface BuildlogHabitPattern {
+  readonly id: string;
+  readonly title: string;
+  readonly metric: string;
+  readonly summary: string;
+  readonly quotes: readonly string[];
+}
+
+export interface BuildlogOperatorStats {
+  readonly totalPrompts: number;
+  readonly uniqueSessions: number;
+  readonly totalWords: number;
+  readonly medianWords: number;
+  readonly shortPromptsPct: number;
+  readonly rapidBurstsUnder2m: number;
+  readonly fastestCrossSessionSwitchSec: number;
+  readonly peakConcurrentSessions: number;
+  readonly peakConcurrentAt: string;
+  readonly linesAddedPerPrompt: number;
+  readonly linesAddedPerWord: number;
+  readonly peakLinesPerMin15m: number;
+  readonly peakLinesPerMinAt: string;
+}
+
+export interface BuildlogOperatorTelemetry {
+  readonly stats: BuildlogOperatorStats;
+  readonly events: readonly BuildlogPromptEvent[];
+  readonly habits: readonly BuildlogHabitPattern[];
+  readonly featuredQuotes: readonly BuildlogPromptQuote[];
+}
+
+export interface BuildlogSeriesPoint {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly label: string;
+  readonly commits: number;
+  readonly insertions: number;
+  readonly deletions: number;
+  readonly cumulativeInsertions: number;
+  readonly cumulativeCommits: number;
+  readonly prompts: number;
+  readonly promptWords: number;
+  readonly activeSessions: number;
+}
+
 export interface BuildlogChapterHighlight {
   readonly label: string;
   readonly detail: string;
@@ -44,6 +108,7 @@ export interface BuildlogChapterInput {
   readonly strategy: string;
   readonly narrative: readonly string[];
   readonly highlights: readonly BuildlogChapterHighlight[];
+  readonly prompts?: readonly BuildlogPromptQuote[] | undefined;
   readonly tags: readonly string[];
   readonly commits: readonly BuildlogCommitRef[];
   readonly editor: string;
@@ -57,6 +122,7 @@ export interface BuildlogChapter {
   readonly strategy: string;
   readonly narrative: readonly string[];
   readonly highlights: readonly BuildlogChapterHighlight[];
+  readonly prompts?: readonly BuildlogPromptQuote[] | undefined;
   readonly tags: readonly string[];
   readonly editor: string;
   readonly editedAt: string;
@@ -123,6 +189,7 @@ export interface BuildlogDataset {
   readonly repos: readonly BuildlogRepoSummary[];
   readonly velocityBuckets: readonly BuildlogVelocityBucket[];
   readonly chapters: readonly BuildlogChapter[];
+  readonly operator?: BuildlogOperatorTelemetry | undefined;
 }
 
 export interface BuildlogRepoWatermark {
@@ -141,5 +208,20 @@ export interface BuildlogCommitCache {
 export interface BuildlogChaptersFile {
   readonly schemaVersion: 1;
   readonly meta: BuildlogMeta;
+  readonly habits?: readonly BuildlogHabitPattern[] | undefined;
+  readonly featuredQuotes?: readonly BuildlogPromptQuote[] | undefined;
   readonly chapters: readonly BuildlogChapterInput[];
+}
+
+export interface BuildlogPromptSessionWatermark {
+  readonly mtimeMs: number;
+  readonly lastTimestampMs: number;
+  readonly promptCount: number;
+}
+
+export interface BuildlogPromptsCache {
+  readonly schemaVersion: 1;
+  readonly updatedAt: string;
+  readonly watermarks: Readonly<Record<string, BuildlogPromptSessionWatermark>>;
+  readonly events: readonly BuildlogPromptEvent[];
 }
