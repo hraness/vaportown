@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { seaLifeAt } from "./habitat.js";
 import { sailboatPose, type SailboatPose } from "./sailboat-course.js";
 import { NORTH_HORIZON_XZ, type SeascapeState } from "./seascape-sim.js";
+import { inTownClearing } from "./village-site.js";
 import {
   SKY_DOME_FRAG,
   SKY_DOME_VERT,
@@ -196,7 +197,8 @@ const SEA_STACK_SPIRES: ReadonlyArray<SeaStackSpec> = [
   { cx: -118, cz: -172, baseRadius: 7.5, height: 21.0, hazeStrength: 0.24, seed: 1.4 },
   { cx: -129, cz: -186, baseRadius: 5.2, height: 13.0, hazeStrength: 0.25, seed: 2.9 },
   { cx: -196, cz: -300, baseRadius: 8.6, height: 22.0, hazeStrength: 0.36, seed: 4.7 },
-  { cx: 116, cz: -226, baseRadius: 5.6, height: 15.0, hazeStrength: 0.28, seed: 6.2 },
+  // West of the harbour, clear of the quay and the boats' way out.
+  { cx: 86, cz: -238, baseRadius: 5.6, height: 15.0, hazeStrength: 0.28, seed: 6.2 },
   { cx: 178, cz: -168, baseRadius: 9.2, height: 24.0, hazeStrength: 0.26, seed: 8.1 },
 ];
 
@@ -1239,6 +1241,61 @@ export function pineIslandGroundY(worldX: number, worldZ: number): number {
   return evaluateIslandElevation(spec, dx * cosR - dz * sinR, dx * sinR + dz * cosR);
 }
 
+/** Grid resolution of an island's terrain mesh for a quality tier. */
+function islandMeshSegments(spec: IslandSpec, qualityTier: QualityTier): number {
+  return spec.lodTier === "far"
+    ? 32
+    : spec.lodTier === "primary"
+      ? qualityTier === "high"
+        ? 72
+        : 44
+      : qualityTier === "high"
+        ? 56
+        : 36;
+}
+
+/**
+ * Height of an island's drawn surface under a world position: the terrain mesh
+ * as its triangles interpolate it, which is what a street or a doorstep has to
+ * sit on. Off the mesh it returns the sea floor.
+ */
+export function islandSurfaceY(
+  islandIndex: number,
+  worldX: number,
+  worldZ: number,
+  qualityTier: QualityTier = "high",
+): number {
+  const spec = ARCHIPELAGO_ISLANDS[islandIndex];
+  if (!spec) return OCEAN_Y - 5.2;
+  const cosR = Math.cos(spec.rotationY);
+  const sinR = Math.sin(spec.rotationY);
+  const dx = worldX - spec.centerX;
+  const dz = worldZ - spec.centerZ;
+  const lx = dx * cosR - dz * sinR;
+  const lz = dx * sinR + dz * cosR;
+  const segs = islandMeshSegments(spec, qualityTier);
+  const cellX = spec.spanX / segs;
+  const cellZ = spec.spanZ / segs;
+  const gx = (lx + spec.spanX / 2) / cellX;
+  const gz = (lz + spec.spanZ / 2) / cellZ;
+  if (gx < 0 || gz < 0 || gx > segs || gz > segs) return OCEAN_Y - 5.2;
+  const ix = Math.min(segs - 1, Math.floor(gx));
+  const iz = Math.min(segs - 1, Math.floor(gz));
+  const fx = gx - ix;
+  const fz = gz - iz;
+  const at = (i: number, k: number): number =>
+    evaluateIslandElevation(spec, -spec.spanX / 2 + i * cellX, -spec.spanZ / 2 + k * cellZ);
+  // PlaneGeometry splits each cell along the diagonal from (ix, iz+1) to (ix+1, iz).
+  const h01 = at(ix, iz + 1);
+  const h10 = at(ix + 1, iz);
+  if (fx + fz <= 1) {
+    const h00 = at(ix, iz);
+    return h00 + (h10 - h00) * fx + (h01 - h00) * fz;
+  }
+  const h11 = at(ix + 1, iz + 1);
+  return h11 + (h01 - h11) * (1 - fx) + (h10 - h11) * (1 - fz);
+}
+
 function createConiferSilhouetteGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -1467,16 +1524,7 @@ function buildArchipelagoAndLighthouse(
   const dummy = new THREE.Object3D();
 
   for (const spec of ARCHIPELAGO_ISLANDS) {
-    const segs =
-      spec.lodTier === "far"
-        ? 32
-        : spec.lodTier === "primary"
-          ? qualityTier === "high"
-            ? 72
-            : 44
-          : qualityTier === "high"
-            ? 56
-            : 36;
+    const segs = islandMeshSegments(spec, qualityTier);
 
     const geo = reg.trackGeo(new THREE.PlaneGeometry(spec.spanX, spec.spanZ, segs, segs));
     geo.rotateX(-Math.PI * 0.5);
@@ -1529,6 +1577,9 @@ function buildArchipelagoAndLighthouse(
 
         const wx = spec.centerX + lx * cosR + lz * sinR;
         const wz = spec.centerZ - lx * sinR + lz * cosR;
+        // The town's ground is cleared. The draws below still happen, so every
+        // other tree in the archipelago stays exactly where it was.
+        const cleared = spec === ARCHIPELAGO_ISLANDS[0] && inTownClearing(wx, wz, heightAboveSea);
         const isPrimary = spec.lodTier === "primary";
         const scale = (isPrimary ? 0.68 : 0.72) + treeRand() * (isPrimary ? 0.74 : 0.78);
         const scaleY = scale * (0.88 + treeRand() * 0.44);
@@ -1541,7 +1592,7 @@ function buildArchipelagoAndLighthouse(
         );
         dummy.scale.set(scale, scaleY, scale);
         dummy.updateMatrix();
-        treeTransforms.push(dummy.matrix.clone());
+        if (!cleared) treeTransforms.push(dummy.matrix.clone());
         placed++;
       }
     }

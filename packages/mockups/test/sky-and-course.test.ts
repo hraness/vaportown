@@ -65,7 +65,8 @@ describe("circuits and the sailboat's course", () => {
       // Far enough out for the hull to clear the foreground rocks, short of Pine Island.
       const range = Math.hypot(pose.x, pose.z);
       assert.ok(range > 185 && range < 232);
-      assert.ok(pose.x > 55 && pose.x < 115);
+      // Left of Vapor Town's square, in the window beside the laptop.
+      assert.ok(pose.x > 45 && pose.x < 105);
     }
     assert.ok(Number.isFinite(sailboatPose(Number.NaN, pose).x));
   });

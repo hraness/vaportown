@@ -6,7 +6,8 @@ import { circuitParamAt, circuitPoint, createCircuit } from "./circuit.js";
 
 // The leg runs square to the desk's line of sight, about 205 units out: far
 // enough that the foreground rocks do not hide the hull and its wake.
-const COURSE = createCircuit(84, -187, 23, 6, 0.43, 0.02);
+// It stays left of the town square, which people look at from the desk.
+const COURSE = createCircuit(74, -189, 23, 6, 0.43, 0.02);
 
 /** Boat speed along its course in scene units per second. */
 export const SAILBOAT_SPEED = 1.7;

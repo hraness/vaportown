@@ -8,7 +8,7 @@
  *
  *   node scripts/seascape-capture.mjs --out=DIR [--shots=SPECS] [--width=1440]
  *     [--height=900] [--dpr=1] [--clip=x,y,w,h] [--wait=1200] [--software-webgl]
- *     [--habitat-days=N] [--journal] [--touch]
+ *     [--habitat-days=N] [--journal] [--touch] [--town]
  *
  * SPECS is a comma-separated list of name@hour[:sea[:sky]], for example
  *   --shots=sunset@19.68:moderate:clear,fog@7.2:calm:fog
@@ -17,7 +17,8 @@
  * Without --shots it captures the six presets plus fog and storm.
  * --habitat-days=N seeds the browser's habitat record as a visitor who has come
  * by on N earlier days, so the island's accumulated things show; --journal
- * opens the island journal before each shot; --touch emulates a phone.
+ * opens the island journal before each shot; --touch emulates a phone;
+ * --town takes the closer view of Vapor Town.
  * Serves apps/web/dist/client itself unless VAPOR_URL names a running server.
  */
 import assert from "node:assert/strict";
@@ -39,6 +40,29 @@ const MIME_TYPES = {
   ".json": "application/json",
 };
 
+/** The showcase sits below the fold and starts only once it is on screen. */
+async function revealShowcase(page, timeout) {
+  const stage = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
+  await stage.waitFor({ state: "attached", timeout });
+  // Sections above load lazily and can move the stage: wait for their placeholders to go.
+  await page.waitForFunction(
+    () => !document.querySelector('.sl-desktop[aria-hidden="true"]'),
+    undefined,
+    { timeout },
+  );
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await stage.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    const settled = await stage.evaluate(async (element) => {
+      const before = element.getBoundingClientRect().top;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const after = element.getBoundingClientRect();
+      return Math.abs(after.top - before) < 1 && after.top < innerHeight && after.bottom > 0;
+    });
+    if (settled) return;
+  }
+  assert.fail("The 3D showcase never settled inside the viewport.");
+}
+
 const arg = (name, fallback) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ??
   fallback;
@@ -57,6 +81,7 @@ const dpr = Number(arg("dpr", softwareWebGL ? "0.5" : "1"));
 const waitMs = Number(arg("wait", "1200"));
 const habitatDays = Number(arg("habitat-days", "0"));
 const openJournal = process.argv.includes("--journal");
+const townView = process.argv.includes("--town");
 const touch = process.argv.includes("--touch");
 const clipArg = arg("clip", "");
 const clip = clipArg
@@ -176,16 +201,23 @@ try {
   });
 
   await page.goto(origin);
-  await page.waitForFunction(
-    () => {
-      const c = document.querySelector(
-        'canvas[aria-label^="3D MacBook Air terminal mockup"]',
-      );
-      return c?.closest("[aria-busy]")?.getAttribute("aria-busy") === "false";
-    },
-    undefined,
-    { timeout: timeoutMs },
-  );
+  await revealShowcase(page, timeoutMs);
+  try {
+    await page.waitForFunction(
+      () => {
+        const c = document.querySelector(
+          'canvas[aria-label^="3D MacBook Air terminal mockup"]',
+        );
+        return c?.closest("[aria-busy]")?.getAttribute("aria-busy") === "false";
+      },
+      undefined,
+      { timeout: timeoutMs },
+    );
+  } catch (error) {
+    // Say what the page reported before giving up: a scene that never draws has usually thrown.
+    console.error(`The scene never finished its first frame.\nerrors:\n  ${errors.join("\n  ")}\nwarnings:\n  ${warnings.slice(0, 12).join("\n  ")}`);
+    throw error;
+  }
 
   const showcase = page.getByRole("region", {
     name: "Vapor 3D workstation showcase",
@@ -195,6 +227,13 @@ try {
 
   if (openJournal) {
     await showcase.getByRole("button", { name: /^Island journal/ }).click();
+  }
+
+  if (townView) {
+    await page.waitForFunction(() => window.__VAPOR_SEASCAPE_DEBUG__?.town?.() !== null, null, {
+      timeout: timeoutMs,
+    });
+    await page.evaluate(() => window.__VAPOR_SEASCAPE_DEBUG__.setSpyglass(true));
   }
 
   const report = [];
@@ -219,7 +258,8 @@ try {
         for (let i = 0; i < 3; i++) {
           await new Promise((r) => requestAnimationFrame(r));
         }
-        return window.__VAPOR_SEASCAPE_TELEMETRY__ ?? null;
+        const telemetry = window.__VAPOR_SEASCAPE_TELEMETRY__ ?? null;
+        return telemetry && { ...telemetry, town: window.__VAPOR_SEASCAPE_DEBUG__.town?.() ?? null };
       },
       { cfg: shot, refMs: REFERENCE_WORLD_DAY_MS, settleMs: waitMs },
     );
@@ -251,7 +291,12 @@ try {
     const t = r.telemetry;
     console.log(
       `${r.name.padEnd(14)} ${t?.formattedClock ?? "--:--"} ${String(t?.phaseLabel ?? "").padEnd(18)} ` +
-        `frame ${t?.emaFrameMs ?? "?"}ms calls ${t?.drawCalls ?? "?"} tris ${t?.triangles ?? "?"}`,
+        `frame ${t?.emaFrameMs ?? "?"}ms calls ${t?.drawCalls ?? "?"} tris ${t?.triangles ?? "?"}` +
+        (t?.town
+          ? ` · town ${t.town.outdoors}/${t.town.villagers} out, ${t.town.boatsOut} boats, ` +
+            `${t.town.lampsLit} lamps, ${t.town.windowsLit} lit houses` +
+            `${t.town.marketDay ? ", market" : ""}${t.town.festival ? ", festival" : ""}`
+          : ""),
     );
   }
   if (warnings.length) console.log(`warnings:\n  ${warnings.slice(0, 12).join("\n  ")}`);

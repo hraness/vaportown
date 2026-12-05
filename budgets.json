@@ -9,16 +9,16 @@
       "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 -> 180 -> 130 kB after replacing react-aria-components with zero-dep WAI-ARIA primitives (measured 112.74 kB)."
     },
     "webgl_chunk_gzip_kb": {
-      "max": 229,
+      "max": 232,
       "unit": "kB",
       "goal": 150,
-      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB, then raised 215 -> 229 kB for the living seascape: real star catalog and celestial-sphere star field, selenographic Moon, weather, aurora and lightning sky, rough-sea glitter, world clock and habitat journal — measured 225 kB). Everything not needed for the first frame is split into island_life_chunk_gzip_kb."
+      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB, then raised 215 -> 229 kB for the living seascape: real star catalog and celestial-sphere star field, selenographic Moon, weather, aurora and lightning sky, rough-sea glitter, world clock and habitat journal — measured 225 kB; then 229 -> 232 kB for the closer view of Vapor Town: its camera, control and caption, the journal's town entries and the terrain lookup the town is surveyed with — measured 230.2 kB on the Linux CI build, 228.5 kB on arm64 macOS). Everything not needed for the first frame is split into island_life_chunk_gzip_kb."
     },
     "island_life_chunk_gzip_kb": {
-      "max": 13.5,
+      "max": 38,
       "unit": "kB",
-      "goal": 10,
-      "note": "Deferred island-life chunk (gzip): sailboat with XPBD cloth sails, islander and cabin, sea life, shared prop lighting. Loaded after the first complete scene frame."
+      "goal": 30,
+      "note": "Deferred island-life chunk (gzip): sailboat with XPBD cloth sails, islander and cabin, sea life, shared prop lighting, and Vapor Town (raised 13.5 -> 38 kB for the town: layout builder, discrete-event villager simulation, building and figure geometry — measured 35.4 kB). Loaded after the first complete scene frame, so it costs the first paint nothing."
     },
     "worker_bundle_kb": {
       "max": 365,
