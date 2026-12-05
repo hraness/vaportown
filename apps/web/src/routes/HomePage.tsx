@@ -43,7 +43,7 @@ const PIECES = [
     name: "Vapor.app",
     what: "The menu bar app. Send tasks, watch every subscription, see which agent is waiting on you.",
     needs: "Apple silicon Mac, macOS 14+. Starts agents in Rex.",
-    to: "/dispatch" as const,
+    to: "/app" as const,
     cta: "The Mac app",
   },
   {
@@ -96,7 +96,7 @@ export function HomePage() {
                   <span>Download</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
-                <Link to="/dispatch" className="btn">
+                <Link to="/app" className="btn">
                   <span>The Mac app</span>
                 </Link>
                 <Link to="/router" className="btn">
@@ -296,7 +296,7 @@ export function HomePage() {
           </FeatureRow>
 
           <div className="cta-row" style={{ marginTop: 8 }}>
-            <Link to="/dispatch" className="btn btn-primary">
+            <Link to="/app" className="btn btn-primary">
               <span>Everything in the Mac app</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>

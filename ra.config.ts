@@ -76,7 +76,7 @@ export default defineConfig({
     download: "/download",
     browser: "/browser",
     router: "/router",
-    dispatch: "/dispatch",
+    app: "/app",
     buildlog: "/buildlog",
     music: "/music",
     "docs-getting-started": "/docs/getting-started",

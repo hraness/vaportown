@@ -81,6 +81,7 @@ try {
 
   // The Mac app page: real screenshots, routing rules, a routing plugin.
   await page.getByRole("link", { name: "The Mac app", exact: true }).first().click();
+  await page.waitForURL("**/app");
   await page.getByRole("heading", { level: 1, name: "Your coding agents, one keystroke from anywhere." }).waitFor();
   const shots = page.locator("img.ps-panel");
   assert.ok(await shots.count() >= 8, "The Mac app tour must show every screen of the menu.");
@@ -133,7 +134,7 @@ try {
   for (const [path, heading] of [
     ["/", "Send coding agents a task from your menu bar."],
     ["/router", /^Type vapor claude instead of claude\./],
-    ["/dispatch", "Your coding agents, one keystroke from anywhere."],
+    ["/app", "Your coding agents, one keystroke from anywhere."],
     ["/browser", "A browser for your agents to share. Not your Chrome."],
     ["/compare", "Vapor next to the tools you might use instead."],
     ["/download", "Install Vapor."],
@@ -148,7 +149,7 @@ try {
       assert.ok(await setup.evaluate(element => element.getBoundingClientRect().width >= 240), "Setup text is squeezed into a narrow column.");
       await checkpoint(page, "05-cli-phone.png");
     }
-    if (path === "/dispatch") {
+    if (path === "/app") {
       await page.getByRole("tab", { name: "A routing plugin", exact: true }).click();
       await fits(page);
       await checkpoint(page, "06-mac-app-phone.png");

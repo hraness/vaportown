@@ -79,7 +79,7 @@ export function RouterPage() {
                   <span>Get started</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
-                <Link to="/dispatch" className="btn">
+                <Link to="/app" className="btn">
                   <span>The Mac app</span>
                 </Link>
                 <a
@@ -374,7 +374,7 @@ idle on something small. The first two stop the moment you type,
               <span>Plugin guide</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
-            <Link to="/dispatch" className="btn">
+            <Link to="/app" className="btn">
               <span>The Mac app</span>
             </Link>
             <Link to="/browser" className="btn">

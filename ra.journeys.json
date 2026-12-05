@@ -243,7 +243,7 @@
       "sources": [
         "apps/web/src/routes/HomePage.tsx",
         "apps/web/src/routes/RouterPage.tsx",
-        "apps/web/src/routes/DispatchPage.tsx",
+        "apps/web/src/routes/AppPage.tsx",
         "apps/web/src/routes/BrowserPage.tsx",
         "apps/web/src/routes/ComparePage.tsx",
         "apps/web/src/routes/DownloadPage.tsx",
@@ -381,7 +381,7 @@
         },
         {
           "action": "Repeat navigation, Search, shortcuts and keyboard recovery on a 320px touch phone, then recover an unknown guide and retired routes.",
-          "expect": "Labels, descriptions and arbitrary queries wrap visibly without overflow, keyboard focus stays usable, and recovery reaches the real guide, Buildlog or homepage.",
+          "expect": "Labels, descriptions and arbitrary queries wrap visibly without overflow, keyboard focus stays usable, and recovery reaches the real guide, Mac app, Buildlog or homepage.",
           "image": "05-narrow-navigation.png"
         },
         {

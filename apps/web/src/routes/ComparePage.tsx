@@ -105,7 +105,7 @@ const TASK_COLUMNS = [
 const TASK_ROWS: readonly Row[] = [
   {
     name: "Vapor",
-    href: "/dispatch",
+    href: "/app",
     cells: [
       "Claude Code, Codex, Antigravity",
       "Rex for tasks from the menu; any terminal for the CLI",

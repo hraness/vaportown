@@ -19,9 +19,9 @@ const args = process.argv.slice(2);
 const review = args.includes("--review");
 const paths = args.filter(arg => arg.startsWith("/"));
 
-const SHOT_PAGES = ["/", "/dispatch", "/browser"];
+const SHOT_PAGES = ["/", "/app", "/browser"];
 const REVIEW_PAGES = [
-  "/", "/dispatch", "/router", "/browser", "/compare", "/download", "/pricing",
+  "/", "/app", "/router", "/browser", "/compare", "/download", "/pricing",
   "/docs/getting-started", "/docs/mac-app", "/docs/vapor-browser", "/docs/reset-claiming",
 ];
 

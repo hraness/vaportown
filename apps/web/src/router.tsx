@@ -29,8 +29,8 @@ const RouterPage = lazy(() =>
 const ComparePage = lazy(() =>
   import("./routes/ComparePage").then((m) => ({ default: m.ComparePage })),
 );
-const DispatchPage = lazy(() =>
-  import("./routes/DispatchPage").then((m) => ({ default: m.DispatchPage })),
+const AppPage = lazy(() =>
+  import("./routes/AppPage").then((m) => ({ default: m.AppPage })),
 );
 const DownloadPage = lazy(() =>
   import("./routes/DownloadPage").then((m) => ({ default: m.DownloadPage })),
@@ -139,10 +139,19 @@ const routerRoute = createRoute({
   component: RouterPage,
 });
 
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/app",
+  component: AppPage,
+});
+
 const dispatchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dispatch",
-  component: DispatchPage,
+  beforeLoad: ({ location }) => {
+    const hash = location.hash.replace(/^#/, "");
+    throw redirect({ to: "/app", ...(hash ? { hash } : {}), replace: true });
+  },
 });
 
 const updatesRoute = createRoute({
@@ -220,6 +229,7 @@ const deviceRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   routerRoute,
+  appRoute,
   dispatchRoute,
   browserRoute,
   vaporBrowserRoute,

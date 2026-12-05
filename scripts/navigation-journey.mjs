@@ -355,7 +355,7 @@ async function recovery(page) {
   const recover = page.getByRole("link", { name: "Browse documentation", exact: true });
   await recover.click();
   await page.waitForURL("**/docs/getting-started");
-  for (const [path, destination] of [["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
+  for (const [path, destination] of [["/dispatch", "/app"], ["/dispatch#routing", "/app#routing"], ["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
     await page.goto(`${origin}${path}`);
     await page.waitForURL(`${origin}${destination}`);
   }
