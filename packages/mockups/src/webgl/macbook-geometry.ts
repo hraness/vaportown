@@ -81,26 +81,6 @@ function createRoundedRectShape(
   return shape;
 }
 
-function createNotchShape(
-  width: number,
-  height: number,
-  bottomRadius: number,
-): THREE.Shape {
-  const shape = new THREE.Shape();
-  const hw = width / 2;
-  const hh = height / 2;
-  const r = Math.min(bottomRadius, hw, height * 0.8);
-
-  shape.moveTo(-hw, hh);
-  shape.lineTo(hw, hh);
-  shape.lineTo(hw, -hh + r);
-  shape.quadraticCurveTo(hw, -hh, hw - r, -hh);
-  shape.lineTo(-hw + r, -hh);
-  shape.quadraticCurveTo(-hw, -hh, -hw, -hh + r);
-  shape.lineTo(-hw, hh);
-  return shape;
-}
-
 function createRoundedScreenShape(
   width: number,
   height: number,
@@ -1183,26 +1163,10 @@ export function buildMacBookPro(
   screenSpillLight.castShadow = false;
   lidPivot.add(screenSpillLight);
 
-  // Subtle top-center camera notch (0.32 × 0.064) with rounded bottom corners
-  const notchW = 0.32;
+  // The camera notch itself is painted into the display image, flush with the
+  // top of the panel. A second notch mesh used to sit over it and stood proud of
+  // the lid edge; only the lens and its indicator are real geometry now.
   const notchH = 0.064;
-  const notchShape = createNotchShape(notchW, notchH, 0.018);
-  const notchGeo = trackGeo(new THREE.ShapeGeometry(notchShape, 10));
-  const notchMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0x050608),
-      toneMapped: false,
-    }),
-  );
-  const notchMesh = new THREE.Mesh(notchGeo, notchMat);
-  notchMesh.position.set(
-    0,
-    screenCenterY + SCREEN_H / 2 - notchH / 2 + 0.002,
-    0.0042,
-  );
-  notchMesh.castShadow = false;
-  notchMesh.receiveShadow = false;
-  lidPivot.add(notchMesh);
 
   // Dark sapphire FaceTime camera lens + subtle green LED off-dot
   const lensY = screenCenterY + SCREEN_H / 2 - notchH * 0.48;

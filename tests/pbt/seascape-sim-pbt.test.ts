@@ -2,15 +2,31 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import fc from "fast-check";
 import {
+  MS_PER_HOUR,
+  REFERENCE_WORLD_DAY_MS,
   SEA_STATE_PRESETS,
+  SYNODIC_MONTH_DAYS,
   TIME_OF_DAY_PRESETS,
+  clockHourAt,
+  evaluateSeascapeAt,
   evaluateSeascapeState,
+  findNextOccurrence,
   formatCoastalClock,
   wrapClockHour,
   type SeaStatePreset,
+  type SkyPreset,
+  type TimePresetId,
 } from "../../packages/mockups/src/webgl/seascape-sim.ts";
 
 const SEA_PRESET_IDS: readonly SeaStatePreset[] = SEA_STATE_PRESETS.map((p) => p.id);
+
+/**
+ * A number spread evenly over a range. fc.double is spread evenly over bit
+ * patterns instead, which for a range starting at zero puts nearly every
+ * sample within a millisecond of zero: no use for "at any time of any day".
+ */
+const uniform = (min: number, max: number): fc.Arbitrary<number> =>
+  fc.noBias(fc.integer({ min: 0, max: 2 ** 31 - 1 })).map((n) => min + (n / (2 ** 31 - 1)) * (max - min));
 
 describe("seascape-sim physical invariants (PBT)", () => {
   it("preserves unit vectors, bounded radiometric weights, and finite outputs for all inputs", () => {
@@ -91,20 +107,71 @@ describe("seascape-sim physical invariants (PBT)", () => {
     );
   });
 
-  it("is strictly continuous across every minute of the 24h cycle including midnight 00:00", () => {
+  it("is continuous from moment to moment across whole days, midnight included", () => {
     fc.assert(
       fc.property(
-        fc.double({ min: 0, max: 24, noNaN: true, noDefaultInfinity: true }),
-        (hour) => {
-          const dt = 0.002; // ~7.2 seconds of clock time
-          const a = evaluateSeascapeState(hour, 10.0, "auto");
-          const b = evaluateSeascapeState(hour + dt, 10.0, "auto");
+        uniform(-72, 72),
+        (hoursFromReference) => {
+          const t = REFERENCE_WORLD_DAY_MS + hoursFromReference * MS_PER_HOUR;
+          const a = evaluateSeascapeAt(t, 10.0, "auto", "auto");
+          const b = evaluateSeascapeAt(t + 7200, 10.0, "auto", "auto");
           assert.ok(Math.abs(a.sunElevationDeg - b.sunElevationDeg) < 0.1);
           assert.ok(Math.abs(a.moonElevationDeg - b.moonElevationDeg) < 0.1);
           assert.ok(Math.abs(a.tideLevel - b.tideLevel) < 0.01);
+          // Weather drifts over hours: seven seconds never shows a step.
+          assert.ok(Math.abs(a.fogAmount - b.fogAmount) < 0.01);
+          assert.ok(Math.abs(a.cloudCover - b.cloudCover) < 0.01);
+          assert.ok(Math.abs(a.vaporDensityScale - b.vaporDensityScale) < 0.02);
         },
       ),
       { numRuns: 250 },
+    );
+  });
+
+  it("keeps weather, lunar phase and sky rotation in range at any island time", () => {
+    fc.assert(
+      fc.property(
+        uniform(-4e11, 4e12),
+        fc.constantFrom("auto", "clear", "mist", "fog", "storm") as fc.Arbitrary<SkyPreset>,
+        (worldMs, sky) => {
+          const s = evaluateSeascapeAt(worldMs, 3.0, "auto", sky);
+          for (const v of [s.fogAmount, s.cloudCover, s.stormActivity, s.auroraActivity, s.lightningFlash, s.moonIllumination]) {
+            assert.ok(v >= 0 && v <= 1);
+          }
+          assert.ok(s.lunarAgeDays >= 0 && s.lunarAgeDays < SYNODIC_MONTH_DAYS);
+          assert.ok(Math.abs(s.clockHour - clockHourAt(worldMs)) < 1e-6);
+          assert.equal(s.celestialToWorld.length, 9);
+          const m = s.celestialToWorld;
+          // A rotation: each row is a unit vector.
+          for (let r = 0; r < 3; r++) {
+            assert.ok(Math.abs(Math.hypot(m[r * 3]!, m[r * 3 + 1]!, m[r * 3 + 2]!) - 1) < 1e-9);
+          }
+          if (sky === "clear") assert.equal(s.fogAmount, 0);
+          if (sky === "fog") assert.ok(s.fogAmount > 0.8);
+          const again = evaluateSeascapeAt(worldMs, 3.0, "auto", sky);
+          assert.deepEqual(again, s);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
+  it("finds each time preset at or after the asking time, with its promise kept", () => {
+    fc.assert(
+      fc.property(
+        uniform(0, 400),
+        fc.constantFrom("dawn", "noon", "sunset", "dusk") as fc.Arbitrary<TimePresetId>,
+        (daysOn, id) => {
+          const from = REFERENCE_WORLD_DAY_MS + daysOn * 24 * MS_PER_HOUR;
+          const t = findNextOccurrence(id, from);
+          assert.ok(t >= from && t - from <= 24.1 * MS_PER_HOUR);
+          const s = evaluateSeascapeAt(t, 0, "auto", "clear");
+          const want = { dawn: 1.4, noon: NaN, sunset: 3.4, dusk: -5.0 }[id];
+          if (id === "noon") assert.ok(s.sunElevationDeg > 60);
+          else assert.ok(Math.abs(s.sunElevationDeg - want) < 0.15);
+        },
+      ),
+      { numRuns: 24 },
     );
   });
 
@@ -128,8 +195,12 @@ describe("seascape-sim physical invariants (PBT)", () => {
   });
 
   it("couples diurnal ecology, MacBook ALS backlight, and coastal beacons consistently across presets", () => {
+    const from = REFERENCE_WORLD_DAY_MS + 15 * MS_PER_HOUR;
     const byId = Object.fromEntries(
-      TIME_OF_DAY_PRESETS.map((p) => [p.id, evaluateSeascapeState(p.clockHour, 15.0)]),
+      TIME_OF_DAY_PRESETS.map((p) => [
+        p.id,
+        evaluateSeascapeAt(findNextOccurrence(p.id, from), 15.0, "auto", "clear"),
+      ]),
     );
 
     // Solar noon: high sun, zero keyboard backlight, zero beacons, active birds, zero bioluminescence
@@ -140,7 +211,7 @@ describe("seascape-sim physical invariants (PBT)", () => {
     assert.equal(byId.noon!.birdActivity, 1);
 
     // Golden sunset: framed over NW Pacific bay (-X, -Z), warm golden factor high
-    assert.ok(byId.sunset!.sunElevationDeg > 4 && byId.sunset!.sunElevationDeg < 12);
+    assert.ok(byId.sunset!.sunElevationDeg > 2 && byId.sunset!.sunElevationDeg < 5);
     assert.ok(byId.sunset!.sunDir[0] < -0.25 && byId.sunset!.sunDir[2] < -0.75);
     assert.ok(byId.sunset!.goldenHourFactor > 0.75);
 
