@@ -23,7 +23,7 @@ export function DownloadPage() {
   return (
     <section className="panel t-dark">
       <div className="panel-inner">
-        <div className="eyebrow-quiet">Download · Free &amp; Open Source (MIT)</div>
+        <div className="eyebrow-quiet">Download · Free · Source Available (FSL-1.1-MIT)</div>
         <div className="section-head">
           <h1 className="section-title">Install Vapor on your machine.</h1>
           <p className="section-lead">

@@ -74,4 +74,4 @@ npm run dev
 
 ## License
 
-[MIT](LICENSE)
+[FSL-1.1-MIT](LICENSE) (Functional Source License, MIT future license). Each release becomes available under MIT two years after it ships.

@@ -185,7 +185,7 @@ export function HomePage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                hraness/vapor · MIT · macOS 14+ &amp; Linux
+                hraness/vapor · FSL-1.1-MIT · macOS 14+ &amp; Linux
               </div>
               <h1 className="hero-claim">
                 Meet Vapor. The calm, continuous layer for coding agents.
@@ -574,7 +574,7 @@ export function HomePage() {
       {/* 6. Closing CTA */}
       <section className="panel t-dark">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Open Source · MIT · Local First</div>
+          <div className="eyebrow-quiet">Source Available · FSL-1.1-MIT · Local First</div>
           <div className="section-head" style={{ marginBottom: 22 }}>
             <h2 className="section-title">
               Get Vapor running in thirty seconds.
