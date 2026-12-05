@@ -1,5 +1,5 @@
 import {batch, quad} from './field-batch.mjs';
-import {lanes, parameters} from './effect-moves.mjs';
+import {lanes, parameters, parameterCount} from './effect-moves.mjs';
 import {groupOf} from './production.mjs';
 import {trackInk} from './roll-edits.mjs';
 import {timbres} from './forms.mjs';
@@ -19,12 +19,13 @@ export const textureGuides = [
   {id: 'density', name: 'Density', stops: ['Sparse', 'Light', 'Balanced', 'Layered', 'Full']},
   {id: 'atmosphere', name: 'Atmosphere', stops: atmosphereStops}
 ];
-const compactHeaders = ['Rm', 'Ec', 'Dr', 'Ft', 'Tr', 'Rg', 'Pk', 'Pd'];
+const compactHeaders = ['Rm', 'Ec', 'Dr', 'Ft', 'Tr', 'Rg', 'Pk', 'Pd', 'Gr'];
 const shortPatch = {
   'sine-sub': 'Sine sub', 'rubber-bass': 'Rubber', 'pulse-lead': 'Pulse', 'sync-lead': 'Sync',
   'drawbar-keys': 'Organ', 'fm-keys': 'FM', 'glass-pluck': 'Glass', 'pwm-strings': 'PWM',
   'air-pad': 'Air pad', 'grain-cloud': 'Grain', 'solo-voice': 'Solo', 'vocal-chop': 'Chops', 'poly-brass': 'Brass',
-  'shoegaze-guitar': 'Guitar', 'pulse-pluck': 'P pluck', 'sine-pluck': 'S pluck', 'analog-drone': 'Drone'
+  'shoegaze-guitar': 'Guitar', 'pulse-pluck': 'P pluck', 'sine-pluck': 'S pluck', 'analog-drone': 'Drone',
+  'acoustic-strum': 'Acoustic', 'electric-strum': 'Electric', 'glide-synth': 'Glide'
 };
 const compactNames = {2: 'L arp', 4: 'R arp', 12: 'Flute', 42: 'Hat', 46: 'Open H'};
 
@@ -225,13 +226,15 @@ export function makeRack(T, scene, uniforms) {
       const inset = compact ? 6 : 10,
         bankW = (ww - inset * 2) / banks;
       const labelW = compact ? Math.min(59, bankW * 0.3) : Math.min(92, bankW * 0.29);
-      const colW = (bankW - labelW - 3) / parameters.length;
+      const columns = parameterCount(bar.edition);
+      const colW = (bankW - labelW - 3) / columns;
       const radius = Math.min(rowH * 0.83, colW * 0.86, 20);
       const matrixY = y + top;
       for (let b = 0; b < banks; b++) {
         const left = x + inset + b * bankW;
         if (b) panel(left - 2, matrixY, 1, rows * rowH + 8, 0, line);
         parameters.forEach(([, short], col) => {
+          if (col >= columns) return;
           const cx = left + labelW + (col + 0.5) * colW;
           // Short phone headers are expanded in the selected knob's readout.
           const size = compact ? 8 : 9;
@@ -260,7 +263,7 @@ export function makeRack(T, scene, uniforms) {
           'left',
           opacity
         );
-        for (let col = 0; col < parameters.length; col++) {
+        for (let col = 0; col < columns; col++) {
           const cx = left + labelW + (col + 0.5) * colW,
             slot = lane.row * parameters.length + col;
           const f = rack?.values.get(slot);

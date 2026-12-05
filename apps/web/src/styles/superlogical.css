@@ -93,5 +93,5 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
 .sl-footer-links a { color: var(--ink-light-muted); text-decoration: none; }
 .sl-footer-links a:hover { color: var(--ink-light); }
 
-@media (max-width: 960px) { .sl-cli-layout { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .sl-cli-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) { .sl-changelog-entry { grid-template-columns: 1fr; gap: 8px; } }

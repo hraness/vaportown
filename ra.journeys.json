@@ -53,8 +53,8 @@
       "start": "Serve the app on a loopback origin with npm run dev or npm run build and npm --workspace @vaportown/web run preview. Set VAPOR_URL to that origin. A headless WebGL 2 browser, Playwright and a writable browser profile are required.",
       "steps": [
         {
-          "action": "Open Music from Vapor Town, set Club, and press Play.",
-          "expect": "The full-screen score opens on the four default guides. The local conductor becomes ready, the sampler worker prepares tones and the master produces audio.",
+          "action": "Open Music from Vapor Town, check its arrangement, set Club, and press Play.",
+          "expect": "The current edition opens with a named arrangement and the four default guides. The local conductor becomes ready, the sampler worker prepares tones and the master produces audio.",
           "image": "01-playing.png"
         },
         {
@@ -88,6 +88,48 @@
         "apps/web/music/musicbox/player.mjs",
         "apps/web/music/build.mjs",
         "apps/web/src/worker.ts"
+      ]
+    },
+    "discover-vapor-routing": {
+      "title": "Choose standalone routing or Rex dispatch",
+      "start": "Build with npm run build and serve the result on a loopback origin. Set VAPOR_URL to that origin. npm ci and npx --no-install playwright-core install chromium provision the pinned runner. Run the walk under host-run --lane=browser; the server runs outside the browser lease.",
+      "steps": [
+        {
+          "action": "Follow Subscription & Device Router from the homepage; use arrow keys across its terminal examples and copy the routing rules.",
+          "expect": "The standalone page opens, keyboard tabs reveal the SSH example and valid TOML copies without shell prompts.",
+          "image": "01-router.png"
+        },
+        {
+          "action": "Open Explore Dispatch, inspect the routing and custom plugin examples, and copy the plugin.",
+          "expect": "Dispatch explains Rex placement, and its code uses the supported routing fields and imports node:fs.",
+          "image": "02-dispatch.png"
+        },
+        {
+          "action": "Open the dispatch docs, visit an unknown address, and follow Back to Index.",
+          "expect": "Docs open; the recovery page returns to a usable homepage.",
+          "image": "03-recovery.png"
+        },
+        {
+          "action": "Open Router on a 320px phone viewport.",
+          "expect": "The heading, examples, setup cards, and navigation fit without page overflow; setup text has a readable column width.",
+          "image": "04-router-phone.png"
+        },
+        {
+          "action": "Follow Explore Dispatch on the phone and select the custom plugin tab.",
+          "expect": "Dispatch and its example tabs remain usable without horizontal page overflow or uncaught page errors.",
+          "image": "05-dispatch-phone.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/landing-journey.mjs"
+      ],
+      "sources": [
+        "apps/web/src/routes/RouterPage.tsx",
+        "apps/web/src/routes/DispatchPage.tsx",
+        "apps/web/src/components/TerminalFrame.tsx",
+        "apps/web/src/components/AppShell.tsx",
+        "apps/web/src/router.tsx"
       ]
     },
     "billing-signin": {

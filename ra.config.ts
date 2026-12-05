@@ -34,6 +34,8 @@ export default {
     pricing: "/pricing",
     account: "/account",
     device: "/device?code=ABCD-EFGH",
+    router: "/router",
+    dispatch: "/dispatch",
     buildlog: "/buildlog",
     music: "/music",
     "docs-getting-started": "/docs/getting-started",

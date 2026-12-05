@@ -1,6 +1,7 @@
-import {groupOf} from './production.mjs';
+import {groupOf, releaseFor} from './production.mjs';
 import {timbres} from './forms.mjs';
 import {droneFilterRange} from './analog-drone.mjs';
+import {grainCloud} from './granular-delay.mjs';
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 const percent = (value) => Math.round(value * 100) + '%';
@@ -14,8 +15,10 @@ export const parameters = [
   ['Tremolo', 'Trem'],
   ['Ring mod', 'Ring'],
   ['Pickup', 'Pick'],
-  ['Pedal', 'Pedal']
+  ['Pedal', 'Pedal'],
+  ['Granular delay', 'Grain']
 ];
+export const parameterCount = edition => edition >= 16 ? parameters.length : parameters.length - 1;
 export const lanes = [
   [0, 'Melody'],
   [1, 'Reply'],
@@ -51,7 +54,7 @@ function settings(n, qpm) {
   if (n.droneRole) {
     const [dark, bright] = droneFilterRange(n).map(Math.round);
     return [[room, percent(room)], null, null,
-      [clamp(Math.log2(bright / 100) / 7), dark + '–' + bright + ' Hz'], null, null, null, null];
+      [clamp(Math.log2(bright / 100) / 7), dark + '–' + bright + ' Hz'], null, null, null, null, null];
   }
   const tape = Math.max(0, ...(n.taps ?? []).map((t) => t[1]));
   const effectCutoff = n.filterHz ?? n.baffleHz;
@@ -67,6 +70,7 @@ function settings(n, qpm) {
   values[6] = n.pickup ? [Math.max(0, pickups.indexOf(n.pickup)) / (pickups.length - 1), n.pickup] : null;
   values[7] =
     n.voice === 7 && n.pedalDepth !== undefined ? [n.pedalDepth / 127, percent(n.pedalDepth / 127)] : null;
+  values[8] = n.grain?.amount > 0 ? [clamp(n.grain.amount), n.grain.motion + ' ' + percent(n.grain.amount)] : null;
   return values;
 }
 
@@ -77,6 +81,10 @@ export function knobPosition(move, time, still = false) {
 }
 
 export function barEffects(bar, start, memory) {
+  const columns = parameterCount(bar.edition);
+  for (const [slot, move] of memory) {
+    if (move.until <= start || move.column >= columns) memory.delete(slot);
+  }
   const before = new Map(memory),
     events = [];
   const drone = bar.notes.find(n => n.droneRole === 'pedal') ??
@@ -90,15 +98,20 @@ export function barEffects(bar, start, memory) {
     const time = start + (n.at * 60) / bar.qpm;
     const instrument = n.voice === 6 ? lanes[row].name : timbres[n.tone].name;
     settings(n, bar.qpm).forEach((setting, column) => {
-      const slot = row * parameters.length + column,
-        old = memory.get(slot);
+      if (column >= columns) return;
+      const slot = row * parameters.length + column;
+      const stored = memory.get(slot);
+      const old = stored?.until <= time ? undefined : stored;
+      const grain = column === 8;
       if (!setting) {
+        // A dry attack can sound while another attack's delay heads are playing.
+        if (grain) return;
         if (memory.delete(slot)) events.push({slot, time, removed: true});
         return;
       }
       const [to, label] = setting;
-      if (old && old.to === to && old.label === label && old.instrument === instrument) return;
-      const changed = !!old && (old.to !== to || old.label !== label);
+      if (!grain && old && old.to === to && old.label === label && old.instrument === instrument) return;
+      const changed = grain || (!!old && (old.to !== to || old.label !== label));
       const move = {
         slot,
         row,
@@ -108,10 +121,16 @@ export function barEffects(bar, start, memory) {
         label,
         time,
         to,
-        from: old ? knobPosition(old, time) : to,
+        from: old ? knobPosition(old, time) : grain ? 0 : to,
         changed,
         touched: changed || !!old?.touched
       };
+      if (grain) {
+        const duration = (n.length + (n.ringBeats ?? 0)) * 60 / bar.qpm + releaseFor(n);
+        const heads = grainCloud(n.grain, bar.qpm, duration, n.voice === 6);
+        const last = heads.at(-1);
+        move.until = time + last.at + last.length + .18;
+      }
       events.push(move);
       memory.set(slot, move);
     });
@@ -125,12 +144,14 @@ export function effectReader() {
   let current,
     next,
     values = new Map(),
+    expiring = new Map(),
     time = -Infinity,
     revision = 0;
   return (bar, now) => {
     if (bar !== current || now < time) {
       current = bar;
       values = new Map(bar?.before);
+      expiring = new Map([...values].filter(([, move]) => move.until !== undefined));
       next = 0;
       revision++;
     }
@@ -139,6 +160,13 @@ export function effectReader() {
       const event = current.events[next++];
       if (event.removed) values.delete(event.slot);
       else values.set(event.slot, event);
+      if (event.until !== undefined) expiring.set(event.slot, event);
+      revision++;
+    }
+    for (const [slot, move] of expiring) {
+      if (now < move.until) continue;
+      expiring.delete(slot);
+      values.delete(slot);
       revision++;
     }
     return {values, revision};

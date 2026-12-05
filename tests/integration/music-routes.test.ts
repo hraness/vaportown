@@ -18,6 +18,7 @@ it("resolves signed scores and history transfer to their own documents", async (
     ["/music?seed=2", "/music/"],
     ["/music/v1.payload.digest", "/music/"],
     ["/music/v15.payload.digest", "/music/"],
+    ["/music/v16.payload.digest", "/music/"],
     ["/music/invalid", "/music/"],
     ["/music/transfer", "/music/transfer/"],
     ["/music/transfer/", "/music/transfer/"],

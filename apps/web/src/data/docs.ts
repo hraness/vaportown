@@ -132,6 +132,42 @@ vapor tasks`,
           },
         ],
       },
+      {
+        id: "programmable-routing",
+        heading: "Routing Rules and Capability Hooks",
+        paragraphs: [
+          "Place routing.toml in ~/.config/vapor, or use routing.json with the same fields. Rules match project, cwd_prefix, prompt_contains, and provider. Every specified matcher must match; prompt_contains matches any listed keyword. The first matching rule applies. Custom buckets are checked before the built-in buckets.",
+          "Rules can set project, working directory, session/window/pane labels, provider, and pane capacity. A matching rule or routing hook can override the requested provider, so inspect your policy when choosing one explicitly. Invalid configuration falls back to the default router. Host pins and provider profiles remain separate: a shared daemon coordinates leases but does not move credentials or sessions between hosts.",
+        ],
+        codeBlocks: [
+          {
+            title: "~/.config/vapor/routing.toml",
+            lang: "toml",
+            code: `max_panes_per_window = 2
+default_provider = "claude"
+
+[buckets]
+release = ["release", "deploy"]
+
+[[rules]]
+project = "my-app"
+prompt_contains = ["migration"]
+set_window = "database"
+set_provider = "codex"
+max_panes_per_window = 1`,
+          },
+          {
+            title: "Inspect active rules and hooks",
+            lang: "bash",
+            code: "curl -fsS http://127.0.0.1:7845/v1/routing",
+          },
+        ],
+        bullets: [
+          "For dynamic dispatch policy, install a hook plugin with hook mode, the route_dispatch capability, and an absolute command path in its plugin.toml. It receives one JSON request on stdin, including the prompt and default_plan, and returns a JSON object with window_label, pane_label, or provider overrides on stdout. Labels are sanitized and pane placement is recomputed against live Rex topology.",
+          "The route_dispatch hook has a 1500ms budget; select_account has a 1000ms budget. Failed, slow, or invalid hooks fall back to normal routing. A select_account hook returns a JSON object with an account_id field; the selected account must still satisfy the pool’s provider, readiness, host, and capacity checks.",
+          "Hooks are local executables you install and trust. The dispatch hook receives prompt and account metadata, so choose its command deliberately. An opaque --task ID keeps the prompt out of the Rex launch command; vapord still stores it for the wrapper to retrieve from the configured endpoint.",
+        ],
+      },
     ],
   },
   {
