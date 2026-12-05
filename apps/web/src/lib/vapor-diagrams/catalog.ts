@@ -29,7 +29,7 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
               tone: "accent",
               icon: "zap",
               badge: "PTY",
-              title: "Zero-Flicker Handover",
+              title: "Same-Pane Handover",
               lines: [
                 "Wraps claude, codex & agents",
                 "Transparent stdin/stdout pipe",
@@ -315,7 +315,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
   footer: {
     eyebrow: "NATIVE WEBVIEW ADVANTAGES",
     items: [
-      { icon: "cpu", tone: "ok", label: "No Chrome CDP", detail: "Zero personal profile risk" },
+      { icon: "cpu", tone: "ok", label: "No Chrome CDP", detail: "Your own Chrome is never touched" },
       { icon: "lock", tone: "accent", label: "UUIDv5 Stores", detail: "Strict cookie isolation" },
       { icon: "globe", tone: "warn", label: "Remote Ready", detail: "rex forward & Tailscale" },
       { icon: "eye", tone: "ok", label: "@eN Refs", detail: "Low-token DOM snapshots" },
@@ -623,9 +623,9 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
 export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
   id: "how-vapor-works",
   eyebrow: "HOW VAPOR WORKS  ·  vapor.town",
-  headerBadge: "SEAMLESS SESSION CONTINUITY",
+  headerBadge: "KEEP WORKING AT A LIMIT",
   ariaLabel:
-    "How Vapor works: you run an AI coding agent in your terminal; when one account hits a quota limit, Vapor picks the next ready account, hands off your conversation and queued prompts, and resumes in the same pane",
+    "How Vapor works: you run an AI coding agent in your terminal; when one account hits a quota limit, Vapor picks the next ready account and starts a new session there, in the same pane, with a handoff of your conversation",
   width: 960,
   height: 430,
   columns: [
@@ -671,8 +671,8 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
         {
           id: "in-place-switch",
           eyebrow: "02 · AUTOMATIC HANDOFF",
-          title: "Vapor Swaps In-Place",
-          subtitle: "No new tabs · No dropped prompts",
+          title: "Vapor Switches Accounts",
+          subtitle: "Same pane · No logging out",
           icon: "sync",
           accent: true,
           subcards: [
@@ -683,16 +683,16 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
               title: "Choose Ready Account",
               lines: [
                 "Checks live headroom across your pool",
-                "Redeems Codex resets before rotating",
+                "Uses a banked Codex reset first",
               ],
             },
             {
               tone: "ok",
               icon: "verified",
               badge: "SAFE",
-              title: "Carry Full Context",
+              title: "Carry the Conversation",
               lines: [
-                "Stages transcript & queued prompts",
+                "Hands over the last 20 turns",
                 "Backs off if original resumes work",
               ],
             },
@@ -703,7 +703,7 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
               title: "Continue In Same Pane",
               lines: [
                 "Swaps process behind your terminal",
-                "Scrollback & keystrokes stay intact",
+                "A new session, not a resume",
               ],
             },
           ],
@@ -723,7 +723,7 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
           rows: [
             { icon: "verified", tone: "ok", label: "Claude Code", meta: "multi-account" },
             { icon: "verified", tone: "ok", label: "Codex CLI", meta: "auto-reset" },
-            { icon: "verified", tone: "ok", label: "Antigravity", meta: "isolated profiles" },
+            { icon: "verified", tone: "ok", label: "Antigravity", meta: "picked at start" },
           ],
         },
         {
@@ -734,7 +734,7 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
           icon: "layers",
           rows: [
             { icon: "graph", tone: "accent", label: "vapor TUI", meta: "Rex & Ghostty" },
-            { icon: "globe", tone: "ok", label: "Desktop & iOS", meta: "live status" },
+            { icon: "globe", tone: "ok", label: "Menu bar app", meta: "live status" },
           ],
         },
       ],
@@ -767,8 +767,8 @@ export const HOW_VAPOR_WORKS_DIAGRAM_SPEC: DiagramSpec = {
     eyebrow: "BUILT-IN GUARANTEES",
     items: [
       { icon: "verified", tone: "ok", label: "Never kills live work", detail: "Backs off if original recovers" },
-      { icon: "key", tone: "accent", label: "Local credentials only", detail: "Never reads or sends tokens" },
-      { icon: "terminal", tone: "ok", label: "Zero lost prompts", detail: "Queued input survives handoff" },
+      { icon: "key", tone: "accent", label: "Local credentials only", detail: "Never copied or uploaded" },
+      { icon: "terminal", tone: "ok", label: "Context carried over", detail: "Last 20 turns and a transcript copy" },
     ],
   },
 };

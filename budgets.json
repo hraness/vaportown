@@ -21,10 +21,10 @@
       "note": "Deferred island-life chunk (gzip): sailboat with XPBD cloth sails, islander and cabin, sea life, shared prop lighting. Loaded after the first complete scene frame."
     },
     "worker_bundle_kb": {
-      "max": 340,
+      "max": 365,
       "unit": "kB",
       "goal": 260,
-      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB)."
+      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB; raised 340 -> 365 kB when the guides served as /docs/*.md grew from five to ten, +20 kB of prose — measured 352.77 kB)."
     },
     "css_gzip_kb": {
       "max": 11.5,

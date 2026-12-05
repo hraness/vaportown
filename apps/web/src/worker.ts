@@ -341,6 +341,7 @@ export default {
           "/dispatch",
           "/music",
           "/browser",
+          "/compare",
           "/download",
           "/buildlog",
           "/docs",

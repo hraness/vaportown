@@ -98,7 +98,7 @@ export function LiveMockupFrame({
               <span className="sl-menubar-muted">Window</span>
             </div>
             <div className="sl-menubar-right">
-              <span className="sl-menubar-muted font-mono" style={{ fontSize: 11 }}>
+              <span className="sl-menubar-muted sl-menubar-status font-mono" style={{ fontSize: 11 }}>
                 {menuBarStatus}
               </span>
               <span>19:08</span>

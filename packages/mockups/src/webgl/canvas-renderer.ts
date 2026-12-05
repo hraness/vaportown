@@ -1417,7 +1417,7 @@ function renderClaudeTui(
       ctx.fillText(
         truncateText(
           ctx,
-          "bypass permissions on · shift+tab to cycle",
+          "accept edits on · shift+tab to cycle",
           leftAvail - permW - 4,
         ),
         x + 4 + permW,

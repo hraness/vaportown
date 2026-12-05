@@ -32,7 +32,9 @@ export interface BuildlogDistribution {
 
 /** Finite observations only; empty populations have no inferred measurement. */
 export function summarizeBuildlogDistribution(values: readonly number[]): BuildlogDistribution {
-  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  // Adding 0 turns -0 into 0. The two compare equal, so the sort would otherwise leave them in
+  // input order and min and max would depend on it.
+  const sorted = values.filter(Number.isFinite).map(value => value + 0).sort((a, b) => a - b);
   const at = (p: number): number | null => {
     if (!sorted.length) return null;
     const index = (sorted.length - 1) * p;
