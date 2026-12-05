@@ -12,7 +12,10 @@ export function scoreFromAddress(pathname, hash = '') {
   try { path = decodeURI(pathname); } catch { path = pathname; }
   const at = path.indexOf(root);
   if (at < 0) return null;
-  const score = (path.slice(at + root.length) + hash).replace(/\/+$/, '');
+  const raw = path.slice(at + root.length) + hash;
+  let end = raw.length;
+  while (end > 0 && raw.charCodeAt(end - 1) === 47) end--;
+  const score = raw.slice(0, end);
   return /^v(?:19|[2-9]\d|\d{3,})(?:[./]|$)/.test(score) ? score : null;
 }
 
