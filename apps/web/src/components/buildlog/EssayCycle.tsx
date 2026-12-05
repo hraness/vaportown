@@ -28,7 +28,7 @@ function CheckClock({ sample }: { sample: BuildlogCiExample }) {
   const summedRuntime = jobs.reduce((sum, job) => sum + Date.parse(job.completedAt) - Date.parse(job.startedAt), 0);
   const runUrl = `https://github.com/hraness/${sample.repo}/actions/runs/${sample.runId}`;
   return <figure className="be-check-clock" aria-label="Workflow jobs on one elapsed clock">
-    <div className="be-check-title"><h4>{sample.runName} · {elapsed(lastEnd - Date.parse(sample.runCreatedAt))} to the last job</h4><a href={runUrl} target="_blank" rel="noreferrer">GitHub run ↗</a></div>
+    <div className="be-check-title"><h4>{sample.runName} · {elapsed(lastEnd - Date.parse(sample.runCreatedAt))} to the last job</h4><a href={runUrl + "/attempts/" + sample.runAttempt} target="_blank" rel="noreferrer">GitHub run ↗</a></div>
     <div className="be-check-scale"><span>Job</span><span>0s <b>{elapsed(end - zero)}</b></span><span>Runtime</span></div>
     {jobs.map(job => {
       const created = position(Date.parse(job.createdAt)), started = position(Date.parse(job.startedAt)), finished = position(Date.parse(job.completedAt));
