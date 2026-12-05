@@ -972,7 +972,7 @@ function drawRexTitlebar(
             ? theme.warn
             : tab.osc7501 === "error"
               ? theme.err
-              : hexToRgba(theme.muted, 0.78);
+              : theme.muted;
         ctx.fillStyle = dotsColor;
         ctx.textBaseline = "middle";
         ctx.fillText(dotsText, tx + tabW - dotsW - 9, tabY + tabH / 2 + 0.5);
@@ -988,7 +988,7 @@ function drawRexTitlebar(
       } else {
         // Calm inactive tab
         ctx.font = uiFont(11, 500);
-        ctx.fillStyle = hexToRgba(theme.muted, 0.86);
+        ctx.fillStyle = theme.muted;
         ctx.textBaseline = "middle";
         ctx.fillText(
           truncateText(ctx, label, tabW - 18),
@@ -1622,7 +1622,7 @@ function renderCodexTui(
     }
 
     const midY = y + diffRowH / 2;
-    ctx.fillStyle = hexToRgba(theme.muted, 0.6);
+    ctx.fillStyle = theme.muted;
     ctx.fillText(padLeft(lnum, 3), x + 8, midY);
 
     ctx.fillStyle =
@@ -1696,7 +1696,7 @@ function renderCodexTui(
     const ctxLeft = Math.max(0, 100 - Math.round(tui.quota5hPct));
     const statusStr = `${tui.model} high · ${ctxLeft}% context left · ? for shortcuts`;
     ctx.font = monoFont(8.5, 400);
-    ctx.fillStyle = hexToRgba(theme.muted, 0.85);
+    ctx.fillStyle = theme.muted;
     ctx.fillText(truncateText(ctx, statusStr, w - 12), x + 12, composerY + 25);
   }
 }
@@ -1804,6 +1804,7 @@ function renderAgyTui(
     ctx.fillStyle = hexToRgba(theme.muted, 0.82);
     ctx.textBaseline = "middle";
     ctx.fillText("○", x, y + lineH / 2);
+    ctx.fillStyle = theme.muted;
     ctx.fillText(truncateText(ctx, text, w - 14), x + 12, y + lineH / 2);
     y += lineH + 2;
   };
@@ -1840,7 +1841,7 @@ function renderAgyTui(
       ctx.fillText(fittedRest, x + 15 + verbW, y + lineH / 2);
       const restW = ctx.measureText(fittedRest).width;
       if (hint && x + 15 + verbW + restW + hintW <= x + w) {
-        ctx.fillStyle = hexToRgba(theme.muted, 0.7);
+        ctx.fillStyle = theme.muted;
         ctx.fillText(` ${hint}`, x + 15 + verbW + restW, y + lineH / 2);
       }
     }
@@ -1938,7 +1939,9 @@ function renderAgyTui(
       ctx.fillStyle =
         step.status === "active"
           ? theme.warn
-          : hexToRgba(theme.muted, step.status === "pending" ? 0.65 : 0.9);
+          : step.status === "pending"
+            ? theme.muted
+            : hexToRgba(theme.muted, 0.9);
       ctx.fillText(truncateText(ctx, step.title, w - 28), x + 27, midY);
       y += lineH;
     }
@@ -1964,7 +1967,7 @@ function renderAgyTui(
     const fMid = footerY + footerH / 2;
     ctx.font = monoFont(8.8, 400);
     ctx.textBaseline = "middle";
-    ctx.fillStyle = hexToRgba(theme.muted, 0.85);
+    ctx.fillStyle = theme.muted;
     ctx.fillText("esc to cancel", x, fMid);
 
     const autoStr = "auto";
@@ -2013,7 +2016,7 @@ function renderVaporTui(
     borderCol,
     "square",
     "vapor pool",
-    theme.accent,
+    theme.muted,
   );
 
   ctx.textBaseline = "middle";
@@ -2072,7 +2075,7 @@ function renderVaporTui(
     borderCol,
     "square",
     "accounts",
-    theme.accent,
+    theme.muted,
   );
 
   ctx.font = monoFont(8.8, 400);
@@ -2110,7 +2113,7 @@ function renderVaporTui(
 
     // Provider (plain ANSI color, no pill)
     ctx.font = monoFont(8.8, 400);
-    ctx.fillStyle = providerColor(row.provider, theme);
+    ctx.fillStyle = row.selected ? theme.muted : providerColor(row.provider, theme);
     ctx.fillText(padRight(row.provider, 7), cx, midY);
     cx += cw * 7;
 
@@ -2120,7 +2123,10 @@ function renderVaporTui(
     cx += cw * 14;
 
     // Readiness (plain ANSI color, no pill)
-    ctx.fillStyle = readinessColor(row.readiness, theme);
+    ctx.fillStyle =
+      row.selected && row.readiness === "ACTIVE"
+        ? theme.muted
+        : readinessColor(row.readiness, theme);
     ctx.fillText(padRight(row.readiness, 9), cx, midY);
     cx += cw * 9;
 
