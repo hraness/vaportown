@@ -440,3 +440,9 @@
   .be-atlas-pick select { display: block; width: 100%; }
   .be-atlas-scale, .be-atlas-row { grid-template-columns: 61px minmax(0,1fr) 27px; }
 }
+
+.be-linked-example { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 16px; margin: 14px 0 0; border-left: 2px solid #42736a; background: #e8ebe1; }
+.be-linked-example h3 { margin: 0 0 4px; font: 18px/1.2 Georgia, serif; }
+.be-linked-example p { max-width: 79ch; margin: 0; font: 14px/1.45 Georgia, serif; }
+.be-linked-example a { font: 11px/1.5 var(--font-mono); text-underline-offset: 3px; }
+@media (max-width: 600px) { .be-linked-example { display: grid; } }

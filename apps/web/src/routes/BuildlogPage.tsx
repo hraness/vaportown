@@ -9,7 +9,7 @@ import { EssayChronicle } from "../components/buildlog/EssayChronicle";
 import { EssayPatterns, EssayRatchets } from "../components/buildlog/EssayMethod";
 import { EssayVolume } from "../components/buildlog/EssayVolume";
 import { EssayDistributions } from "../components/buildlog/EssayDistributions";
-import { EssayPrompt } from "../components/buildlog/EssayPrompt";
+import { EssayPrompt, isBuildlogContinuation } from "../components/buildlog/EssayPrompt";
 import { PROVIDERS, ProviderMark, clock, compact, duration, localDate, measured, number } from "../components/buildlog/essay";
 import captureUrl from "../data/buildlog.generated.json?url";
 import "../styles/buildlog.css";
@@ -65,6 +65,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
   const typical = [...selection.linkedOutcomes].sort((a, b) => a.changedLines! - b.changedLines!)[Math.floor(selection.linkedOutcomes.length / 2)];
   const focusedPromptId = selection.linkedOutcomes.some(prompt => prompt.promptId === selectedPromptId) ? selectedPromptId : typical?.promptId ?? null;
   const coverage = analysis.attribution;
+  const continuation = analysis.linkedOutcomes.find(isBuildlogContinuation);
   const sourceTitle = activeProvider ? PROVIDERS[activeProvider].label : "All captured sources";
   const timezone = `UTC${offset < 0 ? "−" : "+"}${String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0")}:${String(Math.abs(offset) % 60).padStart(2, "0")}`;
   const tokenRows = DATA.operator?.tokenUsage ?? [];
@@ -115,6 +116,15 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
     <section className="be-shell be-section" id="patterns">
       <div className="be-story-heading"><h2>How one person steered the agents</h2><span>From the operator’s prompts</span></div>
       <EssayPatterns dataset={DATA} onInspect={inspectChapter} />
+      {continuation && <aside className="be-linked-example">
+        <div><h3>A short prompt with a long history</h3><p>A {continuation.words}-word Codex request resumed this buildlog. Its two linked PRs changed {number(continuation.changedLines!)} lines. Generated feeds and caches accounted for 78% of the diff.</p></div>
+        <a href="#a-prompt" onClick={() => {
+          choosePrompt(continuation.promptId);
+          const details = document.querySelector<HTMLDetailsElement>("#returns");
+          if (details) details.open = true;
+          requestAnimationFrame(() => document.getElementById("a-prompt")?.focus({ preventScroll: true }));
+        }}>Replay the two merges ↗</a>
+      </aside>}
     </section>
 
     <section className="be-shell be-section" id="ratchet">
@@ -133,7 +143,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
         {summary.prompts === 0 && <div className="be-source-empty" role="status"><strong>{sourceTitle} is prepared for its first captured Vapor conversation.</strong><p>There is no sample to estimate yet.</p><button type="button" onClick={() => chooseProvider(null)}>Return to all sources</button></div>}
         <dl className="be-readings" aria-label="Measurements for the selected source"><div><dt>Prompt → merge · median</dt><dd>{duration(summary.latencyMinutes.median)}</dd><small>{summary.latencyMinutes.count} linked PRs</small></div><div><dt>Changed lines / prompt · median</dt><dd>{measured(summary.changedLines.median)}</dd><small>{summary.changedLines.count} linked prompts</small></div><div><dt>Prompt length · average</dt><dd>{measured(summary.promptWords.mean)} <span>words</span></dd><small>{measured(summary.promptWords.median)} word median</small></div><div><dt>Session span · average</dt><dd>{duration(summary.sessionMinutes.mean)}</dd><small>Includes gaps and waits</small></div><div><dt>Observed turn · median</dt><dd>{duration(summary.turnMinutes.median)}</dd><small>{summary.turnMinutes.count} observed spans</small></div><div><dt>Tool calls / prompt · average</dt><dd>{summary.prompts ? Number((summary.toolCalls / summary.prompts).toFixed(1)) : "—"}</dd><small>{number(summary.toolCalls)} observed calls</small></div></dl>
         <EssayDistributions analysis={analysis} activeProvider={activeProvider} selectedPromptId={focusedPromptId} onSelectPrompt={choosePrompt} />
-        <div id="a-prompt"><EssayPrompt analysis={analysis} activeProvider={activeProvider} selectedPromptId={focusedPromptId} onSelectPrompt={choosePrompt} offset={offset} /></div>
+        <div id="a-prompt" tabIndex={-1}><EssayPrompt analysis={analysis} activeProvider={activeProvider} selectedPromptId={focusedPromptId} onSelectPrompt={choosePrompt} offset={offset} /></div>
       </details>
     </section>
 
