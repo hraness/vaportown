@@ -360,8 +360,8 @@
           "image": "05-narrow-navigation.png"
         },
         {
-          "action": "Open the homepage on a roomy desktop, wait for the rendered canvas, inspect the coastal time-of-day and sea-state controls, switch to Stars and cycle sea turbulence, resume the automatic day cycle, drag Orbit, release it, scroll with the wheel, toggle Lock and Orbit, drag again, then resize and compare a roomy coarse-pointer screen.",
-          "expect": "Diurnal and sea-state controls meet WCAG AA without overflow; Stars activates night bioluminescence and the underlit keyboard, cycling sea state updates water turbulence, and clicking the clock resumes the 24h cycle. Roomy desktops start unlocked with no orbit button until dragged; actual drag changes the cursor to grabbing, release restores grab, and Lock appears. Wheel input scrolls the page, clicking Lock shows Orbit, clicking Orbit hides the button until dragged again, explicit Lock choices survive roomy resizing, and compact or coarse-pointer defaults remain locked.",
+          "action": "Open the homepage on a roomy desktop, wait for the rendered canvas, inspect the coastal time-of-day and sea-state controls, switch to Stars and cycle sea turbulence, clear the sky, speed time up, open and dismiss the island journal, return to live island time, drag Orbit, release it, scroll with the wheel, toggle Lock and Orbit, drag again, then resize and compare a roomy coarse-pointer screen.",
+          "expect": "Diurnal and sea-state controls meet WCAG AA without overflow; Stars jumps to the next dark sky with night bioluminescence and the underlit keyboard, cycling sea state updates water turbulence, the sky control clears the weather, time runs at the real rate until the rate control is used, the journal reports day one from the browser's habitat record and closes on Escape, and clicking the clock returns to live island time at the real rate. Roomy desktops start unlocked with no orbit button until dragged; actual drag changes the cursor to grabbing, release restores grab, and Lock appears. Wheel input scrolls the page, clicking Lock shows Orbit, clicking Orbit hides the button until dragged again, explicit Lock choices survive roomy resizing, and compact or coarse-pointer defaults remain locked.",
           "image": "06-desktop-orbit.png"
         }
       ],
@@ -382,6 +382,11 @@
         "packages/mockups/src/webgl/seascape-sim.ts",
         "packages/mockups/src/webgl/ocean-deck.ts",
         "packages/mockups/src/webgl/coastal-birds.ts",
+        "packages/mockups/src/webgl/sky-shaders.ts",
+        "packages/mockups/src/webgl/habitat.ts",
+        "packages/mockups/src/webgl/island-life.ts",
+        "packages/mockups/src/webgl/sailboat.ts",
+        "packages/mockups/src/webgl/cloth-sim.ts",
         "packages/mockups/src/webgl/macbook-geometry.ts",
         "scripts/navigation-journey.mjs",
         "scripts/navigation-assertions.mjs"

@@ -191,15 +191,17 @@ try {
     const sweeps = [
       { name: "01-dawn", hour: 6.15, sea: "calm" },
       { name: "02-solar-noon", hour: 13.15, sea: "moderate" },
-      { name: "03-golden-sunset", hour: 19.68, sea: "moderate" },
+      { name: "03-golden-sunset", hour: 19.95, sea: "moderate" },
       { name: "04-green-flash-horizon", hour: 20.26, sea: "moderate" },
       { name: "05-blue-hour-dusk", hour: 20.68, sea: "calm" },
       { name: "06-moonlit-bay", hour: 2.33, sea: "moderate" },
       { name: "07-milky-way-bioluminescence", hour: 4.22, sea: "fresh" },
+      { name: "08-fog-bank", hour: 7.2, sea: "calm", sky: "fog" },
+      { name: "09-night-squall", hour: 21.4, sea: "fresh", sky: "storm" },
     ];
     for (const s of sweeps) {
       const snap = await page.evaluate(async (cfg) => {
-        window.__VAPOR_SEASCAPE_SET__(cfg.hour, cfg.sea);
+        window.__VAPOR_SEASCAPE_SET__(cfg.hour, cfg.sea, cfg.sky ?? "clear");
         for (let i = 0; i < 6; i++) {
           await new Promise((r) => requestAnimationFrame(r));
         }
