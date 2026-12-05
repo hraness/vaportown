@@ -6,7 +6,14 @@ import {
   createWebRng,
   type CloudflareEmailBinding,
 } from "@vaportown/adapters";
-import type { AuthErrorCode, AuthStorePort, RuntimeConfig } from "@vaportown/contracts";
+import type {
+  AuthErrorCode,
+  AuthStorePort,
+  RuntimeConfig,
+  ClockPort,
+  RngPort,
+  UserRecord,
+} from "@vaportown/contracts";
 import type { D1DatabaseLike } from "@vaportown/db";
 import {
   createAuthService,
@@ -15,7 +22,27 @@ import {
   renderSitemapXml,
 } from "@vaportown/domain";
 import { DOC_PAGES, SITE_META, getDocBySlug } from "./data/docs";
+import {
+  createD1BillingStore,
+  createInMemoryBillingStore,
+  isSubscriptionActive,
+  toPublicDeviceView,
+  type BillingDeviceStore,
+  type DeviceRecord,
+} from "./server/billing-store";
 import { createInMemoryAuthStore } from "./server/memory-auth-store";
+import {
+  createStripePortalSession,
+  getStripeEventAccountId,
+  verifyStripeWebhookSignature,
+  type StripeWebhookEvent,
+} from "./server/stripe";
+import {
+  UserPoolDO,
+  type DurableObjectNamespaceLike,
+} from "./server/user-pool-do";
+
+export { UserPoolDO };
 
 export interface AssetsBinding {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
@@ -25,15 +52,34 @@ export interface WorkerEnv {
   readonly ASSETS?: AssetsBinding;
   readonly DB?: D1DatabaseLike;
   readonly SEND_EMAIL?: CloudflareEmailBinding;
+  readonly USER_POOL_DO?: DurableObjectNamespaceLike;
   readonly APP_ORIGIN?: string;
   readonly EMAIL_FROM?: string;
   readonly AUTH_MODE?: string;
   readonly COMMIT_SHA?: string;
   readonly POSTHOG_TOKEN?: string;
+  readonly STRIPE_SECRET_KEY?: string;
+  readonly STRIPE_WEBHOOK_SECRET?: string;
+  readonly STRIPE_PRICE_ID?: string;
+  readonly STRIPE_PORTAL_CONFIG_ID?: string;
+  readonly APNS_KEY_P8?: string;
+  readonly APNS_KEY_ID?: string;
+  readonly APNS_TEAM_ID?: string;
+  readonly APNS_BUNDLE_ID?: string;
+  readonly RELAY_REQUIRE_SUBSCRIPTION?: string;
+  /** Optional test-only fetch override for Stripe API calls. */
+  readonly __fetchImpl?: typeof fetch;
+  readonly __clock?: ClockPort;
+  readonly __rng?: RngPort;
 }
 
 const SESSION_COOKIE_NAME = "vt_session";
+const DEVICE_CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const USER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const APNS_TOKEN_RE = /^[0-9a-fA-F]{32,256}$/;
+
 const devFallbackStore = createInMemoryAuthStore();
+const devFallbackBillingStore = createInMemoryBillingStore();
 
 function jsonResponse(
   body: unknown,
@@ -82,6 +128,13 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
+function readBearerToken(request: Request): string | null {
+  const auth = request.headers.get("authorization");
+  if (!auth) return null;
+  const match = auth.match(/^Bearer\s+(\S+)$/i);
+  return match ? match[1]! : null;
+}
+
 function buildSessionCookie(
   sessionId: string,
   maxAgeSeconds: number,
@@ -115,7 +168,8 @@ function buildClearSessionCookie(isHttps: boolean): string {
 }
 
 function resolveRuntimeConfig(env: WorkerEnv, requestUrl: URL): RuntimeConfig {
-  const authMode: "live" | "dev" = env.AUTH_MODE === "live" ? "live" : "dev";
+  const authMode: "live" | "dev" =
+    env.AUTH_MODE === "live" || env.AUTH_MODE === "production" ? "live" : "dev";
   return {
     appOrigin: env.APP_ORIGIN?.trim() || requestUrl.origin,
     emailFrom: env.EMAIL_FROM?.trim() || "auth@vapor.town",
@@ -147,6 +201,30 @@ async function resolveAuthStore(
   return createD1AuthStore(env.DB);
 }
 
+async function resolveBillingStore(
+  env: WorkerEnv,
+  authMode: "live" | "dev",
+): Promise<BillingDeviceStore> {
+  if (!env.DB) {
+    if (authMode === "live") {
+      throw new Error("D1 binding DB is required when AUTH_MODE=live.");
+    }
+    return devFallbackBillingStore;
+  }
+
+  if (authMode === "dev") {
+    try {
+      await env.DB.prepare("SELECT 1 FROM subscriptions LIMIT 1").first();
+      return createD1BillingStore(env.DB);
+    } catch {
+      // Unmigrated local dev D1 database: fall back gracefully to in-memory store.
+      return devFallbackBillingStore;
+    }
+  }
+
+  return createD1BillingStore(env.DB);
+}
+
 async function parseJsonObject(
   request: Request,
 ): Promise<Record<string, unknown> | null> {
@@ -159,6 +237,29 @@ async function parseJsonObject(
   } catch {
     return null;
   }
+}
+
+function generateUserCode(rng: RngPort): string {
+  const hex = rng.randomTokenHex(8);
+  const bytes = Uint8Array.from(hex.match(/../g)!, (part) => Number.parseInt(part, 16));
+  let raw = "";
+  for (let i = 0; i < 8; i++) {
+    raw += USER_CODE_ALPHABET[bytes[i]! % USER_CODE_ALPHABET.length]!;
+  }
+  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+}
+
+function normalizeUserCode(input: string): string | null {
+  const cleaned = input.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (cleaned.length !== 8) return null;
+  return `${cleaned.slice(0, 4)}-${cleaned.slice(4, 8)}`;
+}
+
+interface AuthenticatedActor {
+  readonly kind: "session" | "device";
+  readonly accountId: string;
+  readonly user: UserRecord | null;
+  readonly device: DeviceRecord | null;
 }
 
 export default {
@@ -231,6 +332,7 @@ export default {
       return new Response(
         renderSitemapXml(DOC_PAGES, siteForOrigin, [
           "/",
+          "/pricing",
           "/router",
           "/dispatch",
           "/music",
@@ -271,18 +373,89 @@ export default {
       });
     }
 
-    // 3. Auth API Routes
-    if (pathname.startsWith("/api/auth/")) {
+    // Shared runtime services for /api/* routes
+    const createApiContext = async () => {
       const config = resolveRuntimeConfig(env, url);
-      const store = await resolveAuthStore(env, config.authMode);
+      const authStore = await resolveAuthStore(env, config.authMode);
+      const billingStore = await resolveBillingStore(env, config.authMode);
+      const cryptoAdapter = createWebCryptoAdapter();
+      const rng = env.__rng ?? createWebRng();
+      const clock = env.__clock ?? createSystemClock();
       const authService = createAuthService({
-        store,
+        store: authStore,
         email: createCloudflareEmailAdapter(env.SEND_EMAIL, config.authMode),
-        clock: createSystemClock(),
-        rng: createWebRng(),
-        crypto: createWebCryptoAdapter(),
+        clock,
+        rng,
+        crypto: cryptoAdapter,
         config,
       });
+
+      const getSessionUser = async (): Promise<UserRecord | null> => {
+        const sessionId = readCookie(request, SESSION_COOKIE_NAME);
+        if (!sessionId) return null;
+        const result = await authService.getSessionUser(sessionId);
+        return result.ok ? result.value.user : null;
+      };
+
+      const getBearerDevice = async (): Promise<DeviceRecord | null> => {
+        const token = readBearerToken(request);
+        if (!token) return null;
+        const hash = await cryptoAdapter.sha256Hex(token);
+        const device = await billingStore.getDeviceByTokenHash(hash);
+        if (device) {
+          await billingStore.touchDeviceLastSeen(device.id, clock.nowMs());
+        }
+        return device;
+      };
+
+      const authenticateAny = async (): Promise<AuthenticatedActor | null> => {
+        const bearerDevice = await getBearerDevice();
+        if (bearerDevice) {
+          const user = await authStore.getUserById(bearerDevice.accountId);
+          return {
+            kind: "device",
+            accountId: bearerDevice.accountId,
+            user,
+            device: bearerDevice,
+          };
+        }
+        const sessionUser = await getSessionUser();
+        if (sessionUser) {
+          return {
+            kind: "session",
+            accountId: sessionUser.id,
+            user: sessionUser,
+            device: null,
+          };
+        }
+        return null;
+      };
+
+      return {
+        config,
+        authStore,
+        billingStore,
+        cryptoAdapter,
+        rng,
+        clock,
+        authService,
+        getSessionUser,
+        getBearerDevice,
+        authenticateAny,
+      };
+    };
+
+    const revalidateRelay = async (accountId: string): Promise<void> => {
+      if (!env.USER_POOL_DO) return;
+      const stub = env.USER_POOL_DO.get(env.USER_POOL_DO.idFromName(accountId));
+      await stub.fetch(new Request("https://relay.internal/internal/revalidate", {
+        method: "POST", headers: { "x-vapor-account-id": accountId },
+      }));
+    };
+
+    // 3. Auth API Routes
+    if (pathname.startsWith("/api/auth/")) {
+      const { config, authStore: store, authService } = await createApiContext();
 
       if (pathname === "/api/auth/magic-link" && method === "POST") {
         const body = await parseJsonObject(request);
@@ -503,7 +676,540 @@ export default {
       );
     }
 
-    // 4. Static Assets + SPA Fallback
+    // 4. Stripe Billing API Routes
+    if (pathname.startsWith("/api/billing/")) {
+      const { config, billingStore, clock, getSessionUser, authenticateAny } =
+        await createApiContext();
+
+      if (pathname === "/api/billing/status" && method === "GET") {
+        const actor = await authenticateAny();
+        if (!actor) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Authentication required." } },
+            401,
+          );
+        }
+
+        const sub = await billingStore.getSubscriptionByAccountId(actor.accountId);
+        const status = sub?.status ?? "inactive";
+        const plan = sub?.plan ?? "free";
+        const configured = Boolean(
+          env.STRIPE_SECRET_KEY?.trim() && env.STRIPE_PRICE_ID?.trim(),
+        );
+
+        return jsonResponse({
+          plan,
+          status,
+          active: plan === "pro" && isSubscriptionActive(status),
+          currentPeriodEndMs: sub?.currentPeriodEndMs ?? null,
+          cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
+          priceMonthlyUsd: 10,
+          configured,
+        });
+      }
+
+      if (pathname === "/api/billing/checkout" && method === "POST") {
+        const user = await getSessionUser();
+        if (!user) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Sign in to subscribe." } },
+            401,
+          );
+        }
+
+        const secretKey = env.STRIPE_SECRET_KEY?.trim();
+        const priceId = env.STRIPE_PRICE_ID?.trim();
+        if (!secretKey || !priceId) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: {
+                code: "BILLING_NOT_CONFIGURED",
+                message: "Stripe billing is not configured on this environment.",
+              },
+            },
+            503,
+          );
+        }
+
+        if (!env.USER_POOL_DO) return jsonResponse({ ok: false, error: { code: "RELAY_UNAVAILABLE" } }, 503);
+        const stub = env.USER_POOL_DO.get(env.USER_POOL_DO.idFromName(user.id));
+        return stub.fetch(new Request("https://relay.internal/internal/checkout", {
+          method: "POST", headers: { "content-type": "application/json", "x-vapor-account-id": user.id },
+          body: JSON.stringify({ email: user.email }),
+        }));
+      }
+
+      if (pathname === "/api/billing/portal" && method === "POST") {
+        const user = await getSessionUser();
+        if (!user) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Sign in to manage billing." } },
+            401,
+          );
+        }
+
+        const secretKey = env.STRIPE_SECRET_KEY?.trim();
+        if (!secretKey) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: {
+                code: "BILLING_NOT_CONFIGURED",
+                message: "Stripe billing is not configured on this environment.",
+              },
+            },
+            503,
+          );
+        }
+
+        const sub = await billingStore.getSubscriptionByAccountId(user.id);
+        if (!sub?.stripeCustomerId) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: {
+                code: "NO_BILLING_ACCOUNT",
+                message: "No Stripe billing profile exists for this account yet.",
+              },
+            },
+            400,
+          );
+        }
+
+        const portalRes = await createStripePortalSession({
+          secretKey,
+          customerId: sub.stripeCustomerId,
+          appOrigin: config.appOrigin,
+          portalConfigId: env.STRIPE_PORTAL_CONFIG_ID,
+          fetchImpl: env.__fetchImpl,
+        });
+        if (!portalRes.ok) {
+          return jsonResponse(
+            { ok: false, error: { code: "STRIPE_ERROR", message: portalRes.error.message } },
+            502,
+          );
+        }
+
+        return jsonResponse({ ok: true, url: portalRes.url });
+      }
+
+      if (pathname === "/api/billing/webhook" && method === "POST") {
+        const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
+        if (!webhookSecret) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: {
+                code: "WEBHOOK_NOT_CONFIGURED",
+                message: "Stripe webhook secret is not configured.",
+              },
+            },
+            503,
+          );
+        }
+
+        const rawBody = await request.text();
+        const sigHeader = request.headers.get("stripe-signature");
+        const valid = await verifyStripeWebhookSignature(
+          rawBody,
+          sigHeader,
+          webhookSecret,
+          Math.floor(clock.nowMs() / 1000),
+        );
+        if (!valid) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_SIGNATURE", message: "Invalid Stripe signature." } },
+            400,
+          );
+        }
+
+        let event: StripeWebhookEvent;
+        try {
+          event = JSON.parse(rawBody) as StripeWebhookEvent;
+        } catch {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_JSON", message: "Malformed webhook JSON." } },
+            400,
+          );
+        }
+
+        if (!event || typeof event.id !== "string" || typeof event.type !== "string" ||
+            !Number.isSafeInteger(event.created) || event.created <= 0) {
+          return jsonResponse({ ok: false, error: { code: "INVALID_EVENT", message: "Invalid Stripe event." } }, 400);
+        }
+        if (!env.STRIPE_SECRET_KEY?.trim() || !env.STRIPE_PRICE_ID?.trim()) {
+          return jsonResponse({ ok: false, error: { code: "BILLING_NOT_CONFIGURED" } }, 503);
+        }
+        const accountId = await getStripeEventAccountId(event, billingStore);
+        if (!accountId) return jsonResponse({ ok: true, received: true, handled: false });
+        if (!env.USER_POOL_DO) return jsonResponse({ ok: false, error: { code: "RELAY_UNAVAILABLE" } }, 503);
+        const stub = env.USER_POOL_DO.get(env.USER_POOL_DO.idFromName(accountId));
+        return stub.fetch(new Request("https://relay.internal/internal/reconcile", {
+          method: "POST", headers: { "content-type": "application/json", "x-vapor-account-id": accountId },
+          body: JSON.stringify(event),
+        }));
+      }
+
+      return jsonResponse(
+        { ok: false, error: { code: "NOT_FOUND", message: "Unknown billing endpoint." } },
+        404,
+      );
+    }
+
+    // 5. Device Auth & Device Management Routes
+    if (pathname.startsWith("/api/device/") || pathname === "/api/devices" || pathname.startsWith("/api/devices/")) {
+      const {
+        config,
+        authStore,
+        billingStore,
+        cryptoAdapter,
+        rng,
+        clock,
+        getSessionUser,
+        getBearerDevice,
+        authenticateAny,
+      } = await createApiContext();
+
+      if (pathname === "/api/device/start" && method === "POST") {
+        const body = await parseJsonObject(request);
+        const deviceName =
+          typeof body?.["deviceName"] === "string" ? body["deviceName"].trim() : "";
+        const kind =
+          typeof body?.["kind"] === "string" ? body["kind"].trim().toLowerCase() : "";
+        const hostId =
+          typeof body?.["hostId"] === "string" && body["hostId"].trim().length > 0
+            ? body["hostId"].trim().slice(0, 128)
+            : null;
+
+        if (!deviceName || deviceName.length > 120) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_DEVICE_NAME", message: "deviceName is required (1-120 chars)." } },
+            400,
+          );
+        }
+        if (!kind || kind.length > 32) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_DEVICE_KIND", message: "kind is required (e.g. mac, ios, cli)." } },
+            400,
+          );
+        }
+
+        const nowMs = clock.nowMs();
+        const expiresAtMs = nowMs + DEVICE_CODE_TTL_MS;
+        const deviceCode = rng.randomTokenHex(32);
+        const deviceCodeHash = await cryptoAdapter.sha256Hex(deviceCode);
+        const userCode = generateUserCode(rng);
+
+        await billingStore.insertDeviceAuthCode({
+          deviceCodeHash,
+          userCode,
+          deviceName,
+          deviceKind: kind,
+          hostId,
+          accountId: null,
+          status: "pending",
+          createdAtMs: nowMs,
+          expiresAtMs,
+        });
+
+        const origin = config.appOrigin.replace(/\/+$/, "");
+        return jsonResponse({
+          ok: true,
+          deviceCode,
+          userCode,
+          verificationUrl: `${origin}/device?code=${encodeURIComponent(userCode)}`,
+          expiresAtMs,
+          intervalSecs: 3,
+        });
+      }
+
+      if (pathname === "/api/device/approve" && method === "POST") {
+        const user = await getSessionUser();
+        if (!user) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Sign in to approve a device." } },
+            401,
+          );
+        }
+
+        const body = await parseJsonObject(request);
+        const rawCode =
+          typeof body?.["userCode"] === "string" ? body["userCode"] : "";
+        const normalized = normalizeUserCode(rawCode);
+        if (!normalized) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_USER_CODE", message: "Enter a valid 8-character code (XXXX-XXXX)." } },
+            400,
+          );
+        }
+
+        const result = await billingStore.approveDeviceAuthCode(
+          normalized,
+          user.id,
+          clock.nowMs(),
+        );
+        if (!result.ok) {
+          const status =
+            result.reason === "NOT_FOUND"
+              ? 404
+              : result.reason === "EXPIRED"
+                ? 410
+                : 409;
+          return jsonResponse(
+            { ok: false, error: { code: result.reason, message: `Device code is ${result.reason.toLowerCase()}.` } },
+            status,
+          );
+        }
+
+        return jsonResponse({
+          ok: true,
+          device: {
+            name: result.record.deviceName,
+            kind: result.record.deviceKind,
+            hostId: result.record.hostId,
+          },
+        });
+      }
+
+      if (pathname === "/api/device/poll" && method === "POST") {
+        const body = await parseJsonObject(request);
+        const deviceCode =
+          typeof body?.["deviceCode"] === "string" ? body["deviceCode"].trim() : "";
+        if (!deviceCode) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_DEVICE_CODE", message: "deviceCode is required." } },
+            400,
+          );
+        }
+
+        const nowMs = clock.nowMs();
+        const hash = await cryptoAdapter.sha256Hex(deviceCode);
+        const token = `vpt_${rng.randomTokenHex(32)}`;
+        const tokenHash = await cryptoAdapter.sha256Hex(token);
+        const consumed = await billingStore.redeemDeviceAuthCode(hash, rng.randomId("dev"), tokenHash, nowMs);
+
+        if (!consumed.ok) {
+          if (consumed.reason === "PENDING") {
+            return jsonResponse({ ok: true, status: "pending" });
+          }
+          const status =
+            consumed.reason === "NOT_FOUND"
+              ? 404
+              : 410;
+          return jsonResponse(
+            { ok: false, error: { code: consumed.reason, message: `Device code is ${consumed.reason.toLowerCase()}.` } },
+            status,
+          );
+        }
+
+        const deviceRecord = consumed.device;
+        const accountId = deviceRecord.accountId;
+
+        const [user, sub] = await Promise.all([
+          authStore.getUserById(accountId),
+          billingStore.getSubscriptionByAccountId(accountId),
+        ]);
+        const subStatus = sub?.status ?? "inactive";
+        const subPlan = sub?.plan ?? "free";
+
+        return jsonResponse({
+          ok: true,
+          status: "approved",
+          token,
+          device: {
+            id: deviceRecord.id,
+            name: deviceRecord.name,
+            kind: deviceRecord.kind,
+            hostId: deviceRecord.hostId,
+          },
+          user: {
+            id: accountId,
+            email: user?.email ?? "",
+          },
+          subscription: {
+            active: subPlan === "pro" && isSubscriptionActive(subStatus),
+            plan: subPlan,
+            status: subStatus,
+          },
+        });
+      }
+
+      if (pathname === "/api/devices" && method === "GET") {
+        const actor = await authenticateAny();
+        if (!actor) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Authentication required." } },
+            401,
+          );
+        }
+
+        const list = await billingStore.listActiveDevicesByAccount(actor.accountId);
+        return jsonResponse({
+          ok: true,
+          devices: list.map(toPublicDeviceView),
+        });
+      }
+
+      if (pathname === "/api/devices/push-token" && method === "POST") {
+        const device = await getBearerDevice();
+        if (!device) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Valid device Bearer token required." } },
+            401,
+          );
+        }
+
+        const body = await parseJsonObject(request);
+        const apnsToken =
+          typeof body?.["apnsToken"] === "string" ? body["apnsToken"].trim() : "";
+        const rawEnv =
+          typeof body?.["environment"] === "string"
+            ? body["environment"].trim().toLowerCase()
+            : "production";
+
+        if (!APNS_TOKEN_RE.test(apnsToken)) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_APNS_TOKEN", message: "apnsToken must be a valid hex string." } },
+            400,
+          );
+        }
+        if (rawEnv !== "production" && rawEnv !== "sandbox") {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_ENVIRONMENT", message: "environment must be 'production' or 'sandbox'." } },
+            400,
+          );
+        }
+
+        await billingStore.updateDevicePushToken(
+          device.id,
+          device.accountId,
+          apnsToken.toLowerCase(),
+          rawEnv,
+          clock.nowMs(),
+        );
+
+        return jsonResponse({
+          ok: true,
+          deviceId: device.id,
+          environment: rawEnv,
+        });
+      }
+
+      if (pathname === "/api/device/current" && method === "GET") {
+        const device = await getBearerDevice();
+        if (!device) return jsonResponse({ ok: false, error: { code: "UNAUTHORIZED" } }, 401);
+        const user = await authStore.getUserById(device.accountId);
+        return jsonResponse({ ok: true, device: toPublicDeviceView(device), user: { id: device.accountId, email: user?.email ?? "" } });
+      }
+
+      if (pathname === "/api/device/current" && method === "DELETE") {
+        const device = await getBearerDevice();
+        if (!device) return jsonResponse({ ok: false, error: { code: "UNAUTHORIZED" } }, 401);
+        await billingStore.revokeDevice(device.id, device.accountId, clock.nowMs());
+        await revalidateRelay(device.accountId);
+        return jsonResponse({ ok: true, id: device.id });
+      }
+
+      const deleteDeviceMatch = pathname.match(/^\/api\/devices\/([^/]+)$/);
+      if (deleteDeviceMatch && method === "DELETE") {
+        const actor = await authenticateAny();
+        if (!actor) {
+          return jsonResponse(
+            { ok: false, error: { code: "UNAUTHORIZED", message: "Authentication required." } },
+            401,
+          );
+        }
+
+        const deviceId = decodeURIComponent(deleteDeviceMatch[1]!);
+        const revoked = await billingStore.revokeDevice(
+          deviceId,
+          actor.accountId,
+          clock.nowMs(),
+        );
+        if (!revoked) {
+          return jsonResponse(
+            { ok: false, error: { code: "DEVICE_NOT_FOUND", message: "Device not found." } },
+            404,
+          );
+        }
+
+        await revalidateRelay(actor.accountId);
+        return jsonResponse({ ok: true, id: deviceId });
+      }
+
+      return jsonResponse(
+        { ok: false, error: { code: "NOT_FOUND", message: "Unknown device endpoint." } },
+        404,
+      );
+    }
+
+    // 6. Cloud Relay API & WebSocket Routes (Durable Object: UserPoolDO)
+    if (pathname.startsWith("/api/relay/")) {
+      const { config, billingStore, getBearerDevice } = await createApiContext();
+      const device = await getBearerDevice();
+      if (!device) {
+        return jsonResponse(
+          { ok: false, error: { code: "UNAUTHORIZED", message: "Valid device Bearer token required." } },
+          401,
+        );
+      }
+
+      if (pathname === "/api/relay/agent/ws") {
+        const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+        if (!["mac", "host", "linux", "cli"].includes(device.kind) || !device.hostId || hostId !== device.hostId) {
+          return jsonResponse({ ok: false, error: { code: "HOST_IDENTITY_MISMATCH", message: "This device is not authorized for that host." } }, 403);
+        }
+      }
+
+      const sub = await billingStore.getSubscriptionByAccountId(device.accountId);
+      const isProActive = sub?.plan === "pro" && isSubscriptionActive(sub?.status);
+      const devBypass =
+        config.authMode === "dev" &&
+        env.RELAY_REQUIRE_SUBSCRIPTION !== "true" &&
+        !env.STRIPE_SECRET_KEY?.trim();
+
+      if (!isProActive && !devBypass) {
+        const origin = config.appOrigin.replace(/\/+$/, "");
+        return jsonResponse(
+          {
+            ok: false,
+            error: {
+              code: "SUBSCRIPTION_REQUIRED",
+              message: "Vapor Pro ($10/mo) is required for Cloud Relay.",
+              upgradeUrl: `${origin}/pricing`,
+            },
+          },
+          402,
+        );
+      }
+
+      if (!env.USER_POOL_DO) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: {
+              code: "RELAY_UNAVAILABLE",
+              message: "Cloud Relay Durable Object binding is not configured.",
+            },
+          },
+          503,
+        );
+      }
+
+      const doId = env.USER_POOL_DO.idFromName(device.accountId);
+      const stub = env.USER_POOL_DO.get(doId);
+      const forwardHeaders = new Headers(request.headers);
+      forwardHeaders.set("x-vapor-account-id", device.accountId);
+      forwardHeaders.set("x-vapor-device-id", device.id);
+      forwardHeaders.set("x-vapor-host-id", device.hostId ?? "");
+      forwardHeaders.delete("authorization");
+
+      const forwarded = new Request(request, { headers: forwardHeaders });
+      return stub.fetch(forwarded);
+    }
+
+    // 7. Static Assets + SPA Fallback
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }

@@ -15,10 +15,10 @@
       "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB)."
     },
     "worker_bundle_kb": {
-      "max": 260,
+      "max": 340,
       "unit": "kB",
-      "goal": 220,
-      "note": "Cloudflare Worker SSR bundle (uncompressed; ratcheted 280 -> 260 kB)."
+      "goal": 260,
+      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB)."
     },
     "css_gzip_kb": {
       "max": 14,

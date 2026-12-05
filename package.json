@@ -32,7 +32,8 @@
     "buildlog:check": "node --import tsx scripts/buildlog.mjs check",
     "buildlog:verify": "npm run buildlog:check && npm run verify:public && npm run build && npm run budgets",
     "deploy:preflight": "node scripts/deploy.mjs --preflight",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "spec:relay": "node specs/protocols/relay-admission.mjs"
   },
   "devDependencies": {
     "@hraness/ra": "https://github.com/hraness/ra/releases/download/v0.4.1/hraness-ra-0.4.1.tgz",

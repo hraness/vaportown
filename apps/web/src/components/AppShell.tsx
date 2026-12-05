@@ -307,12 +307,14 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           pathname === "/updates" ||
           pathname === "/vision" ||
           pathname === "/changelog" ||
-          pathname === "/download",
+          pathname === "/download" || pathname === "/account" || pathname === "/device",
         groups: [
           {
             id: "surfaces",
             title: "vapor.town",
             items: [
+              { id: "nav-account", label: "Account & Billing", description: "Vapor Pro subscription and connected devices", href: "/account" },
+              { id: "nav-device", label: "Pair Device", description: "Approve your Mac or iPhone pairing code", href: "/device" },
               {
                 id: "nav-music-dd",
                 label: "Vapor Music",
@@ -563,6 +565,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onBrandClick={() => go("/")}
         brandContextActions={brandContextActions}
         links={[
+          { id: "nav-pricing", label: "Pricing", href: "/pricing", active: pathname === "/pricing" },
           {
             id: "nav-router",
             label: "Router",
@@ -617,6 +620,8 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <span>Vapor · hraness © 2026</span>
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
+            <a href="/pricing" onClick={(e) => { e.preventDefault(); go("/pricing"); }}>Pricing</a>
+            <a href="/account" onClick={(e) => { e.preventDefault(); go("/account"); }}>Account</a>
             <a href="/router" onClick={(e) => { e.preventDefault(); go("/router"); }}>
               Router
             </a>

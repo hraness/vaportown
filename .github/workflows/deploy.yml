@@ -80,6 +80,14 @@ jobs:
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           CF_CUSTOM_DOMAIN: ${{ vars.CF_CUSTOM_DOMAIN }}
           POSTHOG_TOKEN: ${{ vars.POSTHOG_TOKEN }}
+          STRIPE_PRICE_ID: ${{ vars.STRIPE_PRICE_ID }}
+          STRIPE_PORTAL_CONFIG_ID: ${{ vars.STRIPE_PORTAL_CONFIG_ID }}
+          APNS_KEY_ID: ${{ vars.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ vars.APNS_TEAM_ID }}
+          APNS_BUNDLE_ID: ${{ vars.APNS_BUNDLE_ID }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy.mjs --sha "$SOURCE_SHA" --receipt "$RUNNER_TEMP/deploy.json"
       - name: Upload deployment receipt

@@ -5,28 +5,90 @@
       "title": "Inspect build velocity and recover an empty chronicle filter",
       "start": "Serve a fresh web build on a loopback origin and set VAPOR_URL. Provision this lockfile's browser with npx --no-install playwright-core install chromium. Run the walk under host-run --mode=shared --lane=browser; it uses a disposable headless profile and the compiled public buildlog snapshot.",
       "steps": [
-        {"action": "Open /buildlog and read the six headline metrics.", "expect": "Prompt length agrees with the public data feed, timing and volume values are finite, and metric definitions and coverage are available.", "image": "01-desktop-overview.png"},
-        {"action": "Select a repository and lines changed; switch between 5m, 1h and 1d and inspect buckets with the keyboard.", "expect": "The chart changes scale, keeps the selected repository, and conserves the recorded day's additions and deletions.", "image": "02-code-volume.png"},
-        {"action": "Inspect fastest and largest linked PRs, then search the chronicle for an absent phrase.", "expect": "Delivery links agree with the recorded evidence and the empty result offers Show all work.", "image": "03-empty-filter.png"},
-        {"action": "Choose Show all work and expand the first wave's commit ledger.", "expect": "Search and repository filters reset, every wave returns, and the ledger links match the public commit records.", "image": "04-restored-chronicle.png"},
-        {"action": "Open the dashboard on a 320 px phone and inspect its code-volume controls.", "expect": "The metrics, selectors and hourly deletion chart fit the viewport without horizontal page overflow or runtime errors.", "image": "05-phone-overview.png"},
-        {"action": "Choose one repository and hourly deletions on the phone.", "expect": "The same chart remains readable and reports the selected measure without overflow.", "image": "06-phone-chart.png"}
+        {
+          "action": "Open /buildlog and read the six headline metrics.",
+          "expect": "Prompt length agrees with the public data feed, timing and volume values are finite, and metric definitions and coverage are available.",
+          "image": "01-desktop-overview.png"
+        },
+        {
+          "action": "Select a repository and lines changed; switch between 5m, 1h and 1d and inspect buckets with the keyboard.",
+          "expect": "The chart changes scale, keeps the selected repository, and conserves the recorded day's additions and deletions.",
+          "image": "02-code-volume.png"
+        },
+        {
+          "action": "Inspect fastest and largest linked PRs, then search the chronicle for an absent phrase.",
+          "expect": "Delivery links agree with the recorded evidence and the empty result offers Show all work.",
+          "image": "03-empty-filter.png"
+        },
+        {
+          "action": "Choose Show all work and expand the first wave's commit ledger.",
+          "expect": "Search and repository filters reset, every wave returns, and the ledger links match the public commit records.",
+          "image": "04-restored-chronicle.png"
+        },
+        {
+          "action": "Open the dashboard on a 320 px phone and inspect its code-volume controls.",
+          "expect": "The metrics, selectors and hourly deletion chart fit the viewport without horizontal page overflow or runtime errors.",
+          "image": "05-phone-overview.png"
+        },
+        {
+          "action": "Choose one repository and hourly deletions on the phone.",
+          "expect": "The same chart remains readable and reports the selected measure without overflow.",
+          "image": "06-phone-chart.png"
+        }
       ],
-      "run": ["node", "scripts/buildlog-journey.cjs"],
-      "sources": ["apps/web/src/routes/BuildlogPage.tsx", "apps/web/src/styles/buildlog.css", "packages/domain/src/buildlog.ts", "apps/web/src/data/buildlog.generated.json", "scripts/buildlog-journey.cjs"]
+      "run": [
+        "node",
+        "scripts/buildlog-journey.cjs"
+      ],
+      "sources": [
+        "apps/web/src/routes/BuildlogPage.tsx",
+        "apps/web/src/styles/buildlog.css",
+        "packages/domain/src/buildlog.ts",
+        "apps/web/src/data/buildlog.generated.json",
+        "scripts/buildlog-journey.cjs"
+      ]
     },
     "listen-to-vapor-music": {
       "title": "Play, shape and reopen a Vapor Music score",
       "start": "Serve the app on a loopback origin with npm run dev or npm run build and npm --workspace @vaportown/web run preview. Set VAPOR_URL to that origin. A headless WebGL 2 browser, Playwright and a writable browser profile are required.",
       "steps": [
-        {"action": "Open Music from Vapor Town, check its arrangement, set Club, and press Play.", "expect": "The current edition opens with a named arrangement and the four default guides. The local conductor becomes ready, the sampler worker prepares tones and the master produces audio.", "image": "01-playing.png"},
-        {"action": "Pause, export MIDI, open History and follow Import history.", "expect": "The downloaded notes match the signed score. The import page opens and the prior audio context, workers and renderer shut down.", "image": "02-history.png"},
-        {"action": "Return, create another score, and reopen an edition-one link on a phone with its model unavailable.", "expect": "Back restores the exact link and local guides, New score remembers Club, and the saved score plays on a 320 px screen without its model.", "image": "03-phone.png"},
-        {"action": "Restore the model connection, retry it and open a damaged link.", "expect": "Retry restores the conductor. The recovery screen offers a working new score on the same origin.", "image": "04-recovery.png"},
-        {"action": "Open the current score on a phone and reload with its player temporarily unavailable.", "expect": "The full instrument grid fits the phone. Reload score recovers the same signed address once the player is reachable.", "image": "05-mobile-rack.png"}
+        {
+          "action": "Open Music from Vapor Town, check its arrangement, set Club, and press Play.",
+          "expect": "The current edition opens with a named arrangement and the four default guides. The local conductor becomes ready, the sampler worker prepares tones and the master produces audio.",
+          "image": "01-playing.png"
+        },
+        {
+          "action": "Pause, export MIDI, open History and follow Import history.",
+          "expect": "The downloaded notes match the signed score. The import page opens and the prior audio context, workers and renderer shut down.",
+          "image": "02-history.png"
+        },
+        {
+          "action": "Return, create another score, and reopen an edition-one link on a phone with its model unavailable.",
+          "expect": "Back restores the exact link and local guides, New score remembers Club, and the saved score plays on a 320 px screen without its model.",
+          "image": "03-phone.png"
+        },
+        {
+          "action": "Restore the model connection, retry it and open a damaged link.",
+          "expect": "Retry restores the conductor. The recovery screen offers a working new score on the same origin.",
+          "image": "04-recovery.png"
+        },
+        {
+          "action": "Open the current score on a phone and reload with its player temporarily unavailable.",
+          "expect": "The full instrument grid fits the phone. Reload score recovers the same signed address once the player is reachable.",
+          "image": "05-mobile-rack.png"
+        }
       ],
-      "run": ["node", "scripts/music-journey.cjs"],
-      "sources": ["apps/web/music/player.html", "apps/web/music/musicbox/app.mjs", "apps/web/music/musicbox/player.mjs", "apps/web/music/build.mjs", "apps/web/src/worker.ts"]
+      "run": [
+        "node",
+        "scripts/music-journey.cjs"
+      ],
+      "sources": [
+        "apps/web/music/player.html",
+        "apps/web/music/musicbox/app.mjs",
+        "apps/web/music/musicbox/player.mjs",
+        "apps/web/music/build.mjs",
+        "apps/web/src/worker.ts"
+      ]
     },
     "discover-vapor-routing": {
       "title": "Choose standalone routing or Rex dispatch",
@@ -68,6 +130,108 @@
         "apps/web/src/components/TerminalFrame.tsx",
         "apps/web/src/components/AppShell.tsx",
         "apps/web/src/router.tsx"
+      ]
+    },
+    "billing-signin": {
+      "title": "Subscribe to Vapor Pro after signing in",
+      "start": "Signed out; real pricing and auth/account views, synthetic email and Stripe responses. Build first and run scripts/serve-cloud-journeys.mjs outside the browser lane; pass its VAPOR_JOURNEY_URL to the replay.",
+      "steps": [
+        {
+          "action": "Open Pricing.",
+          "expect": "$10/month and the primary subscription action are visible.",
+          "image": "01-pricing.png"
+        },
+        {
+          "action": "Request an email sign-in link.",
+          "expect": "The page confirms delivery without losing the checkout intent.",
+          "image": "02-signin-sent.png"
+        },
+        {
+          "action": "Open the sign-in link.",
+          "expect": "Sign-in resumes checkout once and returns to an active Pro account.",
+          "image": "03-account-active.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/replay-cloud.mjs",
+        "billing-signin"
+      ],
+      "sources": [
+        "scripts/replay-cloud.mjs",
+        "apps/web/src/routes/PricingPage.tsx",
+        "apps/web/src/routes/AccountPage.tsx",
+        "apps/web/src/routes/DevicePage.tsx",
+        "apps/web/src/routes/AuthPage.tsx",
+        "apps/web/src/lib/auth-return.ts"
+      ]
+    },
+    "billing-recovery": {
+      "title": "Recover from canceled or unavailable checkout",
+      "start": "Signed in on Pricing after canceling Checkout; first retry simulates a temporary Stripe failure. Build first and run scripts/serve-cloud-journeys.mjs outside the browser lane; pass its VAPOR_JOURNEY_URL to the replay.",
+      "steps": [
+        {
+          "action": "Return from canceled checkout.",
+          "expect": "No-charge notice and subscription action remain visible.",
+          "image": "01-checkout-canceled.png"
+        },
+        {
+          "action": "Try checkout while billing is unavailable.",
+          "expect": "An actionable error appears and retry remains available.",
+          "image": "02-checkout-error.png"
+        },
+        {
+          "action": "Retry checkout.",
+          "expect": "The account shows active Vapor Pro.",
+          "image": "03-checkout-recovered.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/replay-cloud.mjs",
+        "billing-recovery"
+      ],
+      "sources": [
+        "scripts/replay-cloud.mjs",
+        "apps/web/src/routes/PricingPage.tsx",
+        "apps/web/src/routes/AccountPage.tsx",
+        "apps/web/src/routes/DevicePage.tsx",
+        "apps/web/src/routes/AuthPage.tsx",
+        "apps/web/src/lib/auth-return.ts"
+      ]
+    },
+    "device-recovery": {
+      "title": "Pair an iPhone and recover an expired code",
+      "start": "Signed in with an expired synthetic pairing code. Build first and run scripts/serve-cloud-journeys.mjs outside the browser lane; pass its VAPOR_JOURNEY_URL to the replay.",
+      "steps": [
+        {
+          "action": "Open the pairing link.",
+          "expect": "The code is prefilled and can be checked before approval.",
+          "image": "01-device-code.png"
+        },
+        {
+          "action": "Approve the expired code.",
+          "expect": "The page explains expiry and keeps the code input editable.",
+          "image": "02-device-expired.png"
+        },
+        {
+          "action": "Enter the new code from the device and approve.",
+          "expect": "The device name and return-to-device confirmation appear.",
+          "image": "03-device-approved.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/replay-cloud.mjs",
+        "device-recovery"
+      ],
+      "sources": [
+        "scripts/replay-cloud.mjs",
+        "apps/web/src/routes/PricingPage.tsx",
+        "apps/web/src/routes/AccountPage.tsx",
+        "apps/web/src/routes/DevicePage.tsx",
+        "apps/web/src/routes/AuthPage.tsx",
+        "apps/web/src/lib/auth-return.ts"
       ]
     }
   }

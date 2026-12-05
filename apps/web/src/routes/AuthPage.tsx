@@ -1,3 +1,4 @@
+import { consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { PasskeyRecord, SessionRecord, UserRecord } from "@vaportown/contracts";
@@ -124,6 +125,8 @@ export function AuthPage() {
         setMagicLinkStatus("Token verified atomically. Session active.");
         setDevPreview(undefined);
         await refreshSession();
+        const returnTo = consumeAuthReturn();
+        if (returnTo) window.location.assign(returnTo);
       }
     } catch {
       setMagicLinkError("Network error while verifying token.");

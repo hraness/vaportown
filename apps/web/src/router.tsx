@@ -43,6 +43,15 @@ const ChangelogPage = lazy(() =>
 const DownloadPage = lazy(() =>
   import("./routes/DownloadPage").then((m) => ({ default: m.DownloadPage })),
 );
+const PricingPage = lazy(() =>
+  import("./routes/PricingPage").then((m) => ({ default: m.PricingPage })),
+);
+const AccountPage = lazy(() =>
+  import("./routes/AccountPage").then((m) => ({ default: m.AccountPage })),
+);
+const DevicePage = lazy(() =>
+  import("./routes/DevicePage").then((m) => ({ default: m.DevicePage })),
+);
 
 function RootLayout() {
   return (
@@ -190,6 +199,24 @@ const authVerifyRoute = createRoute({
   component: AuthPage,
 });
 
+const pricingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/pricing",
+  component: PricingPage,
+});
+
+const accountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/account",
+  component: AccountPage,
+});
+
+const deviceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/device",
+  component: DevicePage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   routerRoute,
@@ -204,6 +231,9 @@ const routeTree = rootRoute.addChildren([
   visionRoute,
   changelogRoute,
   downloadRoute,
+  pricingRoute,
+  accountRoute,
+  deviceRoute,
   authRoute,
   authVerifyRoute,
 ]);
