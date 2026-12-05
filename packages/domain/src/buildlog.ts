@@ -14,6 +14,7 @@ import type {
   BuildlogRepoSummary,
   BuildlogSeriesPoint,
   BuildlogTokenUsage,
+  BuildlogWorkerTokenUsage,
   BuildlogVelocityBucket,
 } from "@vaportown/contracts";
 
@@ -467,6 +468,7 @@ export function compileBuildlogDataset(
   pullRequests: readonly BuildlogPullRequest[] = [],
   sources: readonly BuildlogProviderSource[] = [],
   tokenUsage: readonly BuildlogTokenUsage[] = [],
+  workerTokenUsage: readonly BuildlogWorkerTokenUsage[] = [],
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -647,6 +649,7 @@ export function compileBuildlogDataset(
             attribution: attributeBuildlogDeliveries(sortedCommits, promptEvents, pullRequests),
             sources,
             ...(tokenUsage.length ? { tokenUsage } : {}),
+            ...(workerTokenUsage.length ? { workerTokenUsage } : {}),
           },
         }
       : {}),
@@ -775,7 +778,14 @@ export function renderBuildlogMarkdown(
       for (const usage of dataset.operator.tokenUsage) {
         metrics.push(`| ${names[usage.provider]} | ${count(usage.inputTokens)} | ${count(usage.cachedInputTokens)} | ${count(usage.outputTokens)} | ${usage.coveredPrompts} | ${usage.coveredSessions} |`);
       }
-      metrics.push("", "Usage is bounded to the already captured parent-turn observations. Cached input is part of input and counts repeated context processing, not unique text. Output follows each provider's reported counter; Codex reasoning is already included. Delegated-worker usage and Antigravity system compaction records are outside this ledger. Missing usage remains unavailable. These counts do not estimate cost.", "");
+      metrics.push("", "Parent counts follow measured human turns. Identified Codex responses can arrive after the parent’s last visible action. Input includes repeated cache reads. Codex output includes reasoning.", "");
+      if (dataset.operator.workerTokenUsage?.length) {
+        metrics.push("#### Linked task workers", "", "| Source | Input (including cache) | Cached input subset | Reported output | Measured / discovered workers |", "| :--- | ---: | ---: | ---: | ---: |");
+        for (const usage of dataset.operator.workerTokenUsage) {
+          metrics.push(`| ${names[usage.provider]} | ${count(usage.inputTokens)} | ${count(usage.cachedInputTokens)} | ${count(usage.outputTokens)} | ${usage.coveredSessions} / ${usage.discoveredSessions} |`);
+        }
+        metrics.push("", "Worker usage follows Antigravity launch receipts and Codex response IDs rooted in a measured parent turn. A worker can finish after its parent replies. The cutoff is the last observation in the capture. Independent projects, approval reviewers and system compaction fall outside the measurement.", "");
+      }
     }
     metrics.push("### Reading the Capture", "",
       `The median linked return reaches a merged PR in ${minutes(stats.medianPromptToMergeMin)}. The middle half spans ${minutes(stats.p25PromptToMergeMin)} to ${minutes(stats.p75PromptToMergeMin)}, and the 90th percentile reaches ${minutes(stats.p90PromptToMergeMin)}. The distribution preserves those differences alongside its sample size.`,

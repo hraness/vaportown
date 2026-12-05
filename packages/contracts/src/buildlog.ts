@@ -51,9 +51,15 @@ export interface BuildlogTokenUsage {
   readonly usageRecords: number;
 }
 
+/** Delegated conversations linked to a captured parent turn by provider evidence. */
+export interface BuildlogWorkerTokenUsage extends Omit<BuildlogTokenUsage, "coveredPrompts"> {
+  readonly discoveredSessions: number;
+}
+
 export interface BuildlogTokensCache {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 1 | 2;
   readonly scope: "captured-parent-turns";
+  readonly workerTokenUsage?: readonly BuildlogWorkerTokenUsage[];
   readonly eventsSha256: string;
   readonly tokenUsage: readonly BuildlogTokenUsage[];
 }
@@ -178,6 +184,7 @@ export interface BuildlogOperatorTelemetry {
   readonly attribution: BuildlogDeliveryAttribution;
   readonly sources?: readonly BuildlogProviderSource[] | undefined;
   readonly tokenUsage?: readonly BuildlogTokenUsage[] | undefined;
+  readonly workerTokenUsage?: readonly BuildlogWorkerTokenUsage[] | undefined;
 }
 
 export interface BuildlogSeriesPoint {

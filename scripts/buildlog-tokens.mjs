@@ -4,21 +4,23 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { homedir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
 import { inspectBuildlogProviderTranscript } from "../packages/domain/src/buildlog-providers.ts";
-import { isBuildlogTokenUsageLedger, projectBuildlogTokenUsage, summarizeBuildlogTokenUsage } from "../packages/domain/src/buildlog-tokens.ts";
+import { buildlogAntigravitySpawns, isBuildlogWorkerUsageLedger, projectBuildlogAntigravityWorker, buildlogCodexReceiptTurns, projectBuildlogCodexReceipts, isBuildlogTokenUsageLedger, projectBuildlogTokenUsage, summarizeBuildlogTokenUsage } from "../packages/domain/src/buildlog-tokens.ts";
 
 export const buildlogEventsDigest = events => createHash("sha256").update(JSON.stringify(events)).digest("hex");
 
 export function loadBuildlogTokenUsage(root, events) {
   const path = resolve(root, "buildlog/tokens.cache.json");
-  if (!existsSync(path)) return [];
+  if (!existsSync(path)) return [[], []];
   const cache = JSON.parse(readFileSync(path, "utf8"));
-  if (cache.schemaVersion !== 1 || cache.scope !== "captured-parent-turns" ||
-      Object.keys(cache).sort().join(",") !== "eventsSha256,schemaVersion,scope,tokenUsage" ||
+  const keys = Object.keys(cache).sort().join(",");
+  const validVersion = cache.schemaVersion === 1 && keys === "eventsSha256,schemaVersion,scope,tokenUsage" ||
+    cache.schemaVersion === 2 && keys === "eventsSha256,schemaVersion,scope,tokenUsage,workerTokenUsage" && isBuildlogWorkerUsageLedger(cache.workerTokenUsage, events);
+  if (!validVersion || cache.scope !== "captured-parent-turns" ||
       !isBuildlogTokenUsageLedger(cache.tokenUsage, events)) throw new Error("Invalid frozen token ledger.");
   if (cache.eventsSha256 !== buildlogEventsDigest(events)) {
     throw new Error("Stale frozen token ledger: run buildlog sync-tokens for the exact captured events.");
   }
-  return cache.tokenUsage;
+  return [cache.tokenUsage, cache.workerTokenUsage ?? []];
 }
 
 function option(args, name) { const index = args.indexOf(name); return index < 0 ? undefined : args[index + 1]; }
@@ -50,6 +52,7 @@ export function syncBuildlogTokens(root, args) {
   const promptPath = resolve(root, "buildlog/prompts.cache.json"), outputPath = resolve(root, "buildlog/tokens.cache.json");
   const events = JSON.parse(readFileSync(promptPath, "utf8")).events;
   const groups = new Map();
+  const through = events.reduce((latest, event) => Math.max(latest, event.observedEndMs ?? event.timestampMs), 0);
   for (const event of events) {
     const group = groups.get(event.sessionKey) ?? [];
     group.push(event); groups.set(event.sessionKey, group);
@@ -58,10 +61,10 @@ export function syncBuildlogTokens(root, args) {
   const explicit = Boolean(brain || option(args, "--codex-dir") || option(args, "--claude-dir"));
   const brainRoot = resolve(brain ?? resolve(homedir(), ".gemini/antigravity-cli/brain"));
   const codexRoots = option(args, "--codex-dir") ? [resolve(option(args, "--codex-dir"))] : explicit ? [] :
-    [resolve(homedir(), ".codex/sessions"), ...profiles("codex-profiles", "home/sessions")];
+    [resolve(homedir(), ".codex/sessions"), ...profiles("codex-profiles", "home/sessions"), ...profiles("codex-personal", "home/sessions")];
   const claudeRoots = option(args, "--claude-dir") ? [resolve(option(args, "--claude-dir"))] : explicit ? [] :
-    [resolve(homedir(), ".claude/projects"), ...profiles("claude-profiles", "config/projects")];
-  const sources = new Map();
+    [resolve(homedir(), ".claude/projects"), ...profiles("claude-profiles", "config/projects"), ...profiles("claude-personal", "config/projects")];
+  const sources = new Map(), codexWorkers = new Map();
   if ((!explicit || brain) && existsSync(brainRoot)) for (const entry of readdirSync(brainRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const key = entry.name.slice(0, 6), path = resolve(brainRoot, entry.name, ".system_generated/logs/transcript.jsonl");
@@ -75,21 +78,63 @@ export function syncBuildlogTokens(root, args) {
       const id = provider === "codex" && first.type === "session_meta" && typeof first.payload?.id === "string"
         ? first.payload.id : typeof first.sessionId === "string" ? first.sessionId : basename(path, ".jsonl");
       const key = nativeKey(provider, id);
+      if (provider === "codex" && first.type === "session_meta" && first.payload?.thread_source === "subagent" && typeof first.payload.parent_thread_id === "string") {
+        const parent = groups.get(nativeKey(provider, first.payload.parent_thread_id));
+        const spawnMs = Date.parse(first.payload.timestamp);
+        const event = parent?.findLast(turn => turn.timestampMs <= spawnMs && spawnMs <= (turn.observedEndMs ?? turn.timestampMs));
+        if (parent && spawnMs >= parent[0].timestampMs && spawnMs <= through) {
+          const prior = codexWorkers.get(id);
+          if (!prior || statSync(path).mtimeMs > statSync(prior.path).mtimeMs) codexWorkers.set(id, { path, spawnMs, event, parentKey: nativeKey(provider, first.payload.parent_thread_id) });
+        }
+      }
       if (!groups.has(key)) continue;
       const raw = sourceText(path);
       if (inspectBuildlogProviderTranscript(raw, provider).excludedHistory) continue;
       const prior = sources.get(key);
-      if (!prior || statSync(path).mtimeMs > statSync(prior.path).mtimeMs) sources.set(key, { provider, path });
+      if (!prior || statSync(path).mtimeMs > statSync(prior.path).mtimeMs) sources.set(key, { provider, path, id });
     }
   }
-  const observations = [];
+  const observations = [], workers = new Map(), codexTurns = new Map();
   for (const [key, sourceEvents] of groups) {
     const source = sources.get(key);
     if (!source) throw new Error("A captured parent transcript is unavailable; token ledger was not changed.");
-    observations.push(...projectBuildlogTokenUsage(sourceText(source.path), source.provider, sourceEvents));
+    const raw = sourceText(source.path);
+    if (source.provider === "codex") {
+      const turns = buildlogCodexReceiptTurns(raw, source.id, sourceEvents);
+      codexTurns.set(key, turns);
+      const receipts = projectBuildlogCodexReceipts(raw, source.id, turns, through);
+      const measured = new Set(receipts.map(item => item.promptId));
+      // Older native formats have cumulative counters only. Choose one source
+      // per turn so a receipt and its later snapshot can never count twice.
+      const fallback = projectBuildlogTokenUsage(raw, source.provider, sourceEvents).filter(item => !measured.has(item.promptId));
+      observations.push(...receipts, ...fallback);
+    } else {
+      observations.push(...projectBuildlogTokenUsage(raw, source.provider, sourceEvents));
+    }
+    if (source.provider === "antigravity") for (const spawn of buildlogAntigravitySpawns(raw, sourceEvents)) {
+      if (workers.has(spawn.id)) continue;
+      const path = resolve(brainRoot, spawn.id, ".system_generated/logs/transcript.jsonl");
+      if (!existsSync(path)) throw new Error("A linked worker transcript is unavailable; token ledger was not changed.");
+      const usage = projectBuildlogAntigravityWorker(sourceText(path), spawn.timestampMs, spawn.event, through);
+      workers.set(spawn.id, { provider: "antigravity", usage: usage ? [usage] : [] });
+    }
+  }
+  for (const [id, source] of codexWorkers) {
+    const usage = projectBuildlogCodexReceipts(sourceText(source.path), id, codexTurns.get(source.parentKey) ?? new Map(), through, source.spawnMs);
+    if (source.event || usage.length) workers.set("codex:" + id, { provider: "codex", usage });
   }
   const tokenUsage = summarizeBuildlogTokenUsage(observations, events);
-  const payload = `${JSON.stringify({ schemaVersion: 1, scope: "captured-parent-turns", eventsSha256: buildlogEventsDigest(events), tokenUsage }, null, 2)}\n`;
+  const workerTokenUsage = tokenUsage.map(({ provider }) => {
+    const found = [...workers.values()].filter(worker => worker.provider === provider);
+    const covered = found.filter(worker => worker.usage.length);
+    const records = covered.flatMap(worker => worker.usage);
+    const sum = field => records.reduce((total, worker) => total + worker[field], 0);
+    return { provider, inputTokens: covered.length ? sum("inputTokens") : null,
+      cachedInputTokens: covered.length ? sum("cachedInputTokens") : null, outputTokens: covered.length ? sum("outputTokens") : null,
+      coveredSessions: covered.length, discoveredSessions: found.length, usageRecords: sum("usageRecords") };
+  });
+  if (!isBuildlogWorkerUsageLedger(workerTokenUsage, events)) throw new Error("Invalid worker measurements; token ledger was not changed.");
+  const payload = `${JSON.stringify({ schemaVersion: 2, scope: "captured-parent-turns", eventsSha256: buildlogEventsDigest(events), tokenUsage, workerTokenUsage }, null, 2)}\n`;
   if (!existsSync(outputPath) || readFileSync(outputPath, "utf8") !== payload) {
     mkdirSync(dirname(outputPath), { recursive: true }); writeFileSync(outputPath, payload, "utf8");
   }

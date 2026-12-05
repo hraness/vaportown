@@ -73,3 +73,28 @@ describe("token conservation and privacy properties", () => {
     }), { numRuns: 150 });
   });
 });
+
+it("clips linked worker receipts to the capture endpoint and ignores arbitrary inherited counters at replayed timestamps", async () => {
+  const { projectBuildlogCodexReceipts } = await import("../../packages/domain/src/buildlog-tokens.js");
+  fc.assert(fc.property(samples, fc.integer({ min: 0, max: 1000000 }), (values, inherited) => {
+    const id = "private-worker", launch = 2, end = event("codex").observedEndMs!;
+    const counter = (input: number) => ({ input_tokens: input, cached_input_tokens: 0, output_tokens: 0 });
+    const token = (ordinal: number, time: number, value: number, owner = id) => ({ type: "token_usage_record", ordinal, timestamp: at(time),
+      payload: { response_id: "reply-" + ordinal, thread_id: owner, root_turn_id: "known-parent-turn", turn_id: "worker-turn", usage: counter(value) } });
+    const rows: unknown[] = [
+      { type: "session_meta", payload: { id, timestamp: at(launch), thread_source: "subagent", forked_from_id: "private-parent", subagent_history_start_ordinal: 3 } },
+      token(1, launch, inherited), token(2, launch + 1, inherited + 200, "parent"),
+      { type: "event_msg", ordinal: 3, timestamp: at(launch), payload: { type: "thread_settings_applied", thread_id: id } },
+    ];
+    let total = 0;
+    for (const [i, value] of values.entries()) {
+      total += value.output;
+      rows.push(token(4 + i, launch + i + 1, value.output));
+    }
+    rows.push(token(rows.length, (end - epoch) / 1000 + 1, total + inherited + 5000));
+    const [measured] = projectBuildlogCodexReceipts(raw(rows), id, new Map([["known-parent-turn", [{ event: event("codex"), until: Infinity }]]]), end, epoch + launch * 1000);
+    assert.equal(measured?.inputTokens, total);
+    assert.equal(measured?.usageRecords, values.length);
+    assert.doesNotMatch(JSON.stringify(measured), /private-worker|private-parent/);
+  }), { numRuns: 150 });
+});

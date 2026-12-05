@@ -92,3 +92,42 @@ describe("frozen parent-token accounting", () => {
     assert.equal(compileBuildlogDataset([], [], chapters, 30, [request]).dataset.operator?.tokenUsage, undefined);
   });
 });
+
+it("admits Antigravity launch receipts only from the launch tool, and bounds a child to its spawning turn", async () => {
+  const { buildlogAntigravitySpawns, projectBuildlogAntigravityWorker } = await import("../src/buildlog-tokens.js");
+  const id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", request = event("antigravity", 5, 10);
+  const receipt = { source: "MODEL", type: "GENERIC", created_at: at(6), content: `Created At: ${at(6)}\nCompleted At: ${at(6)}\nCreated the following subagent:\n${JSON.stringify({ conversationId: id })}` };
+  const launch = { source: "MODEL", type: "PLANNER_RESPONSE", tool_calls: [{ name: "invoke_subagent" }] };
+  assert.equal(buildlogAntigravitySpawns(raw(receipt), [request]).length, 0);
+  assert.equal(buildlogAntigravitySpawns(raw(launch, { ...receipt, type: "PLANNER_RESPONSE" }), [request]).length, 0);
+  assert.equal(buildlogAntigravitySpawns(raw(launch, { ...receipt, created_at: at(11) }), [request]).length, 0);
+  const [spawn] = buildlogAntigravitySpawns(raw(launch, receipt), [request]);
+  assert.equal(spawn?.id, id);
+  assert.equal(projectBuildlogAntigravityWorker(raw(agy(5), agy(7), agy(11)), spawn!.timestampMs, request, request.observedEndMs!)?.inputTokens, 110);
+});
+
+it("follows an exact native root through a late worker launch, counts each response once, and stops at a foreign user boundary", async () => {
+  const { buildlogCodexReceiptTurns, projectBuildlogCodexReceipts } = await import("../src/buildlog-tokens.js");
+  const request = event("codex", 0, 3), parent = "parent", worker = "worker";
+  const nativeMeta = (id: string, kind: string) => ({ type: "session_meta", payload: { id, thread_source: kind, timestamp: at(5) } });
+  const receipt = (thread: string, time: number, id: string, root = "work") => ({ type: "token_usage_record", ordinal: 3 + time,
+    timestamp: at(time), payload: { thread_id: thread, root_turn_id: root, turn_id: thread === parent ? root : "worker-turn", response_id: id,
+      usage: { input_tokens: 120, cached_input_tokens: 100, output_tokens: 5 } } });
+  const human = (time: number) => ({ type: "response_item", timestamp: at(time), payload: { type: "message", role: "user",
+    content: [{ type: "input_text", text: "an instruction" }] } });
+  const parentLog = raw(nativeMeta(parent, "user"), human(0), receipt(parent, 2, "parent-first"), receipt(parent, 6, "parent-late"),
+    human(9), receipt(parent, 10, "after-foreign"));
+  const roots = buildlogCodexReceiptTurns(parentLog, parent, [request]);
+  assert.equal(projectBuildlogCodexReceipts(parentLog, parent, roots, epoch + 30000)[0]?.inputTokens, 240);
+  const own = receipt(worker, 6, "worker-own");
+  const childLog = raw(nativeMeta(worker, "subagent"), { type: "event_msg", ordinal: 4, timestamp: at(5),
+    payload: { type: "thread_settings_applied", thread_id: worker } }, receipt(parent, 5, "inherited"), own, own,
+    { ...own, payload: { ...own.payload, response_id: undefined } },
+    { ...own, payload: { ...own.payload, turn_id: undefined } }, { ...own, payload: { ...own.payload, root_turn_id: undefined } },
+    receipt(worker, 7, "unknown-root", "other"), receipt(worker, 10, "foreign"), receipt(worker, 31, "future"));
+  const [measured] = projectBuildlogCodexReceipts(childLog, worker, roots, epoch + 30000, epoch + 5000);
+  assert.equal(measured?.inputTokens, 120);
+  assert.equal(measured?.usageRecords, 1);
+  assert.throws(() => projectBuildlogCodexReceipts(childLog + "\n" + JSON.stringify({ ...own, payload: { ...own.payload,
+    usage: { ...own.payload.usage, output_tokens: 99 } } }), worker, roots, epoch + 30000, epoch + 5000), /Conflicting native token receipts/);
+});
