@@ -20,7 +20,8 @@
     "marked": "^18.4.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "shiki": "^4.6.0"
+    "shiki": "^4.6.0",
+    "vapor-music": "https://github.com/hraness/vapor-music/releases/download/v1.0.0/vapor-music-1.0.0.tgz"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.7.0",
