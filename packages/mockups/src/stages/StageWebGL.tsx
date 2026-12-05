@@ -135,6 +135,7 @@ export function StageWebGL({
 
   const [shouldInit, setShouldInit] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const orbitChoiceRef = useRef<boolean | null>(null);
@@ -338,6 +339,8 @@ export function StageWebGL({
     let dprEvalElapsed = 0;
     let disposed = false;
     let lastUploadedKey = "";
+    let sceneAssembled = false;
+    let completeFrameRendered = false;
 
     const stopLoop = (): void => {
       if (rafId !== null) {
@@ -409,6 +412,10 @@ export function StageWebGL({
 
       volumetricVapor?.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
+      if (sceneAssembled && !completeFrameRendered) {
+        completeFrameRendered = true;
+        setSceneReady(true);
+      }
 
       rafId = requestAnimationFrame(tick);
     };
@@ -462,6 +469,7 @@ export function StageWebGL({
       threeScene.add(windTree.group);
 
       renderer.shadowMap.needsUpdate = true;
+      sceneAssembled = true;
       startLoop();
     };
 
@@ -654,6 +662,7 @@ export function StageWebGL({
     <div
       ref={containerRef}
       className={className}
+      aria-busy={!sceneReady && !webglError}
       style={{
         position: "relative",
         width: "100%",
