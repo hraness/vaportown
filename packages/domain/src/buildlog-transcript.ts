@@ -26,8 +26,14 @@ function contentOf(row: Row): string {
 
 function requestOf(row: Row): string | null {
   if (String(row.type).toUpperCase() !== "USER_INPUT") return null;
-  const match = contentOf(row).match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/);
-  const request = match?.[1]?.trim();
+  const content = contentOf(row);
+  const opening = "<USER_REQUEST>";
+  const start = content.indexOf(opening);
+  if (start < 0) return null;
+  const bodyStart = start + opening.length;
+  const end = content.indexOf("</USER_REQUEST>", bodyStart);
+  if (end < 0) return null;
+  const request = content.slice(bodyStart, end).trim();
   if (!request || /^(?:\[Message\]|PR watch:|<SYSTEM)/i.test(request)) return null;
   return request;
 }
