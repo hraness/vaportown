@@ -48,7 +48,9 @@ function captureAsset(request) {
 async function frame(page, selector) {
   const locator = page.locator(selector).first();
   await locator.waitFor();
-  await locator.evaluate(element => {
+  await locator.evaluate(async element => {
+    // Let pending focus and navigation restoration finish before framing the next section.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const configured = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--anchor-offset'));
     window.scrollTo({ top: Math.max(0, element.getBoundingClientRect().top + window.scrollY - (Number.isFinite(configured) ? configured + 12 : 155)), behavior: 'instant' });
   });
