@@ -27,13 +27,13 @@ const CHROME_PROBLEMS = [
   },
   {
     title: "Open a debugging port",
-    body: "Since Chrome 136 the debugging port no longer works on your default profile, because malware used it to copy cookies. You have to build a second profile anyway.",
+    body: "Since Chrome 136 the debugging port only works on a separate profile, because malware used it to copy cookies. Newer Chrome can connect a tool to your everyday profile again after you approve a dialog, which is the first case.",
     source: "Chrome: remote debugging changes",
     href: "https://developer.chrome.com/blog/remote-debugging-port",
   },
   {
-    title: "One profile per agent",
-    body: "A Chrome profile can be open in one browser at a time. Two agents cannot share it, so each gets its own and you sign in to everything again, per agent, per subscription.",
+    title: "A separate profile for agents",
+    body: "A Chrome profile can be open in one browser at a time. Most tools make their own profile per tool or per project, so you sign in again in each. Sharing one means launching a browser yourself and pointing every agent at it.",
     source: "Playwright MCP: user profile",
     href: "https://github.com/microsoft/playwright-mcp",
   },
@@ -47,13 +47,12 @@ const CHROME_PROBLEMS = [
 
 const COMPARISON = [
   ["Kept apart from your personal sign-ins", "Yes", "No", "Yes"],
-  ["One sign-in, used by several agents at once", "Yes", "Yes", "No: one browser per profile"],
-  ["Still signed in after switching account or vendor", "Yes", "Only for that vendor's extension", "If you rebuild it per agent"],
-  ["You are asked, in the window, when a human is needed", "Yes", "Varies by tool", "No"],
-  ["No debugging port, no extension", "Yes", "No", "No"],
-  ["Web pages cannot call the control port", "Yes", "n/a", "No authentication on the port"],
+  ["One sign-in, used by several agents at once", "Yes", "Yes", "Only if they all attach to one browser you keep running"],
+  ["Still signed in after switching account or vendor", "Yes", "Depends on the tool; a vendor's extension serves that vendor", "If every agent uses the same profile"],
+  ["You are asked, in the window, when a human is needed", "Yes", "Varies by tool", "Varies by tool"],
+  ["Setup", "One install", "None", "A profile to create, launch and keep signed in"],
   ["Chromium engine, extensions, DevTools traces", "No: WebKit", "Yes", "Yes"],
-  ["Runs on", "macOS 14+", "Chromium browsers", "Everywhere"],
+  ["Runs on", "Apple silicon Macs, macOS 14+", "Wherever Chrome runs", "Wherever Chrome runs"],
 ] as const;
 
 export function BrowserPage() {
@@ -65,7 +64,7 @@ export function BrowserPage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                Vapor Browser · free · macOS 14+ · CLI and MCP
+                Vapor Browser · free · Apple silicon, macOS 14+ · CLI and MCP
               </div>
               <h1 className="hero-claim">
                 A browser for your agents to share. Not your Chrome.
@@ -246,7 +245,7 @@ export function BrowserPage() {
             }
           >
             <p>
-              Passwords, one-time codes, passkeys and CAPTCHAs are yours. The
+              Passwords, one-time codes and CAPTCHAs are yours. The
               agent brings the window forward with a line saying what it needs.
               You do it and press <strong>Return to agent</strong>, or{" "}
               <strong>Cancel</strong>, and the agent gets a clear answer either
@@ -277,7 +276,8 @@ export function BrowserPage() {
               <li>No debugging port and no extension.</li>
               <li>
                 The control port listens on your Mac only and refuses requests
-                that come from a web page.
+                that come from a web page. Other programs on your Mac can
+                still call it, as they can call any local service.
               </li>
               <li>
                 Open tabs show in the Vapor menu, where you can close them.
@@ -300,13 +300,13 @@ export function BrowserPage() {
             </p>
           </div>
           <div className="doc-table-wrap">
-            <table className="doc-table">
+            <table className="doc-table cmp-table">
               <thead>
                 <tr>
                   <th />
                   <th>Vapor Browser</th>
                   <th>Your own Chrome</th>
-                  <th>A Chrome profile per agent</th>
+                  <th>A separate Chrome profile</th>
                 </tr>
               </thead>
               <tbody>
@@ -315,9 +315,9 @@ export function BrowserPage() {
                     <td>
                       <strong>{label}</strong>
                     </td>
-                    <td>{vapor}</td>
-                    <td>{own}</td>
-                    <td>{perAgent}</td>
+                    <td data-label="Vapor Browser">{vapor}</td>
+                    <td data-label="Your own Chrome">{own}</td>
+                    <td data-label="A separate Chrome profile">{perAgent}</td>
                   </tr>
                 ))}
               </tbody>
@@ -341,9 +341,9 @@ export function BrowserPage() {
               Small answers, and no clicking on a page that has changed.
             </h2>
             <p className="section-lead">
-              Fifteen commands, each also an MCP tool: open, navigate, snapshot,
-              click, type, press, wait, back, reload, logs, eval, screenshot,
-              show, close.
+              Fifteen commands, each also an MCP tool: tabs, open, navigate,
+              snapshot, click, type, press, wait, back, reload, logs, eval,
+              screenshot, show, close.
             </p>
           </div>
 
@@ -417,12 +417,13 @@ export function BrowserPage() {
             </h2>
             <p className="section-lead">
               You do not need the rest of Vapor to use the browser. If you have
-              it, the menu shows the browser's tabs and profiles.
+              Vapor.app, its menu can install the browser for you and shows
+              the browser's tabs and profiles.
             </p>
           </div>
 
           <TerminalFrame
-            title="macOS 14+"
+            title="Apple silicon, macOS 14+"
             commands={[
               INSTALL.browser,
               "vapor-browser service install   # keep it running in the background",
@@ -431,7 +432,7 @@ export function BrowserPage() {
           />
 
           <div className="doc-table-wrap" style={{ marginTop: 24 }}>
-            <table className="doc-table">
+            <table className="doc-table cmp-table">
               <thead>
                 <tr>
                   <th>Agent</th>
@@ -445,8 +446,8 @@ export function BrowserPage() {
                     <td>
                       <strong>{row.agent}</strong>
                     </td>
-                    <td>{row.transport}</td>
-                    <td>
+                    <td data-label="How it connects">{row.transport}</td>
+                    <td data-label="Setup">
                       <code>{row.cmd}</code>
                     </td>
                   </tr>

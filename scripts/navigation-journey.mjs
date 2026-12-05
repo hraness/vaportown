@@ -367,12 +367,14 @@ async function recovery(page) {
 
 async function revealShowcase(showcase, graphicsWait) {
   await showcase.waitFor({ state: "attached", ...graphicsWait });
-  // Sections above load lazily and can move the stage after the first scroll.
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  // Sections above load lazily and can move the stage. Wait until their placeholders are gone.
+  await showcase.page().waitForFunction(
+    () => !document.querySelector('.sl-desktop[aria-hidden="true"]'), undefined, graphicsWait);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     await showcase.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
     const settled = await showcase.evaluate(async element => {
       const before = element.getBoundingClientRect().top;
-      await new Promise(resolve => setTimeout(resolve, 250));
+      await new Promise(resolve => setTimeout(resolve, 500));
       const after = element.getBoundingClientRect();
       return Math.abs(after.top - before) < 1 && after.top < innerHeight && after.bottom > 0;
     });

@@ -5,14 +5,18 @@ import { TerminalFrame } from "../components/TerminalFrame";
 import { INSTALL, REPOS } from "../data/product";
 
 const NEEDS = [
-  ["macOS 14 or later", "Signed, notarized, updates itself."],
+  ["An Apple silicon Mac, macOS 14 or later", "Signed, notarized, updates itself."],
+  [
+    "The local service, started once",
+    "The first time, the menu says the service is offline. Press Start Daemon; after that it starts at login.",
+  ],
   [
     "Claude Code, Codex or Antigravity",
     "At least one, signed in the way you already use it.",
   ],
   [
     "Rex, to send tasks",
-    "The menu opens each task in a Rex pane. Without Rex the menu still shows your accounts and usage, and the CLI works in any terminal.",
+    "Rex is a terminal that other programs can drive, so the menu can open a pane for each task. Without Rex the menu still shows your accounts and usage, and the CLI works in any terminal.",
   ],
 ] as const;
 
@@ -28,7 +32,7 @@ export function DispatchPage() {
           >
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                Vapor for Mac · free · macOS 14+
+                Vapor for Mac · free · Apple silicon, macOS 14+
               </div>
               <h1 className="hero-claim">
                 Your coding agents, one keystroke from anywhere.
@@ -89,7 +93,7 @@ export function DispatchPage() {
             figure={
               <PanelShot
                 name="tasks"
-                alt="Four tasks in the Vapor menu. One is waiting for approval to run a migration; three are working. Each shows its agent, model and account."
+                alt="The Vapor menu's Home tab. A summary reads 1 blocked, 3 working. Tasks are grouped under Blocked and Working, each with its model, project and window. The blocked one is waiting for approval to run a migration."
               />
             }
           >
@@ -104,12 +108,12 @@ export function DispatchPage() {
                 caps panes per window, so you never end up with six slivers.
               </li>
               <li>
-                Tasks waiting on you are listed first, in red. Click one to
-                jump to its pane.
+                Tasks waiting on you are listed first, under a red Blocked
+                heading. Click one to jump to its pane.
               </li>
               <li>
                 Start a prompt with <code>@api</code> to name the project
-                inline. Dismiss a task from the list when you are done with it.
+                inline. Hover a task and click the × when you are done with it.
               </li>
             </ul>
           </FeatureRow>
@@ -151,9 +155,9 @@ export function DispatchPage() {
               opens the vendor's own sign-in.
             </p>
             <p>
-              Each account keeps its credentials in its own folder, in the
-              format the vendor's CLI wrote them. Vapor reads the account's
-              email to label the row and does not copy or upload the rest.
+              Each account keeps its credentials where the vendor's CLI puts
+              them. Vapor reads the account's email to label the row and does
+              not copy or upload the rest.
             </p>
           </FeatureRow>
 
@@ -168,16 +172,24 @@ export function DispatchPage() {
             }
           >
             <p>
-              When an account has a free reset waiting, the row shows{" "}
+              When a Codex account has a reset banked, or a Claude account
+              looks eligible for one, the row shows{" "}
               <strong>Claim Reset</strong>. Codex resets are also claimed on
               their own the moment that account hits its limit.
             </p>
             <ul>
               <li>
-                <strong>Connect Reset Browser</strong> signs a Claude account
-                in to claude.ai once, in a profile kept apart from your
-                everyday browser, so Vapor can press Claude's reset button for
-                you.
+                <strong>Connect Reset Browser</strong> appears once the{" "}
+                <Link
+                  to="/docs/$slug"
+                  params={{ slug: "reset-claiming" }}
+                  className="sl-link"
+                >
+                  Claude reset helper
+                </Link>{" "}
+                is installed. It signs a Claude account in to claude.ai once,
+                in a profile kept apart from your everyday browser, so Vapor
+                can press Claude's reset button for you.
               </li>
               <li>
                 <strong>Pause Routing</strong> keeps new work off an account
@@ -218,7 +230,8 @@ export function DispatchPage() {
                 Vapor Browser
               </Link>{" "}
               is running, the menu lists the tabs your agents have open and the
-              profile each belongs to. Close any of them from here.
+              profile each belongs to. Close any of them from here. If it is
+              not installed, the menu has a button that installs it.
             </p>
           </FeatureRow>
 
@@ -337,14 +350,15 @@ export function DispatchPage() {
             <h2 className="section-title">What you need.</h2>
             <p className="section-lead">
               One command installs the app, the <code>vapor</code> command and
-              the local service they share.
+              the local service they share. Vapor Browser and the Claude reset
+              helper are separate, optional installs.
             </p>
           </div>
 
           <div className="sl-cli-layout" style={{ alignItems: "center" }}>
             <div>
               <TerminalFrame
-                title="macOS 14+"
+                title="Apple silicon, macOS 14+"
                 commands={[INSTALL.mac, "open -a Vapor"]}
               />
               <div className="ps-copy" style={{ marginTop: 22 }}>
@@ -357,10 +371,10 @@ export function DispatchPage() {
                 </ul>
               </div>
             </div>
-            <div className="ps-fig">
+            <div>
               <PanelShot
                 name="first-run"
-                alt="Vapor on first launch: Sync Local Logins and Add Account buttons, with Vapor Browser shown as running."
+                alt="Vapor before any account is added: Sync Local Logins and Add Account buttons, and a line for Vapor Browser showing its version and no open tabs."
               />
             </div>
           </div>

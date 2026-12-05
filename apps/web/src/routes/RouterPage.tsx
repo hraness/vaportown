@@ -15,14 +15,14 @@ const COMMANDS = [
   ["vapor claude · vapor codex · vapor agy", "Start an agent on the account with the most room. Claude Code and Codex sessions switch accounts at a limit."],
   ["vapor", "A full-screen view of every account, its usage and its sessions."],
   ["vapor pool import", "Find the accounts you are already signed in to."],
-  ["vapor pool add", "Add another subscription, with its own sign-in folder."],
-  ["vapor pool ls · status", "List accounts with 5-hour and weekly usage and reset times."],
+  ["vapor pool add … --config-dir <dir>", "Add another subscription from its own sign-in folder."],
+  ["vapor pool ls · status", "List accounts and their state. Usage and reset times are in the full-screen view."],
   ["vapor pool hold · unhold", "Keep Vapor off an account, then let it back on."],
   ["vapor pool claim-reset <account>", "Use a free reset the account has earned."],
   ["vapor dispatch", "Send a task into a Rex pane, like the menu bar app does. Needs Rex."],
   ["vapor tasks", "List dispatched tasks and their state."],
   ["vapor plugin ls · test", "See installed plugins and try one."],
-  ["vapor daemon install · start · stop · status", "Manage the local service."],
+  ["vapor daemon install · start · stop · status", "Manage the local service on a Mac. On Linux, run vapord under your own service manager."],
   ["vapor doctor", "Check the service, Rex, Vapor Browser and your sign-ins. Add --json for scripts."],
 ] as const;
 
@@ -35,11 +35,11 @@ const SETUPS = [
   {
     setup: "Linux, SSH, tmux",
     where: "A dev box, a tmux pane, a mosh session",
-    how: "One binary for x86_64 and ARM64. No Mac and no window needed.",
+    how: "Builds for x86_64 and ARM64. No Mac and no window needed.",
   },
   {
     setup: "With Rex",
-    where: "Rex on Mac",
+    where: "Rex",
     how: "Everything above, plus vapor dispatch and the menu bar app, which open a pane per task.",
   },
   {
@@ -106,6 +106,7 @@ export function RouterPage() {
                         title="macOS and Linux"
                         commands={[
                           INSTALL.cli,
+                          "vapor daemon install   # on a Mac; on Linux run vapord",
                           "vapor pool import",
                           "vapor claude   # or vapor codex, vapor agy",
                         ]}
@@ -117,10 +118,10 @@ export function RouterPage() {
                     label: "Your accounts",
                     content: (
                       <TerminalFrame
-                        title="What is left, where"
+                        title="See them, add one, pause one"
                         commands={[
-                          "vapor pool ls",
-                          "vapor pool add --id claude:work --provider claude --label work",
+                          "vapor   # full-screen: usage and resets for every account",
+                          "vapor pool add --id claude:work --provider claude --label work --config-dir ~/.config/vapor/profiles/claude/work",
                           "vapor pool hold claude:personal --reason \"saving it for tonight\"",
                           "vapor pool claim-reset codex:team",
                         ]}
@@ -203,15 +204,16 @@ export function RouterPage() {
               <p>
                 Otherwise it chooses the account with the most room left,
                 skipping any you paused. If that agent is spent everywhere, it
-                moves to the other one.
+                moves to another agent you have signed in.
               </p>
             </article>
             <article className="col-card">
               <h3>4. It hands over</h3>
               <p>
-                A new session starts in the same pane with the last 20 turns
-                and a copy of the transcript. A reply that was mid-stream stops
-                at the limit; the next one picks up from there.
+                A new session starts in the same pane and reads a handoff file:
+                the last 20 turns, plus a copy of the transcript. A reply that
+                was mid-stream stops at the limit; the next one picks up from
+                there.
               </p>
             </article>
           </div>
@@ -266,8 +268,8 @@ export function RouterPage() {
           <div className="section-head">
             <h2 className="section-title">It fits the setup you have.</h2>
             <p className="section-lead">
-              Accounts stay signed in through each vendor's own CLI, in that
-              CLI's own folder. Stop using Vapor and nothing needs undoing.
+              Accounts stay signed in through each vendor's own CLI, wherever it
+              keeps its credentials. Stop using Vapor and nothing needs undoing.
             </p>
           </div>
 

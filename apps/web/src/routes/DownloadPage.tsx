@@ -7,7 +7,7 @@ const OPTIONS = [
     title: "Mac app + CLI",
     label: "macOS install command",
     cmd: INSTALL.mac,
-    body: "Vapor.app in your menu bar, the vapor command and the local service they share. macOS 14 or later. Signed, notarized, updates itself.",
+    body: "Vapor.app in your menu bar, the vapor command and the local service they share. Apple silicon, macOS 14 or later. Signed, notarized, updates itself.",
     extra: { href: "https://github.com/hraness/vapor-mac/releases", text: "Releases ↗" },
   },
   {
@@ -21,7 +21,7 @@ const OPTIONS = [
     title: "Vapor Browser",
     label: "Vapor Browser install command",
     cmd: INSTALL.browser,
-    body: "The shared browser for your agents. macOS 14 or later. Works with or without the rest of Vapor.",
+    body: "The shared browser for your agents. Apple silicon, macOS 14 or later. Works with or without the rest of Vapor.",
     extra: null,
   },
   {
@@ -64,7 +64,7 @@ export function DownloadPage() {
               <p>{option.body}</p>
               <pre
                 className="sl-code-surface"
-                style={{ fontSize: 11.5, marginTop: 12, whiteSpace: "pre-wrap", wordBreak: "break-all" }}
+                style={{ fontSize: 11.5, marginTop: 12, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
               >
                 {option.cmd}
               </pre>
@@ -92,9 +92,12 @@ export function DownloadPage() {
         </div>
 
         <p className="ps-note">
-          After installing, run <code>vapor pool import</code>, then{" "}
-          <code>vapor claude</code> in any terminal or press <code>⌘⇧V</code>{" "}
-          for the menu. Sending tasks from the menu needs{" "}
+          After installing, start the local service with{" "}
+          <code>vapor daemon install</code> (or <strong>Start Daemon</strong>{" "}
+          in the menu; on Linux run <code>vapord</code>), then{" "}
+          <code>vapor pool import</code>. Run <code>vapor claude</code> in any
+          terminal or press <code>⌘⇧V</code> for the menu. Sending tasks from
+          the menu needs{" "}
           <a
             href="https://www.superlogical.com/rex"
             target="_blank"
@@ -103,8 +106,8 @@ export function DownloadPage() {
           >
             Rex
           </a>
-          ; everything else works without it. The source is public under
-          FSL-1.1-MIT.
+          , a terminal other programs can drive; everything else works without
+          it. The source is public under FSL-1.1-MIT.
         </p>
 
         <div className="cta-row" style={{ marginTop: 24 }}>

@@ -315,7 +315,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
   footer: {
     eyebrow: "NATIVE WEBVIEW ADVANTAGES",
     items: [
-      { icon: "cpu", tone: "ok", label: "No Chrome CDP", detail: "Zero personal profile risk" },
+      { icon: "cpu", tone: "ok", label: "No Chrome CDP", detail: "Your own Chrome is never touched" },
       { icon: "lock", tone: "accent", label: "UUIDv5 Stores", detail: "Strict cookie isolation" },
       { icon: "globe", tone: "warn", label: "Remote Ready", detail: "rex forward & Tailscale" },
       { icon: "eye", tone: "ok", label: "@eN Refs", detail: "Low-token DOM snapshots" },

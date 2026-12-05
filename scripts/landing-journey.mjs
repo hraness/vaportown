@@ -53,8 +53,11 @@ try {
   await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar." }).waitFor();
   const heroShot = page.getByRole("img", { name: /^The Vapor menu/ }).first();
   await heroShot.waitFor();
-  assert.ok(await heroShot.evaluate(image => image.complete && image.naturalWidth === 792),
-    "The hero must show the app's own rendered panel at 2x.");
+  // The app's own rendered panel at 2x; an <img> is visible before it has decoded.
+  await page.waitForFunction(() => {
+    const image = document.querySelector("img.ps-panel");
+    return image && image.complete && image.naturalWidth === 792;
+  });
   await fits(page);
   await checkpoint(page, "00-home.png");
 

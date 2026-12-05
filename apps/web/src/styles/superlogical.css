@@ -27,6 +27,9 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
 }
 .sl-menubar-left, .sl-menubar-right { display: flex; align-items: center; gap: 12px; }
 .sl-menubar-muted { font-weight: 400; opacity: 0.78; }
+.sl-menubar-left { min-width: 0; overflow: hidden; white-space: nowrap; }
+.sl-menubar-right { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 600px) { .sl-menubar-status { display: none; } }
 .sl-window-wrap {
   position: relative; z-index: 2; border-radius: 11px; overflow: hidden;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 22px 34px -14px rgba(0, 0, 0, 0.52);
@@ -64,9 +67,7 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
 .sl-code-prompt { color: #8c9488; user-select: none; }
 .sl-code-cmd { color: #ff8b5d; }
 .sl-code-flag { color: #8f9fff; }
-.sl-code-str { color: #c989fe; }
 .sl-code-out { color: rgba(236, 236, 234, 0.66); }
-.sl-code-ok { color: #3dd68c; }
 
 .sl-article { max-width: 68ch; }
 .sl-article h1 { font-size: clamp(26px, 3.2vw, 40px); line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 12px; }
@@ -126,4 +127,18 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
   .ps-solo { justify-content: center; }
   .ps-copy, .ps-fig, .ps-row[data-wide] .ps-copy, .ps-row[data-wide] .ps-fig { grid-column: 1 / -1; }
   .ps-row[data-flip] .ps-copy { order: 0; }
+}
+
+/* Comparison tables: on a phone each row becomes a card with its column names inline. */
+@media (max-width: 720px) {
+  .cmp-table thead { display: none; }
+  .cmp-table, .cmp-table tbody, .cmp-table tr, .cmp-table td { display: block; }
+  .cmp-table tr { padding: 12px 13px; border-bottom: 1px solid var(--rule); }
+  .cmp-table tr:last-child { border-bottom: none; }
+  .cmp-table td { padding: 2px 0; border-bottom: none; overflow-wrap: anywhere; }
+  .cmp-table td:empty { display: none; }
+  .cmp-table td[data-label]::before {
+    content: attr(data-label); display: block; margin-top: 9px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  }
 }

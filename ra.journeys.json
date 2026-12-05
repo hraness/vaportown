@@ -226,9 +226,14 @@
           "image": "06-mac-app-phone.png"
         },
         {
-          "action": "Open the homepage and the browser page on the phone.",
-          "expect": "Screenshots scale to the column, nothing overflows, and no page raised an uncaught error.",
+          "action": "Open the homepage on the phone.",
+          "expect": "The app screenshot scales to the column and nothing overflows.",
           "image": "07-home-phone.png"
+        },
+        {
+          "action": "Open the browser page on the phone.",
+          "expect": "The handoff screenshot scales to the column, the comparison reads as stacked cards, and no page raised an uncaught error.",
+          "image": "08-browser-phone.png"
         }
       ],
       "run": [

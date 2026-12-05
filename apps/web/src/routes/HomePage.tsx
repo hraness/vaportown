@@ -42,7 +42,7 @@ const PIECES = [
   {
     name: "Vapor.app",
     what: "The menu bar app. Send tasks, watch every subscription, see which agent is waiting on you.",
-    needs: "macOS 14+. Starts agents in Rex.",
+    needs: "Apple silicon Mac, macOS 14+. Starts agents in Rex.",
     to: "/dispatch" as const,
     cta: "The Mac app",
   },
@@ -56,7 +56,7 @@ const PIECES = [
   {
     name: "Vapor Browser",
     what: "One browser your agents share. Sign in once per site; every agent on every subscription reuses it.",
-    needs: "macOS 14+. Works without the rest of Vapor.",
+    needs: "Apple silicon Mac, macOS 14+. Its own install; works without the rest of Vapor.",
     to: "/browser" as const,
     cta: "The browser",
   },
@@ -79,17 +79,17 @@ export function HomePage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                Free menu bar app + CLI · macOS 14+ and Linux
+                Free menu bar app + CLI · Apple silicon Mac and Linux
               </div>
               <h1 className="hero-claim">
                 Send coding agents a task from your menu bar.
               </h1>
               <p className="hero-sub">
-                Vapor starts <code>Claude Code</code>, <code>Codex</code> or{" "}
-                <code>Antigravity</code> on whichever of your subscriptions
-                has the most room. When one hits its limit, the work carries
-                on in the same terminal pane on another. Resets you have
-                earned get claimed.
+                Vapor starts <code>Claude Code</code> or <code>Codex</code> on
+                whichever of your subscriptions has the most room. When one
+                hits its limit, the work carries on in the same terminal pane
+                on another. Codex resets you have banked are claimed for you.
+                From the command line it runs <code>Antigravity</code> too.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -123,10 +123,11 @@ export function HomePage() {
                     label: "Mac app + CLI",
                     content: (
                       <TerminalFrame
-                        title="macOS 14+"
+                        title="Apple silicon, macOS 14+"
                         commands={[
                           INSTALL.mac,
-                          "vapor pool import   # finds the accounts you're signed in to",
+                          "vapor daemon install   # start the local service",
+                          "vapor pool import      # find the accounts you're signed in to",
                         ]}
                       />
                     ),
@@ -139,6 +140,7 @@ export function HomePage() {
                         title="macOS (Apple silicon) and Linux"
                         commands={[
                           INSTALL.cli,
+                          "vapor daemon install   # on a Mac; on Linux run vapord",
                           "vapor pool import",
                           "vapor claude   # or vapor codex, vapor agy",
                         ]}
@@ -151,7 +153,7 @@ export function HomePage() {
                     content: (
                       <TerminalFrame
                         title="From source (stable Rust)"
-                        commands={[INSTALL.cargo, "vapor pool import", "vapor"]}
+                        commands={[INSTALL.cargo, "vapor daemon install", "vapor pool import", "vapor"]}
                       />
                     ),
                   },
@@ -185,9 +187,9 @@ export function HomePage() {
               </div>
             </figure>
             <p className="ps-note">
-              The menu is a screenshot of the shipping app. The terminal behind
-              it replays what Vapor does there: each task gets its own pane, on
-              the account with the most room.
+              The menu is a screenshot of the app with sample data. On a wide
+              screen, the terminal behind it replays what Vapor does there:
+              each task gets its own pane, on the account with the most room.
             </p>
           </div>
         </div>
@@ -212,14 +214,23 @@ export function HomePage() {
             figure={
               <PanelShot
                 name="tasks"
-                alt="The Vapor menu listing four running tasks: one waiting for approval, three working, each with its agent, model and account."
+                alt="The Vapor menu's Home tab. A summary reads 1 blocked, 3 working. Below one account's usage bars, tasks are grouped under Blocked and Working, each with its model, project and window. The blocked one is waiting for approval to run a migration."
               />
             }
           >
             <p>
-              Pick a project and an agent, or leave both on Auto. Vapor chooses
-              the account, opens a pane in Rex and starts the agent with your
-              prompt. You never touch a tab.
+              Pick a project, or leave it on Auto, and choose Claude or Codex.
+              Vapor chooses the account, opens a pane in{" "}
+              <a
+                href="https://www.superlogical.com/rex"
+                target="_blank"
+                rel="noreferrer"
+                className="sl-link"
+              >
+                Rex
+              </a>
+              , a terminal other programs can drive, and starts the agent with
+              your prompt. You never touch a tab.
             </p>
             <ul>
               <li>
@@ -240,14 +251,15 @@ export function HomePage() {
             figure={
               <PanelShot
                 name="accounts"
-                alt="Four accounts in the Vapor menu. One Claude account is at 100% of its 5-hour limit and resets in 44 minutes; the others show green bars and how many sessions each is running."
+                alt="Four accounts in the Vapor menu. One Claude account is at 100% of its 5-hour limit and resets in 44 minutes; the others show green bars."
               />
             }
           >
             <p>
               Each account shows its 5-hour and weekly usage, the time until
-              each resets, and how many sessions are on it right now. The
-              numbers come from the vendors' own tools, not from an estimate.
+              each resets, and how many sessions are on it right now. Vapor's
+              local service asks the vendors' own tools for the numbers; it
+              does not estimate them.
             </p>
             <ul>
               <li>
@@ -271,8 +283,8 @@ export function HomePage() {
             <p>
               Activity is a plain log: which account hit a limit, where the
               session went next, which reset became available, which session
-              ended. Turn on notifications to hear about the ones that need
-              you.
+              ended. Turn on notifications to hear about limits, switches and
+              resets.
             </p>
           </FeatureRow>
 
@@ -323,17 +335,18 @@ export function HomePage() {
             <article className="col-card">
               <h3>It starts with the context</h3>
               <p>
-                The new session opens with a handoff: the last 20 turns and a
-                copy of the full transcript. It is a new session, not a resume,
-                and a reply that was mid-stream stops at the limit.
+                The new session is told to read a handoff file: the last 20
+                turns, plus a copy of the full transcript. It is a new session,
+                not a resume, and a reply that was mid-stream stops at the
+                limit.
               </p>
             </article>
             <article className="col-card">
               <h3>Out of Claude? Carry on in Codex.</h3>
               <p>
                 If every account for one agent is spent, the work continues on
-                the other. Antigravity does not report a limit, so its sessions
-                are never switched.
+                another agent you have signed in. Antigravity does not report a
+                limit, so its sessions are never switched.
               </p>
             </article>
           </div>
@@ -350,7 +363,7 @@ export function HomePage() {
             </h2>
             <p className="section-lead">
               Claude and Codex sometimes grant a free reset of your limit.
-              Vapor notices and uses it.
+              Vapor uses Codex's on its own and Claude's when you say so.
             </p>
           </div>
 
@@ -379,9 +392,10 @@ export function HomePage() {
               <h3>Claude: one click</h3>
               <p>
                 Claude's reset button lives on claude.ai, not in Claude Code.
-                The menu shows <strong>Claim Reset</strong> on an eligible
-                account and a small helper presses the button for you, in a
-                sign-in kept apart from your everyday browser.
+                The menu shows <strong>Claim Reset</strong> on an account that
+                looks eligible, and a small helper, installed separately,
+                presses the button for you in a sign-in kept apart from your
+                everyday browser.
               </p>
             </article>
             <article className="col-card">
@@ -412,8 +426,8 @@ export function HomePage() {
               One browser for all your agents, and none of it is your Chrome.
             </h2>
             <p className="section-lead">
-              Comes with Vapor, works without it. Any agent that can run a
-              command or speak MCP can use it.
+              Install it from the Vapor menu, or on its own. Any agent that can
+              run a command or speak MCP can use it.
             </p>
           </div>
 
@@ -435,8 +449,8 @@ export function HomePage() {
               is still signed in.
             </p>
             <p>
-              When a site wants a password, a code or a passkey, the agent
-              opens the window and tells you what it needs. You do that part
+              When a site wants a password or a code, the agent opens the
+              window and tells you what it needs. You do that part
               and press <strong>Return to agent</strong>.
             </p>
             <div className="cta-row" style={{ marginTop: 14 }}>
@@ -525,15 +539,17 @@ export function HomePage() {
             <article className="col-card">
               <h3>Free</h3>
               <p>
-                The Mac app, the CLI, Vapor Browser, plugins, automatic
-                switching and reset claiming. No sign-up, no telemetry.
+                The Mac app, the CLI, Vapor Browser, the Claude reset helper,
+                plugins, automatic switching and reset claiming. No sign-up, no
+                telemetry.
               </p>
             </article>
             <article className="col-card">
               <h3>Vapor Pro · $10 a month</h3>
               <p>
-                For more than one machine. Cloud Relay shows the accounts and
-                tasks on all your Macs in one place.{" "}
+                For more than one machine. Cloud Relay lets the{" "}
+                <code>vapor</code> command on any of your machines see and send
+                tasks to the others, with no tunnels to set up.{" "}
                 <Link to="/pricing" className="sl-link">
                   Pricing
                 </Link>
@@ -544,7 +560,7 @@ export function HomePage() {
               <h3>Your sign-ins stay where they are</h3>
               <p>
                 Each account signs in through the vendor's own CLI and its
-                credentials stay in that CLI's folder. Vapor runs no proxy and
+                credentials stay where that CLI keeps them. Vapor runs no proxy and
                 stores no tokens. The code is{" "}
                 <a
                   href={SITE_META.repoUrl}
@@ -601,7 +617,7 @@ export function HomePage() {
         <div className="panel-inner">
           <div className="eyebrow-quiet">Install</div>
           <div className="section-head" style={{ marginBottom: 22 }}>
-            <h2 className="section-title">One command. No account.</h2>
+            <h2 className="section-title">A minute to install. No account.</h2>
             <p className="section-lead">
               Vapor finds the Claude Code, Codex and Antigravity accounts you
               are already signed in to.

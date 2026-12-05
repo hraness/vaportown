@@ -21,9 +21,9 @@ const LIMIT_ROWS: readonly Row[] = [
     href: "/",
     cells: [
       "Claude Code, Codex, Antigravity",
-      "Continues in the same pane on another account; Claude and Codex",
-      "In each vendor CLI's own folder",
-      "Codex automatically, Claude in one click",
+      "Continues in the same pane on another account (Claude Code and Codex)",
+      "Wherever each vendor's CLI keeps them",
+      "Codex automatically; Claude with a helper and one click",
       "",
     ],
   },
@@ -33,7 +33,7 @@ const LIMIT_ROWS: readonly Row[] = [
     cells: [
       "Claude Code",
       "Switches when you run its auto mode",
-      "It rewrites the one Claude credential slot",
+      "It rewrites the one Claude credential slot; its session mode keeps accounts apart",
       "No",
       "Windows; a running session picks up the new account without restarting",
     ],
@@ -44,7 +44,7 @@ const LIMIT_ROWS: readonly Row[] = [
     cells: [
       "Claude Code",
       "Swaps credentials and relaunches with resume",
-      "It swaps credential files",
+      "It swaps the stored credentials (the Keychain on a Mac)",
       "No",
       "Native resume of the same conversation",
     ],
@@ -64,7 +64,7 @@ const LIMIT_ROWS: readonly Row[] = [
     name: "Auto",
     href: "https://auto.sh/subscriptions",
     cells: [
-      "Claude, ChatGPT, Grok, Gemini plans",
+      "Plans from several vendors",
       "Uses another plan for the next request",
       "Requests go through its servers",
       "No",
@@ -76,7 +76,7 @@ const LIMIT_ROWS: readonly Row[] = [
     href: "https://github.com/steipete/CodexBar",
     cells: [
       "Many providers",
-      "Shows the limit; does not switch",
+      "Shows the limit; switching accounts is a menu action you take",
       "Reads local data",
       "No",
       "How many providers it can show",
@@ -86,9 +86,9 @@ const LIMIT_ROWS: readonly Row[] = [
     name: "Conductor",
     href: "https://www.conductor.build",
     cells: [
-      "Claude Code, Codex, Antigravity",
-      "Waits, then resumes on the same account",
-      "Local",
+      "Claude Code, Codex and others",
+      "Can wait and resume on the same account, if you turn that on",
+      "Local; its cloud workspaces take an uploaded token",
       "No",
       "Git worktrees, diff review, cloud workspaces",
     ],
@@ -114,13 +114,13 @@ const TASK_ROWS: readonly Row[] = [
     ],
   },
   {
-    name: "Claude Code agent view",
+    name: "Claude Code agent view (research preview)",
     href: "https://code.claude.com/docs/en/agent-view",
     cells: [
       "Claude Code",
       "Any",
       "Each session draws on the one signed-in subscription",
-      "It is built in; worktree isolation; Remote Control",
+      "It is built in; worktree isolation",
     ],
   },
   {
@@ -129,8 +129,8 @@ const TASK_ROWS: readonly Row[] = [
     cells: [
       "Codex",
       "Its own app",
-      "Can use a banked reset automatically",
-      "Worktrees, automations, in-app browser",
+      "Can use a banked reset automatically, if you turn that on",
+      "Worktrees, scheduled tasks, in-app browser",
     ],
   },
   {
@@ -139,7 +139,7 @@ const TASK_ROWS: readonly Row[] = [
     cells: [
       "Claude Code, Codex and more",
       "Its own app",
-      "Account switching is manual",
+      "Shows pooled limits and can redeem a banked reset; switching accounts is manual",
       "Every desktop and phone, remote access, diff review",
     ],
   },
@@ -149,7 +149,7 @@ const TASK_ROWS: readonly Row[] = [
     cells: [
       "Several",
       "Its own app and CLI",
-      "No",
+      "Shows usage; does not switch",
       "Phone app with an encrypted relay, built-in browser",
     ],
   },
@@ -157,10 +157,10 @@ const TASK_ROWS: readonly Row[] = [
     name: "cmux",
     href: "https://github.com/manaflow-ai/cmux",
     cells: [
-      "Several",
+      "Any terminal agent",
       "Its own terminal",
       "No",
-      "Notifications, built-in browser, an iOS app",
+      "Notifications, built-in browser, an iOS app in beta",
     ],
   },
 ];
@@ -174,7 +174,7 @@ function CompareTable({
 }) {
   return (
     <div className="doc-table-wrap">
-      <table className="doc-table">
+      <table className="doc-table cmp-table">
         <thead>
           <tr>
             <th />
@@ -201,7 +201,9 @@ function CompareTable({
                 )}
               </td>
               {row.cells.map((cell, index) => (
-                <td key={columns[index]}>{cell}</td>
+                <td key={columns[index]} data-label={columns[index]}>
+                  {cell}
+                </td>
               ))}
             </tr>
           ))}
@@ -224,16 +226,16 @@ export function ComparePage() {
             <p className="section-lead">
               Plenty of tools switch accounts, and plenty run agents side by
               side. This page says what each does and where it beats Vapor,
-              from each project's own description.
+              from each project's own pages and changelogs.
             </p>
           </div>
           <div className="cols-3">
             <article className="col-card">
-              <h3>What only Vapor combines</h3>
+              <h3>What Vapor puts together</h3>
               <p>
-                Three agents, the same pane at a limit, sign-ins left in the
-                vendors' own folders, and resets claimed for you. Others do
-                one or two of these.
+                Three agents, the same pane at a limit, sign-ins left where the
+                vendors' CLIs keep them, and Codex resets claimed without
+                asking. Each tool below does part of this.
               </p>
             </article>
             <article className="col-card">
@@ -241,7 +243,7 @@ export function ComparePage() {
               <p>
                 It is not an editor or a review tool. It has no git worktrees
                 and no diff view. If you want those, Conductor and T3 Code are
-                built for them, and Vapor's CLI runs fine inside them.
+                built for them.
               </p>
             </article>
             <article className="col-card">
