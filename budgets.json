@@ -21,16 +21,22 @@
       "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB)."
     },
     "css_gzip_kb": {
-      "max": 14,
+      "max": 11.5,
       "unit": "kB",
-      "goal": 12,
-      "note": "Global stylesheet (gzip; ratcheted 15 -> 14 kB)."
+      "goal": 9.5,
+      "note": "Global stylesheet (gzip; ratcheted 15 -> 14 -> 11.5 kB, measured 9.43 kB)."
     },
     "vapor_icon_p99_us": {
       "max": 750,
       "unit": "us",
       "goal": 300,
       "note": "p99 render latency of canonical Fresnel Clothoid Euler Spiral SVG (~165 us local arm64, ~610 us shared GitHub Linux runner)."
+    },
+    "seascape_sim_p99_us": {
+      "max": 120,
+      "unit": "us",
+      "goal": 20,
+      "note": "p99 per-frame latency of coupled diurnal solar/lunar, tidal, wind/swell, avian, and MacBook ALS physics kernel (~6 us local arm64)."
     }
   }
 }

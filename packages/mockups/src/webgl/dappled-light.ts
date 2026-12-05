@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import type { SeascapeState } from "./seascape-sim.js";
 
 export interface DappledStudioEnvironment {
   readonly group: THREE.Group;
-  readonly update: (elapsedSec: number) => void;
+  readonly update: (elapsedSec: number, seascape?: SeascapeState) => void;
   readonly dispose: () => void;
 }
 
@@ -1534,6 +1535,8 @@ export function buildDappledStudioEnvironment(
   //    iron cleats, coiled hemp rope & moored wooden skiff
   // =========================================================================
   let boatGroup: THREE.Group | null = null;
+  let dockLanternBulbMat: THREE.MeshBasicMaterial | null = null;
+  let dockLanternHaloUniform: { value: number } | null = null;
   const boatBaseY = -27.7;
   const boatBaseYaw = 0.08;
 
@@ -1789,6 +1792,79 @@ export function buildDappledStudioEnvironment(
       moorRope.castShadow = true;
       dockGroup.add(moorRope);
     }
+
+    // Weathered Brass Marine Post Lantern on outer cove dock bollard (-85.2, DOCK_Y + 2.75, DOCK_Z_MAX + 0.45)
+    {
+      const lanternGroup = new THREE.Group();
+      lanternGroup.name = "CoveDockBrassLantern";
+      lanternGroup.position.set(-85.2, DOCK_Y + 2.74, DOCK_Z_MAX + 0.45);
+      dockGroup.add(lanternGroup);
+
+      const brassCageMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x6e5631,
+          roughness: 0.42,
+          metalness: 0.72,
+        }),
+      );
+      const bulbMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(0x282018),
+          toneMapped: false,
+        }),
+      );
+      dockLanternBulbMat = bulbMat;
+
+      const baseFlangeGeo = trackGeo(new THREE.CylinderGeometry(0.36, 0.44, 0.18, 12));
+      const baseFlange = new THREE.Mesh(baseFlangeGeo, brassCageMat);
+      lanternGroup.add(baseFlange);
+
+      const glassGlobeGeo = trackGeo(new THREE.CylinderGeometry(0.28, 0.24, 0.68, 12));
+      const glassGlobe = new THREE.Mesh(glassGlobeGeo, bulbMat);
+      glassGlobe.position.y = 0.42;
+      lanternGroup.add(glassGlobe);
+
+      const hoodGeo = trackGeo(new THREE.ConeGeometry(0.46, 0.34, 12));
+      const hood = new THREE.Mesh(hoodGeo, brassCageMat);
+      hood.position.y = 0.9;
+      lanternGroup.add(hood);
+
+      // Additive warm marine-mist halo + timber-deck amber spill pool (avoids adding a 2nd
+      // scene-wide PointLight in Stage 3 that would recompile every PBR shader in Three.js!)
+      const haloIntensity = { value: 0.0 };
+      dockLanternHaloUniform = haloIntensity;
+      const haloMat = trackMat(
+        new THREE.ShaderMaterial({
+          uniforms: { uGlow: haloIntensity },
+          vertexShader: /* glsl */ `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv * 2.0 - 1.0;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform float uGlow;
+            varying vec2 vUv;
+            void main() {
+              if (uGlow <= 0.005) discard;
+              float r = length(vUv);
+              float falloff = exp(-r * r * 3.8) * smoothstep(1.0, 0.15, r);
+              gl_FragColor = vec4(vec3(1.0, 0.64, 0.28) * uGlow * falloff, falloff * uGlow);
+            }
+          `,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        }),
+      );
+      const deckPoolGeo = trackGeo(new THREE.PlaneGeometry(9.0, 9.0));
+      deckPoolGeo.rotateX(-Math.PI / 2);
+      const deckPool = new THREE.Mesh(deckPoolGeo, haloMat);
+      deckPool.position.set(1.6, -2.71, -1.8);
+      lanternGroup.add(deckPool);
+    }
   }
 
   // Freeze matrices on all static meshes & groups (everything except the bobbing skiff)
@@ -1811,16 +1887,39 @@ export function buildDappledStudioEnvironment(
 
   return {
     group,
-    update(elapsedSec: number): void {
-      // Very subtle gentle cove bobbing on the moored wooden skiff
+    update(elapsedSec: number, seascape?: SeascapeState): void {
+      // Tide-, swell-, and wind-coupled motion on the moored wooden skiff + cove dock lantern
+      const tideShift = seascape ? seascape.tideOffsetUnits : 0;
+      const turb = seascape ? seascape.waterTurbulence : 0.6;
+      const windYaw = seascape ? Math.sin(seascape.windAzimuthRad) * 0.045 : 0;
       if (boatGroup) {
+        const bobScale = 0.55 + 0.85 * turb;
         boatGroup.position.y =
           boatBaseY +
-          Math.sin(elapsedSec * 0.85) * 0.11 +
-          Math.sin(elapsedSec * 1.42 + 0.8) * 0.035;
-        boatGroup.rotation.z = Math.sin(elapsedSec * 0.72 + 0.5) * 0.02;
-        boatGroup.rotation.x = Math.sin(elapsedSec * 0.58 + 1.4) * 0.013;
-        boatGroup.rotation.y = boatBaseYaw + Math.sin(elapsedSec * 0.32) * 0.016;
+          tideShift +
+          (Math.sin(elapsedSec * 0.85) * 0.11 +
+            Math.sin(elapsedSec * 1.42 + 0.8) * 0.035) *
+            bobScale;
+        boatGroup.rotation.z =
+          Math.sin(elapsedSec * 0.72 + 0.5) * 0.022 * bobScale;
+        boatGroup.rotation.x =
+          Math.sin(elapsedSec * 0.58 + 1.4) * 0.015 * bobScale;
+        boatGroup.rotation.y =
+          boatBaseYaw + windYaw + Math.sin(elapsedSec * 0.32) * 0.018 * bobScale;
+      }
+
+      const beacon = seascape ? seascape.beaconIntensity : 0;
+      if (dockLanternBulbMat) {
+        const flicker = 0.96 + 0.04 * Math.sin(elapsedSec * 6.3);
+        const b = beacon * flicker;
+        dockLanternBulbMat.color.setRGB(
+          0.16 + b * 2.6,
+          0.13 + b * 1.48,
+          0.10 + b * 0.58,
+        );
+      }
+      if (dockLanternHaloUniform) {
+        dockLanternHaloUniform.value = beacon * 0.65;
       }
     },
     dispose(): void {
