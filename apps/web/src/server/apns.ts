@@ -145,11 +145,11 @@ export async function sendApnsPush(
   const url = resolveApnsEndpoint(target.apnsToken, target.environment);
 
   const alert: Record<string, string> = {
-    title: notification.title,
-    body: notification.body,
+    title: notification.title.slice(0, 160),
+    body: notification.body.slice(0, 512),
   };
   if (notification.subtitle) {
-    alert["subtitle"] = notification.subtitle;
+    alert["subtitle"] = notification.subtitle.slice(0, 160);
   }
 
   const aps: Record<string, unknown> = {

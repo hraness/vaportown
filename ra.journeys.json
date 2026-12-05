@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "journeys": {
+    "billing-signin": {
+      "title": "Subscribe to Vapor Pro after signing in",
+      "start": "Signed out; real pricing and auth/account views, synthetic email and Stripe responses. Build first and run scripts/serve-cloud-journeys.mjs outside the browser lane; pass its VAPOR_JOURNEY_URL to the replay.",
+      "steps": [
+        {
+          "action": "Open Pricing.",
+          "expect": "$10/month and the primary subscription action are visible.",
+          "image": "01-pricing.png"
+        },
+        {
+          "action": "Request an email sign-in link.",
+          "expect": "The page confirms delivery without losing the checkout intent.",
+          "image": "02-signin-sent.png"
+        },
+        {
+          "action": "Open the sign-in link.",
+          "expect": "Sign-in resumes checkout once and returns to an active Pro account.",
+          "image": "03-account-active.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/replay-cloud.mjs",
+        "billing-signin"
+      ],
+      "sources": [
+        "scripts/replay-cloud.mjs",
+        "apps/web/src/routes/PricingPage.tsx",
+        "apps/web/src/routes/AccountPage.tsx",
+        "apps/web/src/routes/DevicePage.tsx",
+        "apps/web/src/routes/AuthPage.tsx",
+        "apps/web/src/lib/auth-return.ts"
+      ]
+    },
+    "billing-recovery": {
+      "title": "Recover from canceled or unavailable checkout",
+      "start": "Signed in on Pricing after canceling Checkout; first retry simulates a temporary Stripe failure. Build first and run scripts/serve-cloud-journeys.mjs outside the browser lane; pass its VAPOR_JOURNEY_URL to the replay.",
+      "steps": [
+        {
+          "action": "Return from canceled checkout.",
+          "expect": "No-charge notice and subscription action remain visible.",
+          "image": "01-checkout-canceled.png"
+        },
+        {
+          "action": "Try checkout while billing is unavailable.",
+          "expect": "An actionable error appears and retry remains available.",
+          "image": "02-checkout-error.png"
+        },
+        {
+          "action": "Retry checkout.",
+          "expect": "The account shows active Vapor Pro.",
+          "image": "03-checkout-recovered.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/replay-cloud.mjs",
+        "billing-recovery"
+      ],
+      "sources": [
+        "scripts/replay-cloud.mjs",
+        "apps/web/src/routes/PricingPage.tsx",
+        "apps/web/src/routes/AccountPage.tsx",
+        "apps/web/src/routes/DevicePage.tsx",
+        "apps/web/src/routes/AuthPage.tsx",
+        "apps/web/src/lib/auth-return.ts"
+      ]
+    },
+    "device-recovery": {
+      "title": "Pair an iPhone and recover an expired code",
+      "start": "Signed in with an expired synthetic pairing code. Build first and run scripts/serve-cloud-journeys.mjs outside the browser lane; pass its VAPOR_JOURNEY_URL to the replay.",
+      "steps": [
+        {
+          "action": "Open the pairing link.",
+          "expect": "The code is prefilled and can be checked before approval.",
+          "image": "01-device-code.png"
+        },
+        {
+          "action": "Approve the expired code.",
+          "expect": "The page explains expiry and keeps the code input editable.",
+          "image": "02-device-expired.png"
+        },
+        {
+          "action": "Enter the new code from the device and approve.",
+          "expect": "The device name and return-to-device confirmation appear.",
+          "image": "03-device-approved.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/replay-cloud.mjs",
+        "device-recovery"
+      ],
+      "sources": [
+        "scripts/replay-cloud.mjs",
+        "apps/web/src/routes/PricingPage.tsx",
+        "apps/web/src/routes/AccountPage.tsx",
+        "apps/web/src/routes/DevicePage.tsx",
+        "apps/web/src/routes/AuthPage.tsx",
+        "apps/web/src/lib/auth-return.ts"
+      ]
+    }
+  }
+}

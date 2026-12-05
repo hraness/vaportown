@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { it } from "node:test";
+const require = createRequire(import.meta.url);
+// Use the runtime/bundler belonging to the repository's exact Wrangler pin.
+const wrangler = createRequire(require.resolve("wrangler/package.json"));
+const { Miniflare, convertV4MiniflareOptions } = wrangler("miniflare");
+const { build } = wrangler("esbuild") as typeof import("esbuild");
+
+function messageWhere(socket: WebSocket, predicate: (value: Record<string, unknown>) => boolean): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { socket.removeEventListener("message", receive); reject(new Error("Expected relay event did not arrive.")); }, 5000);
+    const receive = (event: MessageEvent) => { const value = JSON.parse(String(event.data)); if (predicate(value)) { clearTimeout(timer); socket.removeEventListener("message", receive); resolve(value); } };
+    socket.addEventListener("message", receive);
+  });
+}
+
+it("runs authenticated relay WebSockets, targeted RPC and live revocation in workerd with real D1", async () => {
+  const bundled = await build({ entryPoints: ["apps/web/src/worker.ts"], bundle: true, format: "esm", platform: "browser", write: false, logLevel: "silent" });
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundled.outputFiles[0]!.text,
+    compatibilityDate: "2026-04-01", compatibilityFlags: ["nodejs_compat"],
+    bindings: { APP_ORIGIN: "https://vapor.town", AUTH_MODE: "live", RELAY_REQUIRE_SUBSCRIPTION: "true" },
+    d1Databases: ["DB"], durableObjects: { USER_POOL_DO: { className: "UserPoolDO", useSQLite: true } },
+  }));
+  let agent: WebSocket | undefined, phone: WebSocket | undefined;
+  try {
+    const db = await mf.getD1Database("DB");
+    for (const file of ["0001_init_auth.sql", "0002_billing_relay_push.sql", "0003_checkout_attempts.sql"]) {
+      const statements = readFileSync(`packages/db/migrations/${file}`, "utf8").replace(/^\s*--.*$/gm, "").split(";").map((sql) => sql.trim()).filter(Boolean);
+      await db.batch(statements.map((sql) => db.prepare(sql)));
+    }
+    await db.prepare("INSERT INTO users VALUES ('user', 'runtime@example.test', 1, 1)").run();
+    await db.prepare("INSERT INTO subscriptions (account_id, plan, status, updated_at_ms) VALUES ('user', 'pro', 'active', 1)").run();
+    for (const [id, kind, hostId] of [["host-token", "mac", "mac1"], ["phone-token", "ios", null]]) {
+      const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id!))).toString("hex");
+      await db.prepare("INSERT INTO devices (id, account_id, name, kind, host_id, token_hash, last_seen_at_ms, created_at_ms) VALUES (?, 'user', ?, ?, ?, ?, 1, 1)").bind(id!, id!, kind!, hostId, hash).run();
+    }
+    const request = (path: string, token = "phone-token", init?: RequestInit) => mf.dispatchFetch(`https://vapor.town${path}`, { ...init, headers: { authorization: `Bearer ${token}`, ...(init?.headers ?? {}) } });
+    const forbidden = await request("/api/relay/agent/ws?hostId=mac1", "phone-token", { headers: { upgrade: "websocket" } });
+    assert.equal(forbidden.status, 403);
+    const hostResponse = await request("/api/relay/agent/ws?hostId=mac1", "host-token", { headers: { upgrade: "websocket" } });
+    assert.equal(hostResponse.status, 101); agent = hostResponse.webSocket as unknown as WebSocket;
+    (agent as WebSocket & { accept(): void }).accept();
+    const phoneResponse = await request("/api/relay/v1/events", "phone-token", { headers: { upgrade: "websocket" } });
+    assert.equal(phoneResponse.status, 101); phone = phoneResponse.webSocket as unknown as WebSocket;
+    (phone as WebSocket & { accept(): void }).accept();
+    const snapshot = messageWhere(phone, (event) => event.type === "snapshot" && Array.isArray(event.accounts) && event.accounts.length === 1);
+    agent.send(JSON.stringify({ type: "host_hello", accounts: [{ id: "account", config_dir: "/private/auth" }], tasks: [{ id: "task" }], projects: [] }));
+    const state = await snapshot;
+    assert.equal(JSON.stringify(state).includes("/private/auth"), false);
+    assert.equal((state.accounts as Array<Record<string, unknown>>)[0]!.host_id, "mac1");
+    const rpc = messageWhere(agent, (event) => event.type === "rpc_request");
+    const focused = request("/api/relay/v1/tasks/task/focus?host_id=mac1", "phone-token", { method: "POST" });
+    const command = await rpc; assert.equal(command.path, "/v1/tasks/task/focus");
+    agent.send(JSON.stringify({ type: "rpc_response", request_id: command.request_id, status: 200, body: { focused: true } }));
+    assert.deepEqual(await (await focused).json(), { focused: true });
+    const closed = new Promise<void>((resolve) => phone!.addEventListener("close", () => resolve(), { once: true }));
+    assert.equal((await request("/api/device/current", "phone-token", { method: "DELETE" })).status, 200);
+    await closed;
+    assert.equal((await request("/api/relay/v1/health")).status, 401);
+  } finally {
+    try { agent?.close(); phone?.close(); } finally { await mf.dispose(); }
+  }
+});

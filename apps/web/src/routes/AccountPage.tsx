@@ -1,3 +1,4 @@
+import { rememberAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -126,6 +127,7 @@ export function AccountPage() {
         setErrorMsg(data.error?.message ?? "Could not send sign-in link.");
       } else {
         setStatusMsg(data.message ?? "Sign-in link sent.");
+        rememberAuthReturn("/account");
         setDevPreview(data.devPreview);
       }
     } catch {
@@ -153,6 +155,7 @@ export function AccountPage() {
         setErrorMsg(data.error?.message ?? "Verification failed.");
       } else {
         setDevPreview(undefined);
+        consumeAuthReturn();
         setStatusMsg("Signed in.");
         await refreshAll();
       }

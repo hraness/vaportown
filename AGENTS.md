@@ -57,3 +57,12 @@ Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add 
 - `ra.config.ts` defines the canonical visual states (`home`, `docs-getting-started`, `docs-rex-dispatch`, `docs-rotation`, `auth`, `not-found`) across `desktop`, `phone`, `phone.dark`, and `narrow` viewports with a closed-world mock for `/api/*`.
 - Replay locally against a fresh build: `npm run build && ra check` (or against production: `ra check --url https://vapor.town`).
 - When changing `@vaportown/ui` primitives, navigation, or layout chrome, run `ra check` and inspect any reported contrast, overflow, or focus findings before merging.
+
+## Cloud billing and device journeys
+
+- `@hraness/ra` is pinned to the immutable v0.4.1 GitHub Release artifact (SHA-256 `5d23bdf118cf096ee50385b57cb604e733c153d55ff36320db9d0b3cd864e3f7`); Playwright is pinned to 1.65.0. Install its matching browser with `npx playwright-core install chromium` if absent. Installed Chrome is never a fallback.
+- Read the goals with `npx --no-install ra map`. Build with `npm run build`, then start `node scripts/serve-cloud-journeys.mjs` outside any browser lane and retain its printed local URL.
+- Replay with `VAPOR_JOURNEY_URL=http://127.0.0.1:PORT host-run --lane=browser --mode=shared --label=vaportown-billing-journey -- npx --no-install ra walk billing-signin`; also replay `billing-recovery` and `device-recovery`. The browser lane runs locally so it can reach the fixture server. Stop the server afterwards.
+- Replays use the actual built React views with synthetic API responses, save every mapped checkpoint into `RA_WALK_DIR`, verify the resolved pinned Chromium executable/version, and gracefully close their owned contexts/browser. Inspect those images alongside the replay log before delivery.
+- The canonical cloud JSON fixture is `tests/fixtures/cloud-contract-v1.json`, asserted against real HTTP handlers, SQLite, and typed Rust host messages by `tests/integration/cloud-contract.test.ts`; the Apple client consumes the same bytes. Update intentionally with `UPDATE_CLOUD_CONTRACT=1 node --import tsx --test tests/integration/cloud-contract.test.ts` and coordinate downstream copies.
+- `npm run spec:relay` exhaustively checks the bounded account-DO billing queue and atomic pairing protocol. `DST_SEED=1701 npm run test:dst` replays pairing/revocation/push faults.

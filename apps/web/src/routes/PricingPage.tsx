@@ -1,3 +1,4 @@
+import { rememberAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -36,7 +37,7 @@ const VALUE_PROPS = [
   {
     title: "Cloud Relay across all your Macs",
     detail:
-      "Connect every Mac running vapord into one live pool. Inspect accounts, leases, tasks, and projects from anywhere.",
+      "See accounts, leases, tasks, and projects across your connected Macs, and choose where each task runs.",
   },
   {
     title: "Vapor iOS companion app",
@@ -44,14 +45,14 @@ const VALUE_PROPS = [
       "Monitor active sessions, dispatch tasks, hold or unhold accounts, and focus terminals right from your iPhone.",
   },
   {
-    title: "Instant APNs push alerts",
+    title: "Push alerts on your iPhone",
     detail:
       "Get notified immediately when an account hits a rate limit, becomes reset-eligible, hands off, or a task waits or fails.",
   },
   {
-    title: "Zero stored credentials",
+    title: "Provider credentials stay local",
     detail:
-      "Your Claude Code and Codex session tokens never leave your Macs. Vapor Relay only forwards live status and signed RPC commands.",
+      "Your Claude Code and Codex credentials stay on your Macs. The authenticated relay forwards live status and remote controls.",
   },
 ] as const;
 
@@ -105,7 +106,9 @@ export function PricingPage() {
       void verifyAndCheckout(token);
       window.history.replaceState({}, "", "/pricing");
     } else {
-      void loadState();
+      void loadState().then((state) => {
+        if (params.get("checkout") === "resume" && state.authenticated && !state.billing?.active) void startCheckout();
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -167,6 +170,7 @@ export function PricingPage() {
           data.message ??
             "Check your inbox for a sign-in link. Once verified, you will continue straight to Checkout.",
         );
+        rememberAuthReturn("/pricing?checkout=resume");
         setDevPreview(data.devPreview);
       }
     } catch {
@@ -196,6 +200,7 @@ export function PricingPage() {
         return;
       }
       setDevPreview(undefined);
+      consumeAuthReturn();
       setShowSignIn(false);
       const loaded = await loadState();
       if (loaded.billing?.active) {
@@ -228,7 +233,7 @@ export function PricingPage() {
           <p className="section-lead">
             Vapor local CLI and macOS app are free forever. Add Vapor Pro for
             Cloud Relay across all your Macs, the Vapor iOS companion, and
-            instant APNs push alerts.
+            push alerts.
           </p>
         </div>
 
@@ -257,36 +262,6 @@ export function PricingPage() {
               <span style={{ fontSize: "1.25rem", fontWeight: 700 }}>
                 $10<span style={{ fontWeight: 400, opacity: 0.72 }}>/month</span>
               </span>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gap: 14,
-                marginBottom: 24,
-              }}
-            >
-              {VALUE_PROPS.map((item) => (
-                <div
-                  key={item.title}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "22px 1fr",
-                    gap: 10,
-                    alignItems: "start",
-                  }}
-                >
-                  <NerdGlyph name="check" className="glyph-accent" />
-                  <div>
-                    <div style={{ fontWeight: 700, marginBottom: 2 }}>
-                      {item.title}
-                    </div>
-                    <div style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                      {item.detail}
-                    </div>
-                  </div>
-                </div>
-              ))}
             </div>
 
             {billing?.active ? (
@@ -411,9 +386,39 @@ export function PricingPage() {
                 marginBottom: 0,
               }}
             >
-              Cancel anytime in one click from your Account page. Billed monthly
-              via Stripe.
+              Cancel anytime from your account. Billed monthly via Stripe.
             </p>
+            <div
+              style={{
+                display: "grid",
+                gap: 14,
+                marginTop: 24,
+                marginBottom: 0,
+              }}
+            >
+              {VALUE_PROPS.map((item) => (
+                <div
+                  key={item.title}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "22px 1fr",
+                    gap: 10,
+                    alignItems: "start",
+                  }}
+                >
+                  <NerdGlyph name="check" className="glyph-accent" />
+                  <div>
+                    <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                      {item.title}
+                    </div>
+                    <div style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                      {item.detail}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
           </div>
         </div>
       </div>

@@ -106,10 +106,13 @@ async function stripeRequest<T>(
   path: string,
   params?: Record<string, string>,
   fetchImpl: typeof fetch = fetch,
+  idempotencyKey?: string,
 ): Promise<{ readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: StripeApiError }> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${secretKey}`,
   };
+
+  if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
 
   let body: string | undefined;
   if (method === "POST" && params) {
@@ -182,6 +185,7 @@ export async function ensureStripeCustomer(opts: {
       "metadata[account_id]": opts.accountId,
     },
     opts.fetchImpl,
+    `vapor-customer-${opts.accountId}`,
   );
 
   if (!created.ok) {
@@ -203,6 +207,8 @@ export async function createStripeCheckoutSession(opts: {
   readonly customerId: string;
   readonly accountId: string;
   readonly appOrigin: string;
+  readonly previousSubscriptionId?: string | null;
+  readonly attemptGeneration?: number;
   readonly fetchImpl?: typeof fetch | undefined;
 }): Promise<
   | { readonly ok: true; readonly url: string; readonly sessionId: string }
@@ -226,6 +232,7 @@ export async function createStripeCheckoutSession(opts: {
       allow_promotion_codes: "true",
     },
     opts.fetchImpl,
+    `vapor-checkout-${opts.accountId}-${opts.priceId}-${opts.attemptGeneration ?? opts.previousSubscriptionId ?? "first"}`,
   );
 
   if (!res.ok) {
@@ -330,152 +337,124 @@ async function resolveAccountIdForStripeObject(
   return null;
 }
 
-export interface StripeWebhookEvent {
-  readonly id?: string;
-  readonly type: string;
-  readonly data?: {
-    readonly object?: Record<string, unknown>;
-  };
+export async function getStripeEventAccountId(event: StripeWebhookEvent, store: BillingDeviceStore): Promise<string | null> {
+  const obj = asRecord(event.data?.object);
+  if (!obj) return null;
+  const customerId = extractStripeId(obj["customer"]);
+  const subscriptionId = event.type.startsWith("customer.subscription.") ? asString(obj["id"]) : extractStripeId(obj["subscription"]);
+  return resolveAccountIdForStripeObject(store, obj, customerId, subscriptionId);
 }
 
+export interface StripeWebhookEvent {
+  readonly id: string;
+  readonly created: number;
+  readonly type: string;
+  readonly data?: { readonly object?: Record<string, unknown> };
+}
+
+/** Reconcile from Stripe's current subscription, never from an out-of-order invoice snapshot. */
 export async function handleStripeWebhookEvent(
   event: StripeWebhookEvent,
   store: BillingDeviceStore,
   nowMs: number,
+  opts: { readonly secretKey: string; readonly priceId: string; readonly fetchImpl?: typeof fetch; readonly expectedAccountId?: string },
 ): Promise<{ readonly handled: boolean; readonly subscription: SubscriptionRecord | null }> {
   const obj = asRecord(event.data?.object);
-  if (!obj) {
+  const supported = new Set([
+    "checkout.session.completed", "customer.subscription.created", "customer.subscription.updated",
+    "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed",
+  ]);
+  if (!obj || !supported.has(event.type)) return { handled: false, subscription: null };
+  const parent = asRecord(obj["parent"]);
+  const details = asRecord(parent?.["subscription_details"]);
+  const subscriptionId = event.type.startsWith("customer.subscription.")
+    ? asString(obj["id"])
+    : extractStripeId(obj["subscription"]) ?? extractStripeId(details?.["subscription"]);
+  if (!subscriptionId) return { handled: false, subscription: null };
+
+  const current = await stripeRequest<Record<string, unknown>>(
+    opts.secretKey, "GET", `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    undefined, opts.fetchImpl,
+  );
+  if (!current.ok) throw new Error(`Stripe subscription reconciliation failed (${current.error.status}).`);
+  let subscription = current.data;
+  if (asString(subscription["id"]) !== subscriptionId) throw new Error("Stripe returned a mismatched subscription.");
+  const customerId = extractStripeId(subscription["customer"]);
+  const accountId = await resolveAccountIdForStripeObject(store, subscription, customerId, subscriptionId);
+  if (!accountId || !customerId) return { handled: false, subscription: null };
+  if (opts.expectedAccountId && accountId !== opts.expectedAccountId) throw new Error("Stripe account routing mismatch.");
+  const existing = await store.getSubscriptionByAccountId(accountId);
+  if (existing?.stripeCustomerId && existing.stripeCustomerId !== customerId) {
+    throw new Error("Stripe customer does not match the linked account.");
+  }
+  if (existing?.stripeSubscriptionId && existing.stripeSubscriptionId !== subscriptionId) {
+    const previous = await stripeRequest<Record<string, unknown>>(opts.secretKey, "GET", `/subscriptions/${encodeURIComponent(existing.stripeSubscriptionId)}`, undefined, opts.fetchImpl);
+    if (!previous.ok) throw new Error("Current linked subscription could not be reconciled.");
+    if (extractStripeId(previous.data["customer"]) !== customerId || asString(previous.data["id"]) !== existing.stripeSubscriptionId) throw new Error("Linked subscription customer mismatch.");
+    const eligible = (record: Record<string, unknown>) => {
+      const items = asRecord(record["items"]);
+      return isSubscriptionActive(asString(record["status"])) && Array.isArray(items?.["data"]) &&
+        items["data"].some((item) => extractStripeId(asRecord(item)?.["price"]) === opts.priceId);
+    };
+    if (eligible(previous.data) || !eligible(subscription)) subscription = previous.data;
+  }
+  const selectedSubscriptionId = asString(subscription["id"])!;
+  const items = asRecord(subscription["items"]);
+  const itemRows = Array.isArray(items?.["data"]) ? items["data"] : [];
+  const matchingItem = itemRows.map(asRecord).find((item) => extractStripeId(item?.["price"]) === opts.priceId);
+  // Other products sold from the same Stripe account cannot unlock Vapor Pro.
+  if (!matchingItem && existing?.stripeSubscriptionId !== selectedSubscriptionId) {
     return { handled: false, subscription: null };
   }
+  const status = asString(subscription["status"]) ?? "inactive";
+  const periodEnd = subscription["current_period_end"] ?? matchingItem?.["current_period_end"];
+  const record = await store.upsertSubscription({
+    accountId, stripeCustomerId: customerId, stripeSubscriptionId: selectedSubscriptionId,
+    plan: matchingItem && isSubscriptionActive(status) ? "pro" : "free", status,
+    currentPeriodEndMs: typeof periodEnd === "number" && Number.isFinite(periodEnd) ? periodEnd * 1000 : null,
+    cancelAtPeriodEnd: subscription["cancel_at_period_end"] === true,
+    updatedAtMs: nowMs,
+  });
+  return { handled: true, subscription: record };
+}
 
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const customerId = extractStripeId(obj["customer"]);
-      const subscriptionId = extractStripeId(obj["subscription"]);
-      const accountId = await resolveAccountIdForStripeObject(
-        store,
-        obj,
-        customerId,
-        subscriptionId,
-      );
-      if (!accountId) {
-        return { handled: false, subscription: null };
-      }
-
-      const paymentStatus = asString(obj["payment_status"]);
-      const status =
-        paymentStatus === "paid" || paymentStatus === "no_payment_required"
-          ? "active"
-          : "incomplete";
-
-      const sub = await store.upsertSubscription({
-        accountId,
-        stripeCustomerId: customerId ?? undefined,
-        stripeSubscriptionId: subscriptionId ?? undefined,
-        plan: isSubscriptionActive(status) ? "pro" : "free",
-        status,
-        updatedAtMs: nowMs,
+/** Called only inside the account DO's serialized operation queue. */
+export async function getOrCreateCheckout(opts: {
+  readonly secretKey: string; readonly priceId: string; readonly accountId: string; readonly email: string;
+  readonly appOrigin: string; readonly store: BillingDeviceStore; readonly nowMs: number; readonly fetchImpl?: typeof fetch;
+}): Promise<Response> {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  const subscription = await opts.store.getSubscriptionByAccountId(opts.accountId);
+  if (subscription?.plan === "pro" && isSubscriptionActive(subscription.status)) return json({ ok: true, url: `${opts.appOrigin}/account` });
+  const customer = await ensureStripeCustomer(opts);
+  if (!customer.ok) return json({ ok: false, error: { code: "STRIPE_ERROR", message: customer.error.message } }, 502);
+  let attempt = await opts.store.getCheckoutAttempt(opts.accountId);
+  if (attempt?.sessionId) {
+    const current = await stripeRequest<Record<string, unknown>>(opts.secretKey, "GET", `/checkout/sessions/${encodeURIComponent(attempt.sessionId)}`, undefined, opts.fetchImpl);
+    if (!current.ok) return json({ ok: false, error: { code: "STRIPE_ERROR", message: current.error.message } }, 502);
+    if (current.data["customer"] !== customer.customerId) throw new Error("Checkout customer mismatch.");
+    if (current.data["status"] === "open" && typeof current.data["url"] === "string") return json({ ok: true, url: current.data["url"] });
+    if (current.data["status"] === "complete") {
+      const subscriptionId = extractStripeId(current.data["subscription"]);
+      if (!subscriptionId) return json({ ok: false, error: { code: "PAYMENT_PROCESSING", message: "Your payment is processing. Return to your account in a moment." } }, 409);
+      const result = await handleStripeWebhookEvent({ id: "checkout-reconcile", created: Math.floor(opts.nowMs / 1000), type: "checkout.session.completed", data: { object: { subscription: subscriptionId, customer: customer.customerId } } }, opts.store, opts.nowMs, {
+        secretKey: opts.secretKey, priceId: opts.priceId, expectedAccountId: opts.accountId,
+        ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
       });
-      return { handled: true, subscription: sub };
+      if (result.subscription?.plan === "pro" && isSubscriptionActive(result.subscription.status)) return json({ ok: true, url: `${opts.appOrigin}/account` });
+      if (!["canceled", "incomplete_expired"].includes(result.subscription?.status ?? "")) return json({ ok: false, error: { code: "PAYMENT_PROCESSING", message: "Manage your existing payment in your account before starting another subscription." } }, 409);
+    } else if (current.data["status"] !== "expired") {
+      return json({ ok: false, error: { code: "CHECKOUT_UNAVAILABLE", message: "Checkout is temporarily unavailable. Please try again." } }, 503);
     }
-
-    case "customer.subscription.created":
-    case "customer.subscription.updated":
-    case "customer.subscription.deleted": {
-      const subscriptionId = asString(obj["id"]);
-      const customerId = extractStripeId(obj["customer"]);
-      const accountId = await resolveAccountIdForStripeObject(
-        store,
-        obj,
-        customerId,
-        subscriptionId,
-      );
-      if (!accountId) {
-        return { handled: false, subscription: null };
-      }
-
-      const rawStatus =
-        event.type === "customer.subscription.deleted"
-          ? "canceled"
-          : (asString(obj["status"]) ?? "inactive");
-      const periodEndSecs =
-        typeof obj["current_period_end"] === "number"
-          ? obj["current_period_end"]
-          : null;
-      const cancelAtPeriodEnd = Boolean(obj["cancel_at_period_end"]);
-
-      const sub = await store.upsertSubscription({
-        accountId,
-        stripeCustomerId: customerId ?? undefined,
-        stripeSubscriptionId: subscriptionId ?? undefined,
-        plan: isSubscriptionActive(rawStatus) ? "pro" : "free",
-        status: rawStatus,
-        currentPeriodEndMs: periodEndSecs !== null ? periodEndSecs * 1000 : undefined,
-        cancelAtPeriodEnd,
-        updatedAtMs: nowMs,
-      });
-      return { handled: true, subscription: sub };
-    }
-
-    case "invoice.paid": {
-      const customerId = extractStripeId(obj["customer"]);
-      const subscriptionId = extractStripeId(obj["subscription"]);
-      const accountId = await resolveAccountIdForStripeObject(
-        store,
-        obj,
-        customerId,
-        subscriptionId,
-      );
-      if (!accountId) {
-        return { handled: false, subscription: null };
-      }
-
-      let periodEndMs: number | undefined;
-      const lines = asRecord(obj["lines"]);
-      const dataArr = Array.isArray(lines?.["data"]) ? lines["data"] : null;
-      const firstLine = dataArr && dataArr.length > 0 ? asRecord(dataArr[0]) : null;
-      const period = firstLine ? asRecord(firstLine["period"]) : null;
-      if (period && typeof period["end"] === "number") {
-        periodEndMs = period["end"] * 1000;
-      }
-
-      const sub = await store.upsertSubscription({
-        accountId,
-        stripeCustomerId: customerId ?? undefined,
-        stripeSubscriptionId: subscriptionId ?? undefined,
-        plan: "pro",
-        status: "active",
-        currentPeriodEndMs: periodEndMs,
-        updatedAtMs: nowMs,
-      });
-      return { handled: true, subscription: sub };
-    }
-
-    case "invoice.payment_failed": {
-      const customerId = extractStripeId(obj["customer"]);
-      const subscriptionId = extractStripeId(obj["subscription"]);
-      const accountId = await resolveAccountIdForStripeObject(
-        store,
-        obj,
-        customerId,
-        subscriptionId,
-      );
-      if (!accountId) {
-        return { handled: false, subscription: null };
-      }
-
-      const sub = await store.upsertSubscription({
-        accountId,
-        stripeCustomerId: customerId ?? undefined,
-        stripeSubscriptionId: subscriptionId ?? undefined,
-        plan: "free",
-        status: "past_due",
-        updatedAtMs: nowMs,
-      });
-      return { handled: true, subscription: sub };
-    }
-
-    default:
-      return { handled: false, subscription: null };
+    attempt = { accountId: opts.accountId, generation: attempt.generation + 1, sessionId: null, url: null };
   }
+  attempt ??= { accountId: opts.accountId, generation: 0, sessionId: null, url: null };
+  // Commit the intent before contacting Stripe. An uncertain create retries this key.
+  await opts.store.saveCheckoutAttempt(attempt);
+  const created = await createStripeCheckoutSession({ secretKey: opts.secretKey, priceId: opts.priceId, customerId: customer.customerId, accountId: opts.accountId, appOrigin: opts.appOrigin, attemptGeneration: attempt.generation,
+    ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
+  });
+  if (!created.ok) return json({ ok: false, error: { code: "STRIPE_ERROR", message: created.error.message } }, 502);
+  await opts.store.saveCheckoutAttempt({ ...attempt, sessionId: created.sessionId, url: created.url });
+  return json({ ok: true, url: created.url });
 }

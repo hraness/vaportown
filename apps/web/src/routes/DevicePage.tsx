@@ -1,3 +1,4 @@
+import { rememberAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -70,6 +71,7 @@ export function DevicePage() {
         setErrorMsg(data.error?.message ?? "Could not send sign-in link.");
       } else {
         setStatusMsg(data.message ?? "Sign-in link sent.");
+        rememberAuthReturn(`/device?code=${code}`);
         setDevPreview(data.devPreview);
       }
     } catch {
@@ -97,6 +99,7 @@ export function DevicePage() {
         setErrorMsg(data.error?.message ?? "Could not verify sign-in link.");
       } else {
         setDevPreview(undefined);
+        consumeAuthReturn();
         setStatusMsg("Signed in. Click Approve Device below.");
         await refreshSession();
       }

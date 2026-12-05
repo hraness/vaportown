@@ -14,6 +14,13 @@ export const subscriptions = sqliteTable("subscriptions", {
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
 
+export const checkoutAttempts = sqliteTable("checkout_attempts", {
+  accountId: text("account_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  generation: integer("generation").notNull(),
+  sessionId: text("session_id"),
+  url: text("url"),
+});
+
 export const deviceAuthCodes = sqliteTable(
   "device_auth_codes",
   {
@@ -54,6 +61,7 @@ export const devices = sqliteTable(
 
 export const billingSchema = {
   subscriptions,
+  checkoutAttempts,
   deviceAuthCodes,
   devices,
 } as const;

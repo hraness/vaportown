@@ -10,6 +10,8 @@ import type {
   AuthErrorCode,
   AuthStorePort,
   RuntimeConfig,
+  ClockPort,
+  RngPort,
   UserRecord,
 } from "@vaportown/contracts";
 import type { D1DatabaseLike } from "@vaportown/db";
@@ -30,10 +32,8 @@ import {
 } from "./server/billing-store";
 import { createInMemoryAuthStore } from "./server/memory-auth-store";
 import {
-  createStripeCheckoutSession,
   createStripePortalSession,
-  ensureStripeCustomer,
-  handleStripeWebhookEvent,
+  getStripeEventAccountId,
   verifyStripeWebhookSignature,
   type StripeWebhookEvent,
 } from "./server/stripe";
@@ -69,6 +69,8 @@ export interface WorkerEnv {
   readonly RELAY_REQUIRE_SUBSCRIPTION?: string;
   /** Optional test-only fetch override for Stripe API calls. */
   readonly __fetchImpl?: typeof fetch;
+  readonly __clock?: ClockPort;
+  readonly __rng?: RngPort;
 }
 
 const SESSION_COOKIE_NAME = "vt_session";
@@ -237,9 +239,9 @@ async function parseJsonObject(
   }
 }
 
-function generateUserCode(): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
+function generateUserCode(rng: RngPort): string {
+  const hex = rng.randomTokenHex(8);
+  const bytes = Uint8Array.from(hex.match(/../g)!, (part) => Number.parseInt(part, 16));
   let raw = "";
   for (let i = 0; i < 8; i++) {
     raw += USER_CODE_ALPHABET[bytes[i]! % USER_CODE_ALPHABET.length]!;
@@ -351,8 +353,8 @@ export default {
       const authStore = await resolveAuthStore(env, config.authMode);
       const billingStore = await resolveBillingStore(env, config.authMode);
       const cryptoAdapter = createWebCryptoAdapter();
-      const rng = createWebRng();
-      const clock = createSystemClock();
+      const rng = env.__rng ?? createWebRng();
+      const clock = env.__clock ?? createSystemClock();
       const authService = createAuthService({
         store: authStore,
         email: createCloudflareEmailAdapter(env.SEND_EMAIL, config.authMode),
@@ -415,6 +417,14 @@ export default {
         getBearerDevice,
         authenticateAny,
       };
+    };
+
+    const revalidateRelay = async (accountId: string): Promise<void> => {
+      if (!env.USER_POOL_DO) return;
+      const stub = env.USER_POOL_DO.get(env.USER_POOL_DO.idFromName(accountId));
+      await stub.fetch(new Request("https://relay.internal/internal/revalidate", {
+        method: "POST", headers: { "x-vapor-account-id": accountId },
+      }));
     };
 
     // 3. Auth API Routes
@@ -664,7 +674,7 @@ export default {
         return jsonResponse({
           plan,
           status,
-          active: isSubscriptionActive(status),
+          active: plan === "pro" && isSubscriptionActive(status),
           currentPeriodEndMs: sub?.currentPeriodEndMs ?? null,
           cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
           priceMonthlyUsd: 10,
@@ -696,37 +706,12 @@ export default {
           );
         }
 
-        const customerRes = await ensureStripeCustomer({
-          secretKey,
-          store: billingStore,
-          accountId: user.id,
-          email: user.email,
-          nowMs: clock.nowMs(),
-          fetchImpl: env.__fetchImpl,
-        });
-        if (!customerRes.ok) {
-          return jsonResponse(
-            { ok: false, error: { code: "STRIPE_ERROR", message: customerRes.error.message } },
-            502,
-          );
-        }
-
-        const sessionRes = await createStripeCheckoutSession({
-          secretKey,
-          priceId,
-          customerId: customerRes.customerId,
-          accountId: user.id,
-          appOrigin: config.appOrigin,
-          fetchImpl: env.__fetchImpl,
-        });
-        if (!sessionRes.ok) {
-          return jsonResponse(
-            { ok: false, error: { code: "STRIPE_ERROR", message: sessionRes.error.message } },
-            502,
-          );
-        }
-
-        return jsonResponse({ ok: true, url: sessionRes.url });
+        if (!env.USER_POOL_DO) return jsonResponse({ ok: false, error: { code: "RELAY_UNAVAILABLE" } }, 503);
+        const stub = env.USER_POOL_DO.get(env.USER_POOL_DO.idFromName(user.id));
+        return stub.fetch(new Request("https://relay.internal/internal/checkout", {
+          method: "POST", headers: { "content-type": "application/json", "x-vapor-account-id": user.id },
+          body: JSON.stringify({ email: user.email }),
+        }));
       }
 
       if (pathname === "/api/billing/portal" && method === "POST") {
@@ -823,12 +808,21 @@ export default {
           );
         }
 
-        const handled = await handleStripeWebhookEvent(
-          event,
-          billingStore,
-          clock.nowMs(),
-        );
-        return jsonResponse({ ok: true, received: true, handled: handled.handled });
+        if (!event || typeof event.id !== "string" || typeof event.type !== "string" ||
+            !Number.isSafeInteger(event.created) || event.created <= 0) {
+          return jsonResponse({ ok: false, error: { code: "INVALID_EVENT", message: "Invalid Stripe event." } }, 400);
+        }
+        if (!env.STRIPE_SECRET_KEY?.trim() || !env.STRIPE_PRICE_ID?.trim()) {
+          return jsonResponse({ ok: false, error: { code: "BILLING_NOT_CONFIGURED" } }, 503);
+        }
+        const accountId = await getStripeEventAccountId(event, billingStore);
+        if (!accountId) return jsonResponse({ ok: true, received: true, handled: false });
+        if (!env.USER_POOL_DO) return jsonResponse({ ok: false, error: { code: "RELAY_UNAVAILABLE" } }, 503);
+        const stub = env.USER_POOL_DO.get(env.USER_POOL_DO.idFromName(accountId));
+        return stub.fetch(new Request("https://relay.internal/internal/reconcile", {
+          method: "POST", headers: { "content-type": "application/json", "x-vapor-account-id": accountId },
+          body: JSON.stringify(event),
+        }));
       }
 
       return jsonResponse(
@@ -879,7 +873,7 @@ export default {
         const expiresAtMs = nowMs + DEVICE_CODE_TTL_MS;
         const deviceCode = rng.randomTokenHex(32);
         const deviceCodeHash = await cryptoAdapter.sha256Hex(deviceCode);
-        const userCode = generateUserCode();
+        const userCode = generateUserCode(rng);
 
         await billingStore.insertDeviceAuthCode({
           deviceCodeHash,
@@ -965,7 +959,9 @@ export default {
 
         const nowMs = clock.nowMs();
         const hash = await cryptoAdapter.sha256Hex(deviceCode);
-        const consumed = await billingStore.consumeApprovedDeviceAuthCode(hash, nowMs);
+        const token = `vpt_${rng.randomTokenHex(32)}`;
+        const tokenHash = await cryptoAdapter.sha256Hex(token);
+        const consumed = await billingStore.redeemDeviceAuthCode(hash, rng.randomId("dev"), tokenHash, nowMs);
 
         if (!consumed.ok) {
           if (consumed.reason === "PENDING") {
@@ -981,25 +977,8 @@ export default {
           );
         }
 
-        const accountId = consumed.record.accountId!;
-        const token = `vpt_${rng.randomTokenHex(32)}`;
-        const tokenHash = await cryptoAdapter.sha256Hex(token);
-        const deviceId = rng.randomId("dev");
-
-        const deviceRecord: DeviceRecord = {
-          id: deviceId,
-          accountId,
-          name: consumed.record.deviceName,
-          kind: consumed.record.deviceKind,
-          hostId: consumed.record.hostId,
-          tokenHash,
-          apnsToken: null,
-          apnsEnvironment: null,
-          lastSeenAtMs: nowMs,
-          createdAtMs: nowMs,
-          revokedAtMs: null,
-        };
-        await billingStore.insertDevice(deviceRecord);
+        const deviceRecord = consumed.device;
+        const accountId = deviceRecord.accountId;
 
         const [user, sub] = await Promise.all([
           authStore.getUserById(accountId),
@@ -1023,7 +1002,7 @@ export default {
             email: user?.email ?? "",
           },
           subscription: {
-            active: isSubscriptionActive(subStatus),
+            active: subPlan === "pro" && isSubscriptionActive(subStatus),
             plan: subPlan,
             status: subStatus,
           },
@@ -1091,6 +1070,21 @@ export default {
         });
       }
 
+      if (pathname === "/api/device/current" && method === "GET") {
+        const device = await getBearerDevice();
+        if (!device) return jsonResponse({ ok: false, error: { code: "UNAUTHORIZED" } }, 401);
+        const user = await authStore.getUserById(device.accountId);
+        return jsonResponse({ ok: true, device: toPublicDeviceView(device), user: { id: device.accountId, email: user?.email ?? "" } });
+      }
+
+      if (pathname === "/api/device/current" && method === "DELETE") {
+        const device = await getBearerDevice();
+        if (!device) return jsonResponse({ ok: false, error: { code: "UNAUTHORIZED" } }, 401);
+        await billingStore.revokeDevice(device.id, device.accountId, clock.nowMs());
+        await revalidateRelay(device.accountId);
+        return jsonResponse({ ok: true, id: device.id });
+      }
+
       const deleteDeviceMatch = pathname.match(/^\/api\/devices\/([^/]+)$/);
       if (deleteDeviceMatch && method === "DELETE") {
         const actor = await authenticateAny();
@@ -1114,6 +1108,7 @@ export default {
           );
         }
 
+        await revalidateRelay(actor.accountId);
         return jsonResponse({ ok: true, id: deviceId });
       }
 
@@ -1134,8 +1129,15 @@ export default {
         );
       }
 
+      if (pathname === "/api/relay/agent/ws") {
+        const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+        if (!["mac", "host", "linux", "cli"].includes(device.kind) || !device.hostId || hostId !== device.hostId) {
+          return jsonResponse({ ok: false, error: { code: "HOST_IDENTITY_MISMATCH", message: "This device is not authorized for that host." } }, 403);
+        }
+      }
+
       const sub = await billingStore.getSubscriptionByAccountId(device.accountId);
-      const isProActive = isSubscriptionActive(sub?.status);
+      const isProActive = sub?.plan === "pro" && isSubscriptionActive(sub?.status);
       const devBypass =
         config.authMode === "dev" &&
         env.RELAY_REQUIRE_SUBSCRIPTION !== "true" &&
@@ -1174,6 +1176,8 @@ export default {
       const forwardHeaders = new Headers(request.headers);
       forwardHeaders.set("x-vapor-account-id", device.accountId);
       forwardHeaders.set("x-vapor-device-id", device.id);
+      forwardHeaders.set("x-vapor-host-id", device.hostId ?? "");
+      forwardHeaders.delete("authorization");
 
       const forwarded = new Request(request, { headers: forwardHeaders });
       return stub.fetch(forwarded);

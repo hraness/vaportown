@@ -1,3 +1,4 @@
+import { getOrCreateCheckout, handleStripeWebhookEvent, type StripeWebhookEvent } from "./stripe";
 import type { D1DatabaseLike } from "@vaportown/db";
 import {
   buildPushForPoolEvent,
@@ -5,7 +6,7 @@ import {
   type ApnsConfig,
   type ApnsJwtCacheEntry,
 } from "./apns";
-import { createD1BillingStore, type BillingDeviceStore } from "./billing-store";
+import { createD1BillingStore, isSubscriptionActive, type BillingDeviceStore } from "./billing-store";
 
 export interface WebSocketLike {
   accept?(): void;
@@ -36,6 +37,9 @@ export interface DurableObjectNamespaceLike {
 
 export interface UserPoolEnv {
   readonly DB?: D1DatabaseLike;
+  readonly STRIPE_SECRET_KEY?: string;
+  readonly STRIPE_PRICE_ID?: string;
+  readonly APP_ORIGIN?: string;
   readonly APNS_KEY_P8?: string;
   readonly APNS_KEY_ID?: string;
   readonly APNS_TEAM_ID?: string;
@@ -51,6 +55,8 @@ export interface UserPoolEnv {
 }
 
 interface HostConnection {
+  readonly deviceId: string;
+  pendingMessages: Promise<void>;
   readonly hostId: string;
   hostName: string;
   ws: WebSocketLike;
@@ -74,7 +80,7 @@ const DEFAULT_RPC_TIMEOUT_MS = 15_000;
 const DEFAULT_PUSH_COOLDOWN_MS = 60_000;
 
 function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
+  return new Response([204, 205, 304].includes(status) ? null : JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
@@ -103,6 +109,16 @@ function asStr(val: unknown): string | null {
   return typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
 }
 
+/** Credentials and machine-local auth paths never cross the cloud relay boundary. */
+export function redactRelayValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactRelayValue);
+  const obj = asObj(value);
+  if (!obj) return value;
+  return Object.fromEntries(Object.entries(obj)
+    .filter(([key]) => !["config_dir", "access_token", "refresh_token", "token_hash", "authorization"].includes(key.toLowerCase()))
+    .map(([key, item]) => [key, redactRelayValue(item)]));
+}
+
 function defaultCreateWebSocketPair(): WebSocketPairLike {
   const Ctor = (globalThis as unknown as { WebSocketPair?: new () => WebSocketPairLike })
     .WebSocketPair;
@@ -129,10 +145,12 @@ export class UserPoolDO {
   private readonly env: UserPoolEnv;
   private readonly hosts = new Map<string, HostConnection>();
   private readonly clients = new Set<WebSocketLike>();
+  private readonly clientDeviceIds = new Map<WebSocketLike, string>();
   private readonly pendingRpcs = new Map<string, PendingRpc>();
   private readonly pushCooldowns = new Map<string, number>();
   private readonly apnsJwtCache: { current: ApnsJwtCacheEntry | null } = { current: null };
   private accountId: string | null = null;
+  private reconciliationQueue: Promise<unknown> = Promise.resolve();
 
   constructor(ctx: DurableObjectStateLike, env: UserPoolEnv) {
     this.ctx = ctx;
@@ -169,16 +187,17 @@ export class UserPoolDO {
     const leases: Record<string, unknown>[] = [];
     for (const host of this.hosts.values()) {
       for (const acc of host.accounts) {
-        accounts.push({ ...acc, host_id: acc["host_id"] ?? host.hostId });
+        accounts.push({ ...acc, host_id: host.hostId });
       }
       for (const lease of host.leases) {
-        leases.push({ ...lease, host_id: lease["host_id"] ?? host.hostId });
+        leases.push({ ...lease, host_id: host.hostId });
       }
     }
     return {
       accounts,
       leases,
       generated_at_secs: this.nowSecs(),
+      metadata: {},
     };
   }
 
@@ -224,7 +243,7 @@ export class UserPoolDO {
   private broadcastMergedSnapshot(): void {
     this.broadcastToClients({
       type: "snapshot",
-      snapshot: this.buildMergedSnapshot(),
+      ...this.buildMergedSnapshot(),
     });
   }
 
@@ -233,7 +252,7 @@ export class UserPoolDO {
     host.lastSeenSecs = this.nowSecs();
 
     if (type === "snapshot") {
-      const snap = asObj(event["snapshot"]);
+      const snap = asObj(event["snapshot"]) ?? event;
       if (snap) {
         if (Array.isArray(snap["accounts"])) {
           host.accounts = asObjArray(snap["accounts"]);
@@ -246,7 +265,7 @@ export class UserPoolDO {
     }
 
     if (type === "task_updated") {
-      const task = asObj(event["task"]);
+      const task = asObj(event["task"]) ?? event;
       if (task) {
         const taskId = asStr(task["id"]) ?? asStr(task["task_id"]);
         if (taskId) {
@@ -260,6 +279,32 @@ export class UserPoolDO {
           }
         }
       }
+      return;
+    }
+
+    if (type === "account_updated") {
+      const account = asObj(event["account"]) ?? event;
+      const accountId = asStr(account["id"]);
+      if (accountId) {
+        const index = host.accounts.findIndex((item) => item["id"] === accountId);
+        if (index < 0) host.accounts.push(account); else host.accounts[index] = account;
+      }
+      return;
+    }
+    if (type === "usage_observed") {
+      const accountId = asStr(event["account_id"]);
+      const account = host.accounts.find((item) => item["id"] === accountId);
+      if (account) account["usage"] = event["usage"];
+      return;
+    }
+    if (type === "lease_acquired") {
+      const lease = asObj(event["lease"]) ?? event;
+      host.leases = host.leases.filter((item) => item["token"] !== lease["token"]);
+      host.leases.push(lease);
+      return;
+    }
+    if (type === "lease_released") {
+      host.leases = host.leases.filter((item) => item["token"] !== event["token"]);
       return;
     }
 
@@ -319,29 +364,24 @@ export class UserPoolDO {
           },
         );
         if (result.invalidToken && this.accountId) {
-          await store.updateDevicePushToken(
-            device.id,
-            this.accountId,
-            null,
-            null,
-            this.nowMs(),
-          );
+          await store.clearDevicePushTokenIfMatch(device.id, device.apnsToken, device.apnsEnvironment);
         }
       }),
     );
   }
 
-  private handleAgentMessage(host: HostConnection, rawData: unknown): void {
-    if (typeof rawData !== "string") return;
+  private async handleAgentMessage(host: HostConnection, rawData: unknown): Promise<void> {
+    if (typeof rawData !== "string" || rawData.length > 1_048_576) return;
     let parsed: unknown;
     try {
       parsed = JSON.parse(rawData);
     } catch {
       return;
     }
-    const msg = asObj(parsed);
+    const msg = asObj(redactRelayValue(parsed));
     if (!msg) return;
 
+    if (this.hosts.get(host.hostId) !== host) return;
     const type = asStr(msg["type"]);
     host.lastSeenSecs = this.nowSecs();
 
@@ -393,17 +433,15 @@ export class UserPoolDO {
       } else {
         this.broadcastToClients({
           ...event,
-          host_id: event["host_id"] ?? host.hostId,
-          host_name: event["host_name"] ?? host.hostName,
+          host_id: host.hostId,
+          host_name: host.hostName,
         });
       }
 
-      const pushPromise = this.maybeDispatchApnsPush(host, event);
-      if (this.ctx.waitUntil) {
-        this.ctx.waitUntil(pushPromise);
-      } else {
-        void pushPromise;
+      if (["task_updated", "task_removed", "account_updated", "usage_observed", "lease_acquired", "lease_released"].includes(asStr(event["type"]) ?? "")) {
+        this.broadcastMergedSnapshot();
       }
+      await this.maybeDispatchApnsPush(host, event);
       return;
     }
 
@@ -411,16 +449,16 @@ export class UserPoolDO {
       const reqId = asStr(msg["request_id"]) ?? asStr(msg["id"]);
       if (!reqId) return;
       const pending = this.pendingRpcs.get(reqId);
-      if (!pending) return;
+      if (!pending || pending.hostId !== host.hostId) return;
       this.pendingRpcs.delete(reqId);
       clearTimeout(pending.timer);
 
-      const status =
-        typeof msg["status"] === "number" && msg["status"] >= 100
-          ? msg["status"]
-          : msg["ok"] === false
-            ? 500
-            : 200;
+      const rawStatus = msg["status"];
+      if (rawStatus !== undefined && (typeof rawStatus !== "number" || !Number.isInteger(rawStatus) || rawStatus < 200 || rawStatus > 599)) {
+        pending.resolve({ status: 502, body: { ok: false, error: { code: "INVALID_HOST_RESPONSE" } } });
+        return;
+      }
+      const status = typeof rawStatus === "number" ? rawStatus : msg["ok"] === false ? 500 : 200;
       const body = msg["body"] !== undefined ? msg["body"] : msg["result"] ?? { ok: status < 400 };
       pending.resolve({ status, body });
     }
@@ -452,39 +490,18 @@ export class UserPoolDO {
       return this.hosts.get(opts.explicitHostId) ?? null;
     }
 
-    if (opts.taskId) {
-      for (const host of this.hosts.values()) {
-        const found = host.tasks.some(
-          (t) => (asStr(t["id"]) ?? asStr(t["task_id"])) === opts.taskId,
-        );
-        if (found) return host;
-      }
-    }
+    const matches = Array.from(this.hosts.values()).filter((host) => {
+      if (opts.taskId) return host.tasks.some((task) => (asStr(task["id"]) ?? asStr(task["task_id"])) === opts.taskId);
+      if (opts.projectIdOrPath) return host.projects.some((project) => [project["id"], project["path"], project["name"]].includes(opts.projectIdOrPath));
+      if (opts.accountId) return host.accounts.some((account) => (asStr(account["id"]) ?? asStr(account["account_id"])) === opts.accountId);
+      return false;
+    });
+    if (matches.length === 1) return matches[0]!;
+    if (matches.length > 1) return null; // Local IDs and project names are not globally unique.
 
-    if (opts.projectIdOrPath) {
-      for (const host of this.hosts.values()) {
-        const found = host.projects.some(
-          (p) =>
-            asStr(p["id"]) === opts.projectIdOrPath ||
-            asStr(p["path"]) === opts.projectIdOrPath ||
-            asStr(p["name"]) === opts.projectIdOrPath,
-        );
-        if (found) return host;
-      }
-    }
+    if (opts.taskId || opts.projectIdOrPath || opts.accountId) return null;
 
-    if (opts.accountId) {
-      for (const host of this.hosts.values()) {
-        const found = host.accounts.some(
-          (a) =>
-            asStr(a["id"]) === opts.accountId ||
-            asStr(a["account_id"]) === opts.accountId,
-        );
-        if (found) return host;
-      }
-    }
-
-    // Fallback to first connected host
+    // Fallback only for untargeted requests.
     const first = this.hosts.values().next();
     return first.done ? null : first.value;
   }
@@ -557,16 +574,73 @@ export class UserPoolDO {
     }
   }
 
+  private async revalidateConnections(): Promise<void> {
+    const store = this.resolveStore();
+    if (!this.accountId || !store) return;
+    const [subscription, devices] = await Promise.all([
+      store.getSubscriptionByAccountId(this.accountId), store.listActiveDevicesByAccount(this.accountId),
+    ]);
+    const active = subscription?.plan === "pro" && isSubscriptionActive(subscription.status);
+    const deviceIds = new Set(devices.map((device) => device.id));
+    for (const host of this.hosts.values()) {
+      if (!active || !deviceIds.has(host.deviceId)) {
+        host.ws.close(1008, "Device or subscription no longer authorized");
+        this.removeHost(host.hostId, host.ws);
+      }
+    }
+    for (const client of this.clients) {
+      if (!active || !deviceIds.has(this.clientDeviceIds.get(client) ?? "")) {
+        this.clients.delete(client); this.clientDeviceIds.delete(client);
+        client.close(1008, "Device or subscription no longer authorized");
+      }
+    }
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
     const method = request.method.toUpperCase();
 
     const headerAccountId = request.headers.get("x-vapor-account-id")?.trim();
-    if (headerAccountId) {
-      this.accountId = headerAccountId;
+    if (headerAccountId && this.accountId && this.accountId !== headerAccountId) {
+      return jsonResponse({ error: { code: "ACCOUNT_MISMATCH" } }, 403);
+    }
+    if (headerAccountId) this.accountId = headerAccountId;
+    await this.revalidateConnections();
+    if (pathname === "/internal/revalidate" && method === "POST") return jsonResponse({ ok: true });
+    if (pathname === "/internal/checkout" && method === "POST") {
+      const body = await request.json() as { email: string };
+      const operation = this.reconciliationQueue.then(async () => {
+        const store = this.resolveStore();
+        if (!store || !this.accountId || !this.env.STRIPE_SECRET_KEY || !this.env.STRIPE_PRICE_ID || !this.env.APP_ORIGIN) throw new Error("Checkout unavailable.");
+        return getOrCreateCheckout({ secretKey: this.env.STRIPE_SECRET_KEY, priceId: this.env.STRIPE_PRICE_ID, accountId: this.accountId, email: body.email,
+          store, appOrigin: this.env.APP_ORIGIN.replace(/\/+$/, ""), nowMs: this.nowMs(),
+          ...(this.env.__fetchImpl ? { fetchImpl: this.env.__fetchImpl } : {}),
+        });
+      });
+      this.reconciliationQueue = operation.catch(() => undefined);
+      return operation;
+    }
+    if (pathname === "/internal/reconcile" && method === "POST") {
+      const event = await request.json() as StripeWebhookEvent;
+      const operation = this.reconciliationQueue.then(async () => {
+        const store = this.resolveStore();
+        if (!store || !this.env.STRIPE_SECRET_KEY || !this.env.STRIPE_PRICE_ID) throw new Error("Billing reconciliation unavailable.");
+        const result = await handleStripeWebhookEvent(event, store, this.nowMs(), {
+          secretKey: this.env.STRIPE_SECRET_KEY, priceId: this.env.STRIPE_PRICE_ID,
+          ...(this.accountId ? { expectedAccountId: this.accountId } : {}),
+          ...(this.env.__fetchImpl ? { fetchImpl: this.env.__fetchImpl } : {}),
+        });
+        if (result.subscription && result.subscription.accountId !== this.accountId) throw new Error("Reconciliation account mismatch.");
+        await this.revalidateConnections();
+        return jsonResponse({ ok: true, received: true, handled: result.handled });
+      });
+      this.reconciliationQueue = operation.catch(() => undefined);
+      return operation;
     }
 
+
+    const deviceId = request.headers.get("x-vapor-device-id") ?? "";
     const createPair = this.env.__createWebSocketPair ?? defaultCreateWebSocketPair;
     const createUpgrade =
       this.env.__createUpgradeResponse ?? defaultCreateUpgradeResponse;
@@ -605,6 +679,7 @@ export class UserPoolDO {
 
       const nowSecs = this.nowSecs();
       const hostConn: HostConnection = {
+        deviceId, pendingMessages: Promise.resolve(),
         hostId,
         hostName,
         ws: server,
@@ -619,7 +694,11 @@ export class UserPoolDO {
       this.hosts.set(hostId, hostConn);
 
       server.addEventListener("message", (event) => {
-        this.handleAgentMessage(hostConn, event.data);
+        hostConn.pendingMessages = hostConn.pendingMessages.then(async () => {
+          await this.revalidateConnections();
+          await this.handleAgentMessage(hostConn, event.data);
+        }).catch(() => { server.close(1011, "Authorization unavailable"); this.removeHost(hostId, server); });
+        this.ctx.waitUntil?.(hostConn.pendingMessages);
       });
       server.addEventListener("close", () => {
         this.removeHost(hostId, server);
@@ -645,12 +724,15 @@ export class UserPoolDO {
       const server = pair[1];
       server.accept?.();
       this.clients.add(server);
+      this.clientDeviceIds.set(server, deviceId);
 
       server.addEventListener("close", () => {
         this.clients.delete(server);
+        this.clientDeviceIds.delete(server);
       });
       server.addEventListener("error", () => {
         this.clients.delete(server);
+        this.clientDeviceIds.delete(server);
       });
 
       // Immediately send merged PoolEvent snapshot matching vapor-proto wire format
@@ -658,7 +740,7 @@ export class UserPoolDO {
         server.send(
           JSON.stringify({
             type: "snapshot",
-            snapshot: this.buildMergedSnapshot(),
+            ...this.buildMergedSnapshot(),
           }),
         );
       } catch {
@@ -671,6 +753,7 @@ export class UserPoolDO {
     // 3. Client REST Reads (merged across connected hosts)
     if (pathname === "/api/relay/v1/health" && method === "GET") {
       return jsonResponse({
+        status: "ok", version: "1",
         ok: true,
         relay: true,
         connected_hosts: this.hosts.size,
@@ -682,16 +765,16 @@ export class UserPoolDO {
     if (pathname === "/api/relay/v1/hosts" && method === "GET") {
       const hosts = Array.from(this.hosts.values()).map((h) => ({
         host_id: h.hostId,
-        host_name: h.hostName,
+        name: h.hostName,
         version: h.version,
         last_seen_secs: h.lastSeenSecs,
         connected_at_secs: h.connectedAtSecs,
         online: true,
         account_count: h.accounts.length,
-        task_count: h.tasks.length,
+        active_tasks: h.tasks.filter((task) => !["exited", "failed"].includes(String(task["state"] ?? task["status"]))).length,
         project_count: h.projects.length,
       }));
-      return jsonResponse({ hosts, generated_at_secs: this.nowSecs() });
+      return jsonResponse(hosts);
     }
 
     if (pathname === "/api/relay/v1/snapshot" && method === "GET") {
@@ -699,17 +782,18 @@ export class UserPoolDO {
     }
 
     if (pathname === "/api/relay/v1/tasks" && method === "GET") {
-      return jsonResponse({ tasks: this.buildMergedTasks() });
+      return jsonResponse(this.buildMergedTasks());
     }
 
     if (pathname === "/api/relay/v1/projects" && method === "GET") {
-      return jsonResponse({ projects: this.buildMergedProjects() });
+      return jsonResponse(this.buildMergedProjects());
     }
 
     // 4. Client REST Mutations (routed via rpc_request to target host agent)
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    const rpcPath = url.searchParams.get("force") === "true" ? `${relaySubPath}?force=true` : relaySubPath;
 
     let body: unknown = null;
     if (method !== "GET" && method !== "HEAD") {
@@ -735,6 +819,12 @@ export class UserPoolDO {
 
     // POST /api/relay/v1/dispatch
     if (pathname === "/api/relay/v1/dispatch" && method === "POST") {
+      const seenAccounts = new Set<string>();
+      for (const connected of this.hosts.values()) for (const account of connected.accounts) {
+        const id = asStr(account["id"]);
+        if (id && seenAccounts.has(id)) return jsonResponse({ ok: false, error: { code: "SHARED_ACCOUNT_UNCOORDINATED", message: "This account is advertised by multiple hosts; choose separate host pools until shared capacity is coordinated." } }, 409);
+        if (id) seenAccounts.add(id);
+      }
       const projectKey =
         asStr(bodyObj?.["project_id"]) ??
         asStr(bodyObj?.["project"]) ??
@@ -749,7 +839,7 @@ export class UserPoolDO {
           503,
         );
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, body);
+      return this.dispatchRpcToHost(host, method, rpcPath, body);
     }
 
     // POST /api/relay/v1/probe
@@ -761,7 +851,7 @@ export class UserPoolDO {
           503,
         );
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, body);
+      return this.dispatchRpcToHost(host, method, rpcPath, body);
     }
 
     // POST /api/relay/v1/tasks/:id/focus
@@ -775,7 +865,7 @@ export class UserPoolDO {
           503,
         );
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, body);
+      return this.dispatchRpcToHost(host, method, rpcPath, body);
     }
 
     // DELETE /api/relay/v1/tasks/:id
@@ -789,7 +879,7 @@ export class UserPoolDO {
           503,
         );
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, body);
+      return this.dispatchRpcToHost(host, method, rpcPath, body);
     }
 
     // POST /api/relay/v1/accounts/:id/hold|unhold|claim-reset
@@ -808,7 +898,7 @@ export class UserPoolDO {
           503,
         );
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, body);
+      return this.dispatchRpcToHost(host, method, rpcPath, body);
     }
 
     // DELETE /api/relay/v1/accounts/:id
@@ -825,7 +915,7 @@ export class UserPoolDO {
           503,
         );
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, body);
+      return this.dispatchRpcToHost(host, method, rpcPath, body);
     }
 
     return jsonResponse(

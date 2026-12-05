@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
-import type {
-  D1DatabaseLike,
-  D1PreparedStatementLike,
-  D1ResultLike,
-} from "@vaportown/db";
+import { createSqliteD1Shim, createMockWebSocketPair, generateTestApnsKeyPair, type MockWebSocket } from "../support/relay-runtime.ts";
 import worker, { UserPoolDO, type WorkerEnv } from "../../apps/web/src/worker.ts";
 import {
   buildPushForPoolEvent,
@@ -22,152 +15,7 @@ import {
 } from "../../apps/web/src/server/stripe.ts";
 import type {
   DurableObjectNamespaceLike,
-  WebSocketLike,
-  WebSocketPairLike,
 } from "../../apps/web/src/server/user-pool-do.ts";
-
-function createSqliteD1Shim(): { db: DatabaseSync; d1: D1DatabaseLike } {
-  const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_init_auth.sql", "0002_billing_relay_push.sql"]) {
-    const sql = readFileSync(
-      resolve(process.cwd(), "packages/db/migrations", file),
-      "utf8",
-    );
-    db.exec(sql);
-  }
-
-  const makeStmt = (sql: string, bound: unknown[] = []): D1PreparedStatementLike => ({
-    bind(...values: unknown[]) {
-      return makeStmt(sql, values);
-    },
-    async first<T = Record<string, unknown>>(colName?: string): Promise<T | null> {
-      const row = db
-        .prepare(sql)
-        .get(...(bound as never[])) as Record<string, unknown> | undefined;
-      if (!row) return null;
-      if (colName !== undefined) return (row[colName] ?? null) as T | null;
-      return row as T;
-    },
-    async all<T = Record<string, unknown>>(): Promise<D1ResultLike<T>> {
-      const rows = db.prepare(sql).all(...(bound as never[])) as T[];
-      return { success: true, results: rows, meta: { changes: 0 } };
-    },
-    async run<T = Record<string, unknown>>(): Promise<D1ResultLike<T>> {
-      const res = db.prepare(sql).run(...(bound as never[]));
-      return {
-        success: true,
-        results: [],
-        meta: {
-          changes: Number(res.changes),
-          last_row_id: Number(res.lastInsertRowid),
-        },
-      };
-    },
-    async raw<T = unknown[]>(): Promise<T[]> {
-      const stmt = db.prepare(sql);
-      const rows = stmt.all(...(bound as never[])) as Record<string, unknown>[];
-      return rows.map((r) => Object.values(r)) as T[];
-    },
-  });
-
-  const d1: D1DatabaseLike = {
-    prepare(query: string) {
-      return makeStmt(query);
-    },
-    async batch<T = unknown>(statements: readonly D1PreparedStatementLike[]) {
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        const out: D1ResultLike<T>[] = [];
-        for (const s of statements) {
-          out.push(await s.run<T>());
-        }
-        db.exec("COMMIT");
-        return out;
-      } catch (err) {
-        db.exec("ROLLBACK");
-        throw err;
-      }
-    },
-    async exec(query: string) {
-      db.exec(query);
-      return { count: 1, duration: 0 };
-    },
-  };
-
-  return { db, d1 };
-}
-
-class MockWebSocket implements WebSocketLike {
-  peer: MockWebSocket | null = null;
-  closed = false;
-  readonly sent: string[] = [];
-  private readonly messageListeners: Array<(ev: { data: unknown }) => void> = [];
-  private readonly closeListeners: Array<() => void> = [];
-
-  accept(): void {
-    // no-op
-  }
-
-  send(data: string): void {
-    if (this.closed) throw new Error("WebSocket is closed");
-    this.sent.push(data);
-    if (this.peer && !this.peer.closed) {
-      for (const listener of this.peer.messageListeners) {
-        listener({ data });
-      }
-    }
-  }
-
-  close(): void {
-    if (this.closed) return;
-    this.closed = true;
-    for (const listener of this.closeListeners) {
-      listener();
-    }
-    if (this.peer && !this.peer.closed) {
-      this.peer.close();
-    }
-  }
-
-  addEventListener(type: "message", listener: (ev: { data: unknown }) => void): void;
-  addEventListener(type: "close" | "error", listener: () => void): void;
-  addEventListener(type: string, listener: unknown): void {
-    if (type === "message") {
-      this.messageListeners.push(listener as (ev: { data: unknown }) => void);
-    } else if (type === "close") {
-      this.closeListeners.push(listener as () => void);
-    }
-  }
-}
-
-function createMockWebSocketPair(): WebSocketPairLike & {
-  0: MockWebSocket;
-  1: MockWebSocket;
-} {
-  const client = new MockWebSocket();
-  const server = new MockWebSocket();
-  client.peer = server;
-  server.peer = client;
-  return { 0: client, 1: server };
-}
-
-async function generateTestApnsKeyPair(): Promise<{
-  pem: string;
-  publicKey: CryptoKey;
-}> {
-  const pair = await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" },
-    true,
-    ["sign", "verify"],
-  );
-  const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
-  const b64 = Buffer.from(pkcs8).toString("base64");
-  const lines = b64.match(/.{1,64}/g)?.join("\n") ?? b64;
-  // Construct PEM dynamically without embedding a literal private-key header string.
-  const tag = ["PRIVATE", "KEY"].join(" ");
-  const pem = `-----BEGIN ${tag}-----\n${lines}\n-----END ${tag}-----`;
-  return { pem, publicKey: pair.publicKey };
-}
 
 async function signInTestUser(
   env: WorkerEnv,
@@ -258,13 +106,20 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
     const { db, d1 } = createSqliteD1Shim();
     try {
       const stripeCalls: Array<{ url: string; body: string }> = [];
+      let stripeCurrent: Record<string, unknown> = { id: "sub_test_123", customer: "cus_test_123", status: "active", items: { data: [{ price: { id: "price_vapor_pro_monthly" } }] } };
       const mockFetch: typeof fetch = async (input, init) => {
         const url = String(input);
         const body = typeof init?.body === "string" ? init.body : "";
         stripeCalls.push({ url, body });
 
+        if (url.endsWith("/v1/subscriptions/sub_test_123")) {
+          return new Response(JSON.stringify(stripeCurrent));
+        }
         if (url.endsWith("/v1/customers")) {
           return new Response(JSON.stringify({ id: "cus_test_123" }), { status: 200 });
+        }
+        if (url.endsWith("/v1/checkout/sessions/cs_test_123")) {
+          return new Response(JSON.stringify({ id: "cs_test_123", customer: "cus_test_123", status: "open", url: "https://checkout.stripe.com/c/pay/cs_test_123" }));
         }
         if (url.endsWith("/v1/checkout/sessions")) {
           return new Response(
@@ -288,11 +143,21 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
       };
 
       const webhookSecret = "test_webhook_secret_for_integration";
+      const billingObjects = new Map<string, UserPoolDO>();
       const env: WorkerEnv = {
         DB: d1,
         APP_ORIGIN: "https://vapor.town",
         EMAIL_FROM: "auth@vapor.town",
         AUTH_MODE: "dev",
+        USER_POOL_DO: {
+          idFromName(name) { return name; },
+          get(id) {
+            if (!billingObjects.has(String(id))) billingObjects.set(String(id), new UserPoolDO({}, {
+              DB: d1, STRIPE_SECRET_KEY: "sk_test_mock_key_value", STRIPE_PRICE_ID: "price_vapor_pro_monthly", APP_ORIGIN: "https://vapor.town", __fetchImpl: mockFetch,
+            }));
+            return billingObjects.get(String(id))!;
+          },
+        },
         STRIPE_SECRET_KEY: "sk_test_mock_key_value",
         STRIPE_WEBHOOK_SECRET: webhookSecret,
         STRIPE_PRICE_ID: "price_vapor_pro_monthly",
@@ -362,8 +227,13 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
       assert.ok(stripeCalls[3]!.body.includes("configuration=bpc_test_config"));
 
       // Helper to send signed webhook
+      let webhookNumber = 0;
       const sendWebhook = async (event: Record<string, unknown>) => {
-        const raw = JSON.stringify(event);
+        const obj = (event["data"] as { object: Record<string, unknown> }).object;
+        if (String(event["type"]).startsWith("customer.subscription.")) stripeCurrent = { ...stripeCurrent, ...obj };
+        if (event["type"] === "invoice.payment_failed") stripeCurrent = { ...stripeCurrent, status: "past_due" };
+        if (event["type"] === "invoice.paid") stripeCurrent = { ...stripeCurrent, status: "active" };
+        const raw = JSON.stringify({ id: `evt_${++webhookNumber}`, created: Math.floor(Date.now() / 1000), ...event });
         const ts = Math.floor(Date.now() / 1000);
         const sig = await computeStripeSignatureHmac(`${ts}.${raw}`, webhookSecret);
         return worker.fetch(
@@ -747,6 +617,12 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
         nowMsRef.value,
       );
 
+      db.prepare("INSERT INTO subscriptions (account_id, plan, status, updated_at_ms) VALUES (?, 'pro', 'active', ?)").run(accountId, nowMsRef.value);
+      for (const [id, hostId] of [["dev_host_1", "mac-studio"], ["dev_host_2", "macbook"]]) {
+        db.prepare("INSERT INTO devices (id, account_id, name, kind, host_id, token_hash, last_seen_at_ms, created_at_ms) VALUES (?, ?, ?, 'mac', ?, ?, ?, ?)")
+          .run(id!, accountId, id!, hostId!, id!, nowMsRef.value, nowMsRef.value);
+      }
+
       const apnsCalls: Array<{
         url: string;
         headers: Record<string, string>;
@@ -801,6 +677,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
             headers: {
               upgrade: "websocket",
               "x-vapor-account-id": accountId,
+              "x-vapor-device-id": "dev_host_1",
             },
           },
         ),
@@ -814,6 +691,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
             headers: {
               upgrade: "websocket",
               "x-vapor-account-id": accountId,
+              "x-vapor-device-id": "dev_host_2",
             },
           },
         ),
@@ -842,11 +720,12 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
         }),
       );
 
+      await Promise.all(pendingWaitUntils);
       // Connect client WS -> immediately receives merged snapshot PoolEvent
       const clientMessages: Record<string, unknown>[] = [];
       await poolDo.fetch(
         new Request("https://vapor.town/api/relay/v1/events", {
-          headers: { upgrade: "websocket", "x-vapor-account-id": accountId },
+          headers: { upgrade: "websocket", "x-vapor-account-id": accountId, "x-vapor-device-id": "dev_ios_1" },
         }),
       );
       const clientWs = capturedClients[2]!;
@@ -856,11 +735,11 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
       assert.ok(clientWs.peer!.sent.length >= 1);
       const initialEvent = JSON.parse(clientWs.peer!.sent[0]!) as {
         type: string;
-        snapshot: { accounts: unknown[]; leases: unknown[]; generated_at_secs: number };
+        accounts: unknown[]; leases: unknown[]; generated_at_secs: number;
       };
       assert.equal(initialEvent.type, "snapshot");
-      assert.equal(initialEvent.snapshot.accounts.length, 2);
-      assert.equal(initialEvent.snapshot.leases.length, 1);
+      assert.equal(initialEvent.accounts.length, 2);
+      assert.equal(initialEvent.leases.length, 1);
 
       clientWs.addEventListener("message", (ev) => {
         clientMessages.push(JSON.parse(String(ev.data)) as Record<string, unknown>);
@@ -869,22 +748,22 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
       // Verify merged REST endpoints
       const hostsBody = (await (
         await poolDo.fetch(new Request("https://vapor.town/api/relay/v1/hosts"))
-      ).json()) as { hosts: Array<{ host_id: string }> };
-      assert.equal(hostsBody.hosts.length, 2);
+      ).json()) as Array<{ host_id: string }>;
+      assert.equal(hostsBody.length, 2);
 
       const tasksBody = (await (
         await poolDo.fetch(new Request("https://vapor.town/api/relay/v1/tasks"))
-      ).json()) as { tasks: Array<{ id: string; host_id: string }> };
-      assert.equal(tasksBody.tasks.length, 2);
+      ).json()) as Array<{ id: string; host_id: string }>;
+      assert.equal(tasksBody.length, 2);
       assert.equal(
-        tasksBody.tasks.find((t) => t.id === "task-2")?.host_id,
+        tasksBody.find((t) => t.id === "task-2")?.host_id,
         "macbook",
       );
 
       const projectsBody = (await (
         await poolDo.fetch(new Request("https://vapor.town/api/relay/v1/projects"))
-      ).json()) as { projects: Array<{ id: string; host_id: string }> };
-      assert.equal(projectsBody.projects.length, 2);
+      ).json()) as Array<{ id: string; host_id: string }>;
+      assert.equal(projectsBody.length, 2);
 
       // Verify RPC routing to owning host (task-2 lives on macbook -> host2Ws)
       const host2RpcReceived: Record<string, unknown>[] = [];
