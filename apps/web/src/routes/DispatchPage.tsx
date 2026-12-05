@@ -69,7 +69,7 @@ export function DispatchPage() {
                 name="dispatch"
                 shot="app-dispatch"
                 eager
-                alt="The Vapor menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, four subscriptions with usage bars, and Open VaporBrowser and Dispatch at the bottom."
+                alt="The Vapor menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with usage meters."
               />
             </div>
           </div>
@@ -93,7 +93,7 @@ export function DispatchPage() {
             figure={
               <PanelShot
                 name="tasks"
-                alt="The Vapor menu's Home tab. A summary reads 1 blocked, 3 working. Tasks are grouped under Blocked and Working, each with its model, project and window. The blocked one is waiting for approval to run a migration."
+                alt="The Vapor menu's Home tab. One session is under Needs you, asking for permission to run a migration. Three more are under Working, each with its project and model."
               />
             }
           >
@@ -108,8 +108,14 @@ export function DispatchPage() {
                 caps panes per window, so you never end up with six slivers.
               </li>
               <li>
-                Tasks waiting on you are listed first, under a red Blocked
-                heading. Click one to jump to its pane.
+                A session that needs a permission, an answer or a sign-in is
+                listed first, under Needs you, with what it is asking. The
+                menu bar shows how many there are. Click one to jump to its
+                pane.
+              </li>
+              <li>
+                Paste or drop files and images to send them with the prompt.
+                The field grows as you type; Return makes a new line.
               </li>
               <li>
                 Start a prompt with <code>@api</code> to name the project
@@ -124,14 +130,14 @@ export function DispatchPage() {
             figure={
               <PanelShot
                 name="accounts"
-                alt="Four accounts with 5-hour and weekly usage bars. One Claude account is at 100% and resets in 44 minutes."
+                alt="Four accounts, one line each, with 5-hour and weekly usage meters. One Claude account is at its 5-hour limit and comes back in 44 minutes."
               />
             }
           >
             <p>
-              One row per account: 5-hour and weekly usage, time to each reset,
-              sessions running now. A red bar means that account is at its
-              limit; the amber time is when it comes back.
+              One line per account: 5-hour and weekly usage, and the sessions
+              running now. A red meter means that account is at its limit; the
+              time beside it is when it comes back.
             </p>
             <p>
               Vapor reads these from Claude Code, Codex and Antigravity

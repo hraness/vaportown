@@ -182,7 +182,7 @@ export function HomePage() {
                 <PanelShot
                   name="dispatch"
                   eager
-                  alt="The Vapor menu: a task typed into the prompt, the project and agent pickers, and four subscriptions with their 5-hour and weekly usage bars."
+                  alt="The Vapor menu: a task typed into the prompt, the project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with their 5-hour and weekly usage."
                 />
               </div>
             </figure>
@@ -214,7 +214,7 @@ export function HomePage() {
             figure={
               <PanelShot
                 name="tasks"
-                alt="The Vapor menu's Home tab. A summary reads 1 blocked, 3 working. Below one account's usage bars, tasks are grouped under Blocked and Working, each with its model, project and window. The blocked one is waiting for approval to run a migration."
+                alt="The Vapor menu's Home tab. One session is under Needs you, asking for permission to run a migration. Three more are under Working, each with its project and model."
               />
             }
           >
@@ -234,8 +234,12 @@ export function HomePage() {
             </p>
             <ul>
               <li>
-                Tasks are sorted by what needs you: waiting on an answer first,
-                then working, then done.
+                A session that needs a permission, an answer or a sign-in is
+                listed first, with what it is asking, and counted in the menu
+                bar. Then working, then finished.
+              </li>
+              <li>
+                Paste or drop files and images to send them with the prompt.
               </li>
               <li>
                 Click a task to jump to its pane. Sessions you start yourself
@@ -254,13 +258,13 @@ export function HomePage() {
             figure={
               <PanelShot
                 name="accounts"
-                alt="Four accounts in the Vapor menu. One Claude account is at 100% of its 5-hour limit and resets in 44 minutes; the others show green bars."
+                alt="Four accounts in the Vapor menu, one line each. One Claude account is at its 5-hour limit and comes back in 44 minutes; the others show green meters."
               />
             }
           >
             <p>
-              Each account shows its 5-hour and weekly usage, the time until
-              each resets, and how many sessions are on it right now. Vapor's
+              Each account shows its 5-hour and weekly usage, when a spent one
+              comes back, and how many sessions are on it right now. Vapor's
               local service asks the vendors' own tools for the numbers; it
               does not estimate them.
             </p>
