@@ -18,6 +18,7 @@ export type AppShotName =
   | "first-run";
 
 export type BrowserShotName = "sign-in" | "two-factor" | "returned";
+export type PhoneShotName = "tasks" | "pool";
 
 export function PanelShot({
   name,
@@ -78,6 +79,58 @@ export function MenuBarPanel({
     <figure className="sl-desktop ps-solo" data-wallpaper={wallpaper} data-shot={shot}>
       <MenuBar />
       <PanelShot name={name} alt={alt} eager={eager} />
+    </figure>
+  );
+}
+
+/** Real Vapor for iOS simulator capture inside a minimal phone bezel. */
+export function PhoneShot({
+  name,
+  alt,
+  eager = false,
+}: {
+  readonly name: PhoneShotName;
+  readonly alt: string;
+  readonly eager?: boolean;
+}) {
+  return (
+    <div className="ps-phone">
+      <img
+        className="ps-phone-img"
+        src={`/product/ios-${name}.webp`}
+        alt={alt}
+        width={260}
+        height={564}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </div>
+  );
+}
+
+/** Mac menu bar panel beside the iOS companion app, rendered from both real apps' views. */
+export function AppDevicesHero({
+  shot,
+  wallpaper = "indigo",
+}: {
+  readonly shot?: string;
+  readonly wallpaper?: "indigo" | "sage" | "amber";
+}) {
+  return (
+    <figure className="sl-desktop ps-duo" data-wallpaper={wallpaper} data-shot={shot}>
+      <MenuBar />
+      <div className="ps-duo-stage">
+        <PanelShot
+          name="dispatch"
+          eager
+          alt="The Vapor macOS menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with usage meters."
+        />
+        <PhoneShot
+          name="tasks"
+          eager
+          alt="Vapor for iOS showing live multi-Mac Tasks across Mac Studio and MacBook: one blocked session waiting for input and one working session, above the Tasks, Pool, Hosts and Settings tab bar."
+        />
+      </div>
     </figure>
   );
 }

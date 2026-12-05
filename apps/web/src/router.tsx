@@ -23,8 +23,14 @@ const DocsPage = lazy(() =>
 const BrowserPage = lazy(() =>
   import("./routes/BrowserPage").then((m) => ({ default: m.BrowserPage })),
 );
-const RouterPage = lazy(() =>
-  import("./routes/RouterPage").then((m) => ({ default: m.RouterPage })),
+const HarnessPage = lazy(() =>
+  import("./routes/HarnessPage").then((m) => ({ default: m.HarnessPage })),
+);
+const StudioPage = lazy(() =>
+  import("./routes/StudioPage").then((m) => ({ default: m.StudioPage })),
+);
+const ForumPage = lazy(() =>
+  import("./routes/ForumPage").then((m) => ({ default: m.ForumPage })),
 );
 const ComparePage = lazy(() =>
   import("./routes/ComparePage").then((m) => ({ default: m.ComparePage })),
@@ -133,10 +139,31 @@ const vaporBrowserRoute = createRoute({
   },
 });
 
+const harnessRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/harness",
+  component: HarnessPage,
+});
+
 const routerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/router",
-  component: RouterPage,
+  beforeLoad: ({ location }) => {
+    const hash = location.hash.replace(/^#/, "");
+    throw redirect({ to: "/harness", ...(hash ? { hash } : {}), replace: true });
+  },
+});
+
+const studioRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/studio",
+  component: StudioPage,
+});
+
+const forumRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/forum",
+  component: ForumPage,
 });
 
 const appRoute = createRoute({
@@ -228,9 +255,12 @@ const deviceRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  harnessRoute,
   routerRoute,
   appRoute,
   dispatchRoute,
+  studioRoute,
+  forumRoute,
   browserRoute,
   vaporBrowserRoute,
   docsIndexRoute,

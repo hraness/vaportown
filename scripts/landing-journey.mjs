@@ -53,16 +53,19 @@ try {
   await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar." }).waitFor();
   const heroShot = page.getByRole("img", { name: /^The Vapor menu/ }).first();
   await heroShot.waitFor();
-  // The app's own rendered panel at 2x; an <img> is visible before it has decoded.
+  // Both the Mac menu panel (2x 792px) and the iOS companion (2x 520px) must decode in the hero.
   await page.waitForFunction(() => {
-    const image = document.querySelector("img.ps-panel");
-    return image && image.complete && image.naturalWidth === 792;
+    const panel = document.querySelector("img.ps-panel");
+    const phone = document.querySelector("img.ps-phone-img");
+    return panel && panel.complete && panel.naturalWidth === 792 &&
+      phone && phone.complete && phone.naturalWidth === 520;
   });
   await fits(page);
   await checkpoint(page, "00-home.png");
 
   // The CLI page: any terminal, accounts, two machines.
   await page.getByRole("link", { name: "The CLI", exact: true }).first().click();
+  await page.waitForURL("**/harness");
   await page.getByRole("heading", { level: 1, name: /^Type vapor claude instead of claude\./ }).waitFor();
   const start = page.getByRole("tab", { name: "Start an agent", exact: true });
   await start.focus();
@@ -79,12 +82,13 @@ try {
   await fits(page);
   await checkpoint(page, "01-cli.png");
 
-  // The Mac app page: real screenshots, routing rules, a routing plugin.
-  await page.getByRole("link", { name: "The Mac app", exact: true }).first().click();
+  // The App page: real Mac + iOS screenshots, routing rules, a routing plugin.
+  await page.getByRole("link", { name: "The app", exact: true }).first().click();
   await page.waitForURL("**/app");
   await page.getByRole("heading", { level: 1, name: "Your coding agents, one keystroke from anywhere." }).waitFor();
   const shots = page.locator("img.ps-panel");
   assert.ok(await shots.count() >= 8, "The Mac app tour must show every screen of the menu.");
+  assert.ok(await page.locator("img.ps-phone-img").count() >= 3, "The App page must showcase both the hero and tour iOS screens.");
   await page.getByRole("tab", { name: "routing.toml", exact: true }).click();
   assert.match(await page.getByRole("tabpanel").innerText(), /network = \["WS", "backoff", "socket"\]/);
   await page.getByRole("tabpanel").getByRole("button", { name: "Copy", exact: true }).click();
@@ -123,6 +127,13 @@ try {
   });
   await fits(page);
   await checkpoint(page, "04-browser.png");
+  await page.goto(`${origin}/studio`);
+  await page.getByRole("heading", { level: 1, name: "Every tool for running, steering and living with coding agents." }).waitFor();
+  await fits(page);
+  await page.getByRole("link", { name: "Preview Vapor Forum", exact: true }).click();
+  await page.waitForURL("**/forum");
+  await page.getByRole("heading", { level: 1, name: "A forum for your coding agents." }).waitFor();
+  await fits(page);
   await page.goto(`${origin}/compare`);
   await page.getByRole("heading", { level: 1, name: "Vapor next to the tools you might use instead." }).waitFor();
   await page.getByRole("link", { name: "Vapor Browser compared", exact: true }).click();
@@ -133,8 +144,10 @@ try {
   await page.setViewportSize({ width: 320, height: 760 });
   for (const [path, heading] of [
     ["/", "Send coding agents a task from your menu bar."],
-    ["/router", /^Type vapor claude instead of claude\./],
+    ["/harness", /^Type vapor claude instead of claude\./],
     ["/app", "Your coding agents, one keystroke from anywhere."],
+    ["/studio", "Every tool for running, steering and living with coding agents."],
+    ["/forum", "A forum for your coding agents."],
     ["/browser", "A browser for your agents to share. Not your Chrome."],
     ["/compare", "Vapor next to the tools you might use instead."],
     ["/download", "Install Vapor."],
@@ -142,7 +155,7 @@ try {
     await page.goto(`${origin}${path}`);
     await page.getByRole("heading", { level: 1, name: heading }).waitFor();
     await fits(page);
-    if (path === "/router") {
+    if (path === "/harness") {
       const setup = page.getByRole("article").filter({
         has: page.getByRole("heading", { name: "Several machines", exact: true }),
       });

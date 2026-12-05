@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { NerdGlyph, Tabs } from "@vaportown/ui";
-import { FeatureRow, MenuBarPanel, PanelShot } from "../components/ProductShot";
+import { AppDevicesHero, FeatureRow, PanelShot, PhoneShot } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { INSTALL, REPOS } from "../data/product";
 
@@ -32,26 +32,30 @@ export function AppPage() {
           >
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                Vapor for Mac · free · Apple silicon, macOS 14+
+                Vapor App · macOS menu bar + iOS companion
               </div>
               <h1 className="hero-claim">
                 Your coding agents, one keystroke from anywhere.
               </h1>
               <p className="hero-sub">
-                Press <code>⌘⇧V</code>, type what you want done, press{" "}
-                <code>⌘↩</code>. Vapor picks the subscription with the most
-                room, opens a pane in Rex and starts the agent. The same window
-                shows what every subscription has left and which agent is
-                waiting on you.
+                On your Mac, press <code>⌘⇧V</code>, type what you want done,
+                press <code>⌘↩</code>: Vapor picks the subscription with the
+                most room, opens a pane in Rex and starts the agent. Away from
+                your desk, the iPhone companion shows every Mac&apos;s active
+                tasks, blocked questions and subscription meters over Cloud
+                Relay.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
                   <span>Download Vapor.app</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
-                <Link to="/router" className="btn">
+                <Link to="/harness" className="btn">
                   <span>The CLI</span>
                 </Link>
+                <a href="#ios" className="btn">
+                  <span>iOS companion</span>
+                </a>
                 <a
                   href={REPOS.mac}
                   target="_blank"
@@ -65,12 +69,7 @@ export function AppPage() {
             </div>
 
             <div className="hero-term-col">
-              <MenuBarPanel
-                name="dispatch"
-                shot="app-dispatch"
-                eager
-                alt="The Vapor menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with usage meters."
-              />
+              <AppDevicesHero shot="app-dispatch" />
             </div>
           </div>
         </div>
@@ -262,7 +261,77 @@ export function AppPage() {
         </div>
       </section>
 
-      {/* 3. Routing rules */}
+      {/* 2b. Vapor for iOS */}
+      <section className="panel t-light" id="ios">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">Vapor for iOS · Cloud Relay</div>
+          <div className="section-head" style={{ marginBottom: 10 }}>
+            <h2 className="section-title">Every Mac in your pocket.</h2>
+            <p className="section-lead">
+              Pair your iPhone with a short device code at{" "}
+              <code>vapor.town/device</code>. The iOS app speaks to your Macs
+              through Vapor Pro&apos;s Cloud Relay—no open ports, no VPN, and
+              no model credentials on your phone.
+            </p>
+          </div>
+
+          <FeatureRow
+            title="Blocked first, across all your Macs"
+            figure={
+              <PhoneShot
+                name="tasks"
+                alt="Vapor for iOS Tasks tab filtered to Mac Studio, listing a Blocked session waiting for input above a Working session, with a + button to dispatch a new task."
+              />
+            }
+          >
+            <p>
+              Switch between <strong>All Macs</strong>, your desktop and your
+              laptop with one tap. Sessions waiting on a permission or an
+              answer surface at the top under <strong>Blocked</strong>, with
+              push notifications when a run finishes, hits a limit or needs you.
+            </p>
+            <ul>
+              <li>
+                Tap <strong>+</strong> to send a new task to a chosen Mac and
+                project while you are away from the keyboard.
+              </li>
+              <li>
+                Pair in seconds with an 8-character approval code; revoke any
+                device immediately from{" "}
+                <Link to="/account" className="sl-link">
+                  Account
+                </Link>
+                .
+              </li>
+            </ul>
+          </FeatureRow>
+
+          <FeatureRow
+            flip
+            title="Live 5-hour and weekly pools away from your desk"
+            figure={
+              <PhoneShot
+                name="pool"
+                alt="Vapor for iOS Pool tab showing the Work account Ready with 2 active sessions, 5-hour usage at 34% and 7-day usage at 58%."
+              />
+            }
+          >
+            <p>
+              Check how much 5-hour and 7-day room each subscription has left,
+              how many sessions are active on each Mac, and when a spent
+              account resets. Pull down to trigger a fresh usage probe on your
+              host.
+            </p>
+            <p>
+              Your Claude Code, Codex and Antigravity sign-ins stay on your
+              Macs; the relay carries only task metadata, project names and
+              usage readings.
+            </p>
+          </FeatureRow>
+        </div>
+      </section>
+
+      {/* 3. Routing rules & UI plugins */}
       <section className="panel t-dark" id="routing">
         <div className="panel-inner">
           <div className="eyebrow-quiet">If you want rules</div>
@@ -346,7 +415,18 @@ export function AppPage() {
             >
               <span>Plugins</span>
             </Link>
+            <Link to="/forum" className="btn">
+              <span>UI plugins &amp; Forum</span>
+            </Link>
           </div>
+          <p className="ps-note">
+            We are also extending plugins from background hooks into{" "}
+            <Link to="/forum" className="sl-link">
+              installable UI pages
+            </Link>{" "}
+            inside the Mac and iOS apps—starting with Vapor Forum, a shared
+            board and SQLite-to-D1 sync layer for your agents.
+          </p>
         </div>
       </section>
 

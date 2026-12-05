@@ -162,7 +162,7 @@ async function scanScroll(page, locator, state) {
 async function desktopDocs(page, size) {
   activeState = `docs-${size.width}`;
   await page.setViewportSize(size);
-  await page.goto(`${origin}/router`);
+  await page.goto(`${origin}/harness`);
   if (size.width === 1440) await checkpoint(page.locator("header"), "00-desktop-navigation.png");
   const trigger = page.getByRole("navigation", { name: "Primary navigation" })
     .getByRole("button", { name: "Docs", exact: true });
@@ -247,7 +247,7 @@ async function itemsStyle(page) {
 async function searchAndShortcuts(page, size) {
   activeState = `search-and-shortcuts-${size.width}`;
   await page.setViewportSize(size);
-  await page.goto(`${origin}/router`);
+  await page.goto(`${origin}/harness`);
   const trigger = page.getByRole("button", { name: "Open command palette", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Command Palette", exact: true });
@@ -282,7 +282,7 @@ async function searchAndShortcuts(page, size) {
   const routerOption = dialog.getByRole("option", { name: /^Vapor CLI/ });
   await routerOption.focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/router");
+  await page.waitForURL("**/harness");
   assert.equal(await dialog.count(), 0, "Enter must activate the focused option, not a different active result.");
   await trigger.focus();
   const originalOverflow = await page.evaluate(() => document.body.style.overflow);
@@ -311,7 +311,7 @@ async function searchAndShortcuts(page, size) {
 async function mobileDrawer(page, size) {
   activeState = `drawer-${size.width}`;
   await page.setViewportSize(size);
-  await page.goto(`${origin}/router`);
+  await page.goto(`${origin}/harness`);
   const trigger = page.getByRole("button", { name: "Open navigation menu", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Mobile navigation", exact: true });
@@ -344,7 +344,7 @@ async function mobileDrawer(page, size) {
   assert.equal(await dialog.count(), 0, "Download must close mobile navigation.");
   await trigger.click();
   await dialog.getByRole("button", { name: "CLI", exact: true }).click();
-  await page.waitForURL("**/router");
+  await page.waitForURL("**/harness");
   assert.equal(await dialog.count(), 0, "Navigation must close the drawer.");
 }
 
@@ -355,7 +355,7 @@ async function recovery(page) {
   const recover = page.getByRole("link", { name: "Browse documentation", exact: true });
   await recover.click();
   await page.waitForURL("**/docs/getting-started");
-  for (const [path, destination] of [["/dispatch", "/app"], ["/dispatch#routing", "/app#routing"], ["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
+  for (const [path, destination] of [["/dispatch", "/app"], ["/dispatch#routing", "/app#routing"], ["/router", "/harness"], ["/router#install", "/harness#install"], ["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
     await page.goto(`${origin}${path}`);
     await page.waitForURL(`${origin}${destination}`);
   }

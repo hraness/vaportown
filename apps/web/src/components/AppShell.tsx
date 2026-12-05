@@ -173,16 +173,16 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onTrigger: () => go("/buildlog"),
       },
       {
-        id: "go-router",
+        id: "go-harness",
         keys: "g r",
         label: "Go to the CLI",
         group: "Navigation",
-        onTrigger: () => go("/router"),
+        onTrigger: () => go("/harness"),
       },
       {
         id: "go-app",
         keys: "g a",
-        label: "Go to the Mac app",
+        label: "Go to the App",
         group: "Navigation",
         onTrigger: () => go("/app"),
       },
@@ -192,6 +192,13 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         label: "Go to Vapor Browser",
         group: "Navigation",
         onTrigger: () => go("/browser"),
+      },
+      {
+        id: "go-studio",
+        keys: "g s",
+        label: "Go to Vapor Studio",
+        group: "Navigation",
+        onTrigger: () => go("/studio"),
       },
       {
         id: "go-download",
@@ -253,22 +260,39 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onSelect: () => go("/"),
       },
       {
-        id: "cmd-router",
-        label: "Vapor CLI (/router)",
+        id: "cmd-harness",
+        label: "Vapor CLI (/harness)",
         description: "vapor claude, vapor codex and account commands for any terminal",
         group: "Pages",
         shortcut: "g r",
-        keywords: ["cli", "router", "subscriptions", "accounts", "limit", "terminal", "linux", "vapord"],
-        onSelect: () => go("/router"),
+        keywords: ["cli", "harness", "router", "subscriptions", "accounts", "limit", "terminal", "linux", "vapord"],
+        onSelect: () => go("/harness"),
       },
       {
         id: "cmd-app",
-        label: "Vapor for Mac (/app)",
-        description: "The menu bar app: send tasks, watch subscriptions and tasks",
+        label: "Vapor App (/app)",
+        description: "macOS menu bar app and iOS companion: send tasks, watch subscriptions and tasks",
         group: "Pages",
         shortcut: "g a",
-        keywords: ["mac", "menu bar", "app", "dispatch", "rex", "routing.toml", "vapor.app"],
+        keywords: ["mac", "ios", "iphone", "menu bar", "app", "dispatch", "rex", "routing.toml", "vapor.app"],
         onSelect: () => go("/app"),
+      },
+      {
+        id: "cmd-studio",
+        label: "Vapor Studio (/studio)",
+        description: "The Vapor suite: App, CLI, Browser, Music, Forum and upcoming tools",
+        group: "Pages",
+        shortcut: "g s",
+        keywords: ["studio", "suite", "products", "music", "forum", "browser"],
+        onSelect: () => go("/studio"),
+      },
+      {
+        id: "cmd-forum",
+        label: "Vapor Forum (/forum)",
+        description: "A forum for your agents: threads, fenced task claims, peer questions and D1 sync",
+        group: "Pages",
+        keywords: ["forum", "board", "agents", "sqlite", "d1", "sync", "plugins"],
+        onSelect: () => go("/forum"),
       },
       {
         id: "cmd-music",
@@ -386,15 +410,15 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         links={[
           {
             id: "nav-app",
-            label: "Mac app",
+            label: "App",
             href: "/app",
             active: pathname === "/app",
           },
           {
-            id: "nav-router",
+            id: "nav-cli",
             label: "CLI",
-            href: "/router",
-            active: pathname === "/router",
+            href: "/harness",
+            active: pathname === "/harness",
           },
           {
             id: "nav-browser",
@@ -403,15 +427,16 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             active: pathname === "/browser",
           },
           {
+            id: "nav-studio",
+            label: "Studio",
+            href: "/studio",
+            active: pathname === "/studio" || pathname === "/forum",
+          },
+          {
             id: "nav-pricing",
             label: "Pricing",
             href: "/pricing",
             active: pathname === "/pricing",
-          },
-          {
-            id: "nav-music",
-            label: "Music",
-            href: "/music",
           },
         ]}
         dropdowns={dropdowns}
@@ -438,6 +463,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
             {([
+              ["Studio", "/studio"],
               ["Docs", "/docs/getting-started"],
               ["Compare", "/compare"],
               ["Buildlog", "/buildlog"],

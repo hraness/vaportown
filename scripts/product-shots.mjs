@@ -21,7 +21,7 @@ const paths = args.filter(arg => arg.startsWith("/"));
 
 const SHOT_PAGES = ["/", "/app", "/browser"];
 const REVIEW_PAGES = [
-  "/", "/app", "/router", "/browser", "/compare", "/download", "/pricing",
+  "/", "/app", "/harness", "/studio", "/forum", "/browser", "/compare", "/download", "/pricing",
   "/docs/getting-started", "/docs/mac-app", "/docs/vapor-browser", "/docs/reset-claiming",
 ];
 
