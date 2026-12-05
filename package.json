@@ -44,6 +44,6 @@
     "playwright-core": "1.65.1",
     "postcss": "8.5.34",
     "tsx": "4.20.6",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
