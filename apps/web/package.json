@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tanstack/react-router": "1.132.0",
+    "@tanstack/react-router": "1.170.46",
     "@vaportown/adapters": "*",
     "@vaportown/contracts": "*",
     "@vaportown/db": "*",
@@ -18,14 +18,14 @@
     "@vaportown/mockups": "*",
     "@vaportown/ui": "*",
     "marked": "^18.4.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "shiki": "^4.6.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.7.0",
-    "@types/react": "19.1.2",
-    "@types/react-dom": "19.1.2",
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "4.5.2",
     "vite": "6.3.5",
     "wrangler": "4.171.0"
