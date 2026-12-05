@@ -299,15 +299,17 @@ export function HomePage() {
             </p>
           </div>
 
-          <Suspense fallback={<MockupFallback wallpaper="sage" />}>
-            <LiveMockupFrame
-              scenarioId="in-place-rotation"
-              initialThemeId="tokyo-night"
-              wallpaper="sage"
-              startMs={3200}
-              menuBarStatus="vapor · switching personal → work"
-            />
-          </Suspense>
+          <div data-shot="limit-switch">
+            <Suspense fallback={<MockupFallback wallpaper="sage" />}>
+              <LiveMockupFrame
+                scenarioId="in-place-rotation"
+                initialThemeId="tokyo-night"
+                wallpaper="sage"
+                startMs={3200}
+                menuBarStatus="vapor · switching pro-1 → pro-2"
+              />
+            </Suspense>
+          </div>
 
           <div className="cols-3" style={{ marginTop: 28 }}>
             <article className="col-card">
@@ -352,15 +354,17 @@ export function HomePage() {
             </p>
           </div>
 
-          <Suspense fallback={<MockupFallback wallpaper="amber" />}>
-            <LiveMockupFrame
-              scenarioId="codex-reset-claim"
-              initialThemeId="tokyo-night"
-              wallpaper="amber"
-              startMs={2400}
-              menuBarStatus="vapor · codex reset ready"
-            />
-          </Suspense>
+          <div data-shot="reset-claim">
+            <Suspense fallback={<MockupFallback wallpaper="amber" />}>
+              <LiveMockupFrame
+                scenarioId="codex-reset-claim"
+                initialThemeId="tokyo-night"
+                wallpaper="amber"
+                startMs={2400}
+                menuBarStatus="vapor · codex reset ready"
+              />
+            </Suspense>
+          </div>
 
           <div className="cols-3" style={{ marginTop: 28 }}>
             <article className="col-card">

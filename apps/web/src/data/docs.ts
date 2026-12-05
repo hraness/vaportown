@@ -648,7 +648,7 @@ max_panes_per_window = 1`,
           ],
         },
         callout:
-          "The service speaks plain HTTP and trusts whoever can reach it. Keep it on 127.0.0.1 and use a tunnel; do not expose it to a network.",
+          "On 127.0.0.1 the service trusts programs on this machine. It will not listen on any other address without a token (vapord --auth-token, or VAPOR_AUTH_TOKEN on both ends). The connection is plain HTTP, so a tunnel is the simpler and safer choice.",
       },
       {
         id: "osc-7501",

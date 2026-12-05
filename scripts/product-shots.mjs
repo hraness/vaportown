@@ -93,9 +93,13 @@ try {
         const name = await figure.getAttribute("data-shot");
         await figure.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
         await settle(page);
-        const bounds = await figure.boundingBox();
+        // A wrapper around a live mockup is captured as its desktop, without the playback controls.
+        const desktop = figure.locator(".sl-desktop").first();
+        const target = (await figure.evaluate(element => !element.classList.contains("sl-desktop"))) &&
+          await desktop.count() ? desktop : figure;
+        const bounds = await target.boundingBox();
         assert.ok(bounds && bounds.width > 200 && bounds.height > 200, `${name} did not render.`);
-        await figure.screenshot({ path: join(output, `${name}.png`) });
+        await target.screenshot({ path: join(output, `${name}.png`) });
         written.push(name);
       }
     }

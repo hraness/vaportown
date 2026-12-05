@@ -159,8 +159,8 @@ export function RouterPage() {
               What Vapor does when a subscription runs out.
             </h2>
             <p className="section-lead">
-              This replays a real sequence: a Claude Code session hits its
-              5-hour limit and continues on a second account.
+              A replay of the sequence: a Claude Code session hits its 5-hour
+              limit and continues on a second account.
             </p>
           </div>
 
@@ -179,7 +179,7 @@ export function RouterPage() {
               initialThemeId="tokyo-night"
               wallpaper="sage"
               startMs={3200}
-              menuBarStatus="vapor · switching personal → work"
+              menuBarStatus="vapor · switching pro-1 → pro-2"
             />
           </Suspense>
 

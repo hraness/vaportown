@@ -162,7 +162,7 @@ describe("SCENARIOS", () => {
     const rotConfirm = rotation.evaluate(3500);
     const rotSwapped = rotation.evaluate(6000);
     assert.equal(rotEarly.layout, "split-v");
-    assert.equal(rotConfirm.callout?.title, "confirming_original");
+    assert.equal(rotConfirm.callout?.title, "Limit reached");
     assert.equal(rotSwapped.panes[0]?.tui.kind, "claude");
     if (rotSwapped.panes[0]?.tui.kind === "claude") {
       assert.equal(rotSwapped.panes[0].tui.account, "claude:pro-2");
