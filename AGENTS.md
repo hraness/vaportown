@@ -60,7 +60,7 @@ Canvas and standalone SVG use `VAPOR_FONT_FAMILY` from `@vaportown/ui/typography
 
 ## Visual & User Journey Verification (`ra`)
 
-- `ra.config.ts` defines the canonical visual states (`home`, `router`, `dispatch`, `docs-getting-started`, `docs-rex-dispatch`, `docs-rotation`, `auth`, `not-found`) across `desktop`, `phone`, `phone.dark`, and `narrow` viewports with a closed-world mock for `/api/*`.
+- `ra.config.ts` defines the canonical visual states (`home`, `router`, `app`, `docs-getting-started`, `docs-rex-dispatch`, `docs-rotation`, `auth`, `not-found`) across `desktop`, `phone`, `phone.dark`, and `narrow` viewports with a closed-world mock for `/api/*`.
 - Replay locally against a fresh build: run `npm run build`, start `node scripts/serve-cloud-journeys.mjs` outside the browser lease, then run `ra check --url http://127.0.0.1:PORT` against its printed loopback address under the browser lease. Stop the server afterwards. `VAPOR_URL` can instead supply that external origin; the config never starts a server inside a browser lease. Against production use `ra check --url https://vapor.town`.
 - When changing `@vaportown/ui` primitives, navigation, or layout chrome, run `ra check --url URL` against the external server and inspect any reported contrast, overflow, or focus findings before merging.
 - Open overlays are canonical states too: `docs-menu`, `mobile-navigation`, `command-search`, and `keyboard-shortcuts`. Page-load screenshots do not verify hidden controls. Their `expect` checks measure composited computed text contrast, including nearly identical ink/background colors that painted-delta scanners can skip.

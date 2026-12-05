@@ -30,7 +30,7 @@
 
 Vapor is a free menu bar app and CLI for sending tasks to coding agents and using more than one AI subscription. This repo is its website, [vapor.town](https://vapor.town):
 
-- **Product pages** for [the Mac app](https://vapor.town/dispatch), [the CLI](https://vapor.town/router) and [Vapor Browser](https://vapor.town/browser), plus [how Vapor compares](https://vapor.town/compare) with other tools.
+- **Product pages** for [the Mac app](https://vapor.town/app), [the CLI](https://vapor.town/router) and [Vapor Browser](https://vapor.town/browser), plus [how Vapor compares](https://vapor.town/compare) with other tools.
 - **Docs**, as pages and as plain Markdown for agents (`/docs/*.md`, `/llms.txt`).
 - **[Buildlog](https://vapor.town/buildlog)**, the record of how Vapor is being built.
 - **Vapor Pro**: sign-in, billing and the relay that links several machines.

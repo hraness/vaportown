@@ -119,7 +119,7 @@ export function DownloadPage() {
           >
             Getting started →
           </Link>
-          <Link to="/dispatch" className="btn">
+          <Link to="/app" className="btn">
             The Mac app →
           </Link>
           <Link to="/browser" className="btn">

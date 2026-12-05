@@ -338,7 +338,7 @@ export default {
           "/",
           "/pricing",
           "/router",
-          "/dispatch",
+          "/app",
           "/music",
           "/browser",
           "/compare",

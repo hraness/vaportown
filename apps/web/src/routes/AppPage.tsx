@@ -20,7 +20,7 @@ const NEEDS = [
   ],
 ] as const;
 
-export function DispatchPage() {
+export function AppPage() {
   return (
     <>
       {/* 1. Hero */}

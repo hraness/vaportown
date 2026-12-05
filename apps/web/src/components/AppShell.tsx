@@ -180,11 +180,11 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onTrigger: () => go("/router"),
       },
       {
-        id: "go-dispatch",
-        keys: "g p",
+        id: "go-app",
+        keys: "g a",
         label: "Go to the Mac app",
         group: "Navigation",
-        onTrigger: () => go("/dispatch"),
+        onTrigger: () => go("/app"),
       },
       {
         id: "go-browser",
@@ -262,13 +262,13 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onSelect: () => go("/router"),
       },
       {
-        id: "cmd-dispatch",
-        label: "Vapor for Mac (/dispatch)",
+        id: "cmd-app",
+        label: "Vapor for Mac (/app)",
         description: "The menu bar app: send tasks, watch subscriptions and tasks",
         group: "Pages",
-        shortcut: "g p",
+        shortcut: "g a",
         keywords: ["mac", "menu bar", "app", "dispatch", "rex", "routing.toml", "vapor.app"],
-        onSelect: () => go("/dispatch"),
+        onSelect: () => go("/app"),
       },
       {
         id: "cmd-music",
@@ -385,10 +385,10 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onBrandClick={() => go("/")}
         links={[
           {
-            id: "nav-dispatch",
+            id: "nav-app",
             label: "Mac app",
-            href: "/dispatch",
-            active: pathname === "/dispatch",
+            href: "/app",
+            active: pathname === "/app",
           },
           {
             id: "nav-router",

@@ -465,7 +465,7 @@ export function BrowserPage() {
               <span>Vapor Browser guide</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
-            <Link to="/dispatch" className="btn">
+            <Link to="/app" className="btn">
               <span>The Mac app</span>
             </Link>
             <Link to="/download" className="btn">
