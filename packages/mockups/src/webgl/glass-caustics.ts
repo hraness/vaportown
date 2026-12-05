@@ -741,7 +741,7 @@ vec3 shadeTable(vec3 pl3, vec3 rd, bool full) {
   if (rho < uG.x) ao = 0.82;
   vec3 amb = vec3(0.28, 0.18, 0.11) * ao;
   if (rho < uG.x) {
-    Lt += vec3(0.58, 0.52, 0.42) * uSinEl * smoothstep(uG.x, uG.x - 0.6, rho);
+    Lt += vec3(0.58, 0.52, 0.42) * uSinEl * (1.0 - smoothstep(uG.x - 0.6, uG.x, rho));
   }
   vec3 col = alb * uSunI * (uSunCol * Lt + amb);
   if (full) {

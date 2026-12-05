@@ -557,7 +557,7 @@ void main() {
   if (astern > -6.0 && astern < 64.0 && abs(abeam) < 13.0) {
     float spread = 0.8 + max(astern, 0.0) * 0.12;
     float wakeNoise = fbm2(vWorldPos.xz * 0.9 - windDir * (uTime * 0.2));
-    float core = smoothstep(spread, spread * 0.35, abs(abeam))
+    float core = (1.0 - smoothstep(spread * 0.35, spread, abs(abeam)))
                * exp(-max(astern, 0.0) / 26.0) * smoothstep(-6.0, -2.5, astern);
     float arms = exp(-sq((abs(abeam) - spread * 1.4) / 0.5))
                * exp(-max(astern, 0.0) / 38.0) * smoothstep(-4.0, 1.0, astern);

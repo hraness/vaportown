@@ -259,7 +259,7 @@ vec3 shadeMoon(vec2 d, vec3 mRight, vec3 mUp, vec3 moonDir, vec3 sunDir) {
   for (int i = 0; i < ${LUNAR_MARIA.length}; i++) {
     float ang = acos(clamp(dot(p, LUNAR_MARIA[i].xyz), -1.0, 1.0));
     float r = LUNAR_MARIA[i].w * (0.80 + 0.42 * edgeNoise + 0.16 * (edgeFine - 0.5));
-    mare = max(mare, smoothstep(r, r * 0.62, ang));
+    mare = max(mare, 1.0 - smoothstep(r * 0.62, r, ang));
   }
 
   float relief = lunarRelief(p);
@@ -527,7 +527,7 @@ void main() {
 
       float wakeT = clamp((along - segLo) / max(trailLen, 1e-4), 0.0, 1.0);
       float streakWidth = mix(0.0004, 0.0011, wakeT);
-      float streakCore = smoothstep(streakWidth, 0.0, perpDist) * step(segLo, along) * step(along, headDist + 0.002);
+      float streakCore = (1.0 - smoothstep(0.0, streakWidth, perpDist)) * step(segLo, along) * step(along, headDist + 0.002);
       float headSpark = exp(-length(dir - pHead) * 1300.0) * sin(uProg * PI);
 
       vec3 meteorCol = mix(vec3(1.1, 0.65, 0.28), vec3(0.65, 1.85, 1.55), pow(wakeT, 1.6));
@@ -561,31 +561,30 @@ void main() {
   }
 
   // --- 4. The Moon ------------------------------------------------------
+  // Low over the sea the Moon is dimmed and reddened by the long air path.
+  float lowMoon = 1.0 - smoothstep(0.0, 0.20, moonDir.y);
+  // Disk coordinates for every pixel, so the edge's screen-space derivative
+  // is taken outside any branch that only some pixels enter.
+  vec3 moonUp = normalize(uPoleDir - moonDir * dot(uPoleDir, moonDir));
+  vec3 moonRight = cross(moonDir, moonUp);
+  vec3 moonRel = dir - moonDir;
+  moonRel.y *= 1.0 + 0.16 * lowMoon * lowMoon;
+  vec2 moonDisk = vec2(dot(moonRel, moonRight), dot(moonRel, moonUp)) / MOON_RADIUS;
+  float moonR = length(moonDisk);
+  float moonEdge = fwidth(moonR) * 1.25 + 1e-4;
   if (moonDir.y > -0.05 && diskHorizonClip > 0.001) {
     // Exposure: the sunlit Moon dazzles at night and is only a pale disk by day.
     float moonExposure = mix(2.35, 0.50, uDaylight) * mix(0.72, 1.0, uNight);
-    // Low over the sea the Moon is dimmed and reddened by the long air path.
-    float lowMoon = 1.0 - smoothstep(0.0, 0.20, moonDir.y);
     vec3 pathTint = mix(vec3(1.0), vec3(1.0, 0.72, 0.42), lowMoon * 0.75) * (1.0 - 0.35 * lowMoon);
 
     float haloVis = moonUpVis * (0.15 + 0.85 * uNight) * (1.0 - overcast * 0.6);
     float halo = exp(-moonAngle * 85.0) * 0.50 + exp(-moonAngle * 22.0) * 0.085 + exp(-moonAngle * 6.5) * 0.018;
     sky += vec3(0.62, 0.72, 0.92) * pathTint * halo * haloVis * diskHorizonClip;
 
-    // Disk coordinates for every pixel, so the edge's screen-space derivative
-    // is taken outside the branch that only the disk's pixels enter.
-    vec3 mUp = normalize(uPoleDir - moonDir * dot(uPoleDir, moonDir));
-    vec3 mRight = cross(moonDir, mUp);
-    float squash = 1.0 + 0.16 * lowMoon * lowMoon;
-    vec3 rel = dir - moonDir;
-    rel.y *= squash;
-    vec2 d = vec2(dot(rel, mRight), dot(rel, mUp)) / MOON_RADIUS;
-    float r = length(d);
-    float aa = fwidth(r) * 1.25 + 1e-4;
     if (moonAngle < MOON_RADIUS * 1.25) {
-      float disk = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, r)) * diskHorizonClip * moonUpVis;
+      float disk = (1.0 - smoothstep(1.0 - moonEdge, 1.0 + moonEdge, moonR)) * diskHorizonClip * moonUpVis;
       if (disk > 0.001) {
-        vec3 moonRadiance = shadeMoon(d / max(r, 1.0), mRight, mUp, moonDir, sunDir);
+        vec3 moonRadiance = shadeMoon(moonDisk / max(moonR, 1.0), moonRight, moonUp, moonDir, sunDir);
         // The dark limb is the sky itself by day and earthshine by night.
         // The air in front of the Moon still glows, so its light adds to the sky:
         // the dark limb stays sky-coloured by day and shows earthshine by night.

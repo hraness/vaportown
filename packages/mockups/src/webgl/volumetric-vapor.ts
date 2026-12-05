@@ -131,11 +131,11 @@ float collarAt(vec3 p, vec3 collar, float seaY) {
 
 float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
   float edgeX = smoothstep(uBoxMin.x, uBoxMin.x + 36.0, p.x)
-              * smoothstep(uBoxMax.x, uBoxMax.x - 32.0, p.x);
+              * (1.0 - smoothstep(uBoxMax.x - 32.0, uBoxMax.x, p.x));
   float edgeZ = smoothstep(uBoxMin.z, uBoxMin.z + 40.0, p.z)
-              * smoothstep(uBoxMax.z, uBoxMax.z - 14.0, p.z);
+              * (1.0 - smoothstep(uBoxMax.z - 14.0, uBoxMax.z, p.z));
   float edgeY = smoothstep(seaY + 0.3, seaY + 2.8, p.y)
-              * smoothstep(uBoxMax.y, uBoxMax.y - 4.0, p.y);
+              * (1.0 - smoothstep(uBoxMax.y - 4.0, uBoxMax.y, p.y));
 
   float boxEnv = edgeX * edgeZ * edgeY;
   if (boxEnv < 0.002) return 0.0;

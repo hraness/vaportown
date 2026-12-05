@@ -139,6 +139,8 @@ const COMPACT_HUD_QUERY = "(max-width: 760px)";
 // A visit is a page load, not a mount: coming back to the home page inside the
 // app (or a development double-mount) is the same visit.
 let visitRecordedThisLoad = false;
+// The record as this page last knew it, so a remount still has it when storage is blocked.
+let sessionHabitat: HabitatState | null = null;
 
 const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
 
@@ -519,16 +521,13 @@ export function StageWebGL({
       }
     }
 
-    // The visitor's habitat record: read once, counted as a visit, and added to
-    // whenever something rare happens while they are watching. Held hours used
-    // for inspection never write to it.
     let islandLife: IslandLifeAssembly | null = null;
     // The visitor's record. Another tab may be writing it too, so every change
     // starts from what storage holds now; a record from a newer version of this
     // page is read but never written back, because this code would drop what it
-    // does not know.
+    // does not know. Held hours used for inspection never count as a visit.
     let habitatWritable = true;
-    let habitat: HabitatState = newHabitat(localWorldMs());
+    let habitat: HabitatState = sessionHabitat ?? newHabitat(localWorldMs());
     const loadHabitat = (): HabitatState => {
       try {
         const raw = window.localStorage.getItem(HABITAT_STORAGE_KEY);
@@ -548,6 +547,7 @@ export function StageWebGL({
     };
     const changeHabitat = (change: (current: HabitatState) => HabitatState): void => {
       habitat = change(loadHabitat());
+      sessionHabitat = habitat;
       if (habitatWritable) {
         try {
           window.localStorage.setItem(HABITAT_STORAGE_KEY, serializeHabitat(habitat));
@@ -558,7 +558,7 @@ export function StageWebGL({
       publishHabitat();
     };
     habitat = loadHabitat();
-    if (!visitRecordedThisLoad) {
+    if (!visitRecordedThisLoad && !isFrozen) {
       // Once per page load, however often the stage mounts.
       visitRecordedThisLoad = true;
       changeHabitat((current) => recordVisit(current, localWorldMs()));
@@ -977,8 +977,9 @@ export function StageWebGL({
     const jumpToPreset = (id: TimePresetId): void => {
       const from = isFrozen ? worldMs : isLive ? localWorldMs() : worldMs;
       const at = findNextOccurrence(id, from);
-      setWorldMs(at, isFrozen);
+      // Mark the new moment first: refreshing clears a preset the island has left.
       presetAtMs = at;
+      setWorldMs(at, isFrozen);
     };
 
     const goLive = (): void => {

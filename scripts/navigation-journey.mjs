@@ -403,6 +403,11 @@ async function mockupOrbit(page) {
   const coastalControls = showcase.getByRole("group", { name: "Coastal time of day and sea state", exact: true });
   await coastalControls.waitFor(graphicsWait);
   await inspect(page, coastalControls, "desktop-seascape-controls");
+  // Going from one preset straight to another must leave the new one marked.
+  const dawnBtn = coastalControls.getByRole("button", { name: "Dawn", exact: true });
+  await dawnBtn.click(graphicsWait);
+  await page.waitForFunction(() => window.__VAPOR_SEASCAPE_TELEMETRY__?.live === false, undefined, graphicsWait);
+  assert.equal(await dawnBtn.getAttribute("aria-pressed"), "true", "Dawn must read as the chosen moment.");
   const starsBtn = coastalControls.getByRole("button", { name: "Stars", exact: true });
   await starsBtn.click(graphicsWait);
   assert.equal(await starsBtn.getAttribute("aria-pressed"), "true", "Stars preset must mark itself active.");
