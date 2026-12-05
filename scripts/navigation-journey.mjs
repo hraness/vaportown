@@ -101,7 +101,7 @@ async function freshPage(touch = false, graphics = false) {
     return route.continue();
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(graphics ? canvasReadyBudget : 10_000);
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
     if (["warning", "error"].includes(message.type()) && consoleWarnings.length < 40) {
@@ -402,7 +402,9 @@ async function mockupOrbit(page) {
     const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
     return element && getComputedStyle(element).cursor === "grab";
   }, undefined, graphicsWait);
-  await canvas.click(graphicsWait);
+  const initialBounds = await canvas.boundingBox();
+  assert.ok(initialBounds, "Orbit needs the real rendered canvas.");
+  await page.mouse.click(initialBounds.x + initialBounds.width / 2, initialBounds.y + initialBounds.height / 2);
   assert.equal(await showcase.getByRole("button").count(), 0,
     "Clicking without dragging must keep Lock hidden.");
   await dragShowcase(page, canvas, graphicsWait);
@@ -467,12 +469,13 @@ try {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto(origin);
       assert.ok(await page.evaluate(() => matchMedia("(pointer: coarse)").matches));
+      const graphicsWait = { timeout: canvasReadyBudget };
       const coarseShowcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
       const orbit = coarseShowcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
       await canvasReady(page, "coarse-pointer-canvas-ready");
-      await orbit.waitFor();
-      assert.equal((await orbit.textContent())?.trim(), "Orbit", "Roomy touch screens must start locked.");
-      await orbit.click();
+      await orbit.waitFor(graphicsWait);
+      assert.equal((await orbit.textContent(graphicsWait))?.trim(), "Orbit", "Roomy touch screens must start locked.");
+      await orbit.click(graphicsWait);
       assert.equal(await coarseShowcase.getByRole("button").count(), 0,
         "After tapping Orbit on touch screens, the button must disappear until dragged.");
       receipts.push({ state: activeState, locked: true, hiddenAfterOrbit: true });
@@ -498,7 +501,7 @@ try {
         page: page ? await boundedDiagnostics(page) : null,
       }, null, 2));
       if (page) {
-        await page.screenshot({ path: join(output, "failure-viewport.png") });
+        await page.screenshot({ path: join(output, "failure-viewport.png"), timeout: canvasReadyBudget });
         for (const overlay of (await page.locator(".ui-popover, .ui-modal, .ui-drawer").all()).reverse()) {
           if (await overlay.isVisible() && await overlay.evaluate(element => !element.closest("[inert]"))) {
             await overlay.screenshot({ path: join(output, "failure-overlay.png") });
