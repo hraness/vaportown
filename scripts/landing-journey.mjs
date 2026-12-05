@@ -50,61 +50,114 @@ try {
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(origin);
-  await page.getByRole("link", { name: "Subscription & Device Router", exact: true }).first().click();
-  await page.getByRole("heading", { name: "Route subscriptions and devices. Keep your exact terminal." }).waitFor();
-
-  const wrap = page.getByRole("tab", { name: "Wrap Any CLI", exact: true });
-  await wrap.focus();
-  await page.keyboard.press("ArrowRight");
-  assert.equal(await page.getByRole("tab", { name: "Shared Fleet Pool", exact: true }).getAttribute("aria-selected"), "true");
-  assert.match(await page.getByRole("tabpanel").innerText(), /ssh -N -L 17845/);
-  await page.keyboard.press("ArrowRight");
-  await page.getByRole("tabpanel").getByRole("button", { name: "Copy", exact: true }).click();
-  const rules = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(rules, /\[\[rules\]\]\nproject = "payments"/);
-  assert.match(rules, /set_provider = "codex"/);
-  assert.ok(!rules.includes("$"), "Copied config includes a shell prompt.");
+  await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar." }).waitFor();
+  const heroShot = page.getByRole("img", { name: /^The Vapor menu/ }).first();
+  await heroShot.waitFor();
+  // The app's own rendered panel at 2x; an <img> is visible before it has decoded.
+  await page.waitForFunction(() => {
+    const image = document.querySelector("img.ps-panel");
+    return image && image.complete && image.naturalWidth === 792;
+  });
   await fits(page);
-  await checkpoint(page, "01-router.png");
+  await checkpoint(page, "00-home.png");
 
-  await page.getByRole("link", { name: "Explore Dispatch", exact: true }).first().click();
-  await page.getByRole("heading", { name: "Floating calm across every coding agent you run." }).waitFor();
+  // The CLI page: any terminal, accounts, two machines.
+  await page.getByRole("link", { name: "The CLI", exact: true }).first().click();
+  await page.getByRole("heading", { level: 1, name: /^Type vapor claude instead of claude\./ }).waitFor();
+  const start = page.getByRole("tab", { name: "Start an agent", exact: true });
+  await start.focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.getByRole("tab", { name: "Your accounts", exact: true }).getAttribute("aria-selected"), "true");
+  assert.match(await page.getByRole("tabpanel").innerText(), /vapor pool claim-reset codex:team/);
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.getByRole("tab", { name: "Two machines", exact: true }).getAttribute("aria-selected"), "true");
+  assert.match(await page.getByRole("tabpanel").innerText(), /ssh -N -L 17845/);
+  await page.getByRole("tabpanel").getByRole("button", { name: "Copy", exact: true }).click();
+  const tunnel = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(tunnel, /export VAPOR_DAEMON_URL=http:\/\/127\.0\.0\.1:17845/);
+  assert.ok(!tunnel.includes("$ "), "Copied commands include a shell prompt.");
+  await fits(page);
+  await checkpoint(page, "01-cli.png");
+
+  // The Mac app page: real screenshots, routing rules, a routing plugin.
+  await page.getByRole("link", { name: "The Mac app", exact: true }).first().click();
+  await page.getByRole("heading", { level: 1, name: "Your coding agents, one keystroke from anywhere." }).waitFor();
+  const shots = page.locator("img.ps-panel");
+  assert.ok(await shots.count() >= 8, "The Mac app tour must show every screen of the menu.");
   await page.getByRole("tab", { name: "routing.toml", exact: true }).click();
   assert.match(await page.getByRole("tabpanel").innerText(), /network = \["WS", "backoff", "socket"\]/);
-  await page.getByRole("tab", { name: "Custom Router Plugin", exact: true }).click();
+  await page.getByRole("tabpanel").getByRole("button", { name: "Copy", exact: true }).click();
+  const rules = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(rules, /\[\[rules\]\]\nproject = "api"/);
+  assert.match(rules, /set_provider = "codex"/);
+  assert.ok(!rules.includes("$"), "Copied config includes a shell prompt.");
+  await page.getByRole("tab", { name: "A routing plugin", exact: true }).click();
   await page.getByRole("tabpanel").getByRole("button", { name: "Copy", exact: true }).click();
   const plugin = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(plugin, /import \{ readFileSync \} from "node:fs"/);
   assert.match(plugin, /JSON.stringify\(\{ window_label, provider: "codex" \}\)/);
   await fits(page);
-  await checkpoint(page, "02-dispatch.png");
+  await checkpoint(page, "02-mac-app.png");
 
-  await page.getByRole("link", { name: "Rex Task Dispatch Docs", exact: true }).click();
+  await page.getByRole("link", { name: "Dispatch and routing guide", exact: true }).click();
   await page.waitForURL("**/docs/rex-task-dispatch");
   await page.getByRole("heading", { name: /^Routing Rules and Capability Hooks/ }).waitFor();
+
+  // Recovery: an unknown address leads back to the index.
   await page.goto(`${origin}/no-such-coordinate`);
   await page.getByRole("heading", { name: "Nothing at this coordinate.", exact: true }).waitFor();
   await checkpoint(page, "03-recovery.png");
   await page.getByRole("link", { name: "Back to Index", exact: true }).click();
   await page.waitForURL(`${origin}/`);
-  await page.getByRole("link", { name: "Subscription & Device Router", exact: true }).first().waitFor();
+  await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar." }).waitFor();
 
-  await page.setViewportSize({ width: 320, height: 760 });
-  await page.goto(`${origin}/router`);
-  await page.getByRole("heading", { name: "Route subscriptions and devices. Keep your exact terminal." }).waitFor();
-  await fits(page);
-  const setup = page.getByRole("article").filter({
-    has: page.getByRole("heading", { name: "Multi-Mac / Tailscale Fleet", exact: true }),
+  // The browser page and the comparison page.
+  await page.goto(`${origin}/browser`);
+  await page.getByRole("heading", { level: 1, name: "A browser for your agents to share. Not your Chrome." }).waitFor();
+  const handoff = page.locator(".ps-win img").first();
+  await handoff.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const image = document.querySelector(".ps-win img");
+    return image && image.complete && image.naturalWidth === 2080;
   });
-  assert.ok(await setup.evaluate(element => element.getBoundingClientRect().width >= 240), "Setup text is squeezed into a narrow table column.");
-  await checkpoint(page, "04-router-phone.png");
-  await page.getByRole("link", { name: "Explore Dispatch", exact: true }).first().click();
-  await page.getByRole("heading", { name: "Floating calm across every coding agent you run." }).waitFor();
-  await page.getByRole("tab", { name: "Custom Router Plugin", exact: true }).click();
   await fits(page);
-  await checkpoint(page, "05-dispatch-phone.png");
+  await checkpoint(page, "04-browser.png");
+  await page.goto(`${origin}/compare`);
+  await page.getByRole("heading", { level: 1, name: "Vapor next to the tools you might use instead." }).waitFor();
+  await page.getByRole("link", { name: "Vapor Browser compared", exact: true }).click();
+  await page.waitForURL("**/browser#compare");
+  await fits(page);
+
+  // Phone.
+  await page.setViewportSize({ width: 320, height: 760 });
+  for (const [path, heading] of [
+    ["/", "Send coding agents a task from your menu bar."],
+    ["/router", /^Type vapor claude instead of claude\./],
+    ["/dispatch", "Your coding agents, one keystroke from anywhere."],
+    ["/browser", "A browser for your agents to share. Not your Chrome."],
+    ["/compare", "Vapor next to the tools you might use instead."],
+    ["/download", "Install Vapor."],
+  ]) {
+    await page.goto(`${origin}${path}`);
+    await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+    await fits(page);
+    if (path === "/router") {
+      const setup = page.getByRole("article").filter({
+        has: page.getByRole("heading", { name: "Several machines", exact: true }),
+      });
+      assert.ok(await setup.evaluate(element => element.getBoundingClientRect().width >= 240), "Setup text is squeezed into a narrow column.");
+      await checkpoint(page, "05-cli-phone.png");
+    }
+    if (path === "/dispatch") {
+      await page.getByRole("tab", { name: "A routing plugin", exact: true }).click();
+      await fits(page);
+      await checkpoint(page, "06-mac-app-phone.png");
+    }
+    if (path === "/") await checkpoint(page, "07-home-phone.png");
+    if (path === "/browser") await checkpoint(page, "08-browser-phone.png");
+  }
   assert.deepEqual(errors, [], "Uncaught page errors.");
-  console.log("Router and dispatch journey passed on desktop and 320px phone; docs and unknown-route recovery passed.");
+  console.log("Home, CLI, Mac app, browser, compare and download passed on desktop and a 320px phone; docs and unknown-route recovery passed.");
 } finally {
   await owned.close();
 }

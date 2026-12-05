@@ -35,24 +35,24 @@ interface MagicLinkResponse {
 
 const VALUE_PROPS = [
   {
-    title: "Cloud Relay across all your Macs",
+    title: "Cloud Relay across your machines",
     detail:
-      "See accounts, leases, tasks, and projects across your connected Macs, and choose where each task runs.",
+      "Sign in from the Mac app's Settings, or with vapor login on a Mac or Linux machine. A picker in the menu, or the vapor command, then shows the accounts, tasks and projects on any of your machines and sends tasks there. No tunnels or open ports.",
   },
   {
-    title: "Vapor iOS companion app",
+    title: "iPhone app, in development",
     detail:
-      "Monitor active sessions, dispatch tasks, hold or unhold accounts, and focus terminals right from your iPhone.",
+      "An iPhone companion for watching sessions and sending tasks is being built. It is not available yet and will be part of Pro when it ships.",
   },
   {
-    title: "Push alerts on your iPhone",
+    title: "iPhone alerts, with the app",
     detail:
-      "Get notified immediately when an account hits a rate limit, becomes reset-eligible, hands off, or a task waits or fails.",
+      "Alerts for a limit, a reset, a switch or a task that needs you will arrive with the iPhone app. Until then, notifications are on the Mac.",
   },
   {
     title: "Provider credentials stay local",
     detail:
-      "Your Claude Code and Codex credentials stay on your Macs. The authenticated relay forwards live status and remote controls.",
+      "Your Claude Code and Codex credentials stay on your machines. The relay carries task prompts, project names, account labels and usage numbers, not terminal output or sign-ins.",
   },
 ] as const;
 
@@ -225,15 +225,15 @@ export function PricingPage() {
             <strong>PRICING // VAPOR PRO</strong>
           </span>
           <span>LOCAL CLI &amp; MAC APP: FREE</span>
-          <span>CLOUD RELAY &amp; IOS: $10/MO</span>
+          <span>CLOUD RELAY: $10/MO</span>
         </div>
 
         <div className="section-head" style={{ marginBottom: 24 }}>
-          <h1 className="section-title">One plan. Every Mac &amp; iPhone.</h1>
+          <h1 className="section-title">Free on one machine. $10 a month across several.</h1>
           <p className="section-lead">
-            Vapor local CLI and macOS app are free forever. Add Vapor Pro for
-            Cloud Relay across all your Macs, the Vapor iOS companion, and
-            push alerts.
+            The CLI, the Mac app and Vapor Browser are free. Vapor Pro adds
+            Cloud Relay, which links your machines so each can see and send
+            tasks to the others.
           </p>
         </div>
 

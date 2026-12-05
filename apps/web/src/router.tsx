@@ -26,6 +26,9 @@ const BrowserPage = lazy(() =>
 const RouterPage = lazy(() =>
   import("./routes/RouterPage").then((m) => ({ default: m.RouterPage })),
 );
+const ComparePage = lazy(() =>
+  import("./routes/ComparePage").then((m) => ({ default: m.ComparePage })),
+);
 const DispatchPage = lazy(() =>
   import("./routes/DispatchPage").then((m) => ({ default: m.DispatchPage })),
 );
@@ -196,6 +199,12 @@ const pricingRoute = createRoute({
   component: PricingPage,
 });
 
+const compareRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/compare",
+  component: ComparePage,
+});
+
 const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/account",
@@ -222,6 +231,7 @@ const routeTree = rootRoute.addChildren([
   changelogRoute,
   downloadRoute,
   pricingRoute,
+  compareRoute,
   accountRoute,
   deviceRoute,
   authRoute,

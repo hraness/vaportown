@@ -20,21 +20,21 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
 
   const phaseLabels = [
     "Active Session · claude:pro-1",
-    "Confirming Original · NoStaleOriginalStop",
-    "In-Place PTY Swap · Epoch 3 → 4",
-    "Resumed · claude:pro-2 Streaming",
-    "Verified · Zero Scrollback Jump",
+    "Limit Reached · Checking Before Switching",
+    "Switching Accounts · Same Pane",
+    "New Session · claude:pro-2 Streaming",
+    "Work Continued · claude:pro-2",
   ] as const;
   const phaseLabel = phaseLabels[phase] ?? phaseLabels[0];
 
   const initialReply = typewriterText(
-    "Updated HandoffCoordinator::prepare_swap to drain buffered PTY frames before detaching the child fd.",
+    "Updated HandoffCoordinator::prepare_swap to re-check the original session before it is stopped.",
     timeMs,
     250,
     58,
   );
   const resumedReply = typewriterText(
-    "Continuing from exact cursor row on claude:pro-2 — added regression tests for epoch monotonic guards.",
+    "Read the handoff. Continuing on claude:pro-2 — added regression tests for the epoch guards.",
     timeMs,
     5400,
     54,
@@ -46,7 +46,7 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
     {
       role: "user",
       label: "you",
-      text: "Wire NoStaleOriginalStop into vapor-pty handoff so in-place rotation never drops scrollback.",
+      text: "Make the handoff re-check the original session before stopping it, and add tests.",
     },
     {
       role: "tool",
@@ -65,7 +65,7 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
     baseMessages.push({
       role: "system",
       label: "vapor-pty",
-      text: "5h quota exhausted on claude:pro-1 · entering confirming_original (NoStaleOriginalStop)",
+      text: "5-hour limit reached on claude:pro-1 · checking it is still limited",
       tone: "warn",
     });
   }
@@ -74,7 +74,7 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
     baseMessages.push({
       role: "system",
       label: "vapor-pty",
-      text: "PTY fd preserved · rotated claude:pro-1 → claude:pro-2 (swapEpoch 3 → 4)",
+      text: "Same pane · new session on claude:pro-2 with the last 20 turns",
       tone: "ok",
     });
     baseMessages.push({
@@ -132,12 +132,12 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
     phase === 1
       ? ({
           tone: "warn",
-          text: "5h cap hit on claude:pro-1 · confirming_original (NoStaleOriginalStop)",
+          text: "5-hour limit on claude:pro-1 · confirming before switching",
         } as const)
       : phase === 2
         ? ({
             tone: "accent",
-            text: "In-place PTY swap claude:pro-1 → claude:pro-2 · epoch 4 · 0 scrollback jump",
+            text: "Switched claude:pro-1 → claude:pro-2 · same pane · handoff: last 20 turns",
           } as const)
         : phase >= 3
           ? ({
@@ -145,7 +145,7 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
               text:
                 phase === 4
                   ? "Seamless handoff verified on claude:pro-2 · 14/14 vapor-pty tests passed"
-                  : "Active on claude:pro-2 · 5h usage healthy · PTY scrollback intact",
+                  : "Active on claude:pro-2 · 5-hour usage 19%",
             } as const)
           : undefined;
 
@@ -198,7 +198,7 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
     phase === 0
       ? "probe ok · claude:pro-1 5h nearing cap (rank #1 fallback: claude:pro-2)"
       : phase === 1
-        ? "guard NoStaleOriginalStop · confirming_original on tty/01"
+        ? "checking claude:pro-1 is still limited · tty/01"
         : phase === 2
           ? "swap epoch 3→4 · lease tty/01 transferred claude:pro-1 → claude:pro-2"
           : phase === 3
@@ -281,20 +281,20 @@ function evaluateInPlaceRotation(rawTimeMs: number): EvaluatedScene {
     phase === 1
       ? ({
           tone: "warn",
-          title: "confirming_original",
-          detail: "NoStaleOriginalStop verifies original turn stopped before swap",
+          title: "Limit reached",
+          detail: "Checking the session is still limited before switching",
         } as const)
       : phase === 2
         ? ({
             tone: "accent",
-            title: "In-Place Swap · Epoch 4",
-            detail: "claude:pro-1 → claude:pro-2 · zero scrollback jump",
+            title: "Switched accounts",
+            detail: "claude:pro-1 → claude:pro-2 · same pane, handoff attached",
           } as const)
         : phase === 4
           ? ({
               tone: "ok",
               title: "Continuity Preserved",
-              detail: "Lease transferred & 14/14 tests passed without restarting PTY",
+              detail: "Work continued on claude:pro-2 · 14/14 tests passed",
             } as const)
           : undefined;
 
@@ -802,9 +802,9 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
 export const SCENARIOS: readonly ScenarioDefinition[] = [
   {
     id: "in-place-rotation",
-    title: "In-Place PTY Rotation",
+    title: "Switching at a Limit",
     subtitle:
-      "5h quota cap → confirming_original (NoStaleOriginalStop) → seamless epoch 3→4 swap",
+      "5-hour limit → check → new session on the next account, in the same pane",
     durationMs: 12000,
     evaluate: evaluateInPlaceRotation,
   },

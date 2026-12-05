@@ -1,185 +1,48 @@
 import { Link } from "@tanstack/react-router";
 import { NerdGlyph, Tabs } from "@vaportown/ui";
+import { FeatureRow, MenuBarPanel, PanelShot } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
-import { VaporDiagram } from "../components/VaporDiagram";
-import type { DiagramSpec } from "../lib/vapor-diagrams";
+import { INSTALL, REPOS } from "../data/product";
 
-const DISPATCH_DIAGRAM_SPEC: DiagramSpec = {
-  id: "vapor-mac",
-  eyebrow: "VAPOR DISPATCH  ·  FLOATING CALM",
-  headerBadge: "REX + VAPOR.APP",
-  ariaLabel:
-    "Vapor Dispatch architecture showing Vapor.app ⌘⇧V and CLI sending prompts to vapord routing rules and bounded hooks, then handing task IDs to Rex workspaces with live OSC 7501 status.",
-  width: 960,
-  height: 440,
-  columns: [
-    {
-      id: "col-input",
-      flex: 0.95,
-      cards: [
-        {
-          id: "dispatch-input",
-          eyebrow: "01 · ONE INPUT",
-          title: "Vapor.app / CLI",
-          subtitle: "⌘⇧V quick prompt or vapor dispatch",
-          icon: "terminal",
-          subcards: [
-            {
-              tone: "accent",
-              icon: "zap",
-              badge: "⌘⇧V",
-              title: "Floating Prompt Bar",
-              lines: [
-                "Fire prompts from any macOS app",
-                "Zero tab hunting or pane setup",
-              ],
-            },
-            {
-              tone: "ok",
-              icon: "eye",
-              badge: "CALM",
-              title: "Ambient Oversight",
-              lines: [
-                "Blocked • / Working / Done triage",
-                "1-click jump to exact Rex pane",
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "col-router",
-      flex: 1.15,
-      cards: [
-        {
-          id: "dispatch-router",
-          eyebrow: "02 · TWO-LAYER ROUTER",
-          title: "vapord Dispatch",
-          subtitle: "Local rules + bounded routing hooks",
-          icon: "server",
-          accent: true,
-          subcards: [
-            {
-              tone: "accent",
-              icon: "layers",
-              badge: "RULES",
-              title: "routing.toml Buckets",
-              lines: [
-                "Deterministic [[rules]] & [buckets]",
-                "Project, directory, prompt, provider",
-              ],
-            },
-            {
-              tone: "warn",
-              icon: "plug",
-              badge: "HOOK",
-              title: "route_dispatch Plugin",
-              lines: [
-                "Custom heuristics or LLM classifier",
-                "Fail-open 1500ms timeout guard",
-              ],
-            },
-            {
-              tone: "ok",
-              icon: "lock",
-              badge: "OPAQUE",
-              title: "Opaque --task <id>",
-              lines: [
-                "Task ID in the Rex launch command",
-                "Wrapper fetches the saved prompt",
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "col-rex",
-      flex: 1.05,
-      cards: [
-        {
-          id: "rex-workspace",
-          eyebrow: "03 · SELF-ORGANIZING",
-          title: "Rex Workspace",
-          subtitle: "Session → Window → Block",
-          icon: "layers",
-          rows: [
-            { icon: "verified", tone: "ok", label: "Session (Project)", meta: "@vapor-mac" },
-            { icon: "verified", tone: "accent", label: "Window (Area)", meta: "ws / ci / ui" },
-            { icon: "verified", tone: "ok", label: "Block (Pane)", meta: "capped at 2/2" },
-          ],
-        },
-        {
-          id: "rex-telemetry",
-          eyebrow: "04 · LIVE STATUS",
-          title: "OSC 7501 & Flight Log",
-          subtitle: "Deterministic status & doctor",
-          icon: "eye",
-          rows: [
-            { icon: "sync", tone: "accent", label: "OSC 7501 transitions", meta: "Mac + iOS" },
-            { icon: "check", tone: "ok", label: "vapor doctor", meta: "stack health" },
-            { icon: "code", tone: "warn", label: "SIGUSR1 state dump", meta: "recent events" },
-          ],
-        },
-      ],
-    },
+const NEEDS = [
+  ["An Apple silicon Mac, macOS 14 or later", "Signed, notarized, updates itself."],
+  [
+    "The local service, started once",
+    "The first time, the menu says the service is offline. Press Start Daemon; after that it starts at login.",
   ],
-  arrows: [
-    {
-      from: "dispatch-input",
-      to: "dispatch-router",
-      label: "dispatch",
-      sublabel: "prompt",
-      tone: "accent",
-    },
-    {
-      from: "dispatch-router",
-      to: "rex-workspace",
-      label: "--task <id>",
-      sublabel: "opaque",
-      tone: "ok",
-    },
-    {
-      from: "rex-telemetry",
-      to: "dispatch-input",
-      label: "OSC 7501",
-      sublabel: "status",
-      tone: "warn",
-    },
+  [
+    "Claude Code, Codex or Antigravity",
+    "At least one, signed in the way you already use it.",
   ],
-  footer: {
-    eyebrow: "DISPATCH GUARANTEES",
-    items: [
-      { icon: "layers", tone: "accent", label: "Pane Caps", detail: "No 6-pane split soup" },
-      { icon: "lock", tone: "ok", label: "Task IDs", detail: "Opaque launch handoff" },
-      { icon: "plug", tone: "warn", label: "Fail-Open", detail: "1500ms plugin budget" },
-      { icon: "verified", tone: "ok", label: "Calm Triage", detail: "Deduped native alerts" },
-    ],
-  },
-};
+  [
+    "Rex, to send tasks",
+    "Rex is a terminal that other programs can drive, so the menu can open a pane for each task. Without Rex the menu still shows your accounts and usage, and the CLI works in any terminal.",
+  ],
+] as const;
 
 export function DispatchPage() {
   return (
     <>
-      {/* 1. Dark Hero */}
+      {/* 1. Hero */}
       <section className="panel t-dark hero-panel">
         <div className="panel-inner">
-          <div className="hero-grid" style={{ marginTop: 8, paddingBottom: "var(--pad-y)" }}>
+          <div
+            className="hero-grid"
+            style={{ marginTop: 8, paddingBottom: "var(--pad-y)", alignItems: "center" }}
+          >
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                VAPOR DISPATCH · FLOATING CALM · REX + VAPOR.APP
+                Vapor for Mac · free · Apple silicon, macOS 14+
               </div>
               <h1 className="hero-claim">
-                Floating calm across every coding agent you run.
+                Your coding agents, one keystroke from anywhere.
               </h1>
               <p className="hero-sub">
-                Fire off prompts freely from one input surface—press{" "}
-                <code>⌘⇧V</code> in <code>Vapor.app</code> or run{" "}
-                <code>vapor dispatch</code>. Vapor picks the healthiest
-                subscription, organizes tabs and panes automatically in{" "}
-                <strong>Rex</strong>, streams live status, and lets you drop
-                into any session with one click.
+                Press <code>⌘⇧V</code>, type what you want done, press{" "}
+                <code>⌘↩</code>. Vapor picks the subscription with the most
+                room, opens a pane in Rex and starts the agent. The same window
+                shows what every subscription has left and which agent is
+                waiting on you.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -187,237 +50,357 @@ export function DispatchPage() {
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
                 <Link to="/router" className="btn">
-                  <span>Explore Router</span>
+                  <span>The CLI</span>
                 </Link>
+                <a
+                  href={REPOS.mac}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn"
+                >
+                  <span>GitHub</span>
+                  <NerdGlyph name="external" size="sm" />
+                </a>
               </div>
             </div>
 
             <div className="hero-term-col">
-              <Tabs
-                ariaLabel="Vapor Dispatch examples"
-                items={[
-                  {
-                    id: "quick",
-                    label: "Quick Dispatch",
-                    content: (
-                      <TerminalFrame
-                        title="One Prompt -> Self-Organizing Rex Pane"
-                        commands={[
-                          "vapor dispatch @vapor-mac \"audit WS backoff\"",
-                          "# -> rex:vapor-mac/network (pane 2/2 · claude:max-2)",
-                          "vapor tasks",
-                        ]}
-                      />
-                    ),
-                  },
-                  {
-                    id: "routing",
-                    label: "routing.toml",
-                    content: (
-                      <TerminalFrame
-                        title="Declarative Rules & Window Buckets"
-                        prompt=""
-                        commands={[
-                          "max_panes_per_window = 2",
-                          "[buckets]",
-                          'network = ["WS", "backoff", "socket"]',
-                          "[[rules]]",
-                          'project = "vapor-mac"',
-                          'prompt_contains = ["socket"]',
-                          'set_window = "network"',
-                          'set_provider = "claude"',
-                        ]}
-                      />
-                    ),
-                  },
-                  {
-                    id: "plugin",
-                    label: "Custom Router Plugin",
-                    content: (
-                      <TerminalFrame
-                        title="router.mjs · route_dispatch Hook (1500ms Budget)"
-                        prompt=""
-                        commands={[
-                          "#!/usr/bin/env node",
-                          'import { readFileSync } from "node:fs";',
-                          'const { prompt } = JSON.parse(readFileSync(0, "utf8"));',
-                          'const window_label = /ui/i.test(prompt) ? "ui" : "core";',
-                          'console.log(JSON.stringify({ window_label, provider: "codex" }));',
-                        ]}
-                      />
-                    ),
-                  },
-                ]}
+              <MenuBarPanel
+                name="dispatch"
+                shot="app-dispatch"
+                eager
+                alt="The Vapor menu hanging from the menu bar: a task typed into the prompt, project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with usage meters."
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Paper Self-Organizing Workspace Section */}
-      <section className="panel t-paper">
+      {/* 2. The whole app, screen by screen */}
+      <section className="panel t-paper" id="tour">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Self-Organizing Workspaces · Two-Layer Routing</div>
-          <div className="section-head">
-            <h2 className="section-title">
-              Dispatch freely. Never curate panes by hand.
-            </h2>
+          <div className="eyebrow-quiet">A tour</div>
+          <div className="section-head" style={{ marginBottom: 10 }}>
+            <h2 className="section-title">Everything the menu does.</h2>
             <p className="section-lead">
-              Stop manually opening tabs, naming windows, and squinting at
-              six-way splits. Vapor maps every task into a predictable Rex
-              hierarchy. The Rex launch command contains an opaque task ID;
-              the wrapper retrieves the prompt from the configured daemon.
+              These are screenshots of the app, made by the app's own views
+              with sample data.
             </p>
           </div>
 
-          <div className="sl-cli-layout">
-            <div className="sl-cli-list">
-              <div className="sl-cli-item">
-                <div className="sl-cli-caption">
-                  Session (Project) → Window (Area) → Block (Pane) with strict pane density caps (never 6-pane split soup).
-                </div>
-                <pre className="sl-code-surface">
-                  <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">vapor dispatch</span>{" "}
-                  <span className="sl-code-flag">@vapor-mac</span>{" "}
-                  <span className="sl-code-str">&quot;audit WS backoff&quot;</span>
-                  {"\n"}
-                  <span className="sl-code-ok">✓</span>{" "}
-                  <span className="sl-code-out">
-                    Project session → matching area window → a new window when its pane cap is reached
-                  </span>
-                </pre>
-              </div>
-
-              <div className="sl-cli-item">
-                <div className="sl-cli-caption">
-                  Opaque <code>--task &lt;id&gt;</code> handoff — the Rex launch command carries the ID instead of your prompt.
-                </div>
-                <pre className="sl-code-surface">
-                  <span className="sl-code-out"># Spawned by vapord with a real task ID</span>
-                  {"\n"}
-                  <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">vapor claude</span>{" "}
-                  <span className="sl-code-flag">--task task-042</span>
-                  {"\n"}
-                  <span className="sl-code-out">
-                    The wrapper fetches the saved task from its configured vapord endpoint
-                  </span>
-                </pre>
-              </div>
-
-              <div className="sl-cli-item">
-                <div className="sl-cli-caption">
-                  Programmable routing — local <code>routing.toml</code> rules plus a bounded <code>route_dispatch</code> capability hook. Failed hooks use the default plan.
-                </div>
-                <pre className="sl-code-surface">
-                  <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">curl -fsS</span>{" "}
-                  <span className="sl-code-flag">http://127.0.0.1:7845/v1/routing</span>
-                  {"\n"}
-                  <span className="sl-code-ok">✓</span>{" "}
-                  <span className="sl-code-out">
-                    Inspect the config path, rule and bucket counts, and active routing hooks
-                  </span>
-                </pre>
-              </div>
-            </div>
-
-            <div>
-              <VaporDiagram
-                diagram={DISPATCH_DIAGRAM_SPEC}
-                theme="light"
-                title="Vapor Dispatch & Rex Workspace"
+          <FeatureRow
+            title="Send a task"
+            figure={
+              <PanelShot
+                name="tasks"
+                alt="The Vapor menu's Home tab. One session is under Needs you, asking for permission to run a migration. Three more are under Working, each with its project and model."
               />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Light Ambient Monitoring & Calm Oversight Section */}
-      <section className="panel t-light">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet">Ambient Monitoring · Calm Oversight</div>
-          <div className="section-head">
-            <h2 className="section-title">
-              Know what needs you. Ignore the noise.
-            </h2>
-            <p className="section-lead">
-              Run a dozen parallel agent tasks without tab-switching anxiety.
-              Vapor surfaces only the state transitions that matter and keeps
-              deep diagnostics one keystroke away.
+            }
+          >
+            <p>
+              Type a prompt. Choose a project, or leave it on Auto and Vapor
+              works it out from the prompt. Choose Claude or Codex. Press{" "}
+              <code>⌘↩</code>.
             </p>
-          </div>
+            <ul>
+              <li>
+                Each task gets a pane in a Rex window for its project. Vapor
+                caps panes per window, so you never end up with six slivers.
+              </li>
+              <li>
+                A session that needs a permission, an answer or a sign-in is
+                listed first, under Needs you, with what it is asking. The
+                menu bar shows how many there are. Click one to jump to its
+                pane.
+              </li>
+              <li>
+                Paste or drop files and images to send them with the prompt.
+                The field grows as you type; Return makes a new line.
+              </li>
+              <li>
+                Start a prompt with <code>@api</code> to name the project
+                inline. Hover a task and click the × when you are done with it.
+              </li>
+            </ul>
+          </FeatureRow>
 
-          <div className="cols-3">
-            <article className="col-card">
-              <h3>Live Blocked • / Working / Done Triage</h3>
-              <p>
-                Every wrapped pane emits structured <code>OSC 7501</code> state
-                transitions to <code>Vapor.app</code> and Rex. Spot blocked
-                agents instantly and click once to jump straight into the exact
-                Rex pane waiting on your input.
-              </p>
-            </article>
-            <article className="col-card">
-              <h3>Storm-Proof Notifications &amp; Activity Audit</h3>
-              <p>
-                Deduped native macOS notifications alert you on account
-                handoffs, limit hits, and earned resets. Review task and pool
-                changes in the chronological{" "}
-                <code>Activity</code> timeline for review.
-              </p>
-            </article>
-            <article className="col-card">
-              <h3>Instant Observability (vapor doctor &amp; SIGUSR1)</h3>
-              <p>
-                Run <code>vapor doctor</code> for a full-stack health check
-                across sockets, Rex, accounts, and plugins—or send{" "}
-                <code>SIGUSR1</code> to Vapor.app to capture its in-memory
-                state and recent flight-recorder events.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
+          <FeatureRow
+            flip
+            title="Watch every subscription"
+            figure={
+              <PanelShot
+                name="accounts"
+                alt="Four accounts, one line each, with 5-hour and weekly usage meters. One Claude account is at its 5-hour limit and comes back in 44 minutes."
+              />
+            }
+          >
+            <p>
+              One line per account: 5-hour and weekly usage, and the sessions
+              running now. A red meter means that account is at its limit; the
+              time beside it is when it comes back.
+            </p>
+            <p>
+              Vapor reads these from Claude Code, Codex and Antigravity
+              themselves, so the menu and the vendors agree.
+            </p>
+          </FeatureRow>
 
-      {/* 4. Dark Closing CTA */}
-      <section className="panel t-dark">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet">Start with Floating Calm</div>
-          <div className="section-head" style={{ marginBottom: 22 }}>
-            <h2 className="section-title">
-              Bring Vapor.app, Rex dispatch, and continuous routing together.
-            </h2>
-            <p className="section-lead">
-              Install <code>Vapor.app</code> for macOS, inspect the underlying{" "}
-              <Link to="/router" className="sl-link">
-                Subscription &amp; Device Router
-              </Link>
-              , add{" "}
+          <FeatureRow
+            title="Add an account"
+            figure={
+              <PanelShot
+                name="add-account"
+                alt="The add-account form inside the menu: a choice of Claude or Codex, an optional nickname and a Sign In button."
+              />
+            }
+          >
+            <p>
+              <strong>Sync local</strong> finds the accounts you are already
+              signed in to. <strong>Add account</strong> makes a new, separate
+              sign-in for a second or third Claude or Codex subscription and
+              opens the vendor's own sign-in.
+            </p>
+            <p>
+              Each account keeps its credentials where the vendor's CLI puts
+              them. Vapor reads the account's email to label the row and does
+              not copy or upload the rest.
+            </p>
+          </FeatureRow>
+
+          <FeatureRow
+            flip
+            title="Claim a reset, pause an account"
+            figure={
+              <PanelShot
+                name="account-menu"
+                alt="An account's menu open in Vapor, with Connect Reset Browser, Pause Routing and Remove Account. Another account shows a Claim Reset button."
+              />
+            }
+          >
+            <p>
+              When a Codex account has a reset banked, or a Claude account
+              looks eligible for one, the row shows{" "}
+              <strong>Claim Reset</strong>. Codex resets are also claimed on
+              their own the moment that account hits its limit.
+            </p>
+            <ul>
+              <li>
+                <strong>Connect Reset Browser</strong> appears once the{" "}
+                <Link
+                  to="/docs/$slug"
+                  params={{ slug: "reset-claiming" }}
+                  className="sl-link"
+                >
+                  Claude reset helper
+                </Link>{" "}
+                is installed. It signs a Claude account in to claude.ai once,
+                in a profile kept apart from your everyday browser, so Vapor
+                can press Claude's reset button for you.
+              </li>
+              <li>
+                <strong>Pause Routing</strong> keeps new work off an account
+                without removing it.
+              </li>
+            </ul>
+          </FeatureRow>
+
+          <FeatureRow
+            title="See what happened"
+            figure={
+              <PanelShot
+                name="activity"
+                alt="The Activity tab listing a limit hit, a switch from one account to the next, an available reset and sessions starting and ending."
+              />
+            }
+          >
+            <p>
+              Activity records limits, switches, resets and sessions as they
+              happen. Notifications are off until you turn them on; when on,
+              repeats are held back, so a burst of limits does not bury you.
+            </p>
+          </FeatureRow>
+
+          <FeatureRow
+            flip
+            title="Keep an eye on the browser"
+            figure={
+              <PanelShot
+                name="browser"
+                alt="The Vapor Browser section of the menu showing three open tabs across the work and staging profiles."
+              />
+            }
+          >
+            <p>
+              If{" "}
               <Link to="/browser" className="sl-link">
                 Vapor Browser
-              </Link>
-              , or read the full dispatch architecture guide.
+              </Link>{" "}
+              is running, the menu lists the tabs your agents have open and the
+              profile each belongs to. Close any of them from here. Vapor
+              Browser comes inside the app: <strong>Open VaporBrowser</strong>{" "}
+              (<code>⌘⇧B</code>) starts it and brings its window forward.
+            </p>
+          </FeatureRow>
+
+          <FeatureRow
+            title="Settings, such as they are"
+            figure={
+              <PanelShot
+                name="settings"
+                alt="Vapor settings: a Local Daemon and Cloud Relay switch with a Sign in to vapor.town button, the daemon endpoint, Launch at Login, Notifications, Import Local Accounts, Copy Diagnostics, Check for Updates and Quit."
+              />
+            }
+          >
+            <p>
+              Launch at login, notifications, update check, and a button that
+              copies a diagnostics report when something looks wrong. With
+              Vapor Pro, sign in to vapor.town here and a picker in the menu
+              switches between your machines. The endpoint field points the
+              menu at a Vapor service you tunnel to yourself.
+            </p>
+          </FeatureRow>
+        </div>
+      </section>
+
+      {/* 3. Routing rules */}
+      <section className="panel t-dark" id="routing">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">If you want rules</div>
+          <div className="section-head">
+            <h2 className="section-title">
+              Decide where tasks go, in a file or a script.
+            </h2>
+            <p className="section-lead">
+              You do not need any of this. When you want test runs on Codex and
+              UI work in its own window, it is one file.
             </p>
           </div>
-          <div className="cta-row">
-            <Link to="/download" className="btn btn-primary">
-              <span>Download Vapor.app</span>
-              <NerdGlyph name="arrowRight" size="sm" />
-            </Link>
-            <Link to="/router" className="btn">
-              <span>Vapor Router</span>
-            </Link>
-            <Link to="/browser" className="btn">
-              <span>Vapor Browser</span>
-            </Link>
+          <Tabs
+            ariaLabel="Routing examples"
+            items={[
+              {
+                id: "cli",
+                label: "From a terminal",
+                content: (
+                  <TerminalFrame
+                    title="The menu's Dispatch, as a command"
+                    commands={[
+                      'vapor dispatch --project api "fix the flaky sync test"',
+                      "vapor tasks",
+                    ]}
+                  />
+                ),
+              },
+              {
+                id: "routing",
+                label: "routing.toml",
+                content: (
+                  <TerminalFrame
+                    title="~/.config/vapor/routing.toml"
+                    prompt=""
+                    commands={[
+                      "max_panes_per_window = 2",
+                      "[buckets]",
+                      'network = ["WS", "backoff", "socket"]',
+                      "[[rules]]",
+                      'project = "api"',
+                      'prompt_contains = ["test", "lint"]',
+                      'set_provider = "codex"',
+                      'set_window = "ci"',
+                    ]}
+                  />
+                ),
+              },
+              {
+                id: "plugin",
+                label: "A routing plugin",
+                content: (
+                  <TerminalFrame
+                    title="router.mjs: reads the task on stdin, prints a decision"
+                    prompt=""
+                    commands={[
+                      "#!/usr/bin/env node",
+                      'import { readFileSync } from "node:fs";',
+                      'const { prompt } = JSON.parse(readFileSync(0, "utf8"));',
+                      'const window_label = /ui/i.test(prompt) ? "ui" : "core";',
+                      'console.log(JSON.stringify({ window_label, provider: "codex" }));',
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
+          <div className="cta-row" style={{ marginTop: 22 }}>
             <Link
               to="/docs/$slug"
               params={{ slug: "rex-task-dispatch" }}
               className="btn"
             >
-              <span>Rex Task Dispatch Docs</span>
+              <span>Dispatch and routing guide</span>
+              <NerdGlyph name="arrowRight" size="sm" />
+            </Link>
+            <Link
+              to="/docs/$slug"
+              params={{ slug: "plugins" }}
+              className="btn"
+            >
+              <span>Plugins</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. What you need + install */}
+      <section className="panel t-light" id="install">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">Install</div>
+          <div className="section-head">
+            <h2 className="section-title">What you need.</h2>
+            <p className="section-lead">
+              One command installs the app, the <code>vapor</code> command and
+              the local service they share. Vapor Browser comes inside the
+              app. The Claude reset helper is a separate, optional install.
+            </p>
+          </div>
+
+          <div className="sl-cli-layout" style={{ alignItems: "center" }}>
+            <div>
+              <TerminalFrame
+                title="Apple silicon, macOS 14+"
+                commands={[INSTALL.mac, "open -a Vapor"]}
+              />
+              <div className="ps-copy" style={{ marginTop: 22 }}>
+                <ul>
+                  {NEEDS.map(([title, body]) => (
+                    <li key={title}>
+                      <strong>{title}.</strong> {body}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div>
+              <PanelShot
+                name="first-run"
+                alt="Vapor before any account is added: Sync Local Logins and Add Account buttons, and a line for Vapor Browser showing its version and no open tabs."
+              />
+            </div>
+          </div>
+
+          <div className="cta-row" style={{ marginTop: 26 }}>
+            <Link to="/download" className="btn btn-primary">
+              <span>Download</span>
+              <NerdGlyph name="arrowRight" size="sm" />
+            </Link>
+            <Link
+              to="/docs/$slug"
+              params={{ slug: "mac-app" }}
+              className="btn"
+            >
+              <span>Mac app guide</span>
+            </Link>
+            <Link to="/pricing" className="btn">
+              <span>Using several Macs</span>
             </Link>
           </div>
         </div>
