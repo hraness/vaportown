@@ -1,0 +1,491 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { openBrowser } from "@hraness/ra";
+import { assertReadableOverlay, assertViewport } from "./navigation-assertions.mjs";
+
+const base = process.env.VAPOR_URL;
+assert.ok(base, "Set VAPOR_URL to a fresh build served outside the browser lease.");
+const origin = new URL(base).origin;
+const output = process.env.RA_WALK_DIR;
+const contrastOnly = process.argv.includes("--contrast-only");
+const legacy = process.argv.includes("--legacy-menu-buttons");
+const section = process.argv.find(value => value.startsWith("--section="))?.split("=")[1];
+assert.ok(section === undefined || ["docs", "search", "mobile", "recovery", "orbit"].includes(section),
+  "Use --section=docs|search|mobile|recovery|orbit for a focused rerun.");
+const runs = name => !section || section === name;
+const softwareWebGL = process.platform === "linux" || process.argv.includes("--software-webgl");
+const browserOptions = { args: softwareWebGL ? [
+  "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+] : [] };
+const canvasReadyBudget = softwareWebGL ? 45_000 : 15_000;
+// Keep the desktop CSS viewport and real shaders/controls. A software renderer
+// draws a quarter of the pixels; navigation coverage still uses DPR 1.
+const orbitPixelRatio = softwareWebGL ? 0.5 : 1;
+let owned = await openBrowser(browserOptions);
+console.log(JSON.stringify(owned.receipt));
+const receipts = [];
+const errors = [];
+const consoleWarnings = [];
+let context;
+let activeState = "starting";
+let originalFailure;
+
+async function freshBrowser(state) {
+  try {
+    await context?.close();
+  } finally {
+    context = undefined;
+    await owned.close();
+  }
+  owned = await openBrowser(browserOptions);
+  console.log(JSON.stringify({ state, browser: owned.receipt, softwareWebGL }));
+}
+
+// Avoid synchronous WebGL readbacks while measuring renderer responsiveness.
+function pageDiagnostics() {
+  const canvas = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+  const style = canvas ? getComputedStyle(canvas) : null;
+  return {
+    readyState: document.readyState, title: document.title,
+    coarsePointer: matchMedia("(pointer: coarse)").matches, devicePixelRatio,
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    statuses: Array.from(document.querySelectorAll('[role="status"]')).map(element => element.textContent?.slice(0, 500)),
+    buttons: Array.from(document.querySelectorAll("button")).slice(0, 30).map(element => ({
+      label: element.getAttribute("aria-label") ?? element.textContent?.trim(),
+      pressed: element.getAttribute("aria-pressed"),
+    })),
+    canvas: canvas ? { width: canvas.width, height: canvas.height,
+      bounds: canvas.getBoundingClientRect().toJSON(), opacity: style.opacity,
+      cursor: style.cursor, pointerEvents: style.pointerEvents } : null,
+  };
+}
+
+async function boundedDiagnostics(page) {
+  let timer;
+  try {
+    return await Promise.race([
+      page.evaluate(pageDiagnostics).catch(error => ({ unavailable: error.message })),
+      new Promise(resolve => { timer = setTimeout(() => resolve({ unavailable: "Page did not answer diagnostics within 2s." }), 2000); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+async function canvasReady(page, state) {
+  const started = Date.now();
+  await page.waitForFunction(() => {
+    const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+    return element && getComputedStyle(element).opacity === "1" &&
+      element.closest("[aria-busy]")?.getAttribute("aria-busy") === "false";
+  }, undefined, { timeout: canvasReadyBudget });
+  const receipt = { state, canvasReadyMs: Date.now() - started, canvasReadyBudget,
+    softwareWebGL, ...await boundedDiagnostics(page) };
+  receipts.push(receipt);
+  console.log(JSON.stringify(receipt));
+}
+
+async function freshPage(touch = false, graphics = false) {
+  await context?.close();
+  context = await owned.browser.newContext({ viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce", hasTouch: touch, isMobile: touch,
+    deviceScaleFactor: graphics ? orbitPixelRatio : 1 });
+  await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === "/api/auth/session") return route.fulfill({ json: {
+      authenticated: false, authMode: "live", user: null, session: null, passkeys: [],
+    } });
+    if (url.pathname === "/api/analytics/config") return route.fulfill({ json: { enabled: false } });
+    if (url.pathname.startsWith("/api/")) return route.fulfill({ status: 401, json: { ok: false, error: "UNAUTHORIZED" } });
+    return route.continue();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (["warning", "error"].includes(message.type()) && consoleWarnings.length < 40) {
+      consoleWarnings.push({ state: activeState, type: message.type(), text: message.text().slice(0, 1000) });
+    }
+  });
+  page.on("crash", () => {
+    if (consoleWarnings.length < 40) consoleWarnings.push({ state: activeState, type: "crash", text: "Page crashed." });
+  });
+  return page;
+}
+
+async function checkpoint(locator, name, timeout = 10_000) {
+  if (!output) return;
+  await mkdir(output, { recursive: true });
+  await locator.screenshot({ path: join(output, name), timeout });
+}
+
+async function inspect(page, locator, state) {
+  activeState = state;
+  await assertViewport(page, locator);
+  receipts.push({ state, ...await assertReadableOverlay(locator) });
+}
+
+async function focusIs(locator, message) {
+  assert.ok(await locator.evaluate(element => element === document.activeElement), message);
+  assert.ok(await locator.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+  }), "The focused navigation destination must be visible inside the viewport.");
+}
+
+async function commandShortcut(page) {
+  const modifier = await page.evaluate(() => /Mac|iPhone|iPad|iPod/i.test(navigator.platform))
+    ? "Meta" : "Control";
+  await page.keyboard.press(`${modifier}+k`);
+}
+
+async function assertCovered(locator) {
+  assert.equal(await locator.getAttribute("aria-hidden"), "true", "Covered dialogs must leave the accessibility tree.");
+  assert.ok(await locator.evaluate(element => element.parentElement.parentElement.inert),
+    "Covered dialogs must not receive pointer or keyboard focus.");
+}
+
+async function scanScroll(page, locator, state) {
+  await locator.evaluate(element => { element.scrollTop = 0; });
+  let last = -1;
+  for (let step = 0; step < 20; step += 1) {
+    const current = await locator.evaluate(element => element.scrollTop);
+    if (current === last) return;
+    await inspect(page, locator, `${state}:${step}`);
+    last = current;
+    await locator.evaluate(element => { element.scrollTop += Math.max(1, element.clientHeight * 0.8); });
+  }
+  assert.fail(`${state} needs more than 20 screens of navigation.`);
+}
+
+async function desktopDocs(page, size) {
+  activeState = `docs-${size.width}`;
+  await page.setViewportSize(size);
+  await page.goto(`${origin}/router`);
+  if (size.width === 1440) await checkpoint(page.locator("header"), "00-desktop-navigation.png");
+  const trigger = page.getByRole("navigation", { name: "Primary navigation" })
+    .getByRole("button", { name: "Docs", exact: true });
+  await trigger.click();
+  const menu = page.getByRole("menu", { name: "Docs", exact: true });
+  await menu.waitFor();
+  await page.mouse.move(0, 0);
+  if (legacy) {
+    // #45 changed non-native menu rows into buttons but left these UA defaults.
+    // This diagnostic recreates that omission without changing the built app.
+    await page.addStyleTag({ content: ".ui-menu-item { background: revert !important; border: revert; appearance: auto; transition: none !important; }" });
+    await page.waitForFunction(() => {
+      const item = document.querySelectorAll(".ui-menu-item")[1];
+      return item && getComputedStyle(item).backgroundColor === "rgb(239, 239, 239)";
+    });
+    console.log(JSON.stringify({ legacyNativeButton: await itemsStyle(page) }));
+  }
+  const popover = page.locator(".ui-popover").filter({ has: menu });
+  await scanScroll(page, popover, `docs-base-${size.width}`);
+  await checkpoint(popover, size.width === 1440 ? "01-docs-open.png" : "02-docs-compact.png");
+  if (!legacy && size.width === 1440) {
+    const sentinel = await page.addStyleTag({ content:
+      ".ui-menu-item { background: rgb(239,239,239) !important; transition: none !important; }",
+    });
+    try {
+      await assert.rejects(() => assertReadableOverlay(popover), { name: "AssertionError" },
+        "Contrast checks must reject the original near-white native button background.");
+      receipts.push({ state: "native-button-negative-control", rejected: true });
+    } finally {
+      await sentinel.evaluate(element => element.remove());
+    }
+    await page.waitForFunction(() => {
+      const item = document.querySelectorAll(".ui-menu-item")[1];
+      return item && getComputedStyle(item).backgroundColor === "rgba(0, 0, 0, 0)";
+    });
+  }
+  if (contrastOnly) return;
+  const items = menu.getByRole("menuitem");
+  assert.ok(await items.count() > 1, "Docs must offer direct guide selection.");
+  const final = items.last();
+  await final.hover();
+  await inspect(page, popover, `docs-hover-${size.width}`);
+  await page.keyboard.press("Home");
+  await focusIs(items.first(), "Home must focus the first guide.");
+  await page.keyboard.press("ArrowDown");
+  await focusIs(items.nth(1), "ArrowDown must move through guide choices.");
+  await inspect(page, popover, `docs-keyboard-${size.width}`);
+  await page.keyboard.press("End");
+  await focusIs(final, "End must make the final guide reachable.");
+  await inspect(page, popover, `docs-final-${size.width}`);
+  await commandShortcut(page);
+  const search = page.getByRole("dialog", { name: "Command Palette", exact: true });
+  await search.waitFor();
+  await focusIs(search.getByRole("textbox", { name: "Search commands" }), "Search over Docs must receive focus.");
+  await page.keyboard.press("Escape");
+  assert.equal(await search.count(), 0, "First Escape must dismiss Search above Docs.");
+  await menu.waitFor();
+  await focusIs(final, "Closing Search must return to the previously focused guide.");
+  await page.keyboard.press("Escape");
+  assert.equal(await menu.count(), 0, "Escape must dismiss Docs.");
+  await focusIs(trigger, "Escape must restore the Docs trigger.");
+  await page.keyboard.press("ArrowDown");
+  await menu.waitFor();
+  await focusIs(items.first(), "ArrowDown on the trigger must open the first guide.");
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/docs/getting-started");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await trigger.click();
+  await menu.waitFor();
+  await page.mouse.click(2, size.height - 2);
+  assert.equal(await menu.count(), 0, "Clicking outside must dismiss Docs.");
+}
+
+async function itemsStyle(page) {
+  return page.locator(".ui-menu-item").nth(1).evaluate(element => ({
+    text: element.textContent,
+    color: getComputedStyle(element).color,
+    background: getComputedStyle(element).backgroundColor,
+  }));
+}
+
+async function searchAndShortcuts(page, size) {
+  activeState = `search-and-shortcuts-${size.width}`;
+  await page.setViewportSize(size);
+  await page.goto(`${origin}/router`);
+  const trigger = page.getByRole("button", { name: "Open command palette", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Command Palette", exact: true });
+  const input = dialog.getByRole("textbox", { name: "Search commands" });
+  await input.waitFor();
+  await focusIs(input, "Search must focus its input.");
+  const beforeClose = page.url();
+  await dialog.getByRole("button", { name: "Close command palette", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await dialog.count(), 0, "Enter on Close must close Search.");
+  assert.equal(page.url(), beforeClose, "Enter on Close must not execute a command.");
+  await focusIs(trigger, "Closing Search must restore its trigger.");
+  await trigger.click();
+  await input.waitFor();
+  await scanScroll(page, page.locator(".ui-command-list"), `search-${size.width}`);
+  await inspect(page, page.locator(".ui-command-modal"), `search-shell-${size.width}`);
+  await input.fill("no-such-navigation-coordinate");
+  await dialog.getByText(/No commands match/).waitFor();
+  await inspect(page, page.locator(".ui-command-modal"), `search-empty-${size.width}`);
+  await checkpoint(page.locator(".ui-command-modal"), "03-search-recovery.png");
+  await input.fill("Getting Started");
+  await dialog.getByRole("option").first().waitFor();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/docs/getting-started");
+  assert.equal(await dialog.count(), 0, "Selecting a result must close Search.");
+  await trigger.click();
+  await dialog.waitFor();
+  await page.keyboard.press("Escape");
+  await focusIs(trigger, "Search dismissal must restore its trigger.");
+  await trigger.click();
+  const routerOption = dialog.getByRole("option", { name: /^Vapor Router/ });
+  await routerOption.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/router");
+  assert.equal(await dialog.count(), 0, "Enter must activate the focused option, not a different active result.");
+  await trigger.focus();
+  const originalOverflow = await page.evaluate(() => document.body.style.overflow);
+  await page.keyboard.press("?");
+  const shortcuts = page.getByRole("dialog", { name: "Keyboard Shortcuts", exact: true });
+  await shortcuts.waitFor();
+  await scanScroll(page, page.locator(".ui-shortcuts-modal"), `shortcuts-${size.width}`);
+  await focusIs(shortcuts.getByRole("button", { name: "Close shortcuts" }), "Shortcuts must receive focus.");
+  await commandShortcut(page);
+  await dialog.waitFor();
+  await focusIs(input, "Search opened over shortcuts must own keyboard focus.");
+  await assertCovered(page.locator(".ui-shortcuts-dialog"));
+  await page.keyboard.press("Escape");
+  assert.equal(await dialog.count(), 0, "First Escape must dismiss only the top Search dialog.");
+  await shortcuts.waitFor();
+  await focusIs(shortcuts.getByRole("button", { name: "Close shortcuts" }), "Closing Search must restore shortcuts focus.");
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden", "Underlying modal must retain the scroll lock.");
+  await page.keyboard.press("Tab");
+  await focusIs(shortcuts.getByRole("button", { name: "Close shortcuts" }), "Tab must remain in shortcuts.");
+  await page.keyboard.press("Escape");
+  await focusIs(trigger, "Shortcuts dismissal must restore the prior focus.");
+  assert.equal(await page.evaluate(() => document.body.style.overflow), originalOverflow,
+    "The last dialog must restore the original body scroll behavior.");
+}
+
+async function mobileDrawer(page, size) {
+  activeState = `drawer-${size.width}`;
+  await page.setViewportSize(size);
+  await page.goto(`${origin}/router`);
+  const trigger = page.getByRole("button", { name: "Open navigation menu", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Mobile navigation", exact: true });
+  await dialog.waitFor();
+  const close = dialog.getByRole("button", { name: "Close navigation menu", exact: true });
+  await focusIs(close, "Opening mobile navigation must focus its close control.");
+  await scanScroll(page, page.locator(".ui-drawer"), `drawer-${size.width}`);
+  await checkpoint(page.locator(".ui-drawer"), size.width === 390 ? "04-phone-navigation.png" : "05-narrow-navigation.png");
+  await close.focus();
+  await page.keyboard.press("Shift+Tab");
+  const final = dialog.getByRole("button").last();
+  await focusIs(final, "Shift+Tab must wrap to the final mobile destination.");
+  await page.keyboard.press("Tab");
+  await focusIs(close, "Tab must wrap within mobile navigation.");
+  await commandShortcut(page);
+  const search = page.getByRole("dialog", { name: "Command Palette", exact: true });
+  await search.waitFor();
+  await focusIs(search.getByRole("textbox", { name: "Search commands" }), "Search over the drawer must own focus.");
+  await assertCovered(page.locator(".ui-drawer-dialog"));
+  await page.keyboard.press("Escape");
+  assert.equal(await search.count(), 0, "First Escape must leave the underlying drawer open.");
+  await dialog.waitFor();
+  await focusIs(close, "Closing Search must restore drawer focus.");
+  await page.keyboard.press("Escape");
+  assert.equal(await dialog.count(), 0, "Escape must dismiss mobile navigation.");
+  await focusIs(trigger, "Mobile dismissal must restore its opener.");
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Download", exact: true }).click();
+  await page.waitForURL("**/download");
+  assert.equal(await dialog.count(), 0, "Download must close mobile navigation.");
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Router", exact: true }).click();
+  await page.waitForURL("**/router");
+  assert.equal(await dialog.count(), 0, "Navigation must close the drawer.");
+}
+
+async function recovery(page) {
+  activeState = "destination-recovery";
+  await page.goto(`${origin}/docs/no-such-guide`);
+  await page.getByRole("heading", { name: "Guide not found.", exact: true }).waitFor();
+  const recover = page.getByRole("link", { name: "Browse documentation", exact: true });
+  await recover.click();
+  await page.waitForURL("**/docs/getting-started");
+  for (const [path, destination] of [["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
+    await page.goto(`${origin}${path}`);
+    await page.waitForURL(`${origin}${destination}`);
+  }
+  await page.goto(`${origin}/lab`);
+  await page.getByRole("heading", { name: "Nothing at this coordinate.", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Back to Index", exact: true }).click();
+  await page.waitForURL(`${origin}/`);
+}
+
+async function mockupOrbit(page) {
+  activeState = "mockup-orbit";
+  const graphicsWait = { timeout: canvasReadyBudget };
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(origin);
+  await canvasReady(page, "fine-pointer-canvas-ready");
+  const showcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
+  await showcase.waitFor(graphicsWait);
+  const done = showcase.getByRole("button", { name: "Disable 3D drag orbit to scroll page", exact: true });
+  await done.waitFor(graphicsWait);
+  assert.equal(await done.getAttribute("aria-pressed"), "true", "Roomy desktop mockup must start in Orbit.");
+  const canvas = showcase.getByLabel(/^3D MacBook Air terminal mockup/);
+  await checkpoint(showcase, "06-desktop-orbit.png", canvasReadyBudget);
+  await canvas.hover(graphicsWait);
+  const bounds = await canvas.boundingBox();
+  assert.ok(bounds, "Orbit needs the real rendered canvas.");
+  try {
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width / 2 + 48, bounds.y + bounds.height / 2 - 12, { steps: 4 });
+    await page.waitForFunction(() => {
+      const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+      return element && getComputedStyle(element).cursor === "grabbing";
+    }, undefined, graphicsWait);
+  } finally {
+    await page.mouse.up();
+  }
+  await page.waitForFunction(() => {
+    const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+    return element && getComputedStyle(element).cursor === "grab";
+  }, undefined, graphicsWait);
+  const start = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 240);
+  await page.waitForFunction(before => scrollY > before, start, graphicsWait);
+  await done.click(graphicsWait);
+  const orbit = showcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
+  assert.equal(await orbit.getAttribute("aria-pressed"), "false");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await focusIs(orbit, "Resize must preserve explicit Done mode.");
+  await orbit.click(graphicsWait);
+  assert.equal(await done.getAttribute("aria-pressed"), "true");
+  await page.setViewportSize({ width: 901, height: 640 });
+  await orbit.waitFor(graphicsWait);
+  assert.equal(await orbit.getAttribute("aria-pressed"), "false", "Compact layout must lock Orbit.");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await done.waitFor(graphicsWait);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await orbit.waitFor(graphicsWait);
+  assert.equal(await orbit.getAttribute("aria-pressed"), "false", "Phone must start with drag locked.");
+}
+
+try {
+  let page = await freshPage();
+  if (contrastOnly || runs("docs")) await desktopDocs(page, { width: 1440, height: 900 });
+  if (!contrastOnly) {
+    if (runs("docs")) {
+      await desktopDocs(page, { width: 901, height: 640 });
+      await desktopDocs(page, { width: 901, height: 420 });
+    }
+    if (runs("search")) await searchAndShortcuts(page, { width: 1440, height: 900 });
+    if (runs("mobile") || runs("search")) {
+      page = await freshPage(true);
+      if (runs("mobile")) {
+        await mobileDrawer(page, { width: 390, height: 844 });
+        await mobileDrawer(page, { width: 320, height: 640 });
+      }
+      if (runs("search")) await searchAndShortcuts(page, { width: 320, height: 640 });
+    }
+    if (runs("recovery")) await recovery(page);
+    if (runs("orbit")) {
+      activeState = "coarse-pointer-orbit";
+      await freshBrowser(activeState);
+      page = await freshPage(true, true);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(origin);
+      assert.ok(await page.evaluate(() => matchMedia("(pointer: coarse)").matches));
+      const orbit = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true })
+        .getByRole("button", { name: "Enable 3D drag orbit", exact: true });
+      await canvasReady(page, "coarse-pointer-canvas-ready");
+      await orbit.waitFor();
+      assert.equal(await orbit.getAttribute("aria-pressed"), "false", "Roomy touch screens must start locked.");
+      receipts.push({ state: activeState, locked: true });
+      await freshBrowser("fine-pointer-orbit");
+      page = await freshPage(false, true);
+      await mockupOrbit(page);
+    }
+  }
+  assert.deepEqual(errors, [], "Uncaught errors during navigation.");
+  console.log(JSON.stringify({ passed: contrastOnly ? "Docs contrast" : section ?? "navigation, recovery and Orbit", receipts }));
+} catch (error) {
+  originalFailure = error;
+  if (output) {
+    try {
+      await mkdir(output, { recursive: true });
+      const page = context?.pages().at(-1);
+      await writeFile(join(output, "failure.json"), JSON.stringify({
+        state: activeState, url: page?.url(), viewport: page?.viewportSize(),
+        error: { name: error.name, message: error.message, stack: error.stack,
+          actual: error.actual, expected: error.expected },
+        browser: owned.receipt, softwareWebGL, canvasReadyBudget, receipts,
+        pageErrors: errors, consoleWarnings,
+        page: page ? await boundedDiagnostics(page) : null,
+      }, null, 2));
+      if (page) {
+        await page.screenshot({ path: join(output, "failure-viewport.png") });
+        for (const overlay of (await page.locator(".ui-popover, .ui-modal, .ui-drawer").all()).reverse()) {
+          if (await overlay.isVisible() && await overlay.evaluate(element => !element.closest("[inert]"))) {
+            await overlay.screenshot({ path: join(output, "failure-overlay.png") });
+            break;
+          }
+        }
+      }
+    } catch (artifactError) {
+      console.error(`Could not finish navigation failure artifacts: ${artifactError.message}`);
+    }
+  }
+  throw error;
+} finally {
+  try {
+    await owned.close();
+  } catch (cleanupError) {
+    if (!originalFailure) throw cleanupError;
+    console.error(`Navigation cleanup failed after the original error: ${cleanupError.message}`);
+  }
+}

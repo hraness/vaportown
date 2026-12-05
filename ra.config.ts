@@ -1,17 +1,23 @@
 /**
  * ra visual & user-journey configuration for https://vapor.town.
  *
- * Run locally against a built static bundle:
- *   npm run build && ra check
+ * Build, then start the fixture server outside the browser lease:
+ *   npm run build
+ *   node scripts/serve-cloud-journeys.mjs
+ * Check its printed loopback address under the browser lease:
+ *   ra check --url http://127.0.0.1:PORT
+ * VAPOR_URL may also point to that externally owned server.
  *
  * Or against the live production deployment:
  *   ra check --url https://vapor.town
  */
-export default {
-  app: {
-    static: "apps/web/dist/client",
-    spa: true,
-  },
+import { assertReadableOverlay, assertViewport } from "./scripts/navigation-assertions.mjs";
+import { defineConfig } from "@hraness/ra";
+
+const appOrigin = process.env.VAPOR_URL;
+
+export default defineConfig({
+  ...(appOrigin ? { app: { url: appOrigin } } : {}),
   views: ["desktop", "phone", "phone.dark", "narrow"],
   world: {
     block: ["static.cloudflareinsights.com", "us.i.posthog.com"],
@@ -27,6 +33,7 @@ export default {
       "POST /api/analytics": {
         status: 204,
       },
+      "GET /api/analytics/config": { json: { enabled: false } },
     },
   },
   states: {
@@ -43,5 +50,55 @@ export default {
     "docs-rotation": "/docs/in-place-rotation",
     auth: "/auth",
     "not-found": { url: "/no-such-coordinate", status: 200 },
+    "docs-menu": {
+      url: "/router",
+      views: ["desktop", "901x640", "901x420"],
+      live: true,
+      steps: async (page) => {
+        await page.getByRole("navigation", { name: "Primary navigation" })
+          .getByRole("button", { name: "Docs", exact: true }).click();
+        await page.mouse.move(0, 0);
+      },
+      expect: async (page) => {
+        const overlay = page.locator(".ui-popover");
+        await assertViewport(page, overlay);
+        await assertReadableOverlay(overlay);
+      },
+    },
+    "mobile-navigation": {
+      url: "/router",
+      views: ["phone", "phone.dark", "narrow"],
+      live: true,
+      steps: async (page) => {
+        await page.getByRole("button", { name: "Open navigation menu", exact: true }).click();
+      },
+      expect: async (page) => {
+        const overlay = page.locator(".ui-drawer");
+        await assertViewport(page, overlay);
+        await assertReadableOverlay(overlay);
+      },
+    },
+    "command-search": {
+      url: "/router",
+      live: true,
+      steps: async (page) => {
+        await page.getByRole("button", { name: "Open command palette", exact: true }).click();
+      },
+      expect: async (page) => {
+        const overlay = page.locator(".ui-command-modal");
+        await assertViewport(page, overlay);
+        await assertReadableOverlay(overlay);
+      },
+    },
+    "keyboard-shortcuts": {
+      url: "/router",
+      live: true,
+      steps: async (page) => { await page.keyboard.press("?"); },
+      expect: async (page) => {
+        const overlay = page.locator(".ui-shortcuts-modal");
+        await assertViewport(page, overlay);
+        await assertReadableOverlay(overlay);
+      },
+    },
   },
-};
+});

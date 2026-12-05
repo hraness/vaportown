@@ -112,7 +112,7 @@ const QUIET_FEATURES = [
   {
     icon: "pulse" as const,
     title: "Native probing",
-    desc: "Reads live quota windows from claude -p /usage, codex app-server, and agy usage --json.",
+    desc: "Reads live quota windows from Claude, Codex, and Antigravity before choosing an account.",
   },
   {
     icon: "layers" as const,
@@ -126,8 +126,8 @@ const QUIET_FEATURES = [
   },
   {
     icon: "lock" as const,
-    title: "Zero telemetry",
-    desc: "No account required, no cloud proxy, no tracking of your sessions or prompts.",
+    title: "Local by default",
+    desc: "Run the CLI and Mac app without a Vapor account. Vapor Pro adds optional cloud relay and alerts.",
   },
   {
     icon: "check" as const,
@@ -298,11 +298,7 @@ export function HomePage() {
             <p className="section-lead">
               Every machine in your fleet can share one <code>vapord</code>{" "}
               pool. Dispatch prompts into organized Rex windows, inspect live
-              headroom, redeem resets, and stream structured events. Read our{" "}
-              <Link to="/vision" className="sl-link">
-                vision for the future
-              </Link>
-              .
+              headroom, redeem resets, and stream structured events.
             </p>
           </div>
 
@@ -578,7 +574,7 @@ export function HomePage() {
       {/* 6. Closing CTA */}
       <section className="panel t-dark">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Open Source · MIT · Zero Telemetry</div>
+          <div className="eyebrow-quiet">Open Source · MIT · Local First</div>
           <div className="section-head" style={{ marginBottom: 22 }}>
             <h2 className="section-title">
               Get Vapor running in thirty seconds.
@@ -588,11 +584,7 @@ export function HomePage() {
               <Link to="/browser" className="sl-link">
                 Vapor Browser
               </Link>
-              , read the latest{" "}
-              <Link to="/updates" className="sl-link">
-                updates
-              </Link>
-              , or browse the{" "}
+              {" "}or browse the{" "}
               <Link to="/buildlog" className="sl-link">
                 buildlog
               </Link>

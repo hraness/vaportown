@@ -113,7 +113,7 @@ export function CommandMenu({
       dialogClassName="ui-command-dialog"
       ariaLabel="Command Palette"
     >
-      <div onKeyDown={handleKeyDown}>
+      <div>
         <h2 className="ui-sr-only">Command Palette</h2>
         <div className="ui-command-input-row">
           <NerdGlyph name="search" className="glyph-accent" />
@@ -124,6 +124,7 @@ export function CommandMenu({
             placeholder={placeholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
             aria-label="Search commands"
           />
           <button
@@ -157,6 +158,7 @@ export function CommandMenu({
                         data-active={isActive}
                         className="ui-command-item"
                         onMouseEnter={() => setActiveIndex(idx)}
+                        onFocus={() => setActiveIndex(idx)}
                         onClick={() => runItem(item)}
                       >
                         <div className="ui-command-item-main">

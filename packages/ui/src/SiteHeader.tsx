@@ -185,6 +185,7 @@ export function SiteHeader({
             <button
               type="button"
               className="pill ui-cmd-trigger"
+              aria-label="Open command palette"
               onClick={onOpenCommandPalette}
             >
               <NerdGlyph name="search" />
@@ -244,6 +245,13 @@ export function SiteHeader({
         </div>
 
         <div className="ui-drawer-body">
+          {auxContent && (
+            <div className="ui-drawer-aux" onClick={(event) => {
+              if (event.target instanceof Element && event.target.closest("button, a[href]")) {
+                setMobileOpen(false);
+              }
+            }}>{auxContent}</div>
+          )}
           <div className="ui-command-group-label">Navigation</div>
           {links.map((link) => (
             <button
