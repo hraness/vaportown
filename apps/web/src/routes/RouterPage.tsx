@@ -14,7 +14,7 @@ const ROUTER_SETUPS = [
     setup: "Multi-Mac / Tailscale Fleet",
     environment: "Multiple Macs sharing one vapord pool",
     howItFits:
-      "Point VAPOR_DAEMON_URL over Tailscale or rex forward. Pin accounts per host with pinned_host while pooling headroom across machines.",
+      "Connect to a shared daemon through an SSH tunnel or private network. Each execution host needs its own provider profiles; host pins restrict which accounts it can lease.",
   },
   {
     setup: "Headless Linux / SSH / tmux",
@@ -32,7 +32,7 @@ const ROUTER_SETUPS = [
     setup: "CI / Automation Scripts",
     environment: "Cron, GitHub runners, headless batch jobs",
     howItFits:
-      "Lease healthy accounts via vapor pool status --json, stream lifecycle events with vapor events --follow, and never fail on a single cap.",
+      "Wrap an installed agent CLI with vapor claude, vapor codex, or vapor agy. The daemon coordinates leases; vapor pool ls and vapor doctor --json expose pool and service health.",
   },
 ] as const;
 
@@ -55,8 +55,8 @@ export function RouterPage() {
                 where you already work—Ghostty, iTerm2, tmux, Zellij, VS Code,
                 headless Linux, CI, or Rex. No Mac app or multiplexer required:
                 keep <code>Claude Code</code>, <code>Codex</code>, and{" "}
-                <code>Antigravity</code> sessions running across accounts and
-                machines without losing context.
+                <code>Antigravity</code> running in your existing terminal,
+                with shared account leases across hosts.
               </p>
               <div className="cta-row">
                 <Link
@@ -96,14 +96,14 @@ export function RouterPage() {
                     label: "Shared Fleet Pool",
                     content: (
                       <TerminalFrame
-                        title="Multi-Machine Pool over Tailscale / rex forward"
+                        title="Shared Pool through an SSH Tunnel"
                         commands={[
-                          "# On your primary host:",
-                          "vapord --listen 127.0.0.1:7845",
-                          "# On a remote Mac or Linux box:",
-                          "rex forward 7845:127.0.0.1:7845",
-                          "export VAPOR_DAEMON_URL=http://127.0.0.1:7845",
-                          "vapor pool pin claude:work --pinned-host studio-m4",
+                          "# Replace pool-host with your daemon host",
+                          "ssh -N -L 17845:127.0.0.1:7845 user@pool-host",
+                          "# In another terminal on the execution host:",
+                          "export VAPOR_DAEMON_URL=http://127.0.0.1:17845",
+                          "vapor pool status",
+                          "# Matching provider profiles must exist locally",
                         ]}
                       />
                     ),
@@ -113,12 +113,14 @@ export function RouterPage() {
                     label: "Programmable Rules",
                     content: (
                       <TerminalFrame
-                        title="routing.toml + select_account Capability Hook"
+                        title="Dispatch Rules in ~/.config/vapor/routing.toml"
+                        prompt=""
                         commands={[
-                          "# ~/.config/vapor/routing.toml",
-                          "[[rules]] match = \"repo:payments\" account = \"claude:max-work\"",
-                          "# Custom selector plugin (JSON stdin -> stdout):",
-                          "vapor plugin enable ./select-account-by-headroom",
+                          "[[rules]]",
+                          'project = "payments"',
+                          'prompt_contains = ["test", "lint"]',
+                          'set_provider = "codex"',
+                          'set_window = "ci"',
                         ]}
                       />
                     ),
@@ -140,7 +142,7 @@ export function RouterPage() {
             </h2>
             <p className="section-lead">
               <code>vapord</code> tracks real headroom across local and remote
-              accounts, redeems earned resets before rotating, and hands off
+              accounts, can claim supported earned resets before rotating, and hands off
               active sessions inside the same PTY without touching your
               multiplexer or credentials.
             </p>
@@ -150,21 +152,15 @@ export function RouterPage() {
             <div className="sl-cli-list">
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Zero-Turn Probing — read real 5h and 7d quota windows without burning prompts.
+                  Native Probing — refresh the usage windows exposed by each provider.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">vapor pool probe</span>{" "}
-                  <span className="sl-code-flag">--all</span>
+                  <span className="sl-code-cmd">curl -fsS -X POST</span>{" "}
+                  <span className="sl-code-flag">http://127.0.0.1:7845/v1/probe</span>
                   {"\n"}
-                  <span className="sl-code-ok">● claude:max-1</span>
-                  <span className="sl-code-out">  14% 5h · 38% 7d  (claude -p /usage)</span>
-                  {"\n"}
-                  <span className="sl-code-ok">● codex:work</span>
-                  <span className="sl-code-out">    09% 5h · reset credit ready (codex app-server)</span>
-                  {"\n"}
-                  <span className="sl-code-ok">● agy:studio</span>
-                  <span className="sl-code-out">    22% 5h · healthy (agy usage --json)</span>
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor pool ls</span>
                 </pre>
               </div>
 
@@ -186,16 +182,15 @@ export function RouterPage() {
 
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Atomic Lease Ledger — formally verified in TLA+, Lean 4, and Kani.
+                  Atomic Lease Ledger — lease and rotation protocols checked with TLA+; ranking and lease arithmetic proved in Lean 4.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
                   <span className="sl-code-cmd">vapor pool status</span>{" "}
-                  <span className="sl-code-flag">--leases</span>
                   {"\n"}
                   <span className="sl-code-ok">✓</span>{" "}
                   <span className="sl-code-out">
-                    NoStaleOriginalStop · exclusive lease conservation · deterministic rank
+                    Inspect account and lease counts; Kani separately checks terminal parser bounds.
                   </span>
                 </pre>
               </div>
@@ -215,18 +210,20 @@ export function RouterPage() {
               <h3>Device Pinning &amp; Fleet Pools</h3>
               <p>
                 Share one <code>vapord</code> pool across laptops, desktops, and
-                Linux build boxes over Tailscale or <code>rex forward</code>.
-                Use <code>pinned_host</code> when a login must stay bound to a
-                specific machine while other accounts float freely.
+                Linux build boxes over a private network or SSH tunnel.
+                Set <code>--host</code> when adding an account to restrict it to
+                that execution host. Profiles must exist on the host running
+                the CLI; a shared pool does not move credentials or sessions.
               </p>
             </article>
             <article className="col-card">
               <h3>Declarative routing.toml + select_account Hooks</h3>
               <p>
-                Express static repo, branch, or model preferences in{" "}
-                <code>routing.toml</code>, or attach a fail-open{" "}
+                Route dispatches by project, working directory, prompt, or
+                provider in <code>routing.toml</code>. Attach a bounded{" "}
                 <code>select_account</code> capability plugin to pick accounts
-                using custom cost, latency, or team policies.
+                within the pool’s existing readiness, host, and capacity rules.
+                Unavailable hooks fall back to normal selection.
               </p>
             </article>
             <article className="col-card">

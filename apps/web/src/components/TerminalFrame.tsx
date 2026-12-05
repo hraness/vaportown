@@ -4,9 +4,10 @@ import { NerdGlyph, useToast } from "@vaportown/ui";
 export interface TerminalFrameProps {
   readonly title: string;
   readonly commands: readonly string[];
+  readonly prompt?: string;
 }
 
-export function TerminalFrame({ title, commands }: TerminalFrameProps) {
+export function TerminalFrame({ title, commands, prompt = "$" }: TerminalFrameProps) {
   const [copied, setCopied] = useState(false);
   const toast = useToast();
 
@@ -42,9 +43,9 @@ export function TerminalFrame({ title, commands }: TerminalFrameProps) {
           const isComment = cmd.trimStart().startsWith("#");
           return (
             <div className="term-line" key={`${idx}-${cmd}`}>
-              <span className="term-prompt" aria-hidden="true">
-                {isComment ? " " : "$"}
-              </span>
+              {prompt && <span className="term-prompt" aria-hidden="true">
+                {isComment ? " " : prompt}
+              </span>}
               <code style={isComment ? { opacity: 0.55 } : undefined}>{cmd}</code>
             </div>
           );

@@ -9,7 +9,7 @@ const DISPATCH_DIAGRAM_SPEC: DiagramSpec = {
   eyebrow: "VAPOR DISPATCH  ·  FLOATING CALM",
   headerBadge: "REX + VAPOR.APP",
   ariaLabel:
-    "Vapor Dispatch architecture showing Vapor.app ⌘⇧V and CLI sending prompts to vapord two-layer router, handing off opaque --task IDs to self-organizing Rex workspaces with live OSC 7501 status.",
+    "Vapor Dispatch architecture showing Vapor.app ⌘⇧V and CLI sending prompts to vapord routing rules and bounded hooks, then handing task IDs to Rex workspaces with live OSC 7501 status.",
   width: 960,
   height: 440,
   columns: [
@@ -56,18 +56,18 @@ const DISPATCH_DIAGRAM_SPEC: DiagramSpec = {
           id: "dispatch-router",
           eyebrow: "02 · TWO-LAYER ROUTER",
           title: "vapord Dispatch",
-          subtitle: "0ms rules + 1500ms fail-open plugins",
+          subtitle: "Local rules + bounded routing hooks",
           icon: "server",
           accent: true,
           subcards: [
             {
               tone: "accent",
               icon: "layers",
-              badge: "0MS",
+              badge: "RULES",
               title: "routing.toml Buckets",
               lines: [
                 "Deterministic [[rules]] & [buckets]",
-                "Project, area, and account match",
+                "Project, directory, prompt, provider",
               ],
             },
             {
@@ -84,10 +84,10 @@ const DISPATCH_DIAGRAM_SPEC: DiagramSpec = {
               tone: "ok",
               icon: "lock",
               badge: "OPAQUE",
-              title: "Zero-Secret --task <id>",
+              title: "Opaque --task <id>",
               lines: [
-                "Prompts & tokens stay in vapord",
-                "Never persisted in Rex history",
+                "Task ID in the Rex launch command",
+                "Wrapper fetches the saved prompt",
               ],
             },
           ],
@@ -115,11 +115,11 @@ const DISPATCH_DIAGRAM_SPEC: DiagramSpec = {
           eyebrow: "04 · LIVE STATUS",
           title: "OSC 7501 & Flight Log",
           subtitle: "Deterministic status & doctor",
-          icon: "graph",
+          icon: "eye",
           rows: [
             { icon: "sync", tone: "accent", label: "OSC 7501 transitions", meta: "Mac + iOS" },
-            { icon: "check", tone: "ok", label: "vapor doctor", meta: "50ms check" },
-            { icon: "code", tone: "warn", label: "SIGUSR1 JSONL dump", meta: "live trace" },
+            { icon: "check", tone: "ok", label: "vapor doctor", meta: "stack health" },
+            { icon: "code", tone: "warn", label: "SIGUSR1 state dump", meta: "recent events" },
           ],
         },
       ],
@@ -152,7 +152,7 @@ const DISPATCH_DIAGRAM_SPEC: DiagramSpec = {
     eyebrow: "DISPATCH GUARANTEES",
     items: [
       { icon: "layers", tone: "accent", label: "Pane Caps", detail: "No 6-pane split soup" },
-      { icon: "lock", tone: "ok", label: "Zero-Secret", detail: "Opaque --task handoff" },
+      { icon: "lock", tone: "ok", label: "Task IDs", detail: "Opaque launch handoff" },
       { icon: "plug", tone: "warn", label: "Fail-Open", detail: "1500ms plugin budget" },
       { icon: "verified", tone: "ok", label: "Calm Triage", detail: "Deduped native alerts" },
     ],
@@ -205,7 +205,7 @@ export function DispatchPage() {
                         commands={[
                           "vapor dispatch @vapor-mac \"audit WS backoff\"",
                           "# -> rex:vapor-mac/network (pane 2/2 · claude:max-2)",
-                          "vapor tasks --active",
+                          "vapor tasks",
                         ]}
                       />
                     ),
@@ -215,12 +215,17 @@ export function DispatchPage() {
                     label: "routing.toml",
                     content: (
                       <TerminalFrame
-                        title="Declarative 0ms Rules & Window Buckets"
+                        title="Declarative Rules & Window Buckets"
+                        prompt=""
                         commands={[
-                          "[buckets.network] max_panes = 2",
+                          "max_panes_per_window = 2",
+                          "[buckets]",
+                          'network = ["WS", "backoff", "socket"]',
                           "[[rules]]",
-                          "match = \"@vapor-mac && /WS|backoff|socket/i\"",
-                          "bucket = \"network\"  agent = \"claude\"  tier = \"max\"",
+                          'project = "vapor-mac"',
+                          'prompt_contains = ["socket"]',
+                          'set_window = "network"',
+                          'set_provider = "claude"',
                         ]}
                       />
                     ),
@@ -230,12 +235,14 @@ export function DispatchPage() {
                     label: "Custom Router Plugin",
                     content: (
                       <TerminalFrame
-                        title="20-Line Fail-Open route_dispatch Hook (1500ms)"
+                        title="router.mjs · route_dispatch Hook (1500ms Budget)"
+                        prompt=""
                         commands={[
                           "#!/usr/bin/env node",
-                          "const req = JSON.parse(fs.readFileSync(0, \"utf8\"));",
-                          "const bucket = req.prompt.includes(\"UI\") ? \"ui\" : \"core\";",
-                          "console.log(JSON.stringify({ bucket, agent: \"codex\" }));",
+                          'import { readFileSync } from "node:fs";',
+                          'const { prompt } = JSON.parse(readFileSync(0, "utf8"));',
+                          'const window_label = /ui/i.test(prompt) ? "ui" : "core";',
+                          'console.log(JSON.stringify({ window_label, provider: "codex" }));',
                         ]}
                       />
                     ),
@@ -258,8 +265,8 @@ export function DispatchPage() {
             <p className="section-lead">
               Stop manually opening tabs, naming windows, and squinting at
               six-way splits. Vapor maps every task into a predictable Rex
-              hierarchy while keeping prompts and tokens out of terminal
-              history.
+              hierarchy. The Rex launch command contains an opaque task ID;
+              the wrapper retrieves the prompt from the configured daemon.
             </p>
           </div>
 
@@ -277,40 +284,40 @@ export function DispatchPage() {
                   {"\n"}
                   <span className="sl-code-ok">✓</span>{" "}
                   <span className="sl-code-out">
-                    session=vapor-mac → window=network → block 2/2 (overflow opens network-2)
+                    Project session → matching area window → a new window when its pane cap is reached
                   </span>
                 </pre>
               </div>
 
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Zero-secret opaque <code>--task &lt;id&gt;</code> handoff — prompts and credentials are never persisted in Rex.
+                  Opaque <code>--task &lt;id&gt;</code> handoff — the Rex launch command carries the ID instead of your prompt.
                 </div>
                 <pre className="sl-code-surface">
+                  <span className="sl-code-out"># Spawned by vapord with a real task ID</span>
+                  {"\n"}
                   <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">rex spawn</span>{" "}
-                  <span className="sl-code-flag">--</span>{" "}
-                  <span className="sl-code-str">vapor run --task tsk_01J9X4K2</span>
+                  <span className="sl-code-cmd">vapor claude</span>{" "}
+                  <span className="sl-code-flag">--task task-042</span>
                   {"\n"}
                   <span className="sl-code-out">
-                    vapord hydrates prompt + isolated lease over local Unix socket only
+                    The wrapper fetches the saved task from its configured vapord endpoint
                   </span>
                 </pre>
               </div>
 
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Two-layer programmable routing — 0ms <code>routing.toml</code> rules plus 1500ms fail-open <code>route_dispatch</code> capability plugins.
+                  Programmable routing — local <code>routing.toml</code> rules plus a bounded <code>route_dispatch</code> capability hook. Failed hooks use the default plan.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">vapor route explain</span>{" "}
-                  <span className="sl-code-flag">@vapor-mac</span>{" "}
-                  <span className="sl-code-str">&quot;audit WS backoff&quot;</span>
+                  <span className="sl-code-cmd">curl -fsS</span>{" "}
+                  <span className="sl-code-flag">http://127.0.0.1:7845/v1/routing</span>
                   {"\n"}
                   <span className="sl-code-ok">✓</span>{" "}
                   <span className="sl-code-out">
-                    layer1=routing.toml (0.2ms) · layer2=classifier-hook (140ms, fail-open)
+                    Inspect the config path, rule and bucket counts, and active routing hooks
                   </span>
                 </pre>
               </div>
@@ -356,18 +363,18 @@ export function DispatchPage() {
               <h3>Storm-Proof Notifications &amp; Activity Audit</h3>
               <p>
                 Deduped native macOS notifications alert you on account
-                handoffs, limit hits, earned resets, and blocked prompts—never
-                spamming bursts. Every event lands in the chronological{" "}
+                handoffs, limit hits, and earned resets. Review task and pool
+                changes in the chronological{" "}
                 <code>Activity</code> timeline for review.
               </p>
             </article>
             <article className="col-card">
               <h3>Instant Observability (vapor doctor &amp; SIGUSR1)</h3>
               <p>
-                Run <code>vapor doctor</code> for a 50ms full-stack health check
+                Run <code>vapor doctor</code> for a full-stack health check
                 across sockets, Rex, accounts, and plugins—or send{" "}
-                <code>SIGUSR1</code> to dump the live flight-recorder JSONL and
-                in-memory state ledger on demand.
+                <code>SIGUSR1</code> to Vapor.app to capture its in-memory
+                state and recent flight-recorder events.
               </p>
             </article>
           </div>
