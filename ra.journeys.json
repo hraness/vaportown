@@ -11,8 +11,8 @@
           "image": "01b-strategic-chronicle.png"
         },
         {
-          "action": "Read the prompting patterns and follow each pattern back to its strategic wave.",
-          "expect": "Curated instructions remain beside their explanations, and each link selects an existing wave rather than losing the reader in the ledger.",
+          "action": "Read the prompting patterns and follow them back to their strategic waves, including from a restrictive search and an empty search with a repository filter.",
+          "expect": "Literal curated instructions remain intact; pattern navigation clears both filters, restores the full wave picker, and selects its target wave.",
           "image": "01c-prompting-patterns.png"
         },
         {

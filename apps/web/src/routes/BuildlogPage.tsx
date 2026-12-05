@@ -53,6 +53,8 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
   const [activeProvider, setActiveProvider] = useState<BuildlogEssayProvider | null>(null);
   const [activeRepo, setActiveRepo] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+  const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
+  const [chronicleQuery, setChronicleQuery] = useState("");
   const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
   const events = DATA.operator?.events ?? [];
   const analysis = useMemo(() => createBuildlogEssayAnalysis(DATA.operator?.events ?? [], DATA.operator?.attribution ?? EMPTY_ATTRIBUTION), [DATA]);
@@ -75,7 +77,14 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
     if (prompt && activeProvider && prompt.provider !== activeProvider) setActiveProvider(prompt.provider);
     setSelectedPromptId(id);
   }
-  function inspectChapter(id: string) { setSelectedChapterId(id); setActiveRepo(null); }
+  function inspectChapter(id: string, quoteId?: string) {
+    setSelectedChapterId(id); setSelectedQuoteId(quoteId ?? null); setActiveRepo(null); setChronicleQuery("");
+    requestAnimationFrame(() => {
+      const detail = document.getElementById("chronicle-detail");
+      detail?.scrollIntoView({ block: "start", behavior: "instant" });
+      detail?.focus({ preventScroll: true });
+    });
+  }
   return <article className="panel t-paper be-essay">
     <header className="be-cover be-shell">
       <div className="be-kicker be-masthead"><VaporPlume /> VAPOR / A BUILD IN PUBLIC <span>{localDate(DATA.stats.spanStartMs, offset)} · {timezone}</span></div>
@@ -97,7 +106,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
 
     <section className="be-shell be-section" id="chronicle">
       <div className="be-section-heading"><div className="be-section-number">01 <span>THE STRATEGIC CHRONICLE</span></div><h2>Build the system.<br /><em>Then improve how it gets built.</em></h2><p>Each wave leaves something the next can use: an interface, a component, a delivery path, or a check. Choose a wave to read the decision, the instruction, and what shipped.</p></div>
-      <EssayChronicle dataset={DATA} activeRepo={activeRepo} resetRepo={() => setActiveRepo(null)} selectedId={selectedChapterId} onSelect={setSelectedChapterId} offset={offset} />
+      <EssayChronicle dataset={DATA} activeRepo={activeRepo} resetRepo={() => setActiveRepo(null)} selectedId={selectedChapterId} onSelect={id => { setSelectedChapterId(id); setSelectedQuoteId(null); }} selectedPromptId={selectedQuoteId} onSelectPrompt={setSelectedQuoteId} query={chronicleQuery} setQuery={setChronicleQuery} offset={offset} />
     </section>
 
     <section className="be-shell be-section" id="patterns">

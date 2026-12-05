@@ -142,6 +142,8 @@ The capture is a fingerprinted static JSON asset fetched once per page-module li
 
 The nine chapter narratives contain about 500 words in total. Each names a decision, the capability that shipped, and the part later work can reuse. Keep curated quotations verbatim; tighten their editorial outcomes instead of rewriting the person’s words. A short approval inherits the earlier conversation and does not establish a general words-to-code conversion rate.
 
+Single-prompt excerpt counts come from the matching frozen source event. Composite excerpts carry `sourceKind: "conversation"` and are labeled as conversation excerpts without a single-prompt length claim. Pattern links clear restrictive filters and open their matching curated instruction when one is available.
+
 The ratchet table uses immutable indexed receipts. Web main-client gzip ceilings move from 350 through 200, 190, and 180 to 130 kB (vaportown PRs #40, #43, #45); the last change records 112.74 kB measured. Browser warm-test time moves from 15 to 6 seconds, with 3,338 ms recorded (vapor-browser #20). The Mac reducer p99 ceiling moves from 250 to 50 µs, with approximately 10 µs measured (vapor-mac #12). Render a row only while its exact final receipt is indexed. These are allowed maxima and recorded measurements, not promises that all later results improve. The same web change recalibrates an icon ceiling upward for shared Linux runners; keep the method evidence-based.
 
 ## Frozen parent-agent token ledger

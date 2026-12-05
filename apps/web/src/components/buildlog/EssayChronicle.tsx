@@ -3,19 +3,18 @@ import type { BuildlogDataset } from "@vaportown/contracts";
 import { filterBuildlogChapters } from "@vaportown/domain";
 import { clock, compact, number } from "./essay";
 
-export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onSelect, offset }: {
+export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onSelect, selectedPromptId, onSelectPrompt, query, setQuery, offset }: {
   dataset: BuildlogDataset; activeRepo: string | null; resetRepo: () => void;
-  selectedId: string | null; onSelect: (id: string) => void; offset: number;
+  selectedId: string | null; onSelect: (id: string) => void; query: string; setQuery: (value: string) => void; offset: number;
+  selectedPromptId: string | null; onSelectPrompt: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [promptId, setPromptId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const filtered = useMemo(() => filterBuildlogChapters(dataset.chapters, { repo: activeRepo, query }), [dataset, activeRepo, query]);
   const current = filtered.find(item => item.chapter.id === selectedId) ?? filtered[0];
   const currentIndex = current ? filtered.indexOf(current) : -1;
   const chapter = current?.chapter;
   const prompts = chapter?.prompts ?? [];
-  const prompt = prompts.find(item => item.id === promptId) ?? prompts[0];
+  const prompt = prompts.find(item => item.id === selectedPromptId) ?? prompts[0];
   const ledgerOpen = !!chapter && expanded.has(chapter.id);
   function reset() { setQuery(""); resetRepo(); }
   function toggleLedger() {
@@ -35,7 +34,7 @@ export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onS
           <span className="be-wave-index">{item.index}</span><span className="be-wave-title"><strong>{item.title}</strong><small>{clock(item.windowStartMs, offset)} · {item.commitCount} commits · +{compact(item.insertions)} / −{compact(item.deletions)}</small></span>
         </button>)}
       </div>
-      <div className="be-chapter" id="chronicle-detail" data-chapter-id={chapter.id}>
+      <div className="be-chapter" id="chronicle-detail" data-chapter-id={chapter.id} tabIndex={-1}>
         <div className="be-chapter-meta"><span>WAVE {chapter.index} · {clock(chapter.windowStartMs, offset)}–{clock(chapter.windowEndMs, offset)}</span><div className="be-wave-stepper">
           <button type="button" aria-label="Previous strategic wave" disabled={currentIndex <= 0} onClick={() => onSelect(filtered[currentIndex - 1]!.chapter.id)}>←</button>
           <button type="button" aria-label="Next strategic wave" disabled={currentIndex >= filtered.length - 1} onClick={() => onSelect(filtered[currentIndex + 1]!.chapter.id)}>→</button>
@@ -47,8 +46,8 @@ export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onS
           return receipt && <li key={`${highlight.repo}:${highlight.sha}`}><a href={receipt.prUrl ?? receipt.commitUrl} target="_blank" rel="noreferrer">{highlight.label} <span>{highlight.repo}{highlight.prNumber ? ` #${highlight.prNumber}` : ` ${highlight.sha.slice(0, 7)}`} ↗</span></a></li>;
         })}</ul>}
         {prompt && <div className="be-prompt-example">
-          {prompts.length > 1 ? <div role="group" aria-label="Prompts in this wave">{prompts.map(item => <button type="button" key={item.id} aria-pressed={item.id === prompt.id} onClick={() => setPromptId(item.id)}>{item.habit}</button>)}</div> : <span className="be-kicker">THE INSTRUCTION</span>}
-          <blockquote><p>“{prompt.quote}”</p><cite>{clock(Date.parse(prompt.timestamp), offset)} · excerpt from a {prompt.words}-word prompt</cite></blockquote>
+          {prompts.length > 1 ? <div role="group" aria-label="Prompts in this wave">{prompts.map(item => <button type="button" key={item.id} aria-pressed={item.id === prompt.id} onClick={() => onSelectPrompt(item.id)}>{item.habit}</button>)}</div> : <span className="be-kicker">THE INSTRUCTION</span>}
+          <blockquote><p>“{prompt.quote}”</p><cite>{clock(Date.parse(prompt.timestamp), offset)} · {prompt.sourceKind === "conversation" ? "curated conversation excerpt" : `excerpt from a ${prompt.words}-word prompt`}</cite></blockquote>
           <p className="be-prompt-outcome">{prompt.outcome}</p>
         </div>}
         <button className="be-ledger-toggle" type="button" aria-expanded={ledgerOpen} onClick={toggleLedger}>{ledgerOpen ? "Hide" : "Inspect"} {current.matchingCommits.length} commits in Wave {chapter.index}</button>

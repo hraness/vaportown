@@ -16,6 +16,7 @@ const captures = new WeakMap();
 const exceptions = [];
 const providerNames = { antigravity: 'Antigravity', codex: 'Codex', claude: 'Claude' };
 const formatNumber = value => value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+const normalizedText = value => value.replace(/\s+/g, ' ').trim();
 
 function duration(minutes) {
   if (minutes === null) return '—';
@@ -142,10 +143,10 @@ async function chooseWave(page, chapter, keyboard = false) {
 }
 async function waveEvidence(page, chapter) {
   const detail = page.locator('#chronicle-detail');
-  const copy = await detail.innerText();
-  assert.ok(copy.includes(chapter.title));
-  assert.ok(copy.includes(chapter.strategy));
-  for (const paragraph of chapter.narrative) assert.ok(copy.includes(paragraph));
+  const copy = normalizedText(await detail.innerText());
+  assert.ok(copy.includes(normalizedText(chapter.title)), `${chapter.id}: selected title`);
+  assert.ok(copy.includes(normalizedText(chapter.strategy)), `${chapter.id}: selected strategy`);
+  for (const paragraph of chapter.narrative) assert.ok(copy.includes(normalizedText(paragraph)), `${chapter.id}: selected narrative`);
   for (const highlight of chapter.highlights.slice(0, 3)) {
     const receipt = chapter.commits.find(commit => commit.repo === highlight.repo && commit.sha === highlight.sha);
     assert.ok(receipt, 'A displayed strategic highlight has an indexed commit receipt.');
@@ -154,15 +155,57 @@ async function waveEvidence(page, chapter) {
     assert.equal(await link.getAttribute('href'), receipt.prUrl ?? receipt.commitUrl);
   }
   const quotes = chapter.prompts ?? [];
-  if (quotes.length) assert.ok(copy.includes(quotes[0].quote));
+  const checkCitation = async quote => {
+    const citation = await detail.locator('blockquote cite').innerText();
+    assert.ok(citation.includes(quote.sourceKind === 'conversation' ? 'curated conversation excerpt' : `${quote.words}-word prompt`), `${chapter.id}: quote provenance`);
+  };
+  if (quotes.length) assert.equal(await detail.locator('blockquote p').textContent(), `“${quotes[0].quote}”`,
+    `${chapter.id}: literal curated prompt excerpt`);
+  if (quotes.length) await checkCitation(quotes[0]);
   if (quotes.length > 1) {
     const choices = detail.getByRole('group', { name: 'Prompts in this wave', exact: true }).getByRole('button');
     assert.equal(await choices.count(), quotes.length);
     await choices.last().click();
-    await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote')?.textContent.includes(quote), quotes.at(-1).quote);
+    await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote p')?.textContent === `“${quote}”`, quotes.at(-1).quote);
+    assert.equal(await detail.locator('blockquote p').textContent(), `“${quotes.at(-1).quote}”`, `${chapter.id}: selected literal excerpt`);
+    await checkCitation(quotes.at(-1));
     assert.equal(await choices.last().getAttribute('aria-pressed'), 'true');
     await choices.first().click();
+    await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote p')?.textContent === `“${quote}”`, quotes[0].quote);
   }
+}
+async function patternFilterRecovery(page, feed, link) {
+  const targetId = await link.getAttribute('data-chapter-id');
+  assert.ok(feed.chapters.some(chapter => chapter.id === targetId), 'Pattern navigation targets an indexed wave.');
+  const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
+  const other = feed.chapters.find(chapter => chapter.id !== targetId);
+  const restored = async () => {
+    await page.waitForFunction(({ targetId, count }) => {
+      const search = document.querySelector('.be-chronicle-controls input[type="search"]');
+      const selected = document.querySelector('#chronicle-detail');
+      return search?.value === '' && selected?.getAttribute('data-chapter-id') === targetId &&
+        document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === count;
+    }, { targetId, count: feed.chapters.length });
+    assert.equal(await search.inputValue(), '', `${targetId}: pattern navigation clears the chronicle search`);
+    assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
+  };
+  if (other) {
+    await search.fill(other.title);
+    await page.locator(`#chronicle-detail[data-chapter-id="${other.id}"]`).waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === 1);
+    assert.equal(await page.locator(`.be-wave-picker button[data-chapter-id="${targetId}"]`).count(), 0,
+      `${targetId}: a restrictive search first hides the target wave`);
+    await link.click();
+    await restored();
+  }
+  const repository = page.getByRole('combobox', { name: 'Code volume repository', exact: true });
+  await repository.selectOption(feed.repos.find(source => source.commitCount > 0).repo.id);
+  await search.fill('zz__no_pattern_navigation_match__');
+  await page.getByRole('status').filter({ hasText: 'No waves or commits match' }).waitFor();
+  assert.equal(await page.locator('#chronicle-detail').count(), 0, 'The empty chronicle first has no target panel.');
+  await link.click();
+  await restored();
+  assert.equal(await repository.inputValue(), '', `${targetId}: pattern navigation also clears the repository filter`);
 }
 async function tokenLedger(page, feed, checkpoint) {
   const ledger = page.locator('details.be-token-ledger');
@@ -246,16 +289,24 @@ async function strategyFlow(page, feed, checkpoint = false) {
   assert.equal(await patterns.count(), feed.operator.habits.length);
   for (let index = 0; index < feed.operator.habits.length; index++) {
     const pattern = patterns.nth(index), habit = feed.operator.habits[index];
-    const text = await pattern.innerText();
-    assert.ok(text.includes(habit.title));
-    assert.ok(text.includes(habit.summary));
-    if (habit.quotes.length) assert.ok(text.includes(habit.quotes[0]));
+    const text = normalizedText(await pattern.innerText());
+    assert.ok(text.includes(normalizedText(habit.title)), `${habit.id}: pattern title`);
+    assert.ok(text.includes(normalizedText(habit.summary)), `${habit.id}: pattern explanation`);
+    if (habit.quotes.length) assert.equal(await pattern.locator('blockquote').textContent(), `“${habit.quotes[0]}”`, `${habit.id}: literal curated instruction`);
     const link = pattern.locator('a[href="#chronicle-detail"][data-chapter-id]');
     const chapterId = await link.getAttribute('data-chapter-id');
     assert.ok(feed.chapters.some(chapter => chapter.id === chapterId));
     await link.click();
     await page.locator(`#chronicle-detail[data-chapter-id="${chapterId}"]`).waitFor();
+    const promptId = await link.getAttribute('data-prompt-id');
+    if (promptId) {
+      const prompt = feed.chapters.find(chapter => chapter.id === chapterId).prompts.find(prompt => prompt.id === promptId);
+      assert.ok(prompt, 'A pattern opens its curated instruction as well as its wave.');
+      await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote p')?.textContent === `“${quote}”`, prompt.quote);
+    }
   }
+  if (feed.operator.habits.length) await patternFilterRecovery(page, feed,
+    patterns.first().locator('a[href="#chronicle-detail"][data-chapter-id]'));
   if (checkpoint) await screenshot(page, '01c-prompting-patterns.png', '#patterns');
   const indexedCommits = feed.chapters.flatMap(chapter => chapter.commits);
   const expectedRatchets = [
@@ -500,7 +551,7 @@ async function recoverChronicle(page, feed, quote) {
   assert.equal(await ledger.getAttribute('aria-expanded'), 'true');
   const links = await region.locator('a.be-commit-link').evaluateAll(items => items.map(item => item.href));
   assert.deepEqual(links, feed.chapters[0].commits.map(commit => commit.commitUrl));
-  if (quote) assert.ok((await first.locator('blockquote').innerText()).includes(quote));
+  if (quote) assert.ok((await first.locator('blockquote p').textContent()).includes(quote), `${feed.chapters[0].id}: recovered literal excerpt`);
 }
 
 async function run() {

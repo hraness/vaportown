@@ -5,14 +5,16 @@ const patternWaves: Readonly<Record<string, string>> = {
   "high-leverage-taste": "04", "adversarial-dogfooding": "06",
 };
 
-export function EssayPatterns({ dataset, onInspect }: { dataset: BuildlogDataset; onInspect: (id: string) => void }) {
+export function EssayPatterns({ dataset, onInspect }: { dataset: BuildlogDataset; onInspect: (id: string, promptId?: string) => void }) {
   return <div className="be-pattern-grid">{dataset.operator?.habits.map((pattern, index) => {
-    const chapter = dataset.chapters.find(item => item.index === patternWaves[pattern.id]) ?? dataset.chapters[0];
+    const match = dataset.chapters.flatMap(chapter => (chapter.prompts ?? []).map(prompt => ({ chapter, prompt })))
+      .find(({ prompt }) => pattern.quotes.some(excerpt => prompt.quote.includes(excerpt)));
+    const chapter = match?.chapter ?? dataset.chapters.find(item => item.index === patternWaves[pattern.id]) ?? dataset.chapters[0];
     return <article className="be-pattern" key={pattern.id}>
       <div className="be-pattern-index">{String(index + 1).padStart(2, "0")}</div><h3>{pattern.title}</h3>
       {pattern.quotes[0] && <blockquote>“{pattern.quotes[0]}”</blockquote>}
       <p>{pattern.summary}</p>
-      {chapter && <a href="#chronicle-detail" data-chapter-id={chapter.id} onClick={() => onInspect(chapter.id)}>See Wave {chapter.index}: {chapter.title} ↗</a>}
+      {chapter && <a href="#chronicle-detail" data-chapter-id={chapter.id} data-prompt-id={match?.prompt.id} onClick={() => onInspect(chapter.id, match?.prompt.id)}>See Wave {chapter.index}: {chapter.title} ↗</a>}
     </article>;
   })}</div>;
 }

@@ -9,7 +9,7 @@ One person steers the Vapor suite across six repositories. The chronicle follows
 - **Commits**: 146 across 6 repositories (15.4 commits/hr)
 - **Chapters**: 9 strategic waves (146/146 commits covered)
 - **Diff Volume**: +184,642 / -36,591 across 1,127 file changes
-- **Updated**: 2026-12-05T03:07:50Z
+- **Updated**: 2026-12-05T03:25:59Z
 
 ## How the work is steered
 
@@ -55,9 +55,9 @@ The router begins with frozen provider contracts, a terminal state machine, and 
 
 ### Operator Prompts
 
-> "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor" — _12:11 (87w · Set boundaries)_
+> "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor" — _12:11 (77w prompt excerpt · Set boundaries)_
 
-> "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity" — _13:30 (114w · Set boundaries)_
+> "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity" — _13:30 (104w prompt excerpt · Set boundaries)_
 
 ### Key Inflection Points
 
@@ -91,9 +91,9 @@ A standalone browser gives agents a shared way to inspect pages. Repeated diagra
 
 ### Operator Prompts
 
-> "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)" — _14:16 (123w · Extract what repeats)_
+> "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)" — _14:16 (113w prompt excerpt · Extract what repeats)_
 
-> "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)" — _15:30 (129w · Make taste actionable)_
+> "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)" — _15:30 (119w prompt excerpt · Make taste actionable)_
 
 ### Key Inflection Points
 
@@ -137,9 +137,9 @@ Packaging, signing, notarization, installers, and updates turn the native tools 
 
 ### Operator Prompts
 
-> "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos" — _16:28 (41w · Use the waiting)_
+> "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos" — _16:28 (41w prompt excerpt · Use the waiting)_
 
-> "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos" — _16:58 (69w · Make taste actionable)_
+> "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos" — _16:58 (69w prompt excerpt · Make taste actionable)_
 
 ### Key Inflection Points
 
@@ -190,9 +190,9 @@ Dispatch chooses where a task runs; routing keeps an interactive session moving 
 
 ### Operator Prompts
 
-> "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks" — _17:24 (220w · Clarify the job)_
+> "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks" — _17:24 (220w prompt excerpt · Clarify the job)_
 
-> "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively" — _17:37 (45w · Make taste actionable)_
+> "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively" — _17:37 (45w prompt excerpt · Make taste actionable)_
 
 ### Key Inflection Points
 
@@ -227,9 +227,9 @@ A broad audit leads to budgets, dependency checks, and pinned CI actions across 
 
 ### Operator Prompts
 
-> "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies" — _18:07 (29w · Preserve the improvement)_
+> "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies" — _18:07 (29w prompt excerpt · Preserve the improvement)_
 
-> "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2" — _18:25 (23w · Audit and repeat)_
+> "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2" — _18:25 (curated conversation excerpt · Audit and repeat)_
 
 ### Key Inflection Points
 
@@ -272,9 +272,9 @@ The operator asks whether the products have been exercised thoroughly enough. A 
 
 ### Operator Prompts
 
-> "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast" — _18:52 (88w · Ask for running evidence)_
+> "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast" — _18:52 (88w prompt excerpt · Ask for running evidence)_
 
-> "propose more ... yes let's do it all of it" — _19:12 (9w · Audit and repeat)_
+> "propose more ... yes let's do it all of it" — _19:12 (curated conversation excerpt · Audit and repeat)_
 
 ### Key Inflection Points
 
@@ -310,9 +310,9 @@ Visual feedback asks for a return to Vapor’s established palette while retaini
 
 ### Operator Prompts
 
-> "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline" — _19:22 (160w · Record the decisions)_
+> "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline" — _19:22 (160w prompt excerpt · Record the decisions)_
 
-> "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here" — _19:37 (23w · Make taste actionable)_
+> "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here" — _19:37 (23w prompt excerpt · Make taste actionable)_
 
 ### Key Inflection Points
 
@@ -349,7 +349,7 @@ Browser, Router, and Dispatch gain dedicated pages, linked from the homepage. Mu
 
 ### Operator Prompts
 
-> "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity" — _20:31 (109w · Ask for useful measurements)_
+> "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity" — _20:31 (109w prompt excerpt · Ask for useful measurements)_
 
 ### Key Inflection Points
 

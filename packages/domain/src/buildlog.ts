@@ -822,7 +822,8 @@ export function renderBuildlogMarkdown(
       lines.push("### Operator Prompts");
       lines.push("");
       for (const pq of ch.prompts) {
-        lines.push(`> "${pq.quote}" — _${pq.timestamp.slice(11, 16)} (${pq.words}w · ${pq.habit})_`);
+        const provenance = pq.sourceKind === "conversation" ? "curated conversation excerpt" : `${pq.words}w prompt excerpt`;
+        lines.push(`> "${pq.quote}" — _${pq.timestamp.slice(11, 16)} (${provenance} · ${pq.habit})_`);
         lines.push("");
       }
     }

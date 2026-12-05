@@ -122,6 +122,8 @@ export interface BuildlogPromptQuote {
   readonly words: number;
   readonly outcome: string;
   readonly habit: string;
+  /** Composite editorial excerpts must not be cited as one measured prompt. */
+  readonly sourceKind?: "prompt" | "conversation" | undefined;
 }
 
 export interface BuildlogHabitPattern {
