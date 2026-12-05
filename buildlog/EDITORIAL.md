@@ -24,7 +24,7 @@ npm run buildlog:sync -- --fetch
 npm run buildlog:sync-prompts
 ```
 
-- `buildlog:sync-prompts` scans local `agy` transcripts incrementally by `mtimeMs` watermark, writing **only anonymized timing/word-count events** (`sessionKey`, `timestamp`, `words`, `chars`) to `buildlog/prompts.cache.json`. Raw transcript bodies are never committed; verbatim quotes are explicitly curated and sanitized in `buildlog/chapters.json`.
+- `buildlog:sync-prompts` scans local `agy` transcripts incrementally by `mtimeMs` watermark, writing **only anonymous timing, counts, and public delivery references** (`sessionKey`, `timestamp`, `words`, `chars`, observed spans, tool-call counts, and repo/PR references) to `buildlog/prompts.cache.json`. Raw transcript bodies are never committed; verbatim quotes are explicitly curated and sanitized in `buildlog/chapters.json`.
 
 - For each repository in `buildlog/repos.json`, `scripts/buildlog.mjs` looks up its cached `lastSeenSha` watermark in `buildlog/commits.cache.json`.
 - If `origin/<branch>` matches `lastSeenSha`, the repo is skipped immediately (`[cached]`).
@@ -72,3 +72,48 @@ npm run budgets
 1. Append the new repository entry to `buildlog/repos.json` with a distinct, high-contrast lane `color`.
 2. Run `npm run buildlog:sync -- --fetch` to pull its history once into `buildlog/commits.cache.json`.
 3. Assign its commits to existing or new chapters in `buildlog/chapters.json`, then run `npm run buildlog:build && npm run buildlog:check`.
+
+## Delivery metrics and transcript evidence
+
+The dashboard leads with descriptive metrics, followed by a single-scale code-volume chart and inspectable PR examples. The narrative remains in a collapsible chronicle. Keep sample counts and attribution coverage visible whenever reporting a latency or change-size statistic.
+
+Refresh the source evidence before compiling:
+
+```sh
+npm run buildlog:sync -- --fetch
+npm run buildlog:sync-pulls
+npm run buildlog:sync-prompts
+npm run buildlog:build
+npm run buildlog:check
+```
+
+`npm run buildlog:verify` runs artifact integrity, public-source hygiene, the production build, and bundle budgets together. Run it under the ordinary heavy compute lane; keep it local when the browser replay needs its build outputs.
+
+`buildlog/pull-requests.cache.json` stores public, immutable GitHub receipts: actual `mergedAt`, creation time, merge SHA, PR URL, text additions/deletions and file count. The sync batches only uncached PRs from the indexed manifest. A receipt must match the exact indexed main-branch merge SHA for that repo and PR; an unchanged verified receipt is never queried again.
+
+Prompt projections are refreshed when their transcript mtime, parser version, or commit-cache watermark changes. A changed projection replaces that session's cached events, so newly available spans and delivery references are retained. Newly discovered sessions must start with an explicit Vapor-scoped human request. Legacy admitted sessions begin contributing at their first explicit Vapor request; known unrelated topic switches suspend scope. System wakeups, subagent instructions, and references in tool output do not count as human prompts or delivery reports. Unrelated transcript fingerprints stay in ignored local state; tracked watermarks cover admitted Vapor sessions only.
+
+A delivery needs a human turn that explicitly reports the public PR in assistant prose, with its real GitHub merge time between the prompt and the observed report/end of that turn. A PR links to at most one prompt. Multiple qualifying turns make it ambiguous and exclude it from latency and change-size distributions. No nearest-prompt or author-time fallback is allowed. This is observational attribution to a reported turn; it does not establish that the turn originated all the PR's work.
+
+Metric definitions:
+
+- Prompt-to-merge: elapsed minutes from the linked human prompt to GitHub `mergedAt`. The distribution is per linked PR. Include slow values; do not silently discard samples over an hour.
+- Changed lines per linked prompt: additions plus deletions from all uniquely linked PRs, grouped once per prompt. Unlinked prompts and missing delivery evidence stay outside that denominator.
+- Prompt length: whitespace-delimited words in explicit human requests, excluding transport metadata. Report mean and median.
+- Observed turn span: prompt to last observed model event before the next human prompt. Includes tools and waits. An unfinished turn is a lower-bound observation; it has no inferred completion time.
+- Observed session span: first counted prompt to last observed event in that session, including gaps and waits. This does not measure uninterrupted CPU work or interruption count.
+- Code volume: indexed text additions/deletions by commit author time, with empty buckets retained at 5m, 15m, 30m, 1h, and 1d. Generated, vendored, and lockfile text contributes to volume.
+- Percentiles use linear interpolation. Unavailable timing or attribution metrics are `null` and display as an em dash.
+
+Raw transcripts and local filesystem paths never enter the public feed. Curated quotes remain an explicit editorial decision. Avoid causal leverage claims such as total repository LOC divided by all prompt words: those populations do not establish that each word produced the counted code.
+
+## Replay the dashboard
+
+Use the pinned `ra` package documented in `AGENTS.md`:
+
+```sh
+bunx --package https://github.com/hraness/ra/releases/download/v0.4.1/hraness-ra-0.4.1.tgz ra map inspect-buildlog
+bunx --package https://github.com/hraness/ra/releases/download/v0.4.1/hraness-ra-0.4.1.tgz ra walk inspect-buildlog --url "$VAPOR_URL"
+```
+
+Serve a fresh build on a loopback origin outside browser lanes. Run the walk under `host-run --lane=browser --mode=shared` The browser lane stays on this Mac and connects to that local server. It uses the exact Chromium revision provisioned by the locked Playwright package, logs its executable and version, mutes audio, disables browser cloning features, and closes its owned contexts and browser. The walk checks headline values against the public snapshot, interval/measure/repository controls, keyboard inspection, evidence sorting, empty-search recovery, commit links, and 320px layout, with checkpoint screenshots in the walk output directory.

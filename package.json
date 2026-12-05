@@ -26,9 +26,11 @@
     "brand:export": "node --import tsx scripts/export-brand-icons.mjs",
     "buildlog:sync": "node --import tsx scripts/buildlog.mjs sync",
     "buildlog:sync-prompts": "node --import tsx scripts/buildlog.mjs sync-prompts",
+    "buildlog:sync-pulls": "node --import tsx scripts/buildlog.mjs sync-pulls",
     "buildlog:status": "node --import tsx scripts/buildlog.mjs status",
     "buildlog:build": "node --import tsx scripts/buildlog.mjs build",
     "buildlog:check": "node --import tsx scripts/buildlog.mjs check",
+    "buildlog:verify": "npm run buildlog:check && npm run verify:public && npm run build && npm run budgets",
     "deploy:preflight": "node scripts/deploy.mjs --preflight",
     "deploy": "node scripts/deploy.mjs"
   },
