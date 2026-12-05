@@ -21,8 +21,8 @@
           "image": "01b-strategic-chronicle.png"
         },
         {
-          "action": "Read the prompting patterns and follow them back to their strategic waves, including from a restrictive search and an empty search with a repository filter.",
-          "expect": "Following an instruction clears both filters, restores the wave picker and opens the matching wave.",
+          "action": "Select a repository in the work record, then follow a prompting pattern to its wave from a restrictive or empty chronicle search.",
+          "expect": "Opening the instruction clears the chronicle search and restores the full wave picker. The work record keeps its selected repository.",
           "image": "01c-prompting-patterns.png"
         },
         {
@@ -41,9 +41,9 @@
           "image": "10b-phone-cycle.png"
         },
         {
-          "action": "Change repository, measure, and interval; focus the busiest hour, drag the overview, and adjust the window with the keyboard.",
-          "expect": "Local-day additions and deletions are conserved, empty buckets remain visible, and focus controls narrow and restore the actual recorded interval.",
-          "image": "02-focused-code-volume.png"
+          "action": "Read the busiest clock hour, select another hour with the keyboard and follow the largest change to its commit.",
+          "expect": "Hourly counts reconcile with the indexed commits. Each selected hour shows its additions, removals, four quarter-hours and source links. Empty hours retain their place in the record.",
+          "image": "02-hourly-code-volume.png"
         },
         {
           "action": "Expand delivery metrics and compare Antigravity, Codex, and the prepared Claude source.",
@@ -57,7 +57,7 @@
         },
         {
           "action": "Search the chronicle for an absent phrase, then choose Show all work and open the first ledger.",
-          "expect": "The empty state recovers the search and repository selection, and the ledger links match its commit records.",
+          "expect": "Clearing the search restores all strategic waves. Their links match the indexed commits, and the work record keeps its selected repository.",
           "image": "05-empty-chronicle-filter.png"
         },
         {
@@ -66,13 +66,18 @@
           "image": "06a-phone-opening.png"
         },
         {
+          "action": "Tap an hour on a 320 px phone, then return to the repository’s busiest hour.",
+          "expect": "Each hour opens in place. The numbers, type and receipt controls stay readable within the screen width.",
+          "image": "06-phone-code-volume.png"
+        },
+        {
           "action": "Open the real page with a malformed synthetic capture, then retry it.",
           "expect": "A readable recovery message appears; retry opens a deterministic three-provider fixture without changing the public cache.",
           "image": "07-synthetic-capture-recovery.png"
         },
         {
           "action": "Inspect synthetic Claude returns and a prompt with multiple delivered PRs.",
-          "expect": "Future Claude measurements, point selection, native UTC timestamp display, and individual PR traces work through the same page; curated quotes and commit links remain inspectable.",
+          "expect": "The same page supports future Claude measurements, UTC timestamps, individual PR traces and public receipts. Changing the capture date at local midnight selects the busiest hour for that day.",
           "image": "08-synthetic-claude-trace.png"
         },
         {

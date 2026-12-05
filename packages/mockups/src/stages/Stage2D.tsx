@@ -7,9 +7,6 @@ export interface Stage2DProps {
   readonly theme: TerminalTheme;
 }
 
-const MONO_FONT =
-  '"OpenMono Nerd", "OpenMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-
 function resolveCalloutColor(
   tone: "accent" | "ok" | "warn",
   theme: TerminalTheme,
@@ -41,7 +38,6 @@ export function Stage2D({ scene, theme }: Stage2DProps) {
     backgroundImage: isDark
       ? `radial-gradient(ellipse 80% 60% at 50% 0%, ${theme.accent}18, transparent 70%)`
       : `radial-gradient(ellipse 80% 60% at 50% 0%, ${theme.accent}12, transparent 70%)`,
-    fontFamily: MONO_FONT,
     overflow: "hidden",
   };
 

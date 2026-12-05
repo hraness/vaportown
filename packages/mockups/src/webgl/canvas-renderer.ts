@@ -1,3 +1,4 @@
+import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 import type {
   AgyTuiState,
   ClaudeTuiState,
@@ -20,10 +21,6 @@ const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 580;
 const PIXEL_SCALE = CANVAS_WIDTH / LOGICAL_WIDTH;
 
-const MONO_FONT = "'OpenMono Nerd', ui-monospace, 'SF Mono', Menlo, monospace";
-const UI_FONT =
-  "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif";
-
 const MENU_BAR_H = 26;
 const NOTCH_W = 126;
 const NOTCH_H = 26;
@@ -43,11 +40,7 @@ interface Rect {
 }
 
 function monoFont(size: number, weight: 400 | 500 | 600 | 700 = 400): string {
-  return `${weight} ${size}px ${MONO_FONT}`;
-}
-
-function uiFont(size: number, weight: 400 | 500 | 600 | 700 = 400): string {
-  return `${weight} ${size}px ${UI_FONT}`;
+  return `${weight} ${size}px ${VAPOR_FONT_FAMILY}`;
 }
 
 function hexToRgba(color: string, alpha: number): string {
@@ -690,7 +683,7 @@ function drawMacMenuBarAndNotch(
   ctx.fillStyle = textColor;
   ctx.textBaseline = "middle";
   for (const item of menuItems) {
-    ctx.font = uiFont(11, item.bold ? 700 : 500);
+    ctx.font = monoFont(11, item.bold ? 700 : 500);
     ctx.fillText(item.label, mx, midY);
     mx += ctx.measureText(item.label).width + 15;
   }
@@ -734,7 +727,7 @@ function drawMacMenuBarAndNotch(
 
   // Right: Wi-Fi + Battery 87% + Fri Dec 4  4:37 PM
   const timeText = "Fri Dec 4  4:37 PM";
-  ctx.font = uiFont(10.5, 500);
+  ctx.font = monoFont(10.5, 500);
   ctx.fillStyle = textColor;
   ctx.textBaseline = "middle";
   const timeW = ctx.measureText(timeText).width;
@@ -752,7 +745,7 @@ function drawMacMenuBarAndNotch(
     isDark ? "#e2e8f0" : "#1e293b",
   );
   const pctText = "87%";
-  ctx.font = uiFont(10, 500);
+  ctx.font = monoFont(10, 500);
   const pctW = ctx.measureText(pctText).width;
   const pctX = batX - pctW - 5;
   ctx.fillStyle = isDark ? "rgba(244, 247, 252, 0.82)" : "rgba(15, 23, 42, 0.78)";
@@ -855,7 +848,7 @@ function drawTitlebarRightIcons(
 
   // 2. '⌘' command palette icon
   const cmdCx = plusCx - 24;
-  ctx.font = uiFont(11.5, 500);
+  ctx.font = monoFont(11.5, 500);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("⌘", cmdCx, midY + 0.5);
@@ -925,7 +918,7 @@ function drawRexTitlebar(
       const isActive = tab.active === true;
       const label = formatTabLabel(tab);
 
-      ctx.font = uiFont(11, isActive ? 600 : 500);
+      ctx.font = monoFont(11, isActive ? 600 : 500);
       const rawTextW = ctx.measureText(label).width;
       const desiredW = isActive
         ? Math.min(200, Math.max(96, rawTextW + 52))
@@ -965,7 +958,7 @@ function drawRexTitlebar(
 
         // Subtle '...' status indicator on right of active tab
         const dotsText = "···";
-        ctx.font = uiFont(10.5, 600);
+        ctx.font = monoFont(10.5, 600);
         const dotsW = ctx.measureText(dotsText).width;
         const dotsColor =
           tab.osc7501 === "blocked"
@@ -978,7 +971,7 @@ function drawRexTitlebar(
         ctx.fillText(dotsText, tx + tabW - dotsW - 9, tabY + tabH / 2 + 0.5);
 
         // Active tab label
-        ctx.font = uiFont(11, 600);
+        ctx.font = monoFont(11, 600);
         ctx.fillStyle = theme.fg;
         ctx.fillText(
           truncateText(ctx, label, tabW - 34 - dotsW),
@@ -987,7 +980,7 @@ function drawRexTitlebar(
         );
       } else {
         // Calm inactive tab
-        ctx.font = uiFont(11, 500);
+        ctx.font = monoFont(11, 500);
         ctx.fillStyle = theme.muted;
         ctx.textBaseline = "middle";
         ctx.fillText(
@@ -1166,7 +1159,7 @@ function drawPaneHeader(
     rightLimit - titleX - (showAlertDot ? 14 : 4),
   );
 
-  ctx.font = uiFont(11, pane.focused ? 600 : 500);
+  ctx.font = monoFont(11, pane.focused ? 600 : 500);
   ctx.fillStyle = fgCol;
   const fittedTitle = truncateText(ctx, title, availTitleW);
   ctx.fillText(fittedTitle, titleX, midY + 0.5);
@@ -1536,7 +1529,7 @@ function renderCodexTui(
 
   // 3. Italic dimmed reasoning / status line (no banner card)
   if (tui.resetBanner && y + lineH <= scrollMaxY) {
-    ctx.font = `italic 400 9px ${MONO_FONT}`;
+    ctx.font = `italic 400 9px ${VAPOR_FONT_FAMILY}`;
     ctx.fillStyle = toneColor(tui.resetBanner.tone, theme);
     ctx.textBaseline = "middle";
     ctx.fillText(

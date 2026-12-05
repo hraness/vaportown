@@ -3,13 +3,13 @@ import type { BuildlogDataset } from "@vaportown/contracts";
 import { filterBuildlogChapters } from "@vaportown/domain";
 import { clock, compact, number } from "./essay";
 
-export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onSelect, selectedPromptId, onSelectPrompt, query, setQuery, offset }: {
-  dataset: BuildlogDataset; activeRepo: string | null; resetRepo: () => void;
+export function EssayChronicle({ dataset, selectedId, onSelect, selectedPromptId, onSelectPrompt, query, setQuery, offset }: {
+  dataset: BuildlogDataset;
   selectedId: string | null; onSelect: (id: string) => void; query: string; setQuery: (value: string) => void; offset: number;
   selectedPromptId: string | null; onSelectPrompt: (id: string) => void;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
-  const filtered = useMemo(() => filterBuildlogChapters(dataset.chapters, { repo: activeRepo, query }), [dataset, activeRepo, query]);
+  const filtered = useMemo(() => filterBuildlogChapters(dataset.chapters, { repo: null, query }), [dataset, query]);
   const current = filtered.find(item => item.chapter.id === selectedId) ?? filtered[0];
   const currentIndex = current ? filtered.indexOf(current) : -1;
   const chapter = current?.chapter;
@@ -24,7 +24,6 @@ export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onS
     strip.scrollLeft += delta;
   }, [chapter?.id]);
   const ledgerOpen = !!chapter && expanded.has(chapter.id);
-  function reset() { setQuery(""); resetRepo(); }
   function toggleLedger() {
     if (!chapter) return;
     setExpanded(previous => {
@@ -34,8 +33,7 @@ export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onS
     });
   }
   return <>
-    <div className="be-chronicle-controls"><label>Search the chronicle<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="A decision, repository, PR, or SHA" /></label><button type="button" onClick={reset}>Reset filters</button></div>
-    {activeRepo && <p className="be-caption">Showing {activeRepo}, following the volume explorer’s repository filter.</p>}
+    <div className="be-chronicle-controls"><label>Search the chronicle<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="A decision, repository, PR, or SHA" /></label><button type="button" onClick={() => setQuery("")} disabled={!query}>Clear search</button></div>
     {current && chapter ? <div className="be-chronicle-layout">
       <div ref={picker} className="be-wave-picker" role="group" aria-label="Choose a strategic wave">
         {filtered.map(({ chapter: item }) => <button type="button" key={item.id} data-chapter-id={item.id} aria-pressed={item.id === chapter.id} aria-controls="chronicle-detail" onClick={() => onSelect(item.id)}>
@@ -64,6 +62,6 @@ export function EssayChronicle({ dataset, activeRepo, resetRepo, selectedId, onS
         <button className="be-ledger-toggle" type="button" aria-expanded={ledgerOpen} onClick={toggleLedger}>{ledgerOpen ? "Hide" : "Inspect"} {current.matchingCommits.length} commits in Wave {chapter.index}</button>
         {ledgerOpen && <div role="region" aria-label={`Commits in Wave ${chapter.index}`} className="be-ledger">{current.matchingCommits.map(commit => <a key={`${commit.repo}:${commit.sha}`} className="be-commit-link" href={commit.commitUrl} target="_blank" rel="noreferrer"><time>{clock(commit.timestampMs, offset)}</time><span>{commit.repo}</span><strong>{commit.subject}</strong><small>+{number(commit.insertions)} / −{number(commit.deletions)}</small></a>)}</div>}
       </div>
-    </div> : <div className="be-source-empty" role="status">No waves or commits match your current filter. <button type="button" onClick={reset}>Show all work</button></div>}
+    </div> : <div className="be-source-empty" role="status">No waves or commits match your current filter. <button type="button" onClick={() => setQuery("")}>Show all work</button></div>}
   </>;
 }

@@ -15,7 +15,8 @@ function createBuildlogEssayFixture() {
     { provider: 'codex', start: 65, opened: 60, words: 80, tools: 24, returns: [[75, 600, 100]] },
     { provider: 'codex', start: 95, words: 14, tools: 6, returns: [[99, 30, 5]] },
     { provider: 'claude', start: 130, words: 45, tools: 18, returns: [[148, 1050, 150]] },
-    { provider: 'claude', start: 505, words: 8, tools: 15, returns: [[530, 220, 30]] },
+    // The final return crosses local midnight so the hourly view has a second date.
+    { provider: 'claude', start: 705, words: 8, tools: 15, returns: [[730, 220, 30]] },
   ];
   const commits = [], pullRequests = [], events = [];
   let receiptIndex = 0;
@@ -52,7 +53,7 @@ function createBuildlogEssayFixture() {
   const chaptersFile = {
     schemaVersion: 1,
     meta: { title: 'Synthetic field notes', subtitle: 'A deterministic browser fixture',
-      thesis: 'Keep observations next to the decisions they describe.', editorialVoice: 'Precise and measured', updatedAt: localAt(535) },
+      thesis: 'Keep observations next to the decisions they describe.', editorialVoice: 'Precise and measured', updatedAt: localAt(735) },
     habits: [
       { id: 'principles-before-ceremony', title: 'Name the observation', metric: 'Synthetic boundary',
         summary: 'Make the intended observation explicit before delegating the change.', quotes: [quote] },
@@ -68,13 +69,13 @@ function createBuildlogEssayFixture() {
         quote, words: events[0].words, outcome: 'A trace that can be inspected.', habit: 'Name the observation' },
       { id: 'synthetic-second-quote', timestamp: localAt(30), sessionKey: events[1].sessionKey,
         quote: secondQuote, words: events[1].words, outcome: 'A limit retained during another return.', habit: 'Retain the limit' }],
-      editor: 'Journey fixture', editedAt: localAt(535) },
+      editor: 'Journey fixture', editedAt: localAt(735) },
     { id: 'synthetic-next-wave', index: '02', title: 'Inspect another provider return',
       strategy: 'Keep the same evidence controls when the source changes.',
       narrative: ['The second synthetic wave includes Codex and future Claude observations. Its receipts stay separate from the first wave while provider comparisons use their shared scales.'],
       highlights: [highlight(secondWave[0])], tags: ['synthetic', 'provider'],
       commits: secondWave.map(({ repo, sha }) => ({ repo, sha })),
-      prompts: [], editor: 'Journey fixture', editedAt: localAt(535) }],
+      prompts: [], editor: 'Journey fixture', editedAt: localAt(735) }],
   };
   const sources = ['antigravity', 'codex', 'claude'].map(provider => ({ provider, status: 'recorded',
     promptCount: events.filter(event => event.provider === provider).length, sessionCount: 1 }));

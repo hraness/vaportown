@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { openBrowser } from "@hraness/ra";
 import { assertReadableOverlay, assertViewport } from "./navigation-assertions.mjs";
+import { verifySiteTypography } from "./navigation-typography.mjs";
 
 const base = process.env.VAPOR_URL;
 assert.ok(base, "Set VAPOR_URL to a fresh build served outside the browser lease.");
@@ -11,8 +12,8 @@ const output = process.env.RA_WALK_DIR;
 const contrastOnly = process.argv.includes("--contrast-only");
 const legacy = process.argv.includes("--legacy-menu-buttons");
 const section = process.argv.find(value => value.startsWith("--section="))?.split("=")[1];
-assert.ok(section === undefined || ["docs", "search", "mobile", "recovery", "orbit"].includes(section),
-  "Use --section=docs|search|mobile|recovery|orbit for a focused rerun.");
+assert.ok(section === undefined || ["docs", "search", "mobile", "recovery", "orbit", "typography"].includes(section),
+  "Use --section=docs|search|mobile|recovery|orbit|typography for a focused rerun.");
 const runs = name => !section || section === name;
 const softwareWebGL = process.platform === "linux" || process.argv.includes("--software-webgl");
 const browserOptions = { args: softwareWebGL ? [
@@ -419,6 +420,10 @@ try {
   let page = await freshPage();
   if (contrastOnly || runs("docs")) await desktopDocs(page, { width: 1440, height: 900 });
   if (!contrastOnly) {
+    if (runs("typography")) {
+      activeState = "site-typography";
+      receipts.push({ state: activeState, routes: await verifySiteTypography(page, origin) });
+    }
     if (runs("docs")) {
       await desktopDocs(page, { width: 901, height: 640 });
       await desktopDocs(page, { width: 901, height: 420 });

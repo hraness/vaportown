@@ -52,9 +52,6 @@ const CAMERA_PRESETS: readonly {
   { id: "side", label: "Side" },
 ];
 
-const MONO_FONT =
-  '"OpenMono Nerd", "OpenMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-
 function formatTimecode(ms: number): string {
   const safeMs = Math.max(0, ms);
   const totalTenths = Math.floor(safeMs / 100);
@@ -203,7 +200,6 @@ export function MockupStage({
     border: `1px solid ${theme.chromeBorder}`,
     backgroundColor: theme.chromeBg,
     color: theme.fg,
-    fontFamily: MONO_FONT,
     fontSize: "12px",
     lineHeight: 1.4,
     outline: "none",
@@ -241,7 +237,6 @@ export function MockupStage({
     border: `1px solid ${active ? theme.accent : "transparent"}`,
     backgroundColor: active ? `${theme.accent}1f` : "transparent",
     color: active ? theme.fg : theme.muted,
-    fontFamily: MONO_FONT,
     fontSize: "11px",
     fontWeight: active ? 600 : 500,
     padding: "4px 9px",
@@ -257,7 +252,6 @@ export function MockupStage({
     border: "none",
     backgroundColor: active ? theme.selection : "transparent",
     color: active ? theme.fg : theme.muted,
-    fontFamily: MONO_FONT,
     fontSize: "11px",
     fontWeight: active ? 600 : 500,
     padding: "3px 8px",
@@ -272,7 +266,6 @@ export function MockupStage({
     border: `1px solid ${theme.border}`,
     backgroundColor: theme.surface,
     color: theme.fg,
-    fontFamily: MONO_FONT,
     fontSize: "11px",
     fontWeight: 500,
     padding: "4px 8px",
@@ -287,7 +280,6 @@ export function MockupStage({
     border: `1px solid ${theme.border}`,
     backgroundColor: theme.surface,
     color: theme.fg,
-    fontFamily: MONO_FONT,
     fontSize: "11px",
     padding: "4px 8px",
     borderRadius: "6px",
@@ -307,7 +299,6 @@ export function MockupStage({
         justifyContent: "center",
         backgroundColor: theme.stageBg,
         color: theme.muted,
-        fontFamily: MONO_FONT,
         fontSize: "12px",
         letterSpacing: "0.02em",
       }}
