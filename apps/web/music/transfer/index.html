@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f2eb"><title>Import listening history · Vapor Music</title>
+  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="__MUSIC_ASSETS__/transfer/style.css">
+  <script type="module" src="__MUSIC_ASSETS__/transfer/page.mjs"></script>
+</head>
+<body>
+  <header><a class="brand" href="/">Vapor Town</a><a href="/music">Music desk</a></header>
+  <main>
+    <h1>Import listening history</h1>
+    <p>Bring your saved Portal scores into Vapor Music. The file is read on this device and your existing scores stay in your library.</p>
+    <p class="export"><a href="https://portal.toys/music/transfer">Download your file from Portal Music ↗</a></p>
+    <label class="file-label" for="file">Listening history file</label>
+    <input id="file" type="file" accept=".json,application/json">
+    <form id="confirmation" hidden>
+      <p id="preview"></p>
+      <fieldset id="preferences">
+        <legend>Guide settings</legend>
+        <p id="guide-list"></p>
+        <label><input name="guides" type="radio" value="missing" checked> Keep my settings and fill empty guides</label>
+        <label><input name="guides" type="radio" value="replace"> Use the settings in this file</label>
+        <label><input name="guides" type="radio" value="none"> History only</label>
+      </fieldset>
+      <button type="submit">Add to my history</button>
+    </form>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <a id="open" href="/music" hidden>Open Vapor Music</a>
+  </main>
+</body>
+</html>
