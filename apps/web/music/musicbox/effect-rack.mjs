@@ -1,5 +1,5 @@
 import {batch, quad} from './field-batch.mjs';
-import {lanes, parameters, parameterCount} from './effect-moves.mjs';
+import {parameters, parameterCount, visibleLanes} from './effect-moves.mjs';
 import {groupOf} from './production.mjs';
 import {trackInk} from './roll-edits.mjs';
 import {timbres} from './forms.mjs';
@@ -29,15 +29,14 @@ export function rackName(bar, lane, compact = false) {
 
 // The same rectangle fits the camera and places the rack's text, controls and
 // dials. Folding the rack gives its space back to the score.
-export function rackBounds(w, h, open, palette = 14, guided = true, texture = false, environment = false) {
+export function rackBounds(w, h, open, palette = 14, guided = true, texture = false, environment = false, edition = 1) {
   // On a short landscape phone a bottom rack would cover the second toolbar
   // line (including Copy link) and leave only a few pixels for the keyboard.
   const shortLandscape = h < 350 && w > h;
   const side = w >= 800 || shortLandscape || (w >= 510 && w > h * 1.35);
   const compact = !side || h < 550;
   const banks = compact ? 2 : 1;
-  const visible = lanes.filter(lane =>
-    typeof palette === 'number' ? lane.voice < palette : palette[lane.voice] != null);
+  const visible = visibleLanes(palette, edition);
   const rows = Math.ceil(visible.length / banks);
   const edge = side && !compact ? 22 : 8;
   const width = side
@@ -130,7 +129,7 @@ export function makeRack(T, scene, uniforms) {
     const {panel, label, width, fit, target, rgb} = tools;
     const {w, h, bar, group, rack, selectedSlot, rackOpen} = state;
     const guided = state.blend !== undefined;
-    const bounds = rackBounds(w, h, rackOpen, bar.palette, guided, state.harmony !== undefined, !!state.environment);
+    const bounds = rackBounds(w, h, rackOpen, bar.palette, guided, state.harmony !== undefined, !!state.environment, bar.edition);
     const {x, y, width: ww, height: hh, banks, compact, rows, rowH, top} = bounds;
     const paper = '#171f1b',
       line = '#344139',

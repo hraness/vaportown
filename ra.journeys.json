@@ -152,6 +152,16 @@
           "action": "Expand the conductor on a signed thematic score and listen through its eighth bar.",
           "expect": "The current theme and cadence rows describe a fragment over the predominant before the later interrupted resolution. A silent bar omits the dormant instructions and a quoted reply follows its source.",
           "image": "08-phrase-direction.png"
+        },
+        {
+          "action": "Open the signed city-pop score, play the opening and inspect the harmony and instrument roster.",
+          "expect": "The bell electric piano and Contour bass are named in the mixer, the conductor describes the sounding tonic colour, and the recording plays.",
+          "image": "09-city-pop.png"
+        },
+        {
+          "action": "Open the signed electronic arrangement and follow its answering toms in the seventh bar.",
+          "expect": "The electronic parts play through the Circuit kit. Its drum names and both pitched tom strokes are available in the rack.",
+          "image": "10-electronic-kit.png"
         }
       ],
       "run": [
@@ -166,7 +176,8 @@
         "apps/web/src/worker.ts",
         "apps/web/music/musicbox/environment-lane.mjs",
         "apps/web/music/musicbox/effect-rack.mjs",
-        "apps/web/music/musicbox/roll.mjs"
+        "apps/web/music/musicbox/roll.mjs",
+        "apps/web/music/musicbox/instrument-icons.mjs"
       ]
     },
     "discover-vapor-routing": {

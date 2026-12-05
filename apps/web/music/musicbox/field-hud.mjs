@@ -3,7 +3,7 @@ import {groupsFor, groupColors} from './production.mjs';
 import {rowNames, sustainedRows} from './phrase-dialogue.mjs';
 import {makeRack, rackBounds} from './effect-rack.mjs';
 import {drawEnvironmentLane, makeFieldIndicators, environmentHeight} from './environment-lane.mjs';
-const drumLabels = ['K', 'R', 'S', 'H', 'C'];
+const drumLabels = ['K', 'R', 'S', 'H', 'C', 'T'];
 const base = `precision highp float;attribute vec3 position;attribute vec4 a0,a1,a2;uniform vec2 viewport;varying vec2 uv;varying vec4 ink;varying vec4 src;varying vec2 px;
 void main(){vec2 xy=a0.xy+position.xy*a0.zw;gl_Position=vec4(2.*xy.x/viewport.x-1.,1.-2.*xy.y/viewport.y,0.,1.);uv=position.xy;px=a0.zw;ink=a2;src=a1;}`;
 const solids = `precision highp float;varying vec2 uv,px;varying vec4 ink,src;
@@ -113,7 +113,7 @@ export async function headsUp(T, scene, uniforms) {
     glyphs = [];
     targets = [];
     const {w, h, bar, playing, model, group, focus, axes, error, detail, legend, canShare, feedback} = state;
-    const rack = rackBounds(w, h, state.rackOpen, bar.palette, state.blend !== undefined, state.harmony !== undefined, !!state.environment);
+    const rack = rackBounds(w, h, state.rackOpen, bar.palette, state.blend !== undefined, state.harmony !== undefined, !!state.environment, bar.edition);
     const small = w < 590,
       margin = small ? 13 : 27,
       top = small ? 14 : 23,
@@ -382,7 +382,7 @@ export async function headsUp(T, scene, uniforms) {
       panel(margin - 1, y, cw, captionHeight, 4, field, .96);
       captionLines.forEach((line, i) => label(line, margin + 7, y + 17 + i * 16, captionSize, error ? amber : white));
     }
-    const octaveCount = axes.length - drumLabels.length;
+    const octaveCount = axes.length - (bar.edition >= 18 ? drumLabels.length : 5);
     for (const [i, a] of axes.entries()) {
       const kit = i >= octaveCount;
       if (

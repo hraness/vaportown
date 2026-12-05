@@ -5,7 +5,7 @@ import {tunings} from './tuning.mjs';
 import {groupNames, groupsFor} from './production.mjs';
 import {blendOptions, textureGuides, rackName} from './effect-rack.mjs';
 import {freshGuides, rememberGuide} from './guide-storage.mjs';
-import {lanes} from './effect-moves.mjs';
+import {visibleLanes} from './effect-moves.mjs';
 const $ = (id) => document.getElementById(id),
   canvas = $('field');
 // Canonicalize links read from the original on-device archive.
@@ -449,9 +449,9 @@ function draw() {
   if (data.environment !== kind) data.environment = kind;
   if (rosterBar !== frame.bar) {
     rosterBar = frame.bar;
-    const names = lanes.filter(lane => frame.bar.palette[lane.voice] != null).map(lane => {
+    const names = visibleLanes(frame.bar.palette, frame.bar.edition).map(lane => {
       const name = rackName(frame.bar, lane);
-      return lane.name === name ? name : lane.name + ' · ' + name;
+      return lane.name === name || name.startsWith(lane.name + ' · ') ? name : lane.name + ' · ' + name;
     });
     if (env) names.push('Environment');
     $('mixer-roster').textContent = 'Mixer channels. ' + names.join('. ') + '.';
