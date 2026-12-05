@@ -644,6 +644,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
       };
 
       const pendingWaitUntils: Promise<unknown>[] = [];
+      const flushWaitUntil = async () => { let done = 0; while (done < pendingWaitUntils.length) { const next = pendingWaitUntils.slice(done); done = pendingWaitUntils.length; await Promise.all(next); } };
       const capturedClients: MockWebSocket[] = [];
       const poolDo = new UserPoolDO(
         {
@@ -720,7 +721,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
         }),
       );
 
-      await Promise.all(pendingWaitUntils);
+      await flushWaitUntil();
       // Connect client WS -> immediately receives merged snapshot PoolEvent
       const clientMessages: Record<string, unknown>[] = [];
       await poolDo.fetch(
@@ -803,7 +804,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
           },
         }),
       );
-      await Promise.all(pendingWaitUntils);
+      await flushWaitUntil();
 
       assert.equal(clientMessages.length, 1);
       assert.equal(clientMessages[0]!["type"], "limit_hit");
@@ -842,7 +843,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
           },
         }),
       );
-      await Promise.all(pendingWaitUntils);
+      await flushWaitUntil();
       assert.equal(apnsCalls.length, 1);
 
       // task_updated (waiting) triggers APNs push, while running does not
@@ -864,7 +865,7 @@ describe("AUTH_MODE fix + Stripe billing + Device Auth + Cloud Relay + APNs", ()
           },
         }),
       );
-      await Promise.all(pendingWaitUntils);
+      await flushWaitUntil();
       assert.equal(apnsCalls.length, 2);
     } finally {
       db.close();

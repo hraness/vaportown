@@ -4,8 +4,14 @@ import type {
   BuildlogChaptersFile,
   BuildlogCommit,
   BuildlogDataset,
+  BuildlogDelivery,
+  BuildlogDeliveryAttribution,
+  BuildlogOperatorStats,
+  BuildlogPromptEvent,
+  BuildlogPullRequest,
   BuildlogRepo,
   BuildlogRepoSummary,
+  BuildlogSeriesPoint,
   BuildlogVelocityBucket,
 } from "@vaportown/contracts";
 
@@ -48,6 +54,336 @@ export function mergeCommitCache(
     }
   }
   return Array.from(byKey.values()).sort(compareCommitsChronological);
+}
+
+export function mergePromptCache(
+  existing: readonly BuildlogPromptEvent[],
+  incoming: readonly BuildlogPromptEvent[],
+): readonly BuildlogPromptEvent[] {
+  const byId = new Map<string, BuildlogPromptEvent>();
+  for (const ev of existing) {
+    byId.set(ev.id, ev);
+  }
+  for (const ev of incoming) {
+    if (!byId.has(ev.id)) {
+      byId.set(ev.id, ev);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    if (a.timestampMs !== b.timestampMs) return a.timestampMs - b.timestampMs;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function parseIsoTzOffsetMinutes(iso: string): number {
+  const match = iso.match(/([+-])(\d{2}):(\d{2})$/);
+  if (!match?.[1] || !match[2] || !match[3]) return 0;
+  const sign = match[1] === "-" ? -1 : 1;
+  return sign * (Number.parseInt(match[2], 10) * 60 + Number.parseInt(match[3], 10));
+}
+
+function formatShiftedHHMM(ms: number, tzOffsetMinutes: number): string {
+  const d = new Date(ms + tzOffsetMinutes * 60_000);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+export function computeMultiMetricSeries(
+  commits: readonly BuildlogCommit[],
+  promptEvents: readonly BuildlogPromptEvent[],
+  bucketMinutes = 15,
+  tzOffsetMinutes = 0,
+): readonly BuildlogSeriesPoint[] {
+  if (commits.length === 0 && promptEvents.length === 0) return [];
+  const stepMs = Math.max(1, Math.floor(bucketMinutes)) * 60_000;
+
+  const sortedCommits = [...commits].sort(compareCommitsChronological);
+  const sortedPrompts = [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs);
+
+  const minMs = Math.min(
+    sortedCommits[0]?.timestampMs ?? Number.POSITIVE_INFINITY,
+    sortedPrompts[0]?.timestampMs ?? Number.POSITIVE_INFINITY,
+  );
+  const maxMs = Math.max(
+    sortedCommits[sortedCommits.length - 1]?.timestampMs ?? 0,
+    sortedPrompts[sortedPrompts.length - 1]?.timestampMs ?? 0,
+  );
+
+  const offsetMs = tzOffsetMinutes * 60_000;
+  const startFloor = Math.floor((minMs + offsetMs) / stepMs) * stepMs - offsetMs;
+  const endCeil = Math.floor((maxMs + offsetMs) / stepMs) * stepMs - offsetMs + stepMs;
+
+  const buckets: {
+    startMs: number;
+    endMs: number;
+    label: string;
+    commits: number;
+    insertions: number;
+    deletions: number;
+    prompts: number;
+    promptWords: number;
+    sessions: Set<string>;
+  }[] = [];
+
+  for (let t = startFloor; t < endCeil; t += stepMs) {
+    buckets.push({
+      startMs: t,
+      endMs: t + stepMs,
+      label: bucketMinutes >= 1440
+        ? new Date(t + offsetMs).toISOString().slice(0, 10)
+        : formatShiftedHHMM(t, tzOffsetMinutes),
+      commits: 0,
+      insertions: 0,
+      deletions: 0,
+      prompts: 0,
+      promptWords: 0,
+      sessions: new Set<string>(),
+    });
+  }
+
+  for (const c of sortedCommits) {
+    const idx = Math.floor((c.timestampMs - startFloor) / stepMs);
+    const b = buckets[idx];
+    if (!b) continue;
+    b.commits += 1;
+    b.insertions += c.insertions;
+    b.deletions += c.deletions;
+  }
+
+  for (const p of sortedPrompts) {
+    const idx = Math.floor((p.timestampMs - startFloor) / stepMs);
+    const b = buckets[idx];
+    if (!b) continue;
+    b.prompts += 1;
+    b.promptWords += p.words;
+    b.sessions.add(p.sessionKey);
+  }
+
+  let cumulativeInsertions = 0;
+  let cumulativeCommits = 0;
+  return buckets.map((b) => {
+    cumulativeInsertions += b.insertions;
+    cumulativeCommits += b.commits;
+    return {
+      startMs: b.startMs,
+      endMs: b.endMs,
+      label: b.label,
+      commits: b.commits,
+      insertions: b.insertions,
+      deletions: b.deletions,
+      cumulativeInsertions,
+      cumulativeCommits,
+      prompts: b.prompts,
+      promptWords: b.promptWords,
+      activeSessions: b.sessions.size,
+    };
+  });
+}
+
+export function computeOperatorStats(
+  commits: readonly BuildlogCommit[],
+  promptEvents: readonly BuildlogPromptEvent[],
+  pullRequests: readonly BuildlogPullRequest[] = [],
+): BuildlogOperatorStats {
+  const sortedPrompts = [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs);
+  const sortedCommits = [...commits].sort(compareCommitsChronological);
+  const totalPrompts = sortedPrompts.length;
+  const uniqueSessions = new Set(sortedPrompts.map((p) => p.sessionKey)).size;
+  const totalWords = sortedPrompts.reduce((s, p) => s + p.words, 0);
+  const sortedWords = sortedPrompts.map((p) => p.words).sort((a, b) => a - b);
+  const medianWords = quantile(sortedWords, 0.5) ?? 0;
+  const shortPrompts = sortedPrompts.filter((p) => p.words <= 15).length;
+  const shortPromptsPct =
+    totalPrompts > 0 ? Math.round((shortPrompts / totalPrompts) * 100) : 0;
+
+  let rapidBurstsUnder2m = 0;
+  let fastestCrossSessionSwitchSec = 0;
+  for (let i = 1; i < sortedPrompts.length; i++) {
+    const prev = sortedPrompts[i - 1]!;
+    const curr = sortedPrompts[i]!;
+    const gapSec = Math.max(0, Math.round((curr.timestampMs - prev.timestampMs) / 1000));
+    if (gapSec <= 120) rapidBurstsUnder2m += 1;
+    if (
+      curr.sessionKey !== prev.sessionKey &&
+      (fastestCrossSessionSwitchSec === 0 || gapSec < fastestCrossSessionSwitchSec)
+    ) {
+      fastestCrossSessionSwitchSec = gapSec;
+    }
+  }
+
+  let peakConcurrentSessions = 0;
+  let peakConcurrentAt = "";
+  for (const p of sortedPrompts) {
+    const active = new Set<string>();
+    for (const other of sortedPrompts) {
+      if (Math.abs(other.timestampMs - p.timestampMs) <= 7.5 * 60_000) {
+        active.add(other.sessionKey);
+      }
+    }
+    if (active.size > peakConcurrentSessions) {
+      peakConcurrentSessions = active.size;
+      peakConcurrentAt = p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "";
+    }
+  }
+
+  const totalInsertions = sortedCommits.reduce((s, c) => s + c.insertions, 0);
+  const linesAddedPerPrompt =
+    totalPrompts > 0 ? Math.round(totalInsertions / totalPrompts) : 0;
+  const linesAddedPerWord =
+    totalWords > 0 ? Math.round((totalInsertions / totalWords) * 10) / 10 : 0;
+
+  let peakIns15m = 0;
+  let peakLinesPerMinAt = "";
+  for (const c of sortedCommits) {
+    let sum = 0;
+    for (const other of sortedCommits) {
+      if (
+        other.timestampMs >= c.timestampMs &&
+        other.timestampMs < c.timestampMs + 15 * 60_000
+      ) {
+        sum += other.insertions;
+      }
+    }
+    if (sum > peakIns15m) {
+      peakIns15m = sum;
+      peakLinesPerMinAt = c.timestamp.length >= 16 ? c.timestamp.slice(11, 16) : "";
+    }
+  }
+
+  const attribution = attributeBuildlogDeliveries(commits, promptEvents, pullRequests);
+  const latencies = attribution.deliveries.map((d) => d.minutesToMerge);
+  const shippingPrompts = new Map<string, { lines: number; words: number }>();
+  for (const d of attribution.deliveries) {
+    const prior = shippingPrompts.get(d.promptId);
+    shippingPrompts.set(d.promptId, {
+      lines: (prior?.lines ?? 0) + d.pullRequest.insertions + d.pullRequest.deletions,
+      words: d.promptWords,
+    });
+  }
+  const shipped = [...shippingPrompts.values()].sort((a, b) => b.lines - a.lines);
+  const sessions = new Map<string, { start: number; end: number }>();
+  for (const p of sortedPrompts) {
+    const prior = sessions.get(p.sessionKey);
+    const observedEnd = Math.max(p.timestampMs, p.observedEndMs ?? p.timestampMs);
+    sessions.set(p.sessionKey, {
+      start: Math.min(prior?.start ?? p.timestampMs, p.timestampMs),
+      end: Math.max(prior?.end ?? observedEnd, observedEnd),
+    });
+  }
+  const sessionMinutes = [...sessions.values()].map((s) => (s.end - s.start) / 60_000);
+  const durations = sortedPrompts.flatMap((p) =>
+    p.turnDurationSec !== undefined && Number.isFinite(p.turnDurationSec) && p.turnDurationSec >= 0
+      ? [p.turnDurationSec]
+      : [],
+  );
+  const totalToolCalls = sortedPrompts.reduce((sum, p) => sum + (p.toolCalls ?? 0), 0);
+
+  return {
+    totalPrompts,
+    uniqueSessions,
+    totalWords,
+    avgPromptWords: totalPrompts > 0 ? totalWords / totalPrompts : 0,
+    medianWords,
+    shortPromptsPct,
+    avgSessionMinutes: mean(sessionMinutes),
+    medianSessionMinutes: quantile(sessionMinutes, 0.5),
+    avgPromptsPerSession: uniqueSessions > 0 ? totalPrompts / uniqueSessions : 0,
+    observedTurns: durations.length,
+    medianTurnCookSec: quantile(durations, 0.5),
+    avgTurnCookSec: mean(durations),
+    p90TurnCookSec: quantile(durations, 0.9),
+    totalToolCalls,
+    avgToolCallsPerPrompt: totalPrompts > 0 ? totalToolCalls / totalPrompts : 0,
+    matchedMergesCount: latencies.length,
+    medianPromptToMergeMin: quantile(latencies, 0.5),
+    p25PromptToMergeMin: quantile(latencies, 0.25),
+    p75PromptToMergeMin: quantile(latencies, 0.75),
+    p90PromptToMergeMin: quantile(latencies, 0.9),
+    shippingPromptsCount: shipped.length,
+    medianLinesPerShippingPrompt: quantile(shipped.map((s) => s.lines), 0.5),
+    avgLinesPerShippingPrompt: mean(shipped.map((s) => s.lines)),
+    maxSinglePromptLines: shipped[0]?.lines ?? null,
+    maxSinglePromptWords: shipped[0]?.words ?? null,
+    rapidBurstsUnder2m,
+    fastestCrossSessionSwitchSec,
+    peakConcurrentSessions,
+    peakConcurrentAt,
+    linesAddedPerPrompt,
+    linesAddedPerWord,
+    peakLinesPerMin15m: Math.round(peakIns15m / 15),
+    peakLinesPerMinAt,
+  };
+}
+
+/** Linear-interpolated quantile. Unknown samples stay null rather than becoming zero. */
+function quantile(values: readonly number[], p: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = (sorted.length - 1) * p;
+  const low = sorted[Math.floor(index)]!;
+  const high = sorted[Math.ceil(index)]!;
+  return low + (high - low) * (index - Math.floor(index));
+}
+
+function mean(values: readonly number[]): number | null {
+  return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+/**
+ * Observational attribution, never a nearest-prompt guess. A receipt must match
+ * an indexed main-branch merge commit, and exactly one human turn must report
+ * that PR after its real GitHub merge time. Historical mentions cannot qualify.
+ */
+export function attributeBuildlogDeliveries(
+  commits: readonly BuildlogCommit[],
+  promptEvents: readonly BuildlogPromptEvent[],
+  pullRequests: readonly BuildlogPullRequest[],
+): BuildlogDeliveryAttribution {
+  const indexed = new Map(commits.map((c) => [commitKey(c.repo, c.sha), c]));
+  const verified = new Map<string, BuildlogPullRequest>();
+  for (const pr of pullRequests) {
+    const commit = indexed.get(commitKey(pr.repo, pr.mergeCommitSha));
+    const mergedMs = Date.parse(pr.mergedAt);
+    const createdMs = Date.parse(pr.createdAt);
+    if (commit?.prNumber !== pr.number || !Number.isFinite(mergedMs) ||
+        !Number.isFinite(createdMs) || createdMs > mergedMs) continue;
+    verified.set(`${pr.repo}#${pr.number}`, pr);
+  }
+  const deliveries: BuildlogDelivery[] = [];
+  let ambiguousPullRequests = 0;
+  let unlinkedPullRequests = 0;
+  for (const pr of verified.values()) {
+    const mergedMs = Date.parse(pr.mergedAt);
+    const candidates = new Map<string, BuildlogPromptEvent>();
+    for (const p of promptEvents) {
+      if (p.timestampMs > mergedMs || (p.observedEndMs ?? p.timestampMs) < mergedMs) continue;
+      if (p.reportedPullRequests?.some((r) => r.repo === pr.repo && r.number === pr.number &&
+          r.observedAtMs >= mergedMs && r.observedAtMs <= (p.observedEndMs ?? p.timestampMs))) {
+        candidates.set(p.id, p);
+      }
+    }
+    if (candidates.size > 1) {
+      ambiguousPullRequests += 1;
+      continue;
+    }
+    const p = candidates.values().next().value;
+    if (!p) {
+      unlinkedPullRequests += 1;
+      continue;
+    }
+    deliveries.push({
+      promptId: p.id,
+      sessionKey: p.sessionKey,
+      promptTimestamp: p.timestamp,
+      promptWords: p.words,
+      pullRequest: pr,
+      minutesToMerge: (mergedMs - p.timestampMs) / 60_000,
+    });
+  }
+  deliveries.sort((a, b) => Date.parse(a.pullRequest.mergedAt) - Date.parse(b.pullRequest.mergedAt) ||
+    a.pullRequest.repo.localeCompare(b.pullRequest.repo) || a.pullRequest.number - b.pullRequest.number);
+  return { deliveries, verifiedPullRequests: verified.size, ambiguousPullRequests, unlinkedPullRequests };
 }
 
 export function findUnsummarizedCommits(
@@ -125,6 +461,8 @@ export function compileBuildlogDataset(
   commits: readonly BuildlogCommit[],
   chaptersFile: BuildlogChaptersFile,
   bucketMinutes = 30,
+  promptEvents: readonly BuildlogPromptEvent[] = [],
+  pullRequests: readonly BuildlogPullRequest[] = [],
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -206,6 +544,7 @@ export function compileBuildlogDataset(
       strategy: ch.strategy,
       narrative: ch.narrative,
       highlights: ch.highlights,
+      ...(ch.prompts && ch.prompts.length > 0 ? { prompts: ch.prompts } : {}),
       tags: ch.tags,
       editor: ch.editor,
       editedAt: ch.editedAt,
@@ -294,6 +633,17 @@ export function compileBuildlogDataset(
     repos: repoSummaries,
     velocityBuckets: computeVelocityBuckets(sortedCommits, bucketMinutes),
     chapters: compiledChapters,
+    ...(promptEvents.length > 0
+      ? {
+          operator: {
+            stats: computeOperatorStats(sortedCommits, promptEvents, pullRequests),
+            events: [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs),
+            habits: chaptersFile.habits ?? [],
+            featuredQuotes: chaptersFile.featuredQuotes ?? [],
+            attribution: attributeBuildlogDeliveries(sortedCommits, promptEvents, pullRequests),
+          },
+        }
+      : {}),
   };
 
   return { dataset, errors, unsummarized };
@@ -385,9 +735,27 @@ export function renderBuildlogMarkdown(
     `- **Diff Volume**: +${dataset.stats.totalInsertions.toLocaleString("en-US")} / -${dataset.stats.totalDeletions.toLocaleString("en-US")} across ${dataset.stats.totalFilesChanged.toLocaleString("en-US")} file changes`,
     `- **Updated**: ${dataset.meta.updatedAt}`,
     "",
-    "## Repositories",
-    "",
   ];
+
+  if (dataset.operator) {
+    const { stats, attribution } = dataset.operator;
+    const minutes = (value: number | null) => value === null ? "unavailable" : `${Number(value.toFixed(2))} min`;
+    const count = (value: number | null) => value === null ? "unavailable" : value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+    lines.push(
+      "## Delivery & Prompt Metrics",
+      "",
+      `- **Prompt to merged PR, median**: ${minutes(stats.medianPromptToMergeMin)} (middle 50% ${minutes(stats.p25PromptToMergeMin)}–${minutes(stats.p75PromptToMergeMin)}; p90 ${minutes(stats.p90PromptToMergeMin)})`,
+      `- **Attribution coverage**: ${attribution.deliveries.length}/${attribution.verifiedPullRequests} verified merged PRs linked to one human turn; ${attribution.ambiguousPullRequests} ambiguous; ${attribution.unlinkedPullRequests} unlinked`,
+      `- **Lines changed per linked prompt, median**: ${count(stats.medianLinesPerShippingPrompt)} across ${stats.shippingPromptsCount} linked prompts; additions plus deletions, summed once per prompt`,
+      `- **Prompt length**: ${count(stats.avgPromptWords)} words on average; ${count(stats.medianWords)} median; ${stats.totalPrompts} human prompts across ${stats.uniqueSessions} scoped parent sessions`,
+      `- **Observed session span, average**: ${minutes(stats.avgSessionMinutes)}; includes idle gaps and CI waits`,
+      `- **Observed turn span, median**: ${minutes(stats.medianTurnCookSec === null ? null : stats.medianTurnCookSec / 60)} across ${stats.observedTurns} observed turns`,
+      "",
+      "Delivery times use GitHub mergedAt and an exact indexed merge commit, with a delivery report in the same observed human turn. Ambiguous or historical mentions are excluded. Session and turn spans are elapsed observations, including waits. Diff volume includes generated and vendored text. Percentiles use linear interpolation.",
+      "",
+    );
+  }
+  lines.push("## Repositories", "");
 
   for (const r of dataset.repos) {
     lines.push(
@@ -409,6 +777,14 @@ export function renderBuildlogMarkdown(
     for (const para of ch.narrative) {
       lines.push(para);
       lines.push("");
+    }
+    if (ch.prompts && ch.prompts.length > 0) {
+      lines.push("### Operator Prompts");
+      lines.push("");
+      for (const pq of ch.prompts) {
+        lines.push(`> "${pq.quote}" — _${pq.timestamp.slice(11, 16)} (${pq.words}w · ${pq.habit})_`);
+        lines.push("");
+      }
     }
     if (ch.highlights.length > 0) {
       lines.push("### Key Inflection Points");

@@ -1,0 +1,5 @@
+/music-assets/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+/music-loader.mjs
+  Cache-Control: no-cache

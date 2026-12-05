@@ -25,9 +25,12 @@
     "budgets": "node --import tsx scripts/check-budgets.mjs",
     "brand:export": "node --import tsx scripts/export-brand-icons.mjs",
     "buildlog:sync": "node --import tsx scripts/buildlog.mjs sync",
+    "buildlog:sync-prompts": "node --import tsx scripts/buildlog.mjs sync-prompts",
+    "buildlog:sync-pulls": "node --import tsx scripts/buildlog.mjs sync-pulls",
     "buildlog:status": "node --import tsx scripts/buildlog.mjs status",
     "buildlog:build": "node --import tsx scripts/buildlog.mjs build",
     "buildlog:check": "node --import tsx scripts/buildlog.mjs check",
+    "buildlog:verify": "npm run buildlog:check && npm run verify:public && npm run build && npm run budgets",
     "deploy:preflight": "node scripts/deploy.mjs --preflight",
     "deploy": "node scripts/deploy.mjs",
     "spec:relay": "node specs/protocols/relay-admission.mjs"
@@ -36,7 +39,7 @@
     "@hraness/ra": "https://github.com/hraness/ra/releases/download/v0.4.1/hraness-ra-0.4.1.tgz",
     "@types/node": "24.10.1",
     "fast-check": "4.5.3",
-    "playwright-core": "1.65.0",
+    "playwright-core": "1.65.1",
     "tsx": "4.20.6",
     "typescript": "5.9.3"
   }

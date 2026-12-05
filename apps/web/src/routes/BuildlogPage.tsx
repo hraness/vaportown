@@ -1,382 +1,156 @@
-import { useMemo, useState } from "react";
-import type {
-  BuildlogChapter,
-  BuildlogCommit,
-  BuildlogDataset,
-} from "@vaportown/contracts";
-import { filterBuildlogChapters } from "@vaportown/domain";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BuildlogChapter, BuildlogCommit, BuildlogDataset, BuildlogSeriesPoint } from "@vaportown/contracts";
+import { computeMultiMetricSeries, filterBuildlogChapters, parseIsoTzOffsetMinutes } from "@vaportown/domain";
 import { NerdGlyph } from "@vaportown/ui";
 import { AnchorHeading } from "../components/AnchorHeading";
 import { Guides } from "../components/Guides";
 import { VaporPlume } from "../components/VaporMark";
-import { VaporWatermark } from "../components/VaporWatermark";
 import rawBuildlog from "../data/buildlog.generated.json";
 import "../styles/buildlog.css";
 
 const BUILDLOG = rawBuildlog as unknown as BuildlogDataset;
+const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+const formatSigned = number;
+const formatClock = (iso: string) => iso.slice(11, 16);
+const formatDateHeading = (iso: string) => iso.slice(0, 10);
+function formatDuration(minutes: number | null): string {
+  if (minutes === null) return "—";
+  if (minutes < 1) return `${Math.round(minutes * 60)}s`;
+  if (minutes < 60) return `${Number(minutes.toFixed(1))}m`;
+  const h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+  return m === 60 ? `${h + 1}h` : m ? `${h}h ${m}m` : `${h}h`;
+}
+const measured = (n: number | null) => n === null ? "—" : number(n);
+const compact = (n: number) => n >= 1000 ? `${Number((n / 1000).toFixed(1))}k` : number(n);
 
-function formatClock(iso: string): string {
-  // Preserve author local wall-clock HH:MM directly from ISO-8601 string (e.g. 2026-12-04T12:28:40-04:00)
-  return iso.length >= 16 ? iso.slice(11, 16) : iso;
+function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <div className="bl-metric"><dt>{label}</dt><dd>{value}</dd><p>{detail}</p></div>;
 }
 
-function formatDateHeading(iso: string): string {
-  return iso.length >= 10 ? iso.slice(0, 10) : iso;
-}
+type Volume = "insertions" | "deletions" | "changed";
+const volumeOf = (p: BuildlogSeriesPoint, volume: Volume) =>
+  volume === "changed" ? p.insertions + p.deletions : p[volume];
 
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
-
-function formatSigned(n: number): string {
-  return n.toLocaleString("en-US");
-}
-
-function dotRadius(commit: BuildlogCommit): number {
-  const churn = commit.insertions + commit.deletions;
-  if (churn <= 0) return 4;
-  return Math.min(7.2, Math.max(3.8, 3.2 + Math.log10(churn + 1) * 1.1));
-}
-
-interface SwimlaneProps {
-  readonly dataset: BuildlogDataset;
-  readonly activeRepo: string | null;
-  readonly onSelectRepo: (repoId: string | null) => void;
-  readonly hoveredCommit: BuildlogCommit | null;
-  readonly onHoverCommit: (commit: BuildlogCommit | null) => void;
-}
-
-function MultiRepoSwimlane({
-  dataset,
-  activeRepo,
-  onSelectRepo,
-  hoveredCommit,
-  onHoverCommit,
-}: SwimlaneProps) {
-  const width = 960;
-  const labelWidth = 205;
-  const rightPad = 24;
-  const plotWidth = width - labelWidth - rightPad;
-
-  const topHeaderHeight = 28;
-  const laneHeight = 32;
-  const lanesHeight = dataset.repos.length * laneHeight;
-  const sparkTop = topHeaderHeight + lanesHeight + 18;
-  const sparkHeight = 46;
-  const bottomAxisHeight = 22;
-  const height = sparkTop + sparkHeight + bottomAxisHeight;
-
-  const spanStart = dataset.stats.spanStartMs;
-  const spanEnd = Math.max(spanStart + 60_000, dataset.stats.spanEndMs);
-  const span = spanEnd - spanStart;
-
-  const xOf = (ms: number) => labelWidth + ((ms - spanStart) / span) * plotWidth;
-
-  const repoColorById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const r of dataset.repos) {
-      map.set(r.repo.id, r.repo.color);
-    }
-    return map;
-  }, [dataset.repos]);
-
-  const allCommits = useMemo(
-    () => dataset.chapters.flatMap((c) => c.commits),
-    [dataset.chapters],
-  );
-
-  const maxBucket = useMemo(
-    () => Math.max(1, ...dataset.velocityBuckets.map((b) => b.total)),
-    [dataset.velocityBuckets],
-  );
-
-  // Compute hourly ticks
-  const hourTicks = useMemo(() => {
-    const ticks: { ms: number; label: string }[] = [];
-    const hourMs = 3_600_000;
-    const firstHour = Math.ceil(spanStart / hourMs) * hourMs;
-    // Derive timezone offset from spanStart ISO string so ticks match author wall clock
-    const offsetMatch = dataset.stats.spanStart.match(/([+-])(\d{2}):(\d{2})$/);
-    let offsetMinutes = 0;
-    if (offsetMatch?.[1] && offsetMatch[2] && offsetMatch[3]) {
-      const sign = offsetMatch[1] === "-" ? -1 : 1;
-      offsetMinutes =
-        sign * (Number.parseInt(offsetMatch[2], 10) * 60 + Number.parseInt(offsetMatch[3], 10));
-    }
-    for (let t = firstHour; t <= spanEnd; t += hourMs) {
-      const shifted = new Date(t + offsetMinutes * 60_000);
-      const hh = String(shifted.getUTCHours()).padStart(2, "0");
-      ticks.push({ ms: t, label: `${hh}:00` });
-    }
-    return ticks;
-  }, [dataset.stats.spanStart, spanStart, spanEnd]);
-
-  function scrollToChapter(chapterId: string) {
-    const el = document.getElementById(chapterId);
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }
-
-  return (
-    <div className="bl-svg-scroll">
-      <svg
-        className="bl-svg"
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Chronological multi-repository commit swimlane and 30-minute velocity sparkbar"
-      >
-        {/* Chapter bands */}
-        {dataset.chapters.map((ch, idx) => {
-          const x1 = xOf(ch.windowStartMs);
-          const nextCh = dataset.chapters[idx + 1];
-          const x2 = nextCh
-            ? (xOf(ch.windowEndMs) + xOf(nextCh.windowStartMs)) / 2
-            : labelWidth + plotWidth;
-          const bandStart =
-            idx === 0
-              ? labelWidth
-              : (xOf(dataset.chapters[idx - 1]!.windowEndMs) + x1) / 2;
-          const bandWidth = Math.max(8, x2 - bandStart);
-          const centerX = bandStart + bandWidth / 2;
-
-          return (
-            <g
-              key={ch.id}
-              className="bl-chapter-band-btn"
-              onClick={() => scrollToChapter(ch.id)}
-            >
-              <rect
-                x={bandStart}
-                y={topHeaderHeight}
-                width={bandWidth}
-                height={lanesHeight}
-                fill={idx % 2 === 0 ? "transparent" : "rgba(20, 20, 20, 0.035)"}
-              />
-              {idx > 0 && (
-                <line
-                  x1={bandStart}
-                  y1={topHeaderHeight}
-                  x2={bandStart}
-                  y2={sparkTop + sparkHeight}
-                  stroke="rgba(20, 20, 20, 0.14)"
-                  strokeDasharray="3 3"
-                  strokeWidth={1}
-                />
-              )}
-              <text
-                x={centerX}
-                y={18}
-                textAnchor="middle"
-                fontSize={10.5}
-                fontWeight={700}
-                fill="rgba(20, 20, 20, 0.65)"
-              >
-                W{ch.index}
-              </text>
-              <title>{`Jump to Wave ${ch.index}: ${ch.title}`}</title>
-            </g>
-          );
-        })}
-
-        {/* Repo swimlanes */}
-        {dataset.repos.map((summary, laneIdx) => {
-          const cy = topHeaderHeight + laneIdx * laneHeight + laneHeight / 2;
-          const isDimmed = activeRepo !== null && activeRepo !== summary.repo.id;
-          const isSelected = activeRepo === summary.repo.id;
-          const laneCommits = allCommits.filter((c) => c.repo === summary.repo.id);
-
-          return (
-            <g key={summary.repo.id} opacity={isDimmed ? 0.25 : 1}>
-              {/* Horizontal guide line */}
-              <line
-                x1={labelWidth}
-                y1={cy}
-                x2={labelWidth + plotWidth}
-                y2={cy}
-                stroke="rgba(20, 20, 20, 0.11)"
-                strokeWidth={1}
-              />
-
-              {/* Repo span bar */}
-              {summary.commitCount > 1 && (
-                <line
-                  x1={xOf(summary.firstCommitMs)}
-                  y1={cy}
-                  x2={xOf(summary.lastCommitMs)}
-                  y2={cy}
-                  stroke={summary.repo.color}
-                  strokeOpacity={0.28}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                />
-              )}
-
-              {/* Clickable lane label */}
-              <g
-                className="bl-lane-label"
-                onClick={() =>
-                  onSelectRepo(isSelected ? null : summary.repo.id)
-                }
-              >
-                <rect
-                  x={6}
-                  y={cy - 11}
-                  width={labelWidth - 14}
-                  height={22}
-                  rx={4}
-                  fill={isSelected ? "rgba(20, 20, 20, 0.08)" : "transparent"}
-                />
-                <rect
-                  x={12}
-                  y={cy - 4}
-                  width={8}
-                  height={8}
-                  rx={2}
-                  fill={summary.repo.color}
-                />
-                <text
-                  x={26}
-                  y={cy + 4}
-                  fontSize={11}
-                  fontWeight={isSelected ? 700 : 600}
-                  fill="#141414"
-                >
-                  {summary.repo.id}
-                </text>
-                <text
-                  x={labelWidth - 12}
-                  y={cy + 4}
-                  textAnchor="end"
-                  fontSize={10.5}
-                  fill="rgba(20, 20, 20, 0.55)"
-                >
-                  {summary.commitCount}
-                </text>
-              </g>
-
-              {/* Commit dots */}
-              {laneCommits.map((commit) => {
-                const cx = xOf(commit.timestampMs);
-                const r = dotRadius(commit);
-                const isHovered =
-                  hoveredCommit?.repo === commit.repo &&
-                  hoveredCommit?.sha === commit.sha;
-                return (
-                  <a
-                    key={`${commit.repo}:${commit.sha}`}
-                    href={commit.prUrl ?? commit.commitUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`${formatClock(commit.timestamp)} ${commit.repo} ${commit.shortSha}: ${commit.subject}`}
-                    onMouseEnter={() => onHoverCommit(commit)}
-                    onFocus={() => onHoverCommit(commit)}
-                  >
-                    <circle
-                      className="bl-commit-dot"
-                      cx={cx}
-                      cy={cy}
-                      r={isHovered ? r + 1.5 : r}
-                      fill={summary.repo.color}
-                      stroke={isHovered ? "#121212" : "#ededeb"}
-                      strokeWidth={isHovered ? 2 : 1.25}
-                    />
-                  </a>
-                );
-              })}
-            </g>
-          );
-        })}
-
-        {/* Velocity sparkbar separator */}
-        <line
-          x1={labelWidth}
-          y1={sparkTop - 6}
-          x2={labelWidth + plotWidth}
-          y2={sparkTop - 6}
-          stroke="rgba(20, 20, 20, 0.14)"
-          strokeWidth={1}
-        />
-        <text
-          x={12}
-          y={sparkTop + sparkHeight / 2 + 4}
-          fontSize={10.5}
-          fontWeight={700}
-          fill="rgba(20, 20, 20, 0.62)"
-        >
-          VELOCITY (30m)
-        </text>
-
-        {/* Stacked 30-min velocity bars */}
-        {dataset.velocityBuckets.map((bucket) => {
-          const bx1 = Math.max(labelWidth, xOf(bucket.startMs));
-          const bx2 = Math.min(labelWidth + plotWidth, xOf(bucket.endMs));
-          const bw = Math.max(4, bx2 - bx1 - 3);
-          const entries = Object.entries(bucket.byRepo).filter(([repoId]) =>
-            activeRepo ? repoId === activeRepo : true,
-          );
-          let accY = sparkTop + sparkHeight;
-
-          return (
-            <g key={bucket.startMs}>
-              {entries.map(([repoId, count]) => {
-                const segH = (count / maxBucket) * (sparkHeight - 6);
-                accY -= segH;
-                return (
-                  <rect
-                    key={repoId}
-                    x={bx1 + 1.5}
-                    y={accY}
-                    width={bw}
-                    height={Math.max(1, segH)}
-                    fill={repoColorById.get(repoId) ?? "#141414"}
-                    fillOpacity={0.82}
-                  />
-                );
-              })}
-            </g>
-          );
-        })}
-
-        {/* Bottom time axis */}
-        <line
-          x1={labelWidth}
-          y1={sparkTop + sparkHeight}
-          x2={labelWidth + plotWidth}
-          y2={sparkTop + sparkHeight}
-          stroke="rgba(20, 20, 20, 0.22)"
-          strokeWidth={1}
-        />
-        {hourTicks.map((tick) => {
-          const x = xOf(tick.ms);
-          return (
-            <g key={tick.ms}>
-              <line
-                x1={x}
-                y1={sparkTop + sparkHeight}
-                x2={x}
-                y2={sparkTop + sparkHeight + 5}
-                stroke="rgba(20, 20, 20, 0.35)"
-                strokeWidth={1}
-              />
-              <text
-                x={x}
-                y={sparkTop + sparkHeight + 17}
-                textAnchor="middle"
-                fontSize={10.5}
-                fill="rgba(20, 20, 20, 0.65)"
-              >
-                {tick.label}
-              </text>
-            </g>
-          );
-        })}
+function CodeVolume({ activeRepo, onSelectRepo }: {
+  activeRepo: string | null; onSelectRepo: (repo: string | null) => void;
+}) {
+  const [bucketMinutes, setBucketMinutes] = useState(15);
+  const [volume, setVolume] = useState<Volume>("insertions");
+  const [selected, setSelected] = useState<number | null>(null);
+  const [width, setWidth] = useState(760);
+  const plot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(Math.max(280, Math.round(entry.contentRect.width)));
+    });
+    if (plot.current) observer.observe(plot.current);
+    return () => observer.disconnect();
+  }, []);
+  const series = useMemo(() => computeMultiMetricSeries(
+    BUILDLOG.chapters.flatMap(c => c.commits).filter(c => !activeRepo || c.repo === activeRepo),
+    [], bucketMinutes, parseIsoTzOffsetMinutes(BUILDLOG.stats.spanStart),
+  ), [activeRepo, bucketMinutes]);
+  const values = series.map(p => volumeOf(p, volume));
+  const max = Math.max(1, ...values);
+  const peak = values.indexOf(Math.max(0, ...values));
+  const index = Math.min(Math.max(0, selected ?? peak), Math.max(0, series.length - 1));
+  const point = series[index];
+  const left = 48, right = width - 12, top = 18, bottom = 210;
+  const x = (i: number) => series.length < 2 ? (left + right) / 2 : left + i / (series.length - 1) * (right - left);
+  const y = (n: number) => bottom - n / max * (bottom - top);
+  const points = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const tickCount = width < 500 ? 4 : 7;
+  const tickIndexes = [...new Set(Array.from({ length: tickCount }, (_, i) =>
+    Math.round(i * Math.max(0, series.length - 1) / (tickCount - 1))))];
+  const reset = () => setSelected(null);
+  const unit = volume === "insertions" ? "added" : volume === "deletions" ? "deleted" : "changed";
+  return <>
+    <div className="bl-section-head"><div>
+      <div className="eyebrow-quiet">01 / CODE VOLUME</div>
+      <h2>Find the spikes.</h2>
+      <p>One line, one scale. Text diff volume, bucketed by commit author time (UTC−04:00).</p>
+    </div><div className="bl-chart-peak"><span>PEAK {bucketMinutes === 1440 ? "DAY" : `${bucketMinutes}m`} BUCKET</span>
+      <strong>{compact(Math.max(0, ...values))} <small>lines {unit}</small></strong>
+      <span>{series[peak]?.label ?? "No recorded commits"} · {activeRepo ?? "all repositories"}</span>
+    </div></div>
+    <div className="bl-chart-controls">
+      <label>Repository<select aria-label="Code volume repository" value={activeRepo ?? ""}
+        onChange={e => { onSelectRepo(e.target.value || null); reset(); }}>
+        <option value="">All repositories</option>
+        {BUILDLOG.repos.map(r => <option key={r.repo.id} value={r.repo.id}>{r.repo.id}</option>)}
+      </select></label>
+      <label>Measure<select aria-label="Code volume measure" value={volume}
+        onChange={e => { setVolume(e.target.value as Volume); reset(); }}>
+        <option value="insertions">Lines added</option><option value="deletions">Lines deleted</option>
+        <option value="changed">Lines changed (+ / −)</option>
+      </select></label>
+      <div className="bl-buckets" role="group" aria-label="Code volume granularity">
+        {[5, 15, 30, 60, 1440].map(m => <button type="button" key={m} aria-pressed={bucketMinutes === m}
+          onClick={() => { setBucketMinutes(m); reset(); }}>{m === 1440 ? "1d" : m === 60 ? "1h" : `${m}m`}</button>)}
+      </div>
+    </div>
+    <div ref={plot} className="bl-chart-plot">
+      <svg viewBox={`0 0 ${width} 242`} role="img" aria-label={`Lines ${unit} per ${bucketMinutes} minutes`}
+        onPointerMove={e => {
+          const box = e.currentTarget.getBoundingClientRect();
+          const position = (e.clientX - box.left) / box.width * width;
+          setSelected(Math.max(0, Math.min(series.length - 1, Math.round((position - left) / (right - left) * (series.length - 1)))));
+        }}>
+        {[0, .25, .5, .75, 1].map(f => <g key={f}>
+          <line x1={left} x2={right} y1={y(max * f)} y2={y(max * f)} className="bl-chart-grid" />
+          <text x={left - 10} y={y(max * f) + 4} textAnchor="end" className="bl-chart-axis">{compact(max * f)}</text>
+        </g>)}
+        {series.length > 0 && <>
+          <polygon points={`${x(0)},${bottom} ${points} ${x(series.length - 1)},${bottom}`} className="bl-chart-area" />
+          <polyline points={points} className="bl-chart-line" />
+          <line x1={x(index)} x2={x(index)} y1={top} y2={bottom} className="bl-chart-cursor" />
+          <circle cx={x(index)} cy={y(values[index] ?? 0)} r="4" className="bl-chart-dot" />
+        </>}
+        {tickIndexes.map(i => <text key={i} x={x(i)} y="234"
+          textAnchor={tickIndexes.length === 1 ? "middle" : i === tickIndexes[0] ? "start" : i === tickIndexes[tickIndexes.length - 1] ? "end" : "middle"}
+          className="bl-chart-axis">
+          {bucketMinutes === 1440 ? series[i]?.label.slice(5) : series[i]?.label}
+        </text>)}
       </svg>
     </div>
-  );
+    {point ? <>
+      <input type="range" className="bl-bucket-range" aria-label="Inspect code volume bucket" min="0"
+        max={Math.max(0, series.length - 1)} value={index} onChange={e => setSelected(Number(e.target.value))} />
+      <output className="bl-bucket-detail" aria-live="polite" aria-atomic="true">
+        <strong>{point.label} · {bucketMinutes === 1440 ? "1 day" : `${bucketMinutes} minutes`}</strong>
+        <span><b>+{number(point.insertions)}</b> added</span><span><b>−{number(point.deletions)}</b> deleted</span>
+        <span><b>{number(point.commits)}</b> commits</span>
+      </output>
+    </> : <p className="bl-empty-state">No commits recorded for this selection.</p>}
+    <p className="bl-chart-note">Diffs include generated files, lockfiles, and vendored text. Empty buckets stay visible. Repository selection also filters the chronicle; headline prompt metrics cover all captured sessions.</p>
+  </>;
+}
+
+function DeliveryEvidence() {
+  const [order, setOrder] = useState<"fastest" | "largest">("fastest");
+  const attribution = BUILDLOG.operator?.attribution;
+  if (!attribution) return null;
+  const deliveries = [...attribution.deliveries].sort((a, b) => order === "fastest"
+    ? a.minutesToMerge - b.minutesToMerge
+    : (b.pullRequest.insertions + b.pullRequest.deletions) - (a.pullRequest.insertions + a.pullRequest.deletions));
+  return <>
+    <div className="bl-section-head"><div><div className="eyebrow-quiet">02 / DELIVERY EVIDENCE</div>
+      <h2>Follow a prompt to a merge.</h2>
+      <p>{attribution.deliveries.length} of {attribution.verifiedPullRequests} verified merged PRs link to exactly one observed human turn.</p>
+    </div><div className="bl-buckets" role="group" aria-label="Delivery order">
+      <button type="button" aria-pressed={order === "fastest"} onClick={() => setOrder("fastest")}>Fastest merges</button>
+      <button type="button" aria-pressed={order === "largest"} onClick={() => setOrder("largest")}>Largest linked PRs</button>
+    </div></div>
+    {deliveries.length ? <ol className="bl-deliveries">
+      {deliveries.slice(0, 6).map(d => <li key={`${d.pullRequest.repo}#${d.pullRequest.number}`}>
+        <span className="bl-delivery-prompt"><strong>{formatClock(d.promptTimestamp)}</strong><small>{d.promptWords} word prompt</small></span>
+        <a href={d.pullRequest.url} target="_blank" rel="noreferrer">{d.pullRequest.repo}#{d.pullRequest.number}<NerdGlyph name="external" size="sm" /></a>
+        <span className="bl-delivery-latency"><strong>{formatDuration(d.minutesToMerge)}</strong><small>to merge</small></span>
+        <span className="bl-delivery-diff"><strong>+{number(d.pullRequest.insertions)} / −{number(d.pullRequest.deletions)}</strong><small>{number(d.pullRequest.filesChanged)} files</small></span>
+      </li>)}
+    </ol> : <p className="bl-empty-state">No unambiguous prompt-to-merge pairs in this snapshot. Timing stays unavailable until delivery evidence is recorded.</p>}
+    <p className="bl-chart-note">A prompt can ship several PRs. The headline change-size metric sums their additions and deletions once per linked prompt. These rows show each PR separately.</p>
+  </>;
 }
 
 interface ChapterSectionProps {
@@ -454,6 +228,23 @@ function ChapterSection({
         <span className="bl-strategy-label">Strategy</span>
         {chapter.strategy}
       </div>
+
+      {chapter.prompts && chapter.prompts.length > 0 && (
+        <div className="bl-wave-prompts">
+          {chapter.prompts.map((pq) => (
+            <blockquote key={pq.id} className="bl-prompt-quote">
+              <div className="bl-prompt-meta">
+                <span>
+                  OPERATOR PROMPT · {formatClock(pq.timestamp)} · {pq.words}w
+                </span>
+                <span className="bl-prompt-habit">{pq.habit}</span>
+              </div>
+              <p className="bl-prompt-text">&ldquo;{pq.quote}&rdquo;</p>
+              <p className="bl-prompt-outcome">{pq.outcome}</p>
+            </blockquote>
+          ))}
+        </div>
+      )}
 
       <div className="bl-narrative">
         {chapter.narrative.map((para, i) => (
@@ -557,358 +348,69 @@ function ChapterSection({
 export function BuildlogPage() {
   const [activeRepo, setActiveRepo] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [hoveredCommit, setHoveredCommit] = useState<BuildlogCommit | null>(null);
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
-
-  const repoColorMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const r of BUILDLOG.repos) {
-      map.set(r.repo.id, r.repo.color);
-    }
-    return map;
-  }, []);
-
-  const filtered = useMemo(
-    () => filterBuildlogChapters(BUILDLOG.chapters, { repo: activeRepo, query }),
-    [activeRepo, query],
-  );
-
-  const allExpanded =
-    filtered.length > 0 && filtered.every((f) => expandedIds.has(f.chapter.id));
-
-  function toggleChapter(id: string) {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const repoColors = useMemo(() => new Map(BUILDLOG.repos.map(r => [r.repo.id, r.repo.color])), []);
+  const filtered = useMemo(() => filterBuildlogChapters(BUILDLOG.chapters, { repo: activeRepo, query }), [activeRepo, query]);
+  const stats = BUILDLOG.operator?.stats;
+  const attribution = BUILDLOG.operator?.attribution;
+  function reset() { setActiveRepo(null); setQuery(""); }
+  function toggle(id: string) {
+    setExpandedIds(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   }
-
-  function toggleAllChapters() {
-    if (allExpanded) {
-      setExpandedIds(new Set());
-    } else {
-      setExpandedIds(new Set(filtered.map((f) => f.chapter.id)));
-    }
-  }
-
-  const isSearching = query.trim().length > 0;
-
-  return (
-    <>
-      {/* Panel 1: Hero & Telemetry */}
-      <section className="panel t-dark">
-        <VaporWatermark variant="hero" />
-        <Guides />
-        <div className="panel-inner">
-          <div className="bl-hero-head">
-            <div className="eyebrow-quiet">
-              <VaporPlume /> BUILDLOG // HRANESS/VAPOR SUITE · MULTI-REPO CHRONICLE
-            </div>
-            <h1 className="bl-title">{BUILDLOG.meta.title}</h1>
-            <p className="bl-subtitle">{BUILDLOG.meta.subtitle}</p>
-            <p className="bl-thesis">{BUILDLOG.meta.thesis}</p>
-          </div>
-
-          <div className="bl-stats-grid">
-            <div className="bl-stat-card">
-              <span className="bl-stat-label">Commits Indexed</span>
-              <span className="bl-stat-value">{BUILDLOG.stats.totalCommits}</span>
-              <span className="bl-stat-sub">
-                across {BUILDLOG.stats.totalRepos} public repos
-              </span>
-            </div>
-            <div className="bl-stat-card">
-              <span className="bl-stat-label">Cadence</span>
-              <span className="bl-stat-value">
-                {BUILDLOG.stats.commitsPerHour}/hr
-              </span>
-              <span className="bl-stat-sub">
-                {formatDuration(BUILDLOG.stats.spanMinutes)} active span
-              </span>
-            </div>
-            <div className="bl-stat-card">
-              <span className="bl-stat-label">Strategic Waves</span>
-              <span className="bl-stat-value">{BUILDLOG.stats.totalChapters}</span>
-              <span className="bl-stat-sub">
-                {BUILDLOG.stats.coveredCommits}/{BUILDLOG.stats.totalCommits} commits rolled up
-              </span>
-            </div>
-            <div className="bl-stat-card">
-              <span className="bl-stat-label">Diff Volume</span>
-              <span className="bl-stat-value">
-                +{formatSigned(BUILDLOG.stats.totalInsertions)}
-              </span>
-              <span className="bl-stat-sub">
-                -{formatSigned(BUILDLOG.stats.totalDeletions)} ·{" "}
-                {formatSigned(BUILDLOG.stats.totalFilesChanged)} files
-              </span>
-            </div>
-          </div>
-
-          <div className="bl-hero-actions">
-            <a href="#timeline" className="btn btn-primary">
-              <span>Explore Swimlane</span>
-              <NerdGlyph name="arrowRight" size="sm" />
-            </a>
-            <a href="#waves" className="btn">
-              <span>Read Strategic Waves</span>
-            </a>
-            <a href="/buildlog.md" className="btn">
-              <NerdGlyph name="code" size="sm" />
-              <span>/buildlog.md</span>
-            </a>
-            <a href="/buildlog.json" className="btn">
-              <NerdGlyph name="code" size="sm" />
-              <span>/buildlog.json</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Panel 2: Interactive Multi-Repo Swimlane & Filter Matrix */}
-      <section className="panel t-paper" id="timeline">
-        <Guides />
-        <div className="panel-inner">
-          <div className="bl-viz-header">
-            <div>
-              <div className="eyebrow-quiet">01 // MULTI-REPO SWIMLANE &amp; VELOCITY</div>
-              <h2 className="bl-viz-title">Parallel agentic topology at a glance</h2>
-              <p className="bl-viz-caption">
-                Each lane is a repository sorted by birth time; each mark is a commit
-                sized by diff volume. Vertical alignments reveal synchronized fleet
-                sweeps (diagrams, Euler Spiral brand, CI caches, and budget ratchets).
-                Hover a mark to inspect or click to open on GitHub.
-              </p>
-            </div>
-          </div>
-
-          <MultiRepoSwimlane
-            dataset={BUILDLOG}
-            activeRepo={activeRepo}
-            onSelectRepo={setActiveRepo}
-            hoveredCommit={hoveredCommit}
-            onHoverCommit={setHoveredCommit}
-          />
-
-          <div className="bl-inspector" aria-live="polite">
-            {hoveredCommit ? (
-              <>
-                <div className="bl-inspector-main">
-                  <span className="bl-commit-time">
-                    {formatClock(hoveredCommit.timestamp)}
-                  </span>
-                  <span className="bl-repo-tag">
-                    <span
-                      className="bl-swatch"
-                      style={{
-                        background: repoColorMap.get(hoveredCommit.repo) ?? "#141414",
-                      }}
-                    />
-                    {hoveredCommit.repo}
-                  </span>
-                  <span className="bl-commit-sha">{hoveredCommit.shortSha}</span>
-                  <span className="bl-inspector-subject">{hoveredCommit.subject}</span>
-                </div>
-                <a
-                  href={hoveredCommit.prUrl ?? hoveredCommit.commitUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="bl-highlight-link"
-                >
-                  <span>
-                    +{hoveredCommit.insertions}/-{hoveredCommit.deletions} · Open diff
-                  </span>
-                  <NerdGlyph name="external" size="sm" />
-                </a>
-              </>
-            ) : (
-              <span className="bl-inspector-empty">
-                Hover or focus any commit dot on the swimlane to inspect its timestamp, diff volume, and GitHub link.
-              </span>
-            )}
-          </div>
-
-          <div className="bl-toolbar">
-            <div className="bl-filter-pills" role="group" aria-label="Filter by repository">
-              <button
-                type="button"
-                className="bl-repo-pill"
-                data-active={activeRepo === null}
-                onClick={() => setActiveRepo(null)}
-              >
-                <span>All Repos</span>
-                <span className="bl-pill-count">{BUILDLOG.stats.totalCommits}</span>
-              </button>
-              {BUILDLOG.repos.map((summary) => (
-                <button
-                  key={summary.repo.id}
-                  type="button"
-                  className="bl-repo-pill"
-                  data-active={activeRepo === summary.repo.id}
-                  onClick={() =>
-                    setActiveRepo(
-                      activeRepo === summary.repo.id ? null : summary.repo.id,
-                    )
-                  }
-                >
-                  <span
-                    className="bl-swatch"
-                    style={{ background: summary.repo.color }}
-                  />
-                  <span>{summary.repo.id}</span>
-                  <span className="bl-pill-count">{summary.commitCount}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="bl-controls-row">
-              <div className="bl-search-wrap">
-                <span className="bl-search-icon" aria-hidden="true">
-                  <NerdGlyph name="search" size="sm" />
-                </span>
-                <input
-                  type="search"
-                  className="bl-search-input"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter waves, commits, SHAs, or #PRs..."
-                  aria-label="Filter buildlog"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    className="bl-search-clear"
-                    aria-label="Clear search"
-                    onClick={() => setQuery("")}
-                  >
-                    <NerdGlyph name="close" size="sm" />
-                  </button>
-                )}
-              </div>
-
-              <div className="bl-wave-jumps">
-                {BUILDLOG.chapters.map((ch) => (
-                  <a
-                    key={ch.id}
-                    href={`#${ch.id}`}
-                    className="bl-jump-chip"
-                    title={ch.title}
-                  >
-                    W{ch.index}
-                  </a>
-                ))}
-                <button
-                  type="button"
-                  className="bl-ledger-toggle"
-                  onClick={toggleAllChapters}
-                >
-                  {allExpanded ? "Collapse all commits" : "Expand all commits"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Panel 3: Chronological Strategic Waves */}
-      <section className="panel t-light" id="waves">
-        <Guides />
-        <div className="panel-inner">
-          <div className="meta bottom-rule" style={{ marginBottom: 26 }}>
-            <span>
-              <strong>02 // STRATEGIC CHRONICLE</strong>
-            </span>
-            <span>
-              {filtered.length} OF {BUILDLOG.chapters.length} WAVES
-              {activeRepo ? ` · FILTERED TO ${activeRepo.toUpperCase()}` : ""}
-            </span>
-          </div>
-
-          {filtered.length === 0 ? (
-            <div className="bl-empty-state">
-              No waves or commits match your current filter.{" "}
-              <button
-                type="button"
-                className="bl-ledger-toggle"
-                style={{ marginLeft: 8 }}
-                onClick={() => {
-                  setActiveRepo(null);
-                  setQuery("");
-                }}
-              >
-                Reset filters
-              </button>
-            </div>
-          ) : (
-            <div className="bl-chapters">
-              {filtered.map(({ chapter, matchingCommits }) => (
-                <ChapterSection
-                  key={chapter.id}
-                  chapter={chapter}
-                  matchingCommits={matchingCommits}
-                  repoColorMap={repoColorMap}
-                  isExpanded={isSearching || expandedIds.has(chapter.id)}
-                  onToggleExpand={() => toggleChapter(chapter.id)}
-                  activeRepo={activeRepo}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Panel 4: Living Editorial Protocol */}
-      <section className="panel t-dark" id="editorial-protocol">
-        <Guides />
-        <div className="panel-inner">
-          <div className="meta bottom-rule">
-            <span>
-              <strong>03 // HOW THIS BUILDLOG WORKS</strong>
-            </span>
-            <span>INCREMENTAL CACHE · ZERO REQUERY</span>
-          </div>
-
-          <div className="bl-protocol-grid">
-            <div className="bl-protocol-card">
-              <h3>1. Incremental Commit Cache</h3>
-              <p>
-                Running <code>npm run buildlog:sync</code> checks per-repo{" "}
-                <code>lastSeenSha</code> watermarks in{" "}
-                <code>buildlog/commits.cache.json</code> and queries only{" "}
-                <code>&lt;watermark&gt;..origin/main</code>. Historical commits
-                are never re-fetched.
-              </p>
-            </div>
-            <div className="bl-protocol-card">
-              <h3>2. Editorial Wave Rollups</h3>
-              <p>
-                Unsummarized commits are grouped into sizable strategic waves in{" "}
-                <code>buildlog/chapters.json</code> following{" "}
-                <code>buildlog/EDITORIAL.md</code>—capturing the builder&apos;s
-                strategy while keeping 100% commit coverage verified by{" "}
-                <code>npm run buildlog:check</code>.
-              </p>
-            </div>
-            <div className="bl-protocol-card">
-              <h3>3. Static Edge Feeds</h3>
-              <p>
-                <code>npm run buildlog:build</code> pre-computes the swimlane
-                rollups, velocity buckets, and static{" "}
-                <a href="/buildlog.md" style={{ textDecoration: "underline" }}>
-                  /buildlog.md
-                </a>{" "}
-                +{" "}
-                <a href="/buildlog.json" style={{ textDecoration: "underline" }}>
-                  /buildlog.json
-                </a>{" "}
-                feeds—zero database queries and zero Worker bundle bloat.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
+  return <>
+    <section className="panel t-dark" id="buildlog-overview"><Guides /><div className="panel-inner">
+      <div className="eyebrow-quiet"><VaporPlume /> BUILDLOG / THE VAPOR SUITE</div>
+      <div className="bl-dashboard-head"><div><h1>How the work moves.</h1>
+        <p>From human prompts to merged changes. A snapshot of the pace, scale, and rhythm of building Vapor.</p>
+      </div><a href="#velocity" className="btn">Explore the spikes<NerdGlyph name="arrowRight" size="sm" /></a></div>
+      <div className="bl-snapshot">{formatDateHeading(BUILDLOG.stats.spanStart)} · {BUILDLOG.stats.totalRepos} repositories · {BUILDLOG.stats.totalCommits} commits
+        {stats && ` · ${stats.totalPrompts} human prompts · ${stats.uniqueSessions} sessions`}</div>
+      {stats && <dl className="bl-metrics" aria-label="Buildlog headline metrics">
+        <Metric label="Prompt → merged PR · median" value={formatDuration(stats.medianPromptToMergeMin)}
+          detail={`${stats.matchedMergesCount} linked merges · middle 50%: ${formatDuration(stats.p25PromptToMergeMin)}–${formatDuration(stats.p75PromptToMergeMin)}`} />
+        <Metric label="Lines changed / linked prompt · median" value={measured(stats.medianLinesPerShippingPrompt)}
+          detail={`${stats.shippingPromptsCount} linked prompts · largest ${measured(stats.maxSinglePromptLines)} lines`} />
+        <Metric label="Prompt length · average" value={`${number(stats.avgPromptWords)} words`}
+          detail={`${number(stats.medianWords)} word median · ${number(stats.totalWords)} words captured`} />
+        <Metric label="Session span · average" value={formatDuration(stats.avgSessionMinutes)}
+          detail={`${stats.uniqueSessions} sessions · ${formatDuration(stats.medianSessionMinutes)} median · includes waits`} />
+        <Metric label="Observed turn span · median" value={formatDuration(stats.medianTurnCookSec === null ? null : stats.medianTurnCookSec / 60)}
+          detail={`${stats.observedTurns} turns · p90 ${formatDuration(stats.p90TurnCookSec === null ? null : stats.p90TurnCookSec / 60)}`} />
+        <Metric label="Code volume · additions / deletions" value={`+${compact(BUILDLOG.stats.totalInsertions)} / −${compact(BUILDLOG.stats.totalDeletions)}`}
+          detail={`${number(BUILDLOG.stats.totalFilesChanged)} file touches across indexed commits`} />
+      </dl>}
+      <div className="bl-overview-foot"><span>Refreshed {formatClock(BUILDLOG.meta.updatedAt)} · UTC−04:00</span>
+        <a href="#methodology">Definitions &amp; coverage</a><a href="/buildlog.json">Data JSON</a><a href="/buildlog.md">Read as Markdown</a></div>
+    </div></section>
+    <section className="panel t-paper" id="velocity"><Guides /><div className="panel-inner">
+      <CodeVolume activeRepo={activeRepo} onSelectRepo={setActiveRepo} />
+    </div></section>
+    <section className="panel t-dark" id="delivery"><Guides /><div className="panel-inner">
+      <DeliveryEvidence />
+      {stats && <div className="bl-rhythm"><div><span>Tool calls / prompt</span><strong>{Number(stats.avgToolCallsPerPrompt.toFixed(1))}</strong><small>{number(stats.totalToolCalls)} observed calls</small></div>
+        <div><span>Prompts / session</span><strong>{Number(stats.avgPromptsPerSession.toFixed(1))}</strong><small>Average across captured sessions</small></div>
+        <div><span>Rapid prompt pairs</span><strong>{stats.rapidBurstsUnder2m}</strong><small>Consecutive submissions within 2 minutes</small></div>
+        <div><span>Merge time · p90</span><strong>{formatDuration(stats.p90PromptToMergeMin)}</strong><small>Linked PRs in this snapshot</small></div></div>}
+    </div></section>
+    <section className="panel t-paper" id="methodology"><Guides /><div className="panel-inner">
+      <div className="eyebrow-quiet">03 / READING THE NUMBERS</div><h2 className="bl-section-title">Measured, with a visible denominator.</h2>
+      <div className="bl-definitions">
+        <div><h3>Prompt → merge</h3><p>Elapsed time from a human prompt to GitHub’s recorded merge time. A delivery report in that same turn must identify the PR, whose merge commit must be in the indexed repository history. Each PR counts once; ambiguous matches remain unlinked.</p>
+          {attribution && <p><strong>{attribution.deliveries.length} linked · {attribution.ambiguousPullRequests} ambiguous · {attribution.unlinkedPullRequests} unlinked</strong> of {attribution.verifiedPullRequests} verified merged PRs.</p>}</div>
+        <div><h3>Session &amp; turn spans</h3><p>A session spans its first counted prompt to its last observed event, including idle gaps and CI waits. A turn spans a prompt to its last observed event before the next human prompt. An unfinished turn contributes only the time observed so far. These are elapsed-time signals; interruption rates need separate lifecycle evidence.</p></div>
+        <div><h3>Prompt size &amp; scope</h3><p>Word counts come from human requests in captured Vapor sessions. System wakeups and delegated agent instructions are excluded. Only anonymous timing, counts, and public PR evidence enter the data feed; prompt quotes in the chronicle are curated separately.</p></div>
+        <div><h3>A recorded snapshot</h3><p>Percentiles describe this captured work, with linear interpolation between samples. Code volume uses commit author times and text diff counts; delivery uses actual merge times. Cached records are compiled into static feeds when the buildlog is refreshed.</p></div>
+      </div>
+      <details className="bl-story" id="waves"><summary>Read the strategic chronicle <span>{BUILDLOG.chapters.length} waves · commits &amp; prompt excerpts</span></summary>
+        <p className="bl-thesis">{BUILDLOG.meta.thesis}</p>
+        <div className="bl-chronicle-tools"><label>Search the chronicle<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search work, commits, or SHAs" /></label>
+          <button className="btn" type="button" onClick={reset}>Reset filters</button></div>
+        {activeRepo && <p className="bl-chart-note">Chronicle filtered to {activeRepo}. Reset filters to see all repositories.</p>}
+        {filtered.length === 0 ? <div className="bl-empty-state" role="status">No waves or commits match your current filter. <button className="btn" type="button" onClick={reset}>Show all work</button></div> :
+          <div className="bl-chapters">{filtered.map(({ chapter, matchingCommits }) => <ChapterSection key={chapter.id}
+            chapter={chapter} matchingCommits={matchingCommits} repoColorMap={repoColors} isExpanded={query.trim().length > 0 || expandedIds.has(chapter.id)}
+            onToggleExpand={() => toggle(chapter.id)} activeRepo={activeRepo} />)}</div>}
+      </details>
+    </div></section>
+  </>;
 }

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101411" />
+    <meta
+      name="description"
+      content="Listen to a score composed in your browser. Guide its harmony and instruments, share a performance, or save the MIDI."
+    />
+    <title>Vapor Music · Vapor Town</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="canonical" href="https://vapor.town/music" />
+    <link rel="stylesheet" href="__MUSIC_ASSETS__/musicbox/style.css" />
+  </head>
+  <body>
+    <nav class="product-bar" aria-label="Vapor Town">
+      <a class="brand" href="/"><img src="/brand/vapor-mark-dark.svg" width="23" height="23" alt="" />Vapor Town</a>
+      <span aria-current="page">Music</span>
+      <a class="source" href="https://github.com/hraness/vapor-music">Source</a>
+    </nav>
+    <main aria-label="Vapor Music live piano roll">
+      <p id="loading-score" role="status">Opening score…</p>
+      <noscript><p>This instrument needs JavaScript. Enable it and reload to play.</p></noscript>
+      <canvas
+        id="field"
+        tabindex="0"
+        role="application"
+        aria-roledescription="interactive score"
+        aria-describedby="keys description note edits effects conductor"
+        aria-label="Three-dimensional piano roll. Pitch runs across the keyboard. Upcoming notes travel toward the keys. Drag to turn the view."
+      ></canvas>
+      <div class="semantics">
+        <h1>Vapor Music</h1>
+        <p id="description"></p>
+        <p id="keys">
+          Tap a note to inspect it. Drag or hold Shift and press Left or Right to turn the view. Up and Down tilt. Home
+          resets the view. Escape clears the selection. Space plays or pauses. New score starts another composition. Pause to copy a replay link or export the written bars as MIDI.
+          The feed under Effects keeps recent phrase edits. Pick a row for the note. New marks on the roll fade in each track’s colour. A plus marks an addition, a minus a removal, a slash a rewrite and a dot a change in touch or effects. The Effects grid follows the sounds as they play. Tap a knob to read its value. Style guides upcoming phrases between chamber music and the club groove. Harmony controls chord colour. Density controls how many parts and attacks fill each phrase. Pad layers sustained chords under the groove. Ambient brings in soft melodic exchanges and passing waves. Drone leaves the sustained tones on their own. A new listener starts one notch toward Club, with Colourful harmony, Layered density and a Light pad. Reload and New score keep your selected guides. History saves each new pair of bars on this device.
+        </p>
+        <div id="edit-feed" role="group" aria-label="Recent edits"></div>
+        <p id="note"></p><p id="edits"></p><p id="effects"></p><p id="conductor"></p>
+        <button id="rack" type="button" aria-expanded="true" aria-controls="effects" hidden>Effects</button>
+        <div id="styles" role="group" aria-label="Style for upcoming phrases"></div>
+        <input id="harmony" type="range" min="0" max="4" step="1" value="3" aria-label="Harmony" aria-valuetext="Colourful" hidden />
+        <input id="density" type="range" min="0" max="4" step="1" value="3" aria-label="Density" aria-valuetext="Layered" hidden />
+        <input id="atmosphere" type="range" min="0" max="4" step="1" value="1" aria-label="Atmosphere" aria-valuetext="Light pad" hidden />
+        <button id="direction" type="button" aria-expanded="false" aria-controls="conductor" hidden>Conductor details</button>
+        <button id="play" type="button">Play</button>
+        <button id="newscore" type="button" title="New score">New score</button>
+        <button id="share" type="button" hidden>Copy link</button>
+        <button id="midi" type="button" hidden>Save MIDI</button>
+        <button id="history" type="button" aria-expanded="false" aria-controls="library">Listening history</button>
+        <p id="history-summary"></p>
+        <nav id="library" aria-label="Listening history" aria-describedby="history-summary" hidden></nav>
+        <button id="legend" type="button" aria-expanded="false" aria-controls="parts">Instrument key</button>
+        <button id="retry" type="button" hidden>Retry model</button>
+        <div id="parts" hidden role="group" aria-label="Highlight an instrument"></div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+      <p id="unavailable" hidden role="alert">
+        Music needs WebGL 2 to draw the score. Enable hardware acceleration or open it in a browser with
+        WebGL 2. <a href="">Try again</a>
+      </p>
+    </main>
+    <script type="module" src="/music-loader.mjs" data-player="__MUSIC_ASSETS__/musicbox/app.mjs"></script>
+  </body>
+</html>

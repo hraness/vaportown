@@ -2,26 +2,26 @@
   "schemaVersion": 1,
   "meta": {
     "title": "Vapor Buildlog",
-    "subtitle": "Six repositories, 111 commits, one continuous afternoon of parallel agentic engineering.",
-    "thesis": "High-velocity agentic work looks chaotic if you read raw commit logs, yet remarkably deliberate when you zoom out to strategic waves. This chronicle rolls up every commit across the Vapor suite—linking straight to the diffs—to expose the architecture, synchronized fleet sweeps, and machine-enforced ratchets that kept six repos moving in lockstep.",
+    "subtitle": "Six repositories, 137 indexed commits, and 103 scoped human prompts.",
+    "thesis": "The Vapor suite develops across a Rust router, native Mac tools, shared diagrams, and a public web surface. These chapters group the commits into strategic waves so the links retain their context: what changed, which constraint it addressed, and how work in one repository enabled another.",
     "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
-    "updatedAt": "2026-12-04T19:22:00-04:00"
+    "updatedAt": "2026-12-04T21:11:20-04:00"
   },
   "stats": {
-    "totalCommits": 111,
+    "totalCommits": 137,
     "totalRepos": 6,
-    "totalChapters": 6,
-    "coveredCommits": 111,
+    "totalChapters": 8,
+    "coveredCommits": 137,
     "unsummarizedCommits": 0,
     "spanStart": "2026-12-04T12:28:40-04:00",
-    "spanEnd": "2026-12-04T19:18:56-04:00",
+    "spanEnd": "2026-12-04T20:59:59-04:00",
     "spanStartMs": 1796401720000,
-    "spanEndMs": 1796426336000,
-    "spanMinutes": 410,
-    "commitsPerHour": 16.2,
-    "totalInsertions": 137821,
-    "totalDeletions": 27674,
-    "totalFilesChanged": 834
+    "spanEndMs": 1796432399000,
+    "spanMinutes": 511,
+    "commitsPerHour": 16.1,
+    "totalInsertions": 170179,
+    "totalDeletions": 32262,
+    "totalFilesChanged": 1035
   },
   "repos": [
     {
@@ -33,12 +33,12 @@
         "layer": "core",
         "color": "#e85d2a"
       },
-      "commitCount": 27,
+      "commitCount": 31,
       "firstCommitMs": 1796401720000,
-      "lastCommitMs": 1796426326000,
-      "insertions": 39204,
-      "deletions": 1993,
-      "filesChanged": 190
+      "lastCommitMs": 1796430375000,
+      "insertions": 39433,
+      "deletions": 2035,
+      "filesChanged": 195
     },
     {
       "repo": {
@@ -49,12 +49,12 @@
         "layer": "web",
         "color": "#2d6a9f"
       },
-      "commitCount": 36,
+      "commitCount": 48,
       "firstCommitMs": 1796403428000,
-      "lastCommitMs": 1796426129000,
-      "insertions": 69898,
-      "deletions": 23149,
-      "filesChanged": 364
+      "lastCommitMs": 1796432399000,
+      "insertions": 97307,
+      "deletions": 25650,
+      "filesChanged": 507
     },
     {
       "repo": {
@@ -65,12 +65,12 @@
         "layer": "native",
         "color": "#b8861e"
       },
-      "commitCount": 13,
+      "commitCount": 16,
       "firstCommitMs": 1796407075000,
-      "lastCommitMs": 1796423540000,
-      "insertions": 4406,
-      "deletions": 712,
-      "filesChanged": 47
+      "lastCommitMs": 1796428798000,
+      "insertions": 4525,
+      "deletions": 728,
+      "filesChanged": 54
     },
     {
       "repo": {
@@ -81,12 +81,12 @@
         "layer": "native",
         "color": "#9b4dca"
       },
-      "commitCount": 16,
+      "commitCount": 19,
       "firstCommitMs": 1796408858000,
-      "lastCommitMs": 1796426336000,
-      "insertions": 11127,
-      "deletions": 1304,
-      "filesChanged": 88
+      "lastCommitMs": 1796428794000,
+      "insertions": 12116,
+      "deletions": 1375,
+      "filesChanged": 105
     },
     {
       "repo": {
@@ -97,12 +97,12 @@
         "layer": "tooling",
         "color": "#1f8a8a"
       },
-      "commitCount": 8,
+      "commitCount": 9,
       "firstCommitMs": 1796411586000,
-      "lastCommitMs": 1796425608000,
-      "insertions": 3462,
-      "deletions": 346,
-      "filesChanged": 48
+      "lastCommitMs": 1796427013000,
+      "insertions": 3482,
+      "deletions": 348,
+      "filesChanged": 49
     },
     {
       "repo": {
@@ -113,12 +113,12 @@
         "layer": "native",
         "color": "#2fa36b"
       },
-      "commitCount": 11,
+      "commitCount": 14,
       "firstCommitMs": 1796417290000,
-      "lastCommitMs": 1796426331000,
-      "insertions": 9724,
-      "deletions": 170,
-      "filesChanged": 97
+      "lastCommitMs": 1796428434000,
+      "insertions": 13316,
+      "deletions": 2126,
+      "filesChanged": 125
     }
   ],
   "velocityBuckets": [
@@ -292,13 +292,46 @@
       "startMs": 1796425200000,
       "endMs": 1796427000000,
       "label": "23:00",
-      "total": 10,
+      "total": 13,
       "byRepo": {
         "vapor-mac": 2,
-        "vaportown": 2,
+        "vaportown": 4,
         "vapor-diagrams": 2,
-        "vapor": 3,
+        "vapor": 4,
         "vapor-browser": 1
+      }
+    },
+    {
+      "startMs": 1796427000000,
+      "endMs": 1796428800000,
+      "label": "23:30",
+      "total": 17,
+      "byRepo": {
+        "vapor-mac": 3,
+        "vapor-browser": 3,
+        "vapor-diagrams": 1,
+        "vapor-plugin-claude-reset": 3,
+        "vaportown": 5,
+        "vapor": 2
+      }
+    },
+    {
+      "startMs": 1796428800000,
+      "endMs": 1796430600000,
+      "label": "00:00",
+      "total": 5,
+      "byRepo": {
+        "vaportown": 4,
+        "vapor": 1
+      }
+    },
+    {
+      "startMs": 1796430600000,
+      "endMs": 1796432400000,
+      "label": "00:30",
+      "total": 1,
+      "byRepo": {
+        "vaportown": 1
       }
     }
   ],
@@ -337,6 +370,26 @@
           "repo": "vapor",
           "sha": "1495d768469c04f8b70c10454158737bd79db1c5",
           "prNumber": 1
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w1-p1",
+          "timestamp": "2026-12-04T12:11:48-04:00",
+          "sessionKey": "9672ac",
+          "quote": "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor",
+          "words": 87,
+          "outcome": "Defined the steel thread: in-place PTY swap, Rex pairing, and public Rust workspace",
+          "habit": "Steel Thread"
+        },
+        {
+          "id": "w1-p2",
+          "timestamp": "2026-12-04T13:30:54-04:00",
+          "sessionKey": "9672ac",
+          "quote": "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+          "words": 114,
+          "outcome": "Codified the 5% formal verification rule and tiered CI pyramid across vapor & vaportown",
+          "habit": "Principles First"
         }
       ],
       "tags": [
@@ -550,6 +603,26 @@
           "repo": "vaportown",
           "sha": "8bb4c34e009e28f77f01889192244ba44f0658b7",
           "prNumber": 8
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w2-p1",
+          "timestamp": "2026-12-04T14:16:03-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)",
+          "words": 123,
+          "outcome": "Carved out hraness/vapor-browser as a standalone WKWebView daemon & MCP server",
+          "habit": "Clean Extraction"
+        },
+        {
+          "id": "w2-p2",
+          "timestamp": "2026-12-04T15:30:45-04:00",
+          "sessionKey": "e6f043",
+          "quote": "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)",
+          "words": 129,
+          "outcome": "Triggered the 5-repo Tufte/Alexander clarity pass and vapor-diagrams extraction",
+          "habit": "Taste Steering"
         }
       ],
       "tags": [
@@ -919,6 +992,26 @@
           "repo": "vaportown",
           "sha": "db51ab1a9070c791dad1e7295046d24e01439f71",
           "prNumber": 11
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w3-p1",
+          "timestamp": "2026-12-04T16:28:58-04:00",
+          "sessionKey": "e6f043",
+          "quote": "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos",
+          "words": 41,
+          "outcome": "23 seconds later switched panes to launch vapor-mac while 4-repo CI caching ran in parallel",
+          "habit": "10s Context Switch"
+        },
+        {
+          "id": "w3-p2",
+          "timestamp": "2026-12-04T16:58:28-04:00",
+          "sessionKey": "8172e9",
+          "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
+          "words": 69,
+          "outcome": "Locked in the Fresnel Clothoid Euler Spiral and rolled it across all 5 repos in 60 seconds",
+          "habit": "Fleet Sweep"
         }
       ],
       "tags": [
@@ -1393,6 +1486,26 @@
           "prNumber": 23
         }
       ],
+      "prompts": [
+        {
+          "id": "w4-p1",
+          "timestamp": "2026-12-04T17:24:48-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks",
+          "words": 220,
+          "outcome": "Pivoted vapor, vapor-mac, vapor-diagrams, and vaportown to v0.2 self-organizing Rex dispatch",
+          "habit": "Product Pivot"
+        },
+        {
+          "id": "w4-p2",
+          "timestamp": "2026-12-04T17:37:36-04:00",
+          "sessionKey": "8172e9",
+          "quote": "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively",
+          "words": 45,
+          "outcome": "Pruned adjacent watermarks, created <VaporPlume />, and codified contrast rules in AGENTS.md",
+          "habit": "Visual Restraint"
+        }
+      ],
       "tags": [
         "rex-dispatch",
         "product-pivot",
@@ -1638,6 +1751,26 @@
           "repo": "vapor-mac",
           "sha": "be88d342f9c318f50ed8a7d640b9d103b9e74363",
           "prNumber": 10
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w5-p1",
+          "timestamp": "2026-12-04T18:07:15-04:00",
+          "sessionKey": "8172e9",
+          "quote": "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies",
+          "words": 29,
+          "outcome": "Kicked off the 7-minute, 6-repo budgets.json + SHA-pinning + Dependabot sweep",
+          "habit": "Fleet Ratchet"
+        },
+        {
+          "id": "w5-p2",
+          "timestamp": "2026-12-04T18:25:08-04:00",
+          "sessionKey": "8172e9",
+          "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2",
+          "words": 23,
+          "outcome": "Cut main JS bundle by 43%, scope-gated Kani/TLA+/Lean CI, and enforced PoolReducer latency",
+          "habit": "2-Word Ratchet"
         }
       ],
       "tags": [
@@ -2002,6 +2135,26 @@
           "prNumber": 31
         }
       ],
+      "prompts": [
+        {
+          "id": "w6-p1",
+          "timestamp": "2026-12-04T18:52:04-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast",
+          "words": 88,
+          "outcome": "Delivered vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
+          "habit": "Zero-Bug Dogfooding"
+        },
+        {
+          "id": "w6-p2",
+          "timestamp": "2026-12-04T19:12:11-04:00",
+          "sessionKey": "8172e9",
+          "quote": "propose more ... yes let's do it all of it",
+          "words": 9,
+          "outcome": "Triggered thin LTO, SVG XSS invariants, VaporMark lazy split, and verify-repo hygiene gates",
+          "habit": "2-Word Ratchet"
+        }
+      ],
       "tags": [
         "observability",
         "dogfooding",
@@ -2225,6 +2378,4107 @@
           "prUrl": "https://github.com/hraness/vapor-browser/pull/17"
         }
       ]
+    },
+    {
+      "id": "07-superlogical-convergence-and-buildlog",
+      "index": "07",
+      "title": "The Superlogical Convergence, Visual QA & Recursive Buildlog",
+      "strategy": "Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.",
+      "narrative": [
+        "Several agent conversations overlap during this wave. In a 24-minute burst, vaportown drops react-aria-components entirely for zero-dependency WAI-ARIA primitives (-33% JS bundle, -82% modules), experiments with the Superlogical editorial aesthetic, then listens to the operator's gut check at 19:37 ('i kinda miss the old style') to synthesize the best of both worlds—restoring the Vapor Swiss-grid palette while preserving the new surfaces and 2D landing mockups. All five companion repos adopt the Ghostty/Superlogical README standard in unison at 19:29–19:30.",
+        "Meanwhile, vapor-mac races through v0.4.0 (obsidian FloatingPanel + headless Retina snapshot harness) and v0.5.0 (Rex-native matte charcoal UI + bundled OpenMono Nerd font), vapor enforces stripped release binary size budgets, vaportown wires ra visual journeys, and PR #47 lands this very /buildlog—closing the loop with a recursive chronicle of its own creation."
+      ],
+      "highlights": [
+        {
+          "label": "Zero-dep WAI-ARIA (-33% JS, -82% modules)",
+          "detail": "Replaces react-aria-components with bespoke accessible primitives, dropping main client gzip to 125 kB.",
+          "repo": "vaportown",
+          "sha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+          "prNumber": 45
+        },
+        {
+          "label": "Vapor.app v0.4.0 → v0.5.0 Rex-native UI",
+          "detail": "Ships obsidian FloatingPanel, headless Retina snapshot harness, matte charcoal UI, and bundled OpenMono Nerd.",
+          "repo": "vapor-mac",
+          "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "prNumber": 17
+        },
+        {
+          "label": "Recursive /buildlog launch",
+          "detail": "Ships the watermark-cached multi-repo buildlog, SVG swimlane, and editorial playbook to vapor.town/buildlog.",
+          "repo": "vaportown",
+          "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "prNumber": 47
+        },
+        {
+          "label": "Swiss-grid synthesis & ra visual QA",
+          "detail": "Restores Vapor's industrial palette while keeping new editorial surfaces and adds ra visual journey config.",
+          "repo": "vaportown",
+          "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "prNumber": 49
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w7-p1",
+          "timestamp": "2026-12-04T19:22:42-04:00",
+          "sessionKey": "5413f3",
+          "quote": "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline",
+          "words": 160,
+          "outcome": "Birthed the incremental buildlog pipeline, multi-repo swimlane, and EDITORIAL.md playbook",
+          "habit": "Meta-Observability"
+        },
+        {
+          "id": "w7-p2",
+          "timestamp": "2026-12-04T19:37:25-04:00",
+          "sessionKey": "efb899",
+          "quote": "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here",
+          "words": 23,
+          "outcome": "Synthesized Vapor's Swiss-grid palette with Superlogical surfaces and verified visually (#49)",
+          "habit": "Taste Steering"
+        }
+      ],
+      "tags": [
+        "zero-dep-ui",
+        "vapor-mac",
+        "visual-qa",
+        "buildlog",
+        "binary-budgets"
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:55:00-04:00",
+      "windowStart": "2026-12-04T19:29:31-04:00",
+      "windowEnd": "2026-12-04T19:53:54-04:00",
+      "windowStartMs": 1796426971000,
+      "windowEndMs": 1796428434000,
+      "durationMinutes": 24,
+      "commitCount": 15,
+      "reposTouched": [
+        "vaportown",
+        "vapor",
+        "vapor-mac",
+        "vapor-browser",
+        "vapor-diagrams",
+        "vapor-plugin-claude-reset"
+      ],
+      "insertions": 17443,
+      "deletions": 4173,
+      "filesChanged": 107,
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "c9fc4ed62b56f273d8802ef552d5349540345bf8",
+          "shortSha": "c9fc4ed",
+          "timestamp": "2026-12-04T19:29:31-04:00",
+          "timestampMs": 1796426971000,
+          "subject": "feat(web): adopt Superlogical editorial design language, 2D landing mockups, and blog/vision/changelog/download surfaces (#46)",
+          "prNumber": 46,
+          "filesChanged": 17,
+          "insertions": 1700,
+          "deletions": 553,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/c9fc4ed62b56f273d8802ef552d5349540345bf8",
+          "prUrl": "https://github.com/hraness/vaportown/pull/46"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+          "shortSha": "9e02c83",
+          "timestamp": "2026-12-04T19:29:50-04:00",
+          "timestampMs": 1796426990000,
+          "subject": "perf(ui): replace react-aria-components with zero-dep WAI-ARIA primitives (-33% JS bundle, -82% modules) (#45)",
+          "prNumber": 45,
+          "filesChanged": 15,
+          "insertions": 593,
+          "deletions": 456,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/9e02c8386fc65c572bc89906fae38d82db955fff",
+          "prUrl": "https://github.com/hraness/vaportown/pull/45"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b29915d22a55d00809e20e1b8e876e245cf4b880",
+          "shortSha": "b29915d",
+          "timestamp": "2026-12-04T19:29:57-04:00",
+          "timestampMs": 1796426997000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#32)",
+          "prNumber": 32,
+          "filesChanged": 1,
+          "insertions": 24,
+          "deletions": 9,
+          "commitUrl": "https://github.com/hraness/vapor/commit/b29915d22a55d00809e20e1b8e876e245cf4b880",
+          "prUrl": "https://github.com/hraness/vapor/pull/32"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "a4dad2537846adcba1f88b745771980686065ae2",
+          "shortSha": "a4dad25",
+          "timestamp": "2026-12-04T19:30:03-04:00",
+          "timestampMs": 1796427003000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#16)",
+          "prNumber": 16,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/a4dad2537846adcba1f88b745771980686065ae2",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/16"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+          "shortSha": "ac3fad6",
+          "timestamp": "2026-12-04T19:30:08-04:00",
+          "timestampMs": 1796427008000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#18)",
+          "prNumber": 18,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 11,
+          "commitUrl": "https://github.com/hraness/vapor-browser/commit/ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+          "prUrl": "https://github.com/hraness/vapor-browser/pull/18"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
+          "shortSha": "01d5eca",
+          "timestamp": "2026-12-04T19:30:13-04:00",
+          "timestampMs": 1796427013000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#10)",
+          "prNumber": 10,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/01d5eca0f702cfca876a1e7f773130b79afc281c",
+          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/10"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "0ac709a29f4f79035151d112c6e838ad9edb960a",
+          "shortSha": "0ac709a",
+          "timestamp": "2026-12-04T19:30:18-04:00",
+          "timestampMs": 1796427018000,
+          "subject": "docs(readme): adopt Superlogical/Ghostty README presentation and Vapor suite links (#14)",
+          "prNumber": 14,
+          "filesChanged": 1,
+          "insertions": 20,
+          "deletions": 8,
+          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/0ac709a29f4f79035151d112c6e838ad9edb960a",
+          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/14"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+          "shortSha": "d1944c9",
+          "timestamp": "2026-12-04T19:34:17-04:00",
+          "timestampMs": 1796427257000,
+          "subject": "feat: v0.4.0 custom obsidian FloatingPanel macOS UI and headless Retina snapshot harness (#15)",
+          "prNumber": 15,
+          "filesChanged": 12,
+          "insertions": 2407,
+          "deletions": 769,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/15"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "shortSha": "ba6aa48",
+          "timestamp": "2026-12-04T19:35:54-04:00",
+          "timestampMs": 1796427354000,
+          "subject": "feat(buildlog): add /buildlog multi-repo chronicle, incremental cache pipeline, and editorial playbook (#47)",
+          "prNumber": 47,
+          "filesChanged": 22,
+          "insertions": 9998,
+          "deletions": 2,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "prUrl": "https://github.com/hraness/vaportown/pull/47"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "db139488c08e2bc248bff03d8aacec532b4bc69b",
+          "shortSha": "db13948",
+          "timestamp": "2026-12-04T19:40:02-04:00",
+          "timestampMs": 1796427602000,
+          "subject": "feat(mockups): tight head-on centered framing, 5-tier needle-textured pines, dual-flank islands & merino felt mat (#48)",
+          "prNumber": 48,
+          "filesChanged": 3,
+          "insertions": 690,
+          "deletions": 236,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/db139488c08e2bc248bff03d8aacec532b4bc69b",
+          "prUrl": "https://github.com/hraness/vaportown/pull/48"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "shortSha": "06cc2de",
+          "timestamp": "2026-12-04T19:43:24-04:00",
+          "timestampMs": 1796427804000,
+          "subject": "fix(web): restore Vapor Swiss-grid palette/header, fix 2D mockup CSS loading, and visually verify landing (#49)",
+          "prNumber": 49,
+          "filesChanged": 9,
+          "insertions": 629,
+          "deletions": 935,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "prUrl": "https://github.com/hraness/vaportown/pull/49"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+          "shortSha": "6dfb138",
+          "timestamp": "2026-12-04T19:44:40-04:00",
+          "timestampMs": 1796427880000,
+          "subject": "feat(ci): add verify-repo hygiene gate, Swift test budget gate, and pin release checkout (#15)",
+          "prNumber": 15,
+          "filesChanged": 5,
+          "insertions": 96,
+          "deletions": 5,
+          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/15"
+        },
+        {
+          "repo": "vapor",
+          "sha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
+          "shortSha": "a39078f",
+          "timestamp": "2026-12-04T19:48:23-04:00",
+          "timestampMs": 1796428103000,
+          "subject": "perf(ci): enforce stripped release binary size budgets for vapor and vapord (#33)",
+          "prNumber": 33,
+          "filesChanged": 2,
+          "insertions": 17,
+          "deletions": 0,
+          "commitUrl": "https://github.com/hraness/vapor/commit/a39078fe20cc4ab09e6d249728acdf5267d14d07",
+          "prUrl": "https://github.com/hraness/vapor/pull/33"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "5e7776798521144bb1423eca17410eadec632f84",
+          "shortSha": "5e77767",
+          "timestamp": "2026-12-04T19:48:33-04:00",
+          "timestampMs": 1796428113000,
+          "subject": "feat(qa): add ra visual/journey config for vapor.town surfaces (#50)",
+          "prNumber": 50,
+          "filesChanged": 2,
+          "insertions": 44,
+          "deletions": 0,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/5e7776798521144bb1423eca17410eadec632f84",
+          "prUrl": "https://github.com/hraness/vaportown/pull/50"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "shortSha": "9f8bc3b",
+          "timestamp": "2026-12-04T19:53:54-04:00",
+          "timestampMs": 1796428434000,
+          "subject": "feat: v0.5.0 Rex-native matte charcoal UI and bundled OpenMono Nerd font (#17)",
+          "prNumber": 17,
+          "filesChanged": 15,
+          "insertions": 1165,
+          "deletions": 1185,
+          "commitUrl": "https://github.com/hraness/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "prUrl": "https://github.com/hraness/vapor-mac/pull/17"
+        }
+      ]
+    },
+    {
+      "id": "08-public-surfaces-and-operating-feedback",
+      "index": "08",
+      "title": "Making the Suite Legible, Tightening the Feedback Loop",
+      "strategy": "Explain the distinct products on the public site, keep improving measured performance, and turn the build process itself into usable feedback.",
+      "narrative": [
+        "The next wave makes the product boundaries easier to understand. Dedicated Browser, Router, and Dispatch pages connect the native browser, subscription router, and Rex dispatcher to a shared story. The website adds a full-width 3D hero and launches Vapor Music as a separate instrument surface. On the native side, the browser gains its own icon and a clearer human handoff footer.",
+        "Operational work continues alongside the public surfaces. The core router and Swift tools tighten their performance ceilings, vapord orders projects by active Rex sessions, and visual QA catches small-screen glyph overlap and comment contrast. The first prompt telemetry reaches this buildlog; the operator then asks for a simpler view of shipping latency, change sizes, and session rhythm. The dashboard above responds by exposing measured distributions and their attribution coverage."
+      ],
+      "highlights": [
+        {
+          "label": "Explain the Router and Dispatch",
+          "detail": "Dedicated product pages connect the subscription router and self-organizing task dispatcher to the homepage.",
+          "repo": "vaportown",
+          "sha": "3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+          "prNumber": 54
+        },
+        {
+          "label": "Bring active projects forward",
+          "detail": "vapord orders projects by active Rex session, then recent modification time.",
+          "repo": "vapor",
+          "sha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+          "prNumber": 35
+        },
+        {
+          "label": "Close visual QA findings",
+          "detail": "Fixes narrow-screen glyph overlap and code-comment contrast.",
+          "repo": "vaportown",
+          "sha": "dbeecddf8869b6dff5c255c53eada06a60041cad",
+          "prNumber": 52
+        },
+        {
+          "label": "Launch Vapor Music",
+          "detail": "Adds the full-screen score instrument and a local history importer.",
+          "repo": "vaportown",
+          "sha": "bf314061deef4ed95fafd799ee93d1d427d04c5d",
+          "prNumber": 57
+        }
+      ],
+      "prompts": [
+        {
+          "id": "w8-metrics",
+          "timestamp": "2026-12-04T20:31:31-04:00",
+          "sessionKey": "5413f3",
+          "quote": "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity",
+          "words": 109,
+          "outcome": "Refocuses the buildlog on delivery latency, change sizes, prompt length, and observed session spans.",
+          "habit": "Ask for actionable measurements"
+        }
+      ],
+      "tags": [
+        "product-pages",
+        "performance-budgets",
+        "visual-qa",
+        "buildlog",
+        "music"
+      ],
+      "editor": "Codex",
+      "editedAt": "2026-12-04T21:11:20-04:00",
+      "windowStart": "2026-12-04T19:59:05-04:00",
+      "windowEnd": "2026-12-04T20:59:59-04:00",
+      "windowStartMs": 1796428745000,
+      "windowEndMs": 1796432399000,
+      "durationMinutes": 61,
+      "commitCount": 11,
+      "reposTouched": [
+        "vapor-browser",
+        "vaportown",
+        "vapor",
+        "vapor-plugin-claude-reset"
+      ],
+      "insertions": 14915,
+      "deletions": 415,
+      "filesChanged": 94,
+      "commits": [
+        {
+          "repo": "vapor-browser",
+          "sha": "d6baa0926ea3826addde1dd0eacfdff6553234ac",
+          "shortSha": "d6baa09",
+          "timestamp": "2026-12-04T19:59:05-04:00",
+          "timestampMs": 1796428745000,
+          "subject": "feat: add macOS app icon and high-legibility human handoff footer (v0.3.0) (#19)",
+          "prNumber": 19,
+          "filesChanged": 15,
+          "insertions": 966,
+          "deletions": 57,
+          "commitUrl": "https://github.com/hraness/vapor-browser/commit/d6baa0926ea3826addde1dd0eacfdff6553234ac",
+          "prUrl": "https://github.com/hraness/vapor-browser/pull/19"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "2e9f8d59be0a34c2eeec4725454f19becc0c1514",
+          "shortSha": "2e9f8d5",
+          "timestamp": "2026-12-04T19:59:18-04:00",
+          "timestampMs": 1796428758000,
+          "subject": "feat(web): add /browser landing page, highlight Vapor.app & modes of use, and strip non-production surface links (#51)",
+          "prNumber": 51,
+          "filesChanged": 6,
+          "insertions": 476,
+          "deletions": 98,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/2e9f8d59be0a34c2eeec4725454f19becc0c1514",
+          "prUrl": "https://github.com/hraness/vaportown/pull/51"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
+          "shortSha": "b6d2dab",
+          "timestamp": "2026-12-04T19:59:26-04:00",
+          "timestampMs": 1796428766000,
+          "subject": "perf(budgets): ratchet binary size, dispatch p99, and VT throughput ceilings (#34)",
+          "prNumber": 34,
+          "filesChanged": 1,
+          "insertions": 11,
+          "deletions": 11,
+          "commitUrl": "https://github.com/hraness/vapor/commit/b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
+          "prUrl": "https://github.com/hraness/vapor/pull/34"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "8283ba141cfe80db5538fa92c42b488200029de8",
+          "shortSha": "8283ba1",
+          "timestamp": "2026-12-04T19:59:54-04:00",
+          "timestampMs": 1796428794000,
+          "subject": "perf(budgets): ratchet swift_test_ms ceiling from 15s to 6s (#20)",
+          "prNumber": 20,
+          "filesChanged": 1,
+          "insertions": 3,
+          "deletions": 3,
+          "commitUrl": "https://github.com/hraness/vapor-browser/commit/8283ba141cfe80db5538fa92c42b488200029de8",
+          "prUrl": "https://github.com/hraness/vapor-browser/pull/20"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "a8bb7d53771a169f5181f9e22096d89b97e26222",
+          "shortSha": "a8bb7d5",
+          "timestamp": "2026-12-04T19:59:58-04:00",
+          "timestampMs": 1796428798000,
+          "subject": "perf(budgets): ratchet swift_test_ms ceiling from 15s to 6s (#16)",
+          "prNumber": 16,
+          "filesChanged": 1,
+          "insertions": 3,
+          "deletions": 3,
+          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/a8bb7d53771a169f5181f9e22096d89b97e26222",
+          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/16"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "dbeecddf8869b6dff5c255c53eada06a60041cad",
+          "shortSha": "dbeecdd",
+          "timestamp": "2026-12-04T20:02:03-04:00",
+          "timestampMs": 1796428923000,
+          "subject": "fix(ui): resolve ra check glyph overlap on mobile and code comment WCAG contrast (#52)",
+          "prNumber": 52,
+          "filesChanged": 2,
+          "insertions": 22,
+          "deletions": 0,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/dbeecddf8869b6dff5c255c53eada06a60041cad",
+          "prUrl": "https://github.com/hraness/vaportown/pull/52"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
+          "shortSha": "159472c",
+          "timestamp": "2026-12-04T20:03:04-04:00",
+          "timestampMs": 1796428984000,
+          "subject": "feat(buildlog): add multi-granularity code velocity charts, agy prompt telemetry, and operator habits (#53)",
+          "prNumber": 53,
+          "filesChanged": 14,
+          "insertions": 7094,
+          "deletions": 146,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
+          "prUrl": "https://github.com/hraness/vaportown/pull/53"
+        },
+        {
+          "repo": "vapor",
+          "sha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+          "shortSha": "14aa083",
+          "timestamp": "2026-12-04T20:26:15-04:00",
+          "timestampMs": 1796430375000,
+          "subject": "feat(vapord): sort GET /v1/projects by active Rex session then recent mtime (#35)",
+          "prNumber": 35,
+          "filesChanged": 1,
+          "insertions": 177,
+          "deletions": 22,
+          "commitUrl": "https://github.com/hraness/vapor/commit/14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+          "prUrl": "https://github.com/hraness/vapor/pull/35"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+          "shortSha": "3527d2a",
+          "timestamp": "2026-12-04T20:26:49-04:00",
+          "timestampMs": 1796430409000,
+          "subject": "feat(web): add /router and /dispatch landing pages and unifying homepage narrative (#54)",
+          "prNumber": 54,
+          "filesChanged": 7,
+          "insertions": 911,
+          "deletions": 66,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+          "prUrl": "https://github.com/hraness/vaportown/pull/54"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
+          "shortSha": "d44d22f",
+          "timestamp": "2026-12-04T20:27:09-04:00",
+          "timestampMs": 1796430429000,
+          "subject": "feat(web): mount full-width 3D hero above Meet Vapor with mobile-safe top-right orbit toggle (#55)",
+          "prNumber": 55,
+          "filesChanged": 3,
+          "insertions": 185,
+          "deletions": 4,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
+          "prUrl": "https://github.com/hraness/vaportown/pull/55"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "bf314061deef4ed95fafd799ee93d1d427d04c5d",
+          "shortSha": "bf31406",
+          "timestamp": "2026-12-04T20:59:59-04:00",
+          "timestampMs": 1796432399000,
+          "subject": "Launch Vapor Music at /music (#57)",
+          "prNumber": 57,
+          "filesChanged": 43,
+          "insertions": 5067,
+          "deletions": 5,
+          "commitUrl": "https://github.com/hraness/vaportown/commit/bf314061deef4ed95fafd799ee93d1d427d04c5d",
+          "prUrl": "https://github.com/hraness/vaportown/pull/57"
+        }
+      ]
     }
-  ]
+  ],
+  "operator": {
+    "stats": {
+      "totalPrompts": 103,
+      "uniqueSessions": 7,
+      "totalWords": 7382,
+      "avgPromptWords": 71.66990291262135,
+      "medianWords": 58,
+      "shortPromptsPct": 20,
+      "avgSessionMinutes": 216.85714285714283,
+      "medianSessionMinutes": 95.3,
+      "avgPromptsPerSession": 14.714285714285714,
+      "observedTurns": 103,
+      "medianTurnCookSec": 294,
+      "avgTurnCookSec": 435.2135922330097,
+      "p90TurnCookSec": 1060.3999999999996,
+      "totalToolCalls": 2274,
+      "avgToolCallsPerPrompt": 22.07766990291262,
+      "matchedMergesCount": 93,
+      "medianPromptToMergeMin": 7.866666666666666,
+      "p25PromptToMergeMin": 4.95,
+      "p75PromptToMergeMin": 13.216666666666667,
+      "p90PromptToMergeMin": 16.659999999999997,
+      "shippingPromptsCount": 43,
+      "medianLinesPerShippingPrompt": 1895,
+      "avgLinesPerShippingPrompt": 2926.279069767442,
+      "maxSinglePromptLines": 10000,
+      "maxSinglePromptWords": 160,
+      "rapidBurstsUnder2m": 31,
+      "fastestCrossSessionSwitchSec": 10,
+      "peakConcurrentSessions": 5,
+      "peakConcurrentAt": "19:18",
+      "linesAddedPerPrompt": 1652,
+      "linesAddedPerWord": 23.1,
+      "peakLinesPerMin15m": 1342,
+      "peakLinesPerMinAt": "13:08"
+    },
+    "events": [
+      {
+        "id": "9672ac:1796400320000:24",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:05:20-04:00",
+        "timestampMs": 1796400320000,
+        "words": 244,
+        "chars": 1303,
+        "toolCalls": 5,
+        "observedEndMs": 1796400349000,
+        "turnDurationSec": 29
+      },
+      {
+        "id": "9672ac:1796400708000:33",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:11:48-04:00",
+        "timestampMs": 1796400708000,
+        "words": 77,
+        "chars": 409,
+        "toolCalls": 9,
+        "observedEndMs": 1796400913000,
+        "turnDurationSec": 205
+      },
+      {
+        "id": "9672ac:1796401173000:52",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:19:33-04:00",
+        "timestampMs": 1796401173000,
+        "words": 96,
+        "chars": 554,
+        "toolCalls": 3,
+        "observedEndMs": 1796401396000,
+        "turnDurationSec": 223
+      },
+      {
+        "id": "9672ac:1796401443000:61",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:24:03-04:00",
+        "timestampMs": 1796401443000,
+        "words": 11,
+        "chars": 65,
+        "toolCalls": 2,
+        "observedEndMs": 1796401453000,
+        "turnDurationSec": 10
+      },
+      {
+        "id": "9672ac:1796401579000:67",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T12:26:19-04:00",
+        "timestampMs": 1796401579000,
+        "words": 28,
+        "chars": 128,
+        "toolCalls": 63,
+        "observedEndMs": 1796403237000,
+        "turnDurationSec": 1658
+      },
+      {
+        "id": "8172e9:1796402492000:60",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:41:32-04:00",
+        "timestampMs": 1796402492000,
+        "words": 27,
+        "chars": 141,
+        "toolCalls": 1,
+        "observedEndMs": 1796402531000,
+        "turnDurationSec": 39
+      },
+      {
+        "id": "8172e9:1796402626000:64",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T12:43:46-04:00",
+        "timestampMs": 1796402626000,
+        "words": 33,
+        "chars": 176,
+        "toolCalls": 0,
+        "observedEndMs": 1796402626000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "9672ac:1796403612000:174",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:00:12-04:00",
+        "timestampMs": 1796403612000,
+        "words": 94,
+        "chars": 498,
+        "toolCalls": 6,
+        "observedEndMs": 1796403667000,
+        "turnDurationSec": 55
+      },
+      {
+        "id": "9672ac:1796404373000:187",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:12:53-04:00",
+        "timestampMs": 1796404373000,
+        "words": 71,
+        "chars": 360,
+        "toolCalls": 26,
+        "observedEndMs": 1796404961000,
+        "turnDurationSec": 588
+      },
+      {
+        "id": "9672ac:1796404977000:232",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:22:57-04:00",
+        "timestampMs": 1796404977000,
+        "words": 17,
+        "chars": 94,
+        "toolCalls": 0,
+        "observedEndMs": 1796404977000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "9672ac:1796405025000:234",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:23:45-04:00",
+        "timestampMs": 1796405025000,
+        "words": 19,
+        "chars": 116,
+        "toolCalls": 19,
+        "observedEndMs": 1796405186000,
+        "turnDurationSec": 161
+      },
+      {
+        "id": "9672ac:1796405352000:265",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:29:12-04:00",
+        "timestampMs": 1796405352000,
+        "words": 15,
+        "chars": 67,
+        "toolCalls": 0,
+        "observedEndMs": 1796405352000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "9672ac:1796405454000:267",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:30:54-04:00",
+        "timestampMs": 1796405454000,
+        "words": 104,
+        "chars": 600,
+        "toolCalls": 2,
+        "observedEndMs": 1796405476000,
+        "turnDurationSec": 22
+      },
+      {
+        "id": "d22e9f:1796405497000:0",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:31:37-04:00",
+        "timestampMs": 1796405497000,
+        "words": 105,
+        "chars": 596,
+        "toolCalls": 31,
+        "observedEndMs": 1796405703000,
+        "turnDurationSec": 206
+      },
+      {
+        "id": "9672ac:1796405582000:272",
+        "sessionKey": "9672ac",
+        "timestamp": "2026-12-04T13:33:02-04:00",
+        "timestampMs": 1796405582000,
+        "words": 16,
+        "chars": 90,
+        "toolCalls": 7,
+        "observedEndMs": 1796406038000,
+        "turnDurationSec": 456
+      },
+      {
+        "id": "d22e9f:1796405971000:47",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:39:31-04:00",
+        "timestampMs": 1796405971000,
+        "words": 86,
+        "chars": 466,
+        "toolCalls": 4,
+        "observedEndMs": 1796405987000,
+        "turnDurationSec": 16
+      },
+      {
+        "id": "d22e9f:1796406240000:54",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:44:00-04:00",
+        "timestampMs": 1796406240000,
+        "words": 108,
+        "chars": 628,
+        "toolCalls": 3,
+        "observedEndMs": 1796406264000,
+        "turnDurationSec": 24
+      },
+      {
+        "id": "d22e9f:1796406388000:60",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T13:46:28-04:00",
+        "timestampMs": 1796406388000,
+        "words": 44,
+        "chars": 245,
+        "toolCalls": 41,
+        "observedEndMs": 1796407705000,
+        "turnDurationSec": 1317,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 1,
+            "observedAtMs": 1796407705000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796407898000:134",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:11:38-04:00",
+        "timestampMs": 1796407898000,
+        "words": 92,
+        "chars": 479,
+        "toolCalls": 8,
+        "observedEndMs": 1796408002000,
+        "turnDurationSec": 104
+      },
+      {
+        "id": "d22e9f:1796408024000:151",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:13:44-04:00",
+        "timestampMs": 1796408024000,
+        "words": 13,
+        "chars": 71,
+        "toolCalls": 0,
+        "observedEndMs": 1796408024000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "d22e9f:1796408163000:153",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:16:03-04:00",
+        "timestampMs": 1796408163000,
+        "words": 113,
+        "chars": 647,
+        "toolCalls": 19,
+        "observedEndMs": 1796408985000,
+        "turnDurationSec": 822,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 1,
+            "observedAtMs": 1796408985000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796408490000:0",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:21:30-04:00",
+        "timestampMs": 1796408490000,
+        "words": 181,
+        "chars": 1021,
+        "toolCalls": 101,
+        "observedEndMs": 1796409257000,
+        "turnDurationSec": 767,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 3,
+            "observedAtMs": 1796409243000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796409168000:191",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:32:48-04:00",
+        "timestampMs": 1796409168000,
+        "words": 165,
+        "chars": 944,
+        "toolCalls": 41,
+        "observedEndMs": 1796409918000,
+        "turnDurationSec": 750,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 2,
+            "observedAtMs": 1796409918000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 1,
+            "observedAtMs": 1796409918000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 2,
+            "observedAtMs": 1796409918000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796409303000:149",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:35:03-04:00",
+        "timestampMs": 1796409303000,
+        "words": 9,
+        "chars": 49,
+        "toolCalls": 6,
+        "observedEndMs": 1796409379000,
+        "turnDurationSec": 76
+      },
+      {
+        "id": "e6f043:1796409391000:160",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:36:31-04:00",
+        "timestampMs": 1796409391000,
+        "words": 30,
+        "chars": 146,
+        "toolCalls": 1,
+        "observedEndMs": 1796409404000,
+        "turnDurationSec": 13
+      },
+      {
+        "id": "e6f043:1796409682000:164",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:41:22-04:00",
+        "timestampMs": 1796409682000,
+        "words": 6,
+        "chars": 21,
+        "toolCalls": 7,
+        "observedEndMs": 1796409790000,
+        "turnDurationSec": 108
+      },
+      {
+        "id": "e6f043:1796409828000:179",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:43:48-04:00",
+        "timestampMs": 1796409828000,
+        "words": 8,
+        "chars": 45,
+        "toolCalls": 3,
+        "observedEndMs": 1796409864000,
+        "turnDurationSec": 36
+      },
+      {
+        "id": "e6f043:1796409941000:186",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T14:45:41-04:00",
+        "timestampMs": 1796409941000,
+        "words": 27,
+        "chars": 153,
+        "toolCalls": 1,
+        "observedEndMs": 1796409955000,
+        "turnDurationSec": 14
+      },
+      {
+        "id": "d22e9f:1796410757000:257",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T14:59:17-04:00",
+        "timestampMs": 1796410757000,
+        "words": 105,
+        "chars": 567,
+        "toolCalls": 34,
+        "observedEndMs": 1796412007000,
+        "turnDurationSec": 1250,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 3,
+            "observedAtMs": 1796412007000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 2,
+            "observedAtMs": 1796412007000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 3,
+            "observedAtMs": 1796412007000
+          },
+          {
+            "repo": "vaportown",
+            "number": 5,
+            "observedAtMs": 1796412007000
+          },
+          {
+            "repo": "vaportown",
+            "number": 6,
+            "observedAtMs": 1796412007000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796410929000:190",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:02:09-04:00",
+        "timestampMs": 1796410929000,
+        "words": 132,
+        "chars": 763,
+        "toolCalls": 10,
+        "observedEndMs": 1796411036000,
+        "turnDurationSec": 107
+      },
+      {
+        "id": "e6f043:1796411170000:206",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:06:10-04:00",
+        "timestampMs": 1796411170000,
+        "words": 38,
+        "chars": 223,
+        "toolCalls": 60,
+        "observedEndMs": 1796411752000,
+        "turnDurationSec": 582,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 6,
+            "observedAtMs": 1796411752000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796411822000:290",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:17:02-04:00",
+        "timestampMs": 1796411822000,
+        "words": 4,
+        "chars": 23,
+        "toolCalls": 14,
+        "observedEndMs": 1796412116000,
+        "turnDurationSec": 294,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 7,
+            "observedAtMs": 1796412105000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796412184000:320",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:23:04-04:00",
+        "timestampMs": 1796412184000,
+        "words": 78,
+        "chars": 448,
+        "toolCalls": 4,
+        "observedEndMs": 1796412219000,
+        "turnDurationSec": 35
+      },
+      {
+        "id": "d22e9f:1796412329000:327",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:25:29-04:00",
+        "timestampMs": 1796412329000,
+        "words": 43,
+        "chars": 266,
+        "toolCalls": 3,
+        "observedEndMs": 1796412424000,
+        "turnDurationSec": 95
+      },
+      {
+        "id": "d22e9f:1796412533000:335",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:28:53-04:00",
+        "timestampMs": 1796412533000,
+        "words": 5,
+        "chars": 22,
+        "toolCalls": 27,
+        "observedEndMs": 1796413452000,
+        "turnDurationSec": 919,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-browser",
+            "number": 3,
+            "observedAtMs": 1796413452000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796412645000:322",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:30:45-04:00",
+        "timestampMs": 1796412645000,
+        "words": 119,
+        "chars": 648,
+        "toolCalls": 52,
+        "observedEndMs": 1796413727000,
+        "turnDurationSec": 1082,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 4,
+            "observedAtMs": 1796413727000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 4,
+            "observedAtMs": 1796413727000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 1,
+            "observedAtMs": 1796413727000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 4,
+            "observedAtMs": 1796413727000
+          },
+          {
+            "repo": "vaportown",
+            "number": 8,
+            "observedAtMs": 1796413727000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796413738000:384",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:48:58-04:00",
+        "timestampMs": 1796413738000,
+        "words": 99,
+        "chars": 558,
+        "toolCalls": 0,
+        "observedEndMs": 1796413738000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "d22e9f:1796413912000:386",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T15:51:52-04:00",
+        "timestampMs": 1796413912000,
+        "words": 21,
+        "chars": 125,
+        "toolCalls": 26,
+        "observedEndMs": 1796414886000,
+        "turnDurationSec": 974,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-browser",
+            "number": 5,
+            "observedAtMs": 1796414886000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796414161000:407",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T15:56:01-04:00",
+        "timestampMs": 1796414161000,
+        "words": 142,
+        "chars": 797,
+        "toolCalls": 6,
+        "observedEndMs": 1796414213000,
+        "turnDurationSec": 52
+      },
+      {
+        "id": "e6f043:1796414440000:417",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:00:40-04:00",
+        "timestampMs": 1796414440000,
+        "words": 42,
+        "chars": 237,
+        "toolCalls": 33,
+        "observedEndMs": 1796415128000,
+        "turnDurationSec": 688,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 11,
+            "observedAtMs": 1796415087000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796414899000:435",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:08:19-04:00",
+        "timestampMs": 1796414899000,
+        "words": 22,
+        "chars": 127,
+        "toolCalls": 13,
+        "observedEndMs": 1796415364000,
+        "turnDurationSec": 465,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-browser",
+            "number": 6,
+            "observedAtMs": 1796415358000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 5,
+            "observedAtMs": 1796415358000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796415452000:464",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:17:32-04:00",
+        "timestampMs": 1796415452000,
+        "words": 29,
+        "chars": 137,
+        "toolCalls": 17,
+        "observedEndMs": 1796415826000,
+        "turnDurationSec": 374
+      },
+      {
+        "id": "e6f043:1796415531000:483",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:18:51-04:00",
+        "timestampMs": 1796415531000,
+        "words": 206,
+        "chars": 1135,
+        "toolCalls": 16,
+        "observedEndMs": 1796416130000,
+        "turnDurationSec": 599,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 12,
+            "observedAtMs": 1796416130000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796415899000:502",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:24:59-04:00",
+        "timestampMs": 1796415899000,
+        "words": 9,
+        "chars": 44,
+        "toolCalls": 10,
+        "observedEndMs": 1796416077000,
+        "turnDurationSec": 178,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-browser",
+            "number": 8,
+            "observedAtMs": 1796416077000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 6,
+            "observedAtMs": 1796416077000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796416138000:516",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:28:58-04:00",
+        "timestampMs": 1796416138000,
+        "words": 41,
+        "chars": 205,
+        "toolCalls": 5,
+        "observedEndMs": 1796416214000,
+        "turnDurationSec": 76
+      },
+      {
+        "id": "d22e9f:1796416161000:524",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:29:21-04:00",
+        "timestampMs": 1796416161000,
+        "words": 50,
+        "chars": 262,
+        "toolCalls": 0,
+        "observedEndMs": 1796416161000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "d22e9f:1796416319000:526",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:31:59-04:00",
+        "timestampMs": 1796416319000,
+        "words": 55,
+        "chars": 358,
+        "toolCalls": 15,
+        "observedEndMs": 1796416648000,
+        "turnDurationSec": 329
+      },
+      {
+        "id": "e6f043:1796416329000:528",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:32:09-04:00",
+        "timestampMs": 1796416329000,
+        "words": 6,
+        "chars": 26,
+        "toolCalls": 19,
+        "observedEndMs": 1796416586000,
+        "turnDurationSec": 257,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 5,
+            "observedAtMs": 1796416586000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 9,
+            "observedAtMs": 1796416586000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 7,
+            "observedAtMs": 1796416586000
+          },
+          {
+            "repo": "vaportown",
+            "number": 14,
+            "observedAtMs": 1796416586000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796416673000:562",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:37:53-04:00",
+        "timestampMs": 1796416673000,
+        "words": 99,
+        "chars": 505,
+        "toolCalls": 16,
+        "observedEndMs": 1796417425000,
+        "turnDurationSec": 752,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 17,
+            "observedAtMs": 1796417385000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796416847000:557",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:40:47-04:00",
+        "timestampMs": 1796416847000,
+        "words": 128,
+        "chars": 690,
+        "toolCalls": 12,
+        "observedEndMs": 1796417103000,
+        "turnDurationSec": 256
+      },
+      {
+        "id": "d22e9f:1796417232000:580",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:47:12-04:00",
+        "timestampMs": 1796417232000,
+        "words": 12,
+        "chars": 68,
+        "toolCalls": 11,
+        "observedEndMs": 1796417486000,
+        "turnDurationSec": 254
+      },
+      {
+        "id": "d22e9f:1796417491000:601",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T16:51:31-04:00",
+        "timestampMs": 1796417491000,
+        "words": 10,
+        "chars": 63,
+        "toolCalls": 15,
+        "observedEndMs": 1796419023000,
+        "turnDurationSec": 1532,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 6,
+            "observedAtMs": 1796418134000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 10,
+            "observedAtMs": 1796419023000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 2,
+            "observedAtMs": 1796419023000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 1,
+            "observedAtMs": 1796418923000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 8,
+            "observedAtMs": 1796419023000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796417842000:599",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T16:57:22-04:00",
+        "timestampMs": 1796417842000,
+        "words": 125,
+        "chars": 786,
+        "toolCalls": 47,
+        "observedEndMs": 1796418754000,
+        "turnDurationSec": 912,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 19,
+            "observedAtMs": 1796418754000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796419252000:685",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:20:52-04:00",
+        "timestampMs": 1796419252000,
+        "words": 135,
+        "chars": 693,
+        "toolCalls": 23,
+        "observedEndMs": 1796420114000,
+        "turnDurationSec": 862,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 21,
+            "observedAtMs": 1796420114000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796419488000:647",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T17:24:48-04:00",
+        "timestampMs": 1796419488000,
+        "words": 220,
+        "chars": 1190,
+        "toolCalls": 7,
+        "observedEndMs": 1796419857000,
+        "turnDurationSec": 369
+      },
+      {
+        "id": "d22e9f:1796420098000:665",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T17:34:58-04:00",
+        "timestampMs": 1796420098000,
+        "words": 58,
+        "chars": 322,
+        "toolCalls": 2,
+        "observedEndMs": 1796420139000,
+        "turnDurationSec": 41
+      },
+      {
+        "id": "e6f043:1796420513000:734",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:41:53-04:00",
+        "timestampMs": 1796420513000,
+        "words": 154,
+        "chars": 841,
+        "toolCalls": 6,
+        "observedEndMs": 1796420600000,
+        "turnDurationSec": 87
+      },
+      {
+        "id": "e6f043:1796420711000:744",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:45:11-04:00",
+        "timestampMs": 1796420711000,
+        "words": 54,
+        "chars": 308,
+        "toolCalls": 15,
+        "observedEndMs": 1796421102000,
+        "turnDurationSec": 391,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 24,
+            "observedAtMs": 1796421102000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796420853000:1247",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:47:33-04:00",
+        "timestampMs": 1796420853000,
+        "words": 107,
+        "chars": 611,
+        "toolCalls": 31,
+        "observedEndMs": 1796421160000,
+        "turnDurationSec": 307,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 9,
+            "observedAtMs": 1796421160000
+          },
+          {
+            "repo": "vaportown",
+            "number": 25,
+            "observedAtMs": 1796421160000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796420869000:670",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T17:47:49-04:00",
+        "timestampMs": 1796420869000,
+        "words": 107,
+        "chars": 643,
+        "toolCalls": 38,
+        "observedEndMs": 1796422331000,
+        "turnDurationSec": 1462,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 8,
+            "observedAtMs": 1796421820000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 4,
+            "observedAtMs": 1796421468000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 4,
+            "observedAtMs": 1796422043000
+          },
+          {
+            "repo": "vaportown",
+            "number": 5,
+            "observedAtMs": 1796420884000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796421430000:785",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T17:57:10-04:00",
+        "timestampMs": 1796421430000,
+        "words": 137,
+        "chars": 716,
+        "toolCalls": 18,
+        "observedEndMs": 1796422016000,
+        "turnDurationSec": 586,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 27,
+            "observedAtMs": 1796422016000
+          },
+          {
+            "repo": "vaportown",
+            "number": 28,
+            "observedAtMs": 1796422016000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796421534000:1296",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T17:58:54-04:00",
+        "timestampMs": 1796421534000,
+        "words": 43,
+        "chars": 241,
+        "toolCalls": 19,
+        "observedEndMs": 1796421743000,
+        "turnDurationSec": 209,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 27,
+            "observedAtMs": 1796421743000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796421880000:1328",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:04:40-04:00",
+        "timestampMs": 1796421880000,
+        "words": 78,
+        "chars": 461,
+        "toolCalls": 14,
+        "observedEndMs": 1796421968000,
+        "turnDurationSec": 88
+      },
+      {
+        "id": "8172e9:1796422035000:1350",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:07:15-04:00",
+        "timestampMs": 1796422035000,
+        "words": 29,
+        "chars": 180,
+        "toolCalls": 63,
+        "observedEndMs": 1796422644000,
+        "turnDurationSec": 609,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 10,
+            "observedAtMs": 1796422644000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 12,
+            "observedAtMs": 1796422644000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 5,
+            "observedAtMs": 1796422644000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 6,
+            "observedAtMs": 1796422644000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 10,
+            "observedAtMs": 1796422644000
+          },
+          {
+            "repo": "vaportown",
+            "number": 29,
+            "observedAtMs": 1796422644000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796422393000:828",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T18:13:13-04:00",
+        "timestampMs": 1796422393000,
+        "words": 254,
+        "chars": 1387,
+        "toolCalls": 20,
+        "observedEndMs": 1796423195000,
+        "turnDurationSec": 802,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 39,
+            "observedAtMs": 1796423195000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796422625000:757",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T18:17:05-04:00",
+        "timestampMs": 1796422625000,
+        "words": 106,
+        "chars": 546,
+        "toolCalls": 49,
+        "observedEndMs": 1796424109000,
+        "turnDurationSec": 1484,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 8,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor",
+            "number": 21,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor",
+            "number": 23,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor",
+            "number": 25,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 4,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 4,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 5,
+            "observedAtMs": 1796424109000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 10,
+            "observedAtMs": 1796424109000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796423009000:1445",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:23:29-04:00",
+        "timestampMs": 1796423009000,
+        "words": 16,
+        "chars": 79,
+        "toolCalls": 3,
+        "observedEndMs": 1796423069000,
+        "turnDurationSec": 60
+      },
+      {
+        "id": "8172e9:1796423108000:1453",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:25:08-04:00",
+        "timestampMs": 1796423108000,
+        "words": 17,
+        "chars": 77,
+        "toolCalls": 40,
+        "observedEndMs": 1796423563000,
+        "turnDurationSec": 455,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 22,
+            "observedAtMs": 1796423563000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 15,
+            "observedAtMs": 1796423563000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 13,
+            "observedAtMs": 1796423563000
+          },
+          {
+            "repo": "vaportown",
+            "number": 40,
+            "observedAtMs": 1796423563000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796423532000:875",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T18:32:12-04:00",
+        "timestampMs": 1796423532000,
+        "words": 134,
+        "chars": 746,
+        "toolCalls": 21,
+        "observedEndMs": 1796424380000,
+        "turnDurationSec": 848,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 42,
+            "observedAtMs": 1796424380000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796423627000:1523",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:33:47-04:00",
+        "timestampMs": 1796423627000,
+        "words": 6,
+        "chars": 20,
+        "toolCalls": 77,
+        "observedEndMs": 1796424402000,
+        "turnDurationSec": 775,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 24,
+            "observedAtMs": 1796424000000
+          },
+          {
+            "repo": "vapor",
+            "number": 26,
+            "observedAtMs": 1796424402000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 11,
+            "observedAtMs": 1796424402000
+          },
+          {
+            "repo": "vaportown",
+            "number": 41,
+            "observedAtMs": 1796424402000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796424608000:1647",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:50:08-04:00",
+        "timestampMs": 1796424608000,
+        "words": 4,
+        "chars": 18,
+        "toolCalls": 8,
+        "observedEndMs": 1796424642000,
+        "turnDurationSec": 34
+      },
+      {
+        "id": "d22e9f:1796424724000:860",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T18:52:04-04:00",
+        "timestampMs": 1796424724000,
+        "words": 88,
+        "chars": 515,
+        "toolCalls": 22,
+        "observedEndMs": 1796425900000,
+        "turnDurationSec": 1176,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 28,
+            "observedAtMs": 1796425900000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 13,
+            "observedAtMs": 1796425900000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796424771000:1659",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T18:52:51-04:00",
+        "timestampMs": 1796424771000,
+        "words": 5,
+        "chars": 18,
+        "toolCalls": 124,
+        "observedEndMs": 1796425900000,
+        "turnDurationSec": 1129,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 30,
+            "observedAtMs": 1796425900000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 16,
+            "observedAtMs": 1796425900000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 9,
+            "observedAtMs": 1796425900000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 13,
+            "observedAtMs": 1796425900000
+          },
+          {
+            "repo": "vaportown",
+            "number": 43,
+            "observedAtMs": 1796425900000
+          }
+        ]
+      },
+      {
+        "id": "e6f043:1796425318000:926",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T19:01:58-04:00",
+        "timestampMs": 1796425318000,
+        "words": 207,
+        "chars": 1077,
+        "toolCalls": 24,
+        "observedEndMs": 1796426233000,
+        "turnDurationSec": 915,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 44,
+            "observedAtMs": 1796426233000
+          }
+        ]
+      },
+      {
+        "id": "efb899:1796425615000:0",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:06:55-04:00",
+        "timestampMs": 1796425615000,
+        "words": 140,
+        "chars": 772,
+        "toolCalls": 105,
+        "observedEndMs": 1796426363000,
+        "turnDurationSec": 748
+      },
+      {
+        "id": "8172e9:1796425931000:1840",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:12:11-04:00",
+        "timestampMs": 1796425931000,
+        "words": 2,
+        "chars": 12,
+        "toolCalls": 4,
+        "observedEndMs": 1796425979000,
+        "turnDurationSec": 48
+      },
+      {
+        "id": "d22e9f:1796426019000:910",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T19:13:39-04:00",
+        "timestampMs": 1796426019000,
+        "words": 62,
+        "chars": 331,
+        "toolCalls": 32,
+        "observedEndMs": 1796427469000,
+        "turnDurationSec": 1450,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-mac",
+            "number": 15,
+            "observedAtMs": 1796427469000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796426125000:1848",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:15:25-04:00",
+        "timestampMs": 1796426125000,
+        "words": 7,
+        "chars": 25,
+        "toolCalls": 71,
+        "observedEndMs": 1796427041000,
+        "turnDurationSec": 916,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 31,
+            "observedAtMs": 1796427041000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 17,
+            "observedAtMs": 1796427041000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 14,
+            "observedAtMs": 1796427041000
+          },
+          {
+            "repo": "vaportown",
+            "number": 45,
+            "observedAtMs": 1796427041000
+          }
+        ]
+      },
+      {
+        "id": "e78567:1796426338000:0",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:18:58-04:00",
+        "timestampMs": 1796426338000,
+        "words": 154,
+        "chars": 825,
+        "toolCalls": 11,
+        "observedEndMs": 1796426504000,
+        "turnDurationSec": 166
+      },
+      {
+        "id": "5413f3:1796426562000:0",
+        "sessionKey": "5413f3",
+        "timestamp": "2026-12-04T19:22:42-04:00",
+        "timestampMs": 1796426562000,
+        "words": 160,
+        "chars": 891,
+        "toolCalls": 85,
+        "observedEndMs": 1796427428000,
+        "turnDurationSec": 866,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 47,
+            "observedAtMs": 1796427428000
+          }
+        ]
+      },
+      {
+        "id": "efb899:1796426613000:146",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:23:33-04:00",
+        "timestampMs": 1796426613000,
+        "words": 22,
+        "chars": 107,
+        "toolCalls": 32,
+        "observedEndMs": 1796427046000,
+        "turnDurationSec": 433,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 32,
+            "observedAtMs": 1796427046000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 18,
+            "observedAtMs": 1796427046000
+          },
+          {
+            "repo": "vapor-diagrams",
+            "number": 10,
+            "observedAtMs": 1796427046000
+          },
+          {
+            "repo": "vapor-mac",
+            "number": 16,
+            "observedAtMs": 1796427046000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 14,
+            "observedAtMs": 1796427046000
+          },
+          {
+            "repo": "vaportown",
+            "number": 45,
+            "observedAtMs": 1796427046000
+          },
+          {
+            "repo": "vaportown",
+            "number": 46,
+            "observedAtMs": 1796427046000
+          }
+        ]
+      },
+      {
+        "id": "e78567:1796426937000:27",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:28:57-04:00",
+        "timestampMs": 1796426937000,
+        "words": 122,
+        "chars": 643,
+        "toolCalls": 6,
+        "observedEndMs": 1796426976000,
+        "turnDurationSec": 39
+      },
+      {
+        "id": "e6f043:1796427251000:979",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T19:34:11-04:00",
+        "timestampMs": 1796427251000,
+        "words": 96,
+        "chars": 530,
+        "toolCalls": 17,
+        "observedEndMs": 1796427705000,
+        "turnDurationSec": 454,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 48,
+            "observedAtMs": 1796427705000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796427261000:1955",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:34:21-04:00",
+        "timestampMs": 1796427261000,
+        "words": 2,
+        "chars": 11,
+        "toolCalls": 0,
+        "observedEndMs": 1796427262000,
+        "turnDurationSec": 1,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 45,
+            "observedAtMs": 1796427262000
+          }
+        ]
+      },
+      {
+        "id": "e78567:1796427316000:39",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:35:16-04:00",
+        "timestampMs": 1796427316000,
+        "words": 60,
+        "chars": 286,
+        "toolCalls": 12,
+        "observedEndMs": 1796427399000,
+        "turnDurationSec": 83
+      },
+      {
+        "id": "efb899:1796427405000:201",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:36:45-04:00",
+        "timestampMs": 1796427405000,
+        "words": 51,
+        "chars": 284,
+        "toolCalls": 10,
+        "observedEndMs": 1796427459000,
+        "turnDurationSec": 54
+      },
+      {
+        "id": "efb899:1796427445000:216",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:37:25-04:00",
+        "timestampMs": 1796427445000,
+        "words": 23,
+        "chars": 113,
+        "toolCalls": 32,
+        "observedEndMs": 1796427806000,
+        "turnDurationSec": 361,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 49,
+            "observedAtMs": 1796427806000
+          }
+        ]
+      },
+      {
+        "id": "e78567:1796427513000:59",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:38:33-04:00",
+        "timestampMs": 1796427513000,
+        "words": 61,
+        "chars": 301,
+        "toolCalls": 4,
+        "observedEndMs": 1796427557000,
+        "turnDurationSec": 44
+      },
+      {
+        "id": "8172e9:1796427588000:1957",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:39:48-04:00",
+        "timestampMs": 1796427588000,
+        "words": 29,
+        "chars": 142,
+        "toolCalls": 43,
+        "observedEndMs": 1796428263000,
+        "turnDurationSec": 675,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 33,
+            "observedAtMs": 1796428263000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 15,
+            "observedAtMs": 1796428263000
+          },
+          {
+            "repo": "vaportown",
+            "number": 50,
+            "observedAtMs": 1796428263000
+          }
+        ]
+      },
+      {
+        "id": "d22e9f:1796427760000:977",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T19:42:40-04:00",
+        "timestampMs": 1796427760000,
+        "words": 79,
+        "chars": 404,
+        "toolCalls": 6,
+        "observedEndMs": 1796427867000,
+        "turnDurationSec": 107
+      },
+      {
+        "id": "e78567:1796427902000:68",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:45:02-04:00",
+        "timestampMs": 1796427902000,
+        "words": 34,
+        "chars": 170,
+        "toolCalls": 9,
+        "observedEndMs": 1796428027000,
+        "turnDurationSec": 125
+      },
+      {
+        "id": "e78567:1796428180000:87",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:49:40-04:00",
+        "timestampMs": 1796428180000,
+        "words": 23,
+        "chars": 127,
+        "toolCalls": 2,
+        "observedEndMs": 1796428207000,
+        "turnDurationSec": 27
+      },
+      {
+        "id": "d22e9f:1796428201000:989",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T19:50:01-04:00",
+        "timestampMs": 1796428201000,
+        "words": 104,
+        "chars": 562,
+        "toolCalls": 15,
+        "observedEndMs": 1796429125000,
+        "turnDurationSec": 924,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor-browser",
+            "number": 19,
+            "observedAtMs": 1796428801000
+          }
+        ]
+      },
+      {
+        "id": "e78567:1796428271000:92",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T19:51:11-04:00",
+        "timestampMs": 1796428271000,
+        "words": 4,
+        "chars": 21,
+        "toolCalls": 62,
+        "observedEndMs": 1796429102000,
+        "turnDurationSec": 831
+      },
+      {
+        "id": "efb899:1796428384000:268",
+        "sessionKey": "efb899",
+        "timestamp": "2026-12-04T19:53:04-04:00",
+        "timestampMs": 1796428384000,
+        "words": 102,
+        "chars": 554,
+        "toolCalls": 28,
+        "observedEndMs": 1796428827000,
+        "turnDurationSec": 443,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 51,
+            "observedAtMs": 1796428827000
+          }
+        ]
+      },
+      {
+        "id": "5413f3:1796428489000:146",
+        "sessionKey": "5413f3",
+        "timestamp": "2026-12-04T19:54:49-04:00",
+        "timestampMs": 1796428489000,
+        "words": 101,
+        "chars": 543,
+        "toolCalls": 33,
+        "observedEndMs": 1796429002000,
+        "turnDurationSec": 513,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 53,
+            "observedAtMs": 1796429002000
+          }
+        ]
+      },
+      {
+        "id": "8172e9:1796428510000:2024",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:55:10-04:00",
+        "timestampMs": 1796428510000,
+        "words": 2,
+        "chars": 11,
+        "toolCalls": 0,
+        "observedEndMs": 1796428510000,
+        "turnDurationSec": 0
+      },
+      {
+        "id": "8172e9:1796428541000:2026",
+        "sessionKey": "8172e9",
+        "timestamp": "2026-12-04T19:55:41-04:00",
+        "timestampMs": 1796428541000,
+        "words": 6,
+        "chars": 19,
+        "toolCalls": 34,
+        "observedEndMs": 1796428962000,
+        "turnDurationSec": 421,
+        "reportedPullRequests": [
+          {
+            "repo": "vapor",
+            "number": 34,
+            "observedAtMs": 1796428962000
+          },
+          {
+            "repo": "vapor-browser",
+            "number": 20,
+            "observedAtMs": 1796428962000
+          },
+          {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 16,
+            "observedAtMs": 1796428962000
+          },
+          {
+            "repo": "vaportown",
+            "number": 52,
+            "observedAtMs": 1796428962000
+          }
+        ]
+      },
+      {
+        "id": "e78567:1796429109000:186",
+        "sessionKey": "e78567",
+        "timestamp": "2026-12-04T20:05:09-04:00",
+        "timestampMs": 1796429109000,
+        "words": 17,
+        "chars": 288,
+        "toolCalls": 68,
+        "observedEndMs": 1796430740000,
+        "turnDurationSec": 1631
+      },
+      {
+        "id": "d22e9f:1796429904000:1024",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T20:18:24-04:00",
+        "timestampMs": 1796429904000,
+        "words": 236,
+        "chars": 1331,
+        "toolCalls": 4,
+        "observedEndMs": 1796429997000,
+        "turnDurationSec": 93
+      },
+      {
+        "id": "d22e9f:1796430041000:1024",
+        "sessionKey": "d22e9f",
+        "timestamp": "2026-12-04T20:20:41-04:00",
+        "timestampMs": 1796430041000,
+        "words": 74,
+        "chars": 398,
+        "toolCalls": 14,
+        "observedEndMs": 1796430530000,
+        "turnDurationSec": 489
+      },
+      {
+        "id": "e6f043:1796430171000:1019",
+        "sessionKey": "e6f043",
+        "timestamp": "2026-12-04T20:22:51-04:00",
+        "timestampMs": 1796430171000,
+        "words": 82,
+        "chars": 426,
+        "toolCalls": 32,
+        "observedEndMs": 1796430530000,
+        "turnDurationSec": 359,
+        "reportedPullRequests": [
+          {
+            "repo": "vaportown",
+            "number": 55,
+            "observedAtMs": 1796430530000
+          }
+        ]
+      },
+      {
+        "id": "5413f3:1796430691000:208",
+        "sessionKey": "5413f3",
+        "timestamp": "2026-12-04T20:31:31-04:00",
+        "timestampMs": 1796430691000,
+        "words": 109,
+        "chars": 651,
+        "toolCalls": 5,
+        "observedEndMs": 1796430767000,
+        "turnDurationSec": 76
+      }
+    ],
+    "habits": [
+      {
+        "id": "two-word-ratchet",
+        "title": "The Two-Word Ratchet Loop",
+        "metric": "Short follow-ups",
+        "summary": "Ask for a ranked audit, choose a wave, then use a brief follow-up to authorize implementation and another audit. The excerpts show this repeated loop across performance and build work.",
+        "quotes": [
+          "let's do all 5 of these, do all of them and then audit again and propose mroe",
+          "yes do all of wave 2",
+          "propose more",
+          "what's next"
+        ]
+      },
+      {
+        "id": "ten-second-conducting",
+        "title": "Switching Between Active Threads",
+        "metric": "Parallel conversations",
+        "summary": "Use waits in one repository to steer another conversation. Prompt timing reveals quick switches between sessions; the transcript excerpts explain what the operator was asking each one to do.",
+        "quotes": [
+          "while we wait can we audit ci and make sure it's as efficient as possible",
+          "ok yes do this with excellent parallelism like we've been doing like really swarming on it"
+        ]
+      },
+      {
+        "id": "high-leverage-taste",
+        "title": "High-Leverage Taste Nudges",
+        "metric": "Concrete visual references",
+        "summary": "Name a reference, point to a specific mismatch, and give the agent a clear direction. The Euler Spiral and iconography prompts show how a small amount of text can set a shared visual direction across surfaces.",
+        "quotes": [
+          "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place",
+          "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes"
+        ]
+      },
+      {
+        "id": "principles-before-ceremony",
+        "title": "Principles Before Ceremony",
+        "metric": "Reusable constraints",
+        "summary": "Pause early to codify the rules of engagement—frozen contracts, the 5% formal verification rule, SHA-pinned CI, and ratcheting budgets.json—so every subsequent prompt compounds on rails instead of accruing cleanup debt.",
+        "quotes": [
+          "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+          "yes that's always what i want and that should be clear to you that you should always do this in vapor repos"
+        ]
+      },
+      {
+        "id": "adversarial-dogfooding",
+        "title": "Zero-Tolerance Dogfooding",
+        "metric": "Adversarial review default",
+        "summary": "Demand adversarial plan review, visual verification, and runtime observability upfront so agents catch their own regressions before the operator ever sees them—spawning vapor doctor, headless Retina snapshots, and ra journeys.",
+        "quotes": [
+          "ok make sure you dogfood super thoroughly so i don't run into any bugs you should catch all of them ahead of me",
+          "are you sure we have dogfooded sufficiently, also make sure we have amazing observability"
+        ]
+      }
+    ],
+    "featuredQuotes": [
+      {
+        "id": "fq-01",
+        "timestamp": "2026-12-04T12:26:19-04:00",
+        "sessionKey": "9672ac",
+        "quote": "let's go plain mit, is there an antigravity command to like swarm the build? you can just do it if you can",
+        "words": 38,
+        "outcome": "Kicked off Waves 0–3 in hraness/vapor (+47k lines, TLA+/Lean 4/Kani, PTY swap, Kitty TUI)",
+        "habit": "Swarm Dispatch"
+      },
+      {
+        "id": "fq-02",
+        "timestamp": "2026-12-04T16:58:28-04:00",
+        "sessionKey": "8172e9",
+        "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
+        "words": 69,
+        "outcome": "Triggered a 60-second synchronized brand rollout across all 5 repositories",
+        "habit": "Taste Steering"
+      },
+      {
+        "id": "fq-03",
+        "timestamp": "2026-12-04T18:25:08-04:00",
+        "sessionKey": "8172e9",
+        "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe",
+        "words": 17,
+        "outcome": "Launched the multi-wave optimization ratchet (-43% bundle, zero-dep WAI-ARIA, 50us reducer)",
+        "habit": "2-Word Ratchet"
+      },
+      {
+        "id": "fq-04",
+        "timestamp": "2026-12-04T18:52:04-04:00",
+        "sessionKey": "d22e9f",
+        "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely...",
+        "words": 88,
+        "outcome": "Spawned vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
+        "habit": "Zero-Bug Dogfooding"
+      }
+    ],
+    "attribution": {
+      "deliveries": [
+        {
+          "promptId": "d22e9f:1796406388000:60",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T13:46:28-04:00",
+          "promptWords": 44,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 1,
+            "url": "https://github.com/hraness/vapor/pull/1",
+            "createdAt": "2026-12-04T18:05:17Z",
+            "mergedAt": "2026-12-04T18:08:00Z",
+            "mergeCommitSha": "1495d768469c04f8b70c10454158737bd79db1c5",
+            "insertions": 6579,
+            "deletions": 79,
+            "filesChanged": 15
+          },
+          "minutesToMerge": 21.533333333333335
+        },
+        {
+          "promptId": "d22e9f:1796408163000:153",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:16:03-04:00",
+          "promptWords": 113,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 1,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/1",
+            "createdAt": "2026-12-04T18:28:51Z",
+            "mergedAt": "2026-12-04T18:29:25Z",
+            "mergeCommitSha": "2125cd6e0035d991ec04fe74f2c2537c99b1ffb8",
+            "insertions": 1320,
+            "deletions": 0,
+            "filesChanged": 7
+          },
+          "minutesToMerge": 13.366666666666667
+        },
+        {
+          "promptId": "e6f043:1796408490000:0",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T14:21:30-04:00",
+          "promptWords": 181,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 3,
+            "url": "https://github.com/hraness/vaportown/pull/3",
+            "createdAt": "2026-12-04T18:32:40Z",
+            "mergedAt": "2026-12-04T18:33:30Z",
+            "mergeCommitSha": "a2014676ed1a5ef0f6edde466eabd7a3d22f0b0c",
+            "insertions": 4608,
+            "deletions": 736,
+            "filesChanged": 41
+          },
+          "minutesToMerge": 12
+        },
+        {
+          "promptId": "d22e9f:1796409168000:191",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:32:48-04:00",
+          "promptWords": 165,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 2,
+            "url": "https://github.com/hraness/vapor/pull/2",
+            "createdAt": "2026-12-04T18:43:38Z",
+            "mergedAt": "2026-12-04T18:44:31Z",
+            "mergeCommitSha": "03f8c1656e2c06c437fb349801ffcf66e4d4a1e7",
+            "insertions": 829,
+            "deletions": 58,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 11.716666666666667
+        },
+        {
+          "promptId": "d22e9f:1796409168000:191",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:32:48-04:00",
+          "promptWords": 165,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 1,
+            "url": "https://github.com/hraness/vapor-browser/pull/1",
+            "createdAt": "2026-12-04T18:43:49Z",
+            "mergedAt": "2026-12-04T18:44:39Z",
+            "mergeCommitSha": "cc92a0de439715cc346485054eab5af1ea72227e",
+            "insertions": 627,
+            "deletions": 47,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 11.85
+        },
+        {
+          "promptId": "d22e9f:1796409168000:191",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:32:48-04:00",
+          "promptWords": 165,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 2,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/2",
+            "createdAt": "2026-12-04T18:43:59Z",
+            "mergedAt": "2026-12-04T18:44:50Z",
+            "mergeCommitSha": "1ffdfa91442ab3b48b97d957b107364f1427607e",
+            "insertions": 567,
+            "deletions": 27,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 12.033333333333333
+        },
+        {
+          "promptId": "d22e9f:1796410757000:257",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:59:17-04:00",
+          "promptWords": 105,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 3,
+            "url": "https://github.com/hraness/vapor/pull/3",
+            "createdAt": "2026-12-04T19:14:37Z",
+            "mergedAt": "2026-12-04T19:16:00Z",
+            "mergeCommitSha": "fe4eb43dd026f9f9e1af9365c8ddcb7bd2d08dd6",
+            "insertions": 29,
+            "deletions": 731,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 16.716666666666665
+        },
+        {
+          "promptId": "d22e9f:1796410757000:257",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:59:17-04:00",
+          "promptWords": 105,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 2,
+            "url": "https://github.com/hraness/vapor-browser/pull/2",
+            "createdAt": "2026-12-04T19:14:40Z",
+            "mergedAt": "2026-12-04T19:16:04Z",
+            "mergeCommitSha": "84c1787224aa18323d5f7bdca031af1533101ad2",
+            "insertions": 29,
+            "deletions": 512,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 16.783333333333335
+        },
+        {
+          "promptId": "d22e9f:1796410757000:257",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T14:59:17-04:00",
+          "promptWords": 105,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 3,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/3",
+            "createdAt": "2026-12-04T19:14:43Z",
+            "mergedAt": "2026-12-04T19:16:10Z",
+            "mergeCommitSha": "84a0fe2d32b137e31148809730e5f1d59e54e1f6",
+            "insertions": 29,
+            "deletions": 490,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 16.883333333333333
+        },
+        {
+          "promptId": "e6f043:1796411822000:290",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T15:17:02-04:00",
+          "promptWords": 4,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 7,
+            "url": "https://github.com/hraness/vaportown/pull/7",
+            "createdAt": "2026-12-04T19:19:21Z",
+            "mergedAt": "2026-12-04T19:20:14Z",
+            "mergeCommitSha": "8df095a2e956f7041a3c672c2d63666f9e6e3649",
+            "insertions": 2,
+            "deletions": 2,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 3.2
+        },
+        {
+          "promptId": "e6f043:1796412645000:322",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T15:30:45-04:00",
+          "promptWords": 119,
+          "pullRequest": {
+            "repo": "vapor-diagrams",
+            "number": 1,
+            "url": "https://github.com/hraness/vapor-diagrams/pull/1",
+            "createdAt": "2026-12-04T19:43:42Z",
+            "mergedAt": "2026-12-04T19:43:47Z",
+            "mergeCommitSha": "091a797640aa91ef6223617707e74576039a5474",
+            "insertions": 207,
+            "deletions": 206,
+            "filesChanged": 10
+          },
+          "minutesToMerge": 13.033333333333333
+        },
+        {
+          "promptId": "d22e9f:1796412533000:335",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T15:28:53-04:00",
+          "promptWords": 5,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 3,
+            "url": "https://github.com/hraness/vapor-browser/pull/3",
+            "createdAt": "2026-12-04T19:43:43Z",
+            "mergedAt": "2026-12-04T19:44:09Z",
+            "mergeCommitSha": "9a6d409d104d0cc28832b25e98a52e9592529140",
+            "insertions": 2077,
+            "deletions": 218,
+            "filesChanged": 14
+          },
+          "minutesToMerge": 15.266666666666667
+        },
+        {
+          "promptId": "e6f043:1796412645000:322",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T15:30:45-04:00",
+          "promptWords": 119,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 4,
+            "url": "https://github.com/hraness/vapor/pull/4",
+            "createdAt": "2026-12-04T19:44:09Z",
+            "mergedAt": "2026-12-04T19:44:14Z",
+            "mergeCommitSha": "dc555cabec1c20bb20f6a0320d246d948c7e55bb",
+            "insertions": 16,
+            "deletions": 18,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 13.483333333333333
+        },
+        {
+          "promptId": "e6f043:1796412645000:322",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T15:30:45-04:00",
+          "promptWords": 119,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 4,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/4",
+            "createdAt": "2026-12-04T19:46:07Z",
+            "mergedAt": "2026-12-04T19:46:13Z",
+            "mergeCommitSha": "fe3ad65989ff34f8e7f0cdf38b527d32487f6ab2",
+            "insertions": 16,
+            "deletions": 18,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 15.466666666666667
+        },
+        {
+          "promptId": "e6f043:1796412645000:322",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T15:30:45-04:00",
+          "promptWords": 119,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 4,
+            "url": "https://github.com/hraness/vapor-browser/pull/4",
+            "createdAt": "2026-12-04T19:45:41Z",
+            "mergedAt": "2026-12-04T19:46:53Z",
+            "mergeCommitSha": "17ad4da276177618eea9023196f59b58f0cc14cd",
+            "insertions": 16,
+            "deletions": 18,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 16.133333333333333
+        },
+        {
+          "promptId": "e6f043:1796412645000:322",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T15:30:45-04:00",
+          "promptWords": 119,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 8,
+            "url": "https://github.com/hraness/vaportown/pull/8",
+            "createdAt": "2026-12-04T19:46:28Z",
+            "mergedAt": "2026-12-04T19:47:11Z",
+            "mergeCommitSha": "8bb4c34e009e28f77f01889192244ba44f0658b7",
+            "insertions": 528,
+            "deletions": 852,
+            "filesChanged": 10
+          },
+          "minutesToMerge": 16.433333333333334
+        },
+        {
+          "promptId": "d22e9f:1796413912000:386",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T15:51:52-04:00",
+          "promptWords": 21,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 5,
+            "url": "https://github.com/hraness/vapor-browser/pull/5",
+            "createdAt": "2026-12-04T20:07:39Z",
+            "mergedAt": "2026-12-04T20:08:03Z",
+            "mergeCommitSha": "8f29d7d8cb5c01252b76f2c5dda1bbc1cb6a0328",
+            "insertions": 1942,
+            "deletions": 247,
+            "filesChanged": 16
+          },
+          "minutesToMerge": 16.183333333333334
+        },
+        {
+          "promptId": "e6f043:1796414440000:417",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:00:40-04:00",
+          "promptWords": 42,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 11,
+            "url": "https://github.com/hraness/vaportown/pull/11",
+            "createdAt": "2026-12-04T20:09:38Z",
+            "mergedAt": "2026-12-04T20:10:19Z",
+            "mergeCommitSha": "db51ab1a9070c791dad1e7295046d24e01439f71",
+            "insertions": 6932,
+            "deletions": 1,
+            "filesChanged": 25
+          },
+          "minutesToMerge": 9.65
+        },
+        {
+          "promptId": "d22e9f:1796414899000:435",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:08:19-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 6,
+            "url": "https://github.com/hraness/vapor-browser/pull/6",
+            "createdAt": "2026-12-04T20:14:24Z",
+            "mergedAt": "2026-12-04T20:15:51Z",
+            "mergeCommitSha": "a159cb3ba8428cfd395ab6a45b6ece024a08c03a",
+            "insertions": 242,
+            "deletions": 72,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 7.533333333333333
+        },
+        {
+          "promptId": "d22e9f:1796414899000:435",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:08:19-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 5,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/5",
+            "createdAt": "2026-12-04T20:15:12Z",
+            "mergedAt": "2026-12-04T20:15:57Z",
+            "mergeCommitSha": "6535e2d0ba7f6daff2010c606f7420ae87cd8111",
+            "insertions": 517,
+            "deletions": 41,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 7.633333333333334
+        },
+        {
+          "promptId": "d22e9f:1796415899000:502",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:24:59-04:00",
+          "promptWords": 9,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 8,
+            "url": "https://github.com/hraness/vapor-browser/pull/8",
+            "createdAt": "2026-12-04T20:27:28Z",
+            "mergedAt": "2026-12-04T20:27:33Z",
+            "mergeCommitSha": "411b985f0d015b768a5631fa97826c215a3d1504",
+            "insertions": 13,
+            "deletions": 6,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 2.566666666666667
+        },
+        {
+          "promptId": "d22e9f:1796415899000:502",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:24:59-04:00",
+          "promptWords": 9,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 6,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/6",
+            "createdAt": "2026-12-04T20:27:45Z",
+            "mergedAt": "2026-12-04T20:27:49Z",
+            "mergeCommitSha": "e3c625d1835d6fcf7f5f9911f4e8df970f2b7077",
+            "insertions": 13,
+            "deletions": 6,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 2.8333333333333335
+        },
+        {
+          "promptId": "e6f043:1796415531000:483",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:18:51-04:00",
+          "promptWords": 206,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 12,
+            "url": "https://github.com/hraness/vaportown/pull/12",
+            "createdAt": "2026-12-04T20:27:14Z",
+            "mergedAt": "2026-12-04T20:28:04Z",
+            "mergeCommitSha": "a08cd033fc59c3aba2d5f90dc87f88cc4509a1cc",
+            "insertions": 4574,
+            "deletions": 1092,
+            "filesChanged": 10
+          },
+          "minutesToMerge": 9.216666666666667
+        },
+        {
+          "promptId": "e6f043:1796416329000:528",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:32:09-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 5,
+            "url": "https://github.com/hraness/vapor/pull/5",
+            "createdAt": "2026-12-04T20:35:09Z",
+            "mergedAt": "2026-12-04T20:35:13Z",
+            "mergeCommitSha": "061cca165332cc000533cb79625dd27f2ffdb215",
+            "insertions": 43,
+            "deletions": 3,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 3.066666666666667
+        },
+        {
+          "promptId": "e6f043:1796416329000:528",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:32:09-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 9,
+            "url": "https://github.com/hraness/vapor-browser/pull/9",
+            "createdAt": "2026-12-04T20:35:26Z",
+            "mergedAt": "2026-12-04T20:35:31Z",
+            "mergeCommitSha": "7fb28e34e3e2bf83eccae948642b0998cbcf771c",
+            "insertions": 20,
+            "deletions": 0,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 3.3666666666666667
+        },
+        {
+          "promptId": "e6f043:1796416329000:528",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:32:09-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 14,
+            "url": "https://github.com/hraness/vaportown/pull/14",
+            "createdAt": "2026-12-04T20:34:49Z",
+            "mergedAt": "2026-12-04T20:35:40Z",
+            "mergeCommitSha": "57307a6008b69733fa16f5f6b2c42da7db02f8cf",
+            "insertions": 63,
+            "deletions": 7,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 3.5166666666666666
+        },
+        {
+          "promptId": "e6f043:1796416329000:528",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:32:09-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 7,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/7",
+            "createdAt": "2026-12-04T20:35:44Z",
+            "mergedAt": "2026-12-04T20:35:48Z",
+            "mergeCommitSha": "5a2547591d6658a2278426c2b2c7147dcf947707",
+            "insertions": 23,
+            "deletions": 0,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 3.65
+        },
+        {
+          "promptId": "e6f043:1796416673000:562",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:37:53-04:00",
+          "promptWords": 99,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 17,
+            "url": "https://github.com/hraness/vaportown/pull/17",
+            "createdAt": "2026-12-04T20:47:42Z",
+            "mergedAt": "2026-12-04T20:48:24Z",
+            "mergeCommitSha": "dd9a16f07ac517da1e415f23ebe900dbf0aecdaf",
+            "insertions": 1547,
+            "deletions": 1287,
+            "filesChanged": 7
+          },
+          "minutesToMerge": 10.516666666666667
+        },
+        {
+          "promptId": "d22e9f:1796417491000:601",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:51:31-04:00",
+          "promptWords": 10,
+          "pullRequest": {
+            "repo": "vapor-diagrams",
+            "number": 2,
+            "url": "https://github.com/hraness/vapor-diagrams/pull/2",
+            "createdAt": "2026-12-04T20:52:11Z",
+            "mergedAt": "2026-12-04T20:52:35Z",
+            "mergeCommitSha": "b9d05586ae6bfc72c1baf77b76e14a850c9631ed",
+            "insertions": 190,
+            "deletions": 2,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 1.0666666666666667
+        },
+        {
+          "promptId": "d22e9f:1796417491000:601",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:51:31-04:00",
+          "promptWords": 10,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 8,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/8",
+            "createdAt": "2026-12-04T20:57:15Z",
+            "mergedAt": "2026-12-04T20:57:52Z",
+            "mergeCommitSha": "8526571d2ff6b181a7a0d535b9c504d3ea3f6a13",
+            "insertions": 19,
+            "deletions": 136,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 6.35
+        },
+        {
+          "promptId": "d22e9f:1796417491000:601",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:51:31-04:00",
+          "promptWords": 10,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 6,
+            "url": "https://github.com/hraness/vapor/pull/6",
+            "createdAt": "2026-12-04T21:01:01Z",
+            "mergedAt": "2026-12-04T21:01:28Z",
+            "mergeCommitSha": "dfb89018e74006e47f6b73e6c4d7edf184a59021",
+            "insertions": 2739,
+            "deletions": 66,
+            "filesChanged": 11
+          },
+          "minutesToMerge": 9.95
+        },
+        {
+          "promptId": "e6f043:1796417842000:599",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T16:57:22-04:00",
+          "promptWords": 125,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 19,
+            "url": "https://github.com/hraness/vaportown/pull/19",
+            "createdAt": "2026-12-04T21:10:06Z",
+            "mergedAt": "2026-12-04T21:10:51Z",
+            "mergeCommitSha": "3404a2598051c06520b36b780ed23a4c35b70075",
+            "insertions": 4106,
+            "deletions": 771,
+            "filesChanged": 5
+          },
+          "minutesToMerge": 13.483333333333333
+        },
+        {
+          "promptId": "d22e9f:1796417491000:601",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:51:31-04:00",
+          "promptWords": 10,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 1,
+            "url": "https://github.com/hraness/vapor-mac/pull/1",
+            "createdAt": "2026-12-04T21:11:58Z",
+            "mergedAt": "2026-12-04T21:12:28Z",
+            "mergeCommitSha": "eb57a437e4147086f5a395d3c7942d263c5f9b4a",
+            "insertions": 5023,
+            "deletions": 0,
+            "filesChanged": 25
+          },
+          "minutesToMerge": 20.95
+        },
+        {
+          "promptId": "d22e9f:1796417491000:601",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T16:51:31-04:00",
+          "promptWords": 10,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 10,
+            "url": "https://github.com/hraness/vapor-browser/pull/10",
+            "createdAt": "2026-12-04T20:57:43Z",
+            "mergedAt": "2026-12-04T21:14:34Z",
+            "mergeCommitSha": "c7f250008f9bb4d3630583e9682eb26d126ec427",
+            "insertions": 213,
+            "deletions": 168,
+            "filesChanged": 8
+          },
+          "minutesToMerge": 23.05
+        },
+        {
+          "promptId": "e6f043:1796419252000:685",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T17:20:52-04:00",
+          "promptWords": 135,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 21,
+            "url": "https://github.com/hraness/vaportown/pull/21",
+            "createdAt": "2026-12-04T21:32:16Z",
+            "mergedAt": "2026-12-04T21:33:04Z",
+            "mergeCommitSha": "fd9f904e4cd3cedb66839c4134e25372cd6dadc5",
+            "insertions": 4517,
+            "deletions": 3074,
+            "filesChanged": 11
+          },
+          "minutesToMerge": 12.2
+        },
+        {
+          "promptId": "e6f043:1796420711000:744",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T17:45:11-04:00",
+          "promptWords": 54,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 24,
+            "url": "https://github.com/hraness/vaportown/pull/24",
+            "createdAt": "2026-12-04T21:49:25Z",
+            "mergedAt": "2026-12-04T21:50:04Z",
+            "mergeCommitSha": "0f2698493125dd9d179a48cde1f9fc93e769cf03",
+            "insertions": 4372,
+            "deletions": 1282,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 4.883333333333334
+        },
+        {
+          "promptId": "8172e9:1796420853000:1247",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T17:47:33-04:00",
+          "promptWords": 107,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 25,
+            "url": "https://github.com/hraness/vaportown/pull/25",
+            "createdAt": "2026-12-04T21:51:23Z",
+            "mergedAt": "2026-12-04T21:52:00Z",
+            "mergeCommitSha": "c376afeb95032cf7d994f1cd66e58838fb5d0029",
+            "insertions": 131,
+            "deletions": 48,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 4.45
+        },
+        {
+          "promptId": "8172e9:1796420853000:1247",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T17:47:33-04:00",
+          "promptWords": 107,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 9,
+            "url": "https://github.com/hraness/vapor/pull/9",
+            "createdAt": "2026-12-04T21:51:41Z",
+            "mergedAt": "2026-12-04T21:52:02Z",
+            "mergeCommitSha": "489c63786e34d653b2086dc14625c863ab0b1c6f",
+            "insertions": 15,
+            "deletions": 7,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 4.483333333333333
+        },
+        {
+          "promptId": "d22e9f:1796420869000:670",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T17:47:49-04:00",
+          "promptWords": 107,
+          "pullRequest": {
+            "repo": "vapor-diagrams",
+            "number": 4,
+            "url": "https://github.com/hraness/vapor-diagrams/pull/4",
+            "createdAt": "2026-12-04T21:52:03Z",
+            "mergedAt": "2026-12-04T21:52:46Z",
+            "mergeCommitSha": "fd7dd74422e62f7e0d7fd2cfe72666264af371d5",
+            "insertions": 120,
+            "deletions": 118,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 4.95
+        },
+        {
+          "promptId": "d22e9f:1796420869000:670",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T17:47:49-04:00",
+          "promptWords": 107,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 8,
+            "url": "https://github.com/hraness/vapor/pull/8",
+            "createdAt": "2026-12-04T21:47:55Z",
+            "mergedAt": "2026-12-04T22:01:10Z",
+            "mergeCommitSha": "65517266af9f85e6493d320ac76b2774dfea1cdd",
+            "insertions": 4032,
+            "deletions": 58,
+            "filesChanged": 14
+          },
+          "minutesToMerge": 13.35
+        },
+        {
+          "promptId": "d22e9f:1796420869000:670",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T17:47:49-04:00",
+          "promptWords": 107,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 4,
+            "url": "https://github.com/hraness/vapor-mac/pull/4",
+            "createdAt": "2026-12-04T21:55:44Z",
+            "mergedAt": "2026-12-04T22:03:56Z",
+            "mergeCommitSha": "38b8ddbce717b94b57baca822ccd70bfe8154220",
+            "insertions": 1418,
+            "deletions": 28,
+            "filesChanged": 16
+          },
+          "minutesToMerge": 16.116666666666667
+        },
+        {
+          "promptId": "e6f043:1796421430000:785",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T17:57:10-04:00",
+          "promptWords": 137,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 28,
+            "url": "https://github.com/hraness/vaportown/pull/28",
+            "createdAt": "2026-12-04T22:04:11Z",
+            "mergedAt": "2026-12-04T22:04:46Z",
+            "mergeCommitSha": "db9cba749059a046d594c647a8e46e9b0c3943ec",
+            "insertions": 2704,
+            "deletions": 1409,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 7.6
+        },
+        {
+          "promptId": "8172e9:1796422035000:1350",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:07:15-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 29,
+            "url": "https://github.com/hraness/vaportown/pull/29",
+            "createdAt": "2026-12-04T22:10:04Z",
+            "mergedAt": "2026-12-04T22:10:46Z",
+            "mergeCommitSha": "caf58402057dc926a570003b72587fe6f2862697",
+            "insertions": 215,
+            "deletions": 0,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 3.5166666666666666
+        },
+        {
+          "promptId": "8172e9:1796422035000:1350",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:07:15-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 10,
+            "url": "https://github.com/hraness/vapor/pull/10",
+            "createdAt": "2026-12-04T22:13:21Z",
+            "mergedAt": "2026-12-04T22:13:25Z",
+            "mergeCommitSha": "1f734b17880010cb84b2e0562cd03eb54c219495",
+            "insertions": 177,
+            "deletions": 20,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 6.166666666666667
+        },
+        {
+          "promptId": "8172e9:1796422035000:1350",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:07:15-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 6,
+            "url": "https://github.com/hraness/vapor-mac/pull/6",
+            "createdAt": "2026-12-04T22:15:47Z",
+            "mergedAt": "2026-12-04T22:15:51Z",
+            "mergeCommitSha": "7afc2c64825ead9b1724e65aa1946c2570bdd2e5",
+            "insertions": 79,
+            "deletions": 11,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 8.6
+        },
+        {
+          "promptId": "8172e9:1796422035000:1350",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:07:15-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 12,
+            "url": "https://github.com/hraness/vapor-browser/pull/12",
+            "createdAt": "2026-12-04T22:15:59Z",
+            "mergedAt": "2026-12-04T22:16:04Z",
+            "mergeCommitSha": "b54f59cb8cc344e5262d85262d6a457036bbde11",
+            "insertions": 24,
+            "deletions": 8,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 8.816666666666666
+        },
+        {
+          "promptId": "8172e9:1796422035000:1350",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:07:15-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 10,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/10",
+            "createdAt": "2026-12-04T22:16:10Z",
+            "mergedAt": "2026-12-04T22:16:15Z",
+            "mergeCommitSha": "5dcef580053e3501f1affae31e4d62b931690fe5",
+            "insertions": 24,
+            "deletions": 8,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 9
+        },
+        {
+          "promptId": "8172e9:1796422035000:1350",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:07:15-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor-diagrams",
+            "number": 5,
+            "url": "https://github.com/hraness/vapor-diagrams/pull/5",
+            "createdAt": "2026-12-04T22:16:21Z",
+            "mergedAt": "2026-12-04T22:17:10Z",
+            "mergeCommitSha": "944d22e5fad931e8e340cebbc4370169e25ff1c0",
+            "insertions": 113,
+            "deletions": 5,
+            "filesChanged": 5
+          },
+          "minutesToMerge": 9.916666666666666
+        },
+        {
+          "promptId": "d22e9f:1796422625000:757",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T18:17:05-04:00",
+          "promptWords": 106,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 5,
+            "url": "https://github.com/hraness/vapor-mac/pull/5",
+            "createdAt": "2026-12-04T22:12:00Z",
+            "mergedAt": "2026-12-04T22:18:57Z",
+            "mergeCommitSha": "45bce1f5649b287ec480ccff820abf32d034380a",
+            "insertions": 30,
+            "deletions": 12,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 1.8666666666666667
+        },
+        {
+          "promptId": "e6f043:1796422393000:828",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T18:13:13-04:00",
+          "promptWords": 254,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 39,
+            "url": "https://github.com/hraness/vaportown/pull/39",
+            "createdAt": "2026-12-04T22:23:49Z",
+            "mergedAt": "2026-12-04T22:24:34Z",
+            "mergeCommitSha": "00e55d47d533a33b004926c83135d79dd284d063",
+            "insertions": 4565,
+            "deletions": 3705,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 11.35
+        },
+        {
+          "promptId": "d22e9f:1796422625000:757",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T18:17:05-04:00",
+          "promptWords": 106,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 21,
+            "url": "https://github.com/hraness/vapor/pull/21",
+            "createdAt": "2026-12-04T22:24:28Z",
+            "mergedAt": "2026-12-04T22:24:51Z",
+            "mergeCommitSha": "91a57d7cde810e44bfa65d5fbe90a204e66526e3",
+            "insertions": 40,
+            "deletions": 0,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 7.766666666666667
+        },
+        {
+          "promptId": "8172e9:1796423108000:1453",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:25:08-04:00",
+          "promptWords": 17,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 40,
+            "url": "https://github.com/hraness/vaportown/pull/40",
+            "createdAt": "2026-12-04T22:27:19Z",
+            "mergedAt": "2026-12-04T22:27:55Z",
+            "mergeCommitSha": "ec8b678c1ea615d21384b45296ba789f13f24b8d",
+            "insertions": 108,
+            "deletions": 41,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 2.783333333333333
+        },
+        {
+          "promptId": "8172e9:1796423108000:1453",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:25:08-04:00",
+          "promptWords": 17,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 22,
+            "url": "https://github.com/hraness/vapor/pull/22",
+            "createdAt": "2026-12-04T22:31:28Z",
+            "mergedAt": "2026-12-04T22:31:33Z",
+            "mergeCommitSha": "b0be31a5b94c6c5af4f860c9d2db4f1956910b96",
+            "insertions": 187,
+            "deletions": 21,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 6.416666666666667
+        },
+        {
+          "promptId": "8172e9:1796423108000:1453",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:25:08-04:00",
+          "promptWords": 17,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 15,
+            "url": "https://github.com/hraness/vapor-browser/pull/15",
+            "createdAt": "2026-12-04T22:31:39Z",
+            "mergedAt": "2026-12-04T22:32:16Z",
+            "mergeCommitSha": "9d6102d10d76a86b92fabe536c50ca3152281c80",
+            "insertions": 29,
+            "deletions": 0,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 7.133333333333334
+        },
+        {
+          "promptId": "8172e9:1796423108000:1453",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:25:08-04:00",
+          "promptWords": 17,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 13,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/13",
+            "createdAt": "2026-12-04T22:31:46Z",
+            "mergedAt": "2026-12-04T22:32:20Z",
+            "mergeCommitSha": "4da2f7ea7d9058b44d3ad18d18edf64b93df9452",
+            "insertions": 29,
+            "deletions": 0,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 7.2
+        },
+        {
+          "promptId": "d22e9f:1796422625000:757",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T18:17:05-04:00",
+          "promptWords": 106,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 23,
+            "url": "https://github.com/hraness/vapor/pull/23",
+            "createdAt": "2026-12-04T22:32:34Z",
+            "mergedAt": "2026-12-04T22:33:02Z",
+            "mergeCommitSha": "f3ae198b1943dec1bd413c47642ec8689ef97636",
+            "insertions": 124,
+            "deletions": 11,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 15.95
+        },
+        {
+          "promptId": "d22e9f:1796422625000:757",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T18:17:05-04:00",
+          "promptWords": 106,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 10,
+            "url": "https://github.com/hraness/vapor-mac/pull/10",
+            "createdAt": "2026-12-04T22:28:54Z",
+            "mergedAt": "2026-12-04T22:34:35Z",
+            "mergeCommitSha": "be88d342f9c318f50ed8a7d640b9d103b9e74363",
+            "insertions": 1096,
+            "deletions": 42,
+            "filesChanged": 11
+          },
+          "minutesToMerge": 17.5
+        },
+        {
+          "promptId": "8172e9:1796423627000:1523",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:33:47-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 41,
+            "url": "https://github.com/hraness/vaportown/pull/41",
+            "createdAt": "2026-12-04T22:36:19Z",
+            "mergedAt": "2026-12-04T22:37:03Z",
+            "mergeCommitSha": "80db28588dfb44e7a2389be4ec4eeeda56c8d059",
+            "insertions": 111,
+            "deletions": 39,
+            "filesChanged": 5
+          },
+          "minutesToMerge": 3.2666666666666666
+        },
+        {
+          "promptId": "8172e9:1796423627000:1523",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:33:47-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 24,
+            "url": "https://github.com/hraness/vapor/pull/24",
+            "createdAt": "2026-12-04T22:38:47Z",
+            "mergedAt": "2026-12-04T22:39:20Z",
+            "mergeCommitSha": "1187132ed7527dde16f624f5fdbe34f67a066119",
+            "insertions": 159,
+            "deletions": 2,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 5.55
+        },
+        {
+          "promptId": "d22e9f:1796422625000:757",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T18:17:05-04:00",
+          "promptWords": 106,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 25,
+            "url": "https://github.com/hraness/vapor/pull/25",
+            "createdAt": "2026-12-04T22:39:36Z",
+            "mergedAt": "2026-12-04T22:40:15Z",
+            "mergeCommitSha": "51877dec592ca9f2704fada08abe7e8480f3be47",
+            "insertions": 79,
+            "deletions": 12,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 23.166666666666668
+        },
+        {
+          "promptId": "8172e9:1796423627000:1523",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:33:47-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 11,
+            "url": "https://github.com/hraness/vapor-mac/pull/11",
+            "createdAt": "2026-12-04T22:41:02Z",
+            "mergedAt": "2026-12-04T22:41:20Z",
+            "mergeCommitSha": "05be6e0da86aa8ae3c29ed17004a14377cd93d5b",
+            "insertions": 169,
+            "deletions": 13,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 7.55
+        },
+        {
+          "promptId": "e6f043:1796423532000:875",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T18:32:12-04:00",
+          "promptWords": 134,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 42,
+            "url": "https://github.com/hraness/vaportown/pull/42",
+            "createdAt": "2026-12-04T22:41:25Z",
+            "mergedAt": "2026-12-04T22:44:26Z",
+            "mergeCommitSha": "a031c231ddc186eba51a68b4f3106bf747c58302",
+            "insertions": 1783,
+            "deletions": 1856,
+            "filesChanged": 7
+          },
+          "minutesToMerge": 12.233333333333333
+        },
+        {
+          "promptId": "8172e9:1796423627000:1523",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:33:47-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 26,
+            "url": "https://github.com/hraness/vapor/pull/26",
+            "createdAt": "2026-12-04T22:44:33Z",
+            "mergedAt": "2026-12-04T22:44:56Z",
+            "mergeCommitSha": "966e2924c9dfae3e4cd11b05315c5eca3661d2b2",
+            "insertions": 6,
+            "deletions": 2,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 11.15
+        },
+        {
+          "promptId": "8172e9:1796424771000:1659",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:52:51-04:00",
+          "promptWords": 5,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 16,
+            "url": "https://github.com/hraness/vapor-browser/pull/16",
+            "createdAt": "2026-12-04T22:58:35Z",
+            "mergedAt": "2026-12-04T22:58:57Z",
+            "mergeCommitSha": "490b3f4c597f1a31dd7970c798385766294d60cf",
+            "insertions": 52,
+            "deletions": 4,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 6.1
+        },
+        {
+          "promptId": "d22e9f:1796424724000:860",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T18:52:04-04:00",
+          "promptWords": 88,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 28,
+            "url": "https://github.com/hraness/vapor/pull/28",
+            "createdAt": "2026-12-04T22:59:23Z",
+            "mergedAt": "2026-12-04T22:59:56Z",
+            "mergeCommitSha": "c075f5c0b75ccca877a7d966cda2763d105842eb",
+            "insertions": 1456,
+            "deletions": 24,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 7.866666666666666
+        },
+        {
+          "promptId": "8172e9:1796424771000:1659",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:52:51-04:00",
+          "promptWords": 5,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 43,
+            "url": "https://github.com/hraness/vaportown/pull/43",
+            "createdAt": "2026-12-04T23:02:46Z",
+            "mergedAt": "2026-12-04T23:03:24Z",
+            "mergeCommitSha": "c1c883885deb914bc315e786b4b10ea861dd8d0c",
+            "insertions": 163,
+            "deletions": 141,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 10.55
+        },
+        {
+          "promptId": "8172e9:1796424771000:1659",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:52:51-04:00",
+          "promptWords": 5,
+          "pullRequest": {
+            "repo": "vapor-diagrams",
+            "number": 9,
+            "url": "https://github.com/hraness/vapor-diagrams/pull/9",
+            "createdAt": "2026-12-04T23:06:28Z",
+            "mergedAt": "2026-12-04T23:06:48Z",
+            "mergeCommitSha": "31705f3c40b5afdc0879e1111d16865f5ab628b7",
+            "insertions": 4,
+            "deletions": 8,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 13.95
+        },
+        {
+          "promptId": "8172e9:1796424771000:1659",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T18:52:51-04:00",
+          "promptWords": 5,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 30,
+            "url": "https://github.com/hraness/vapor/pull/30",
+            "createdAt": "2026-12-04T23:09:30Z",
+            "mergedAt": "2026-12-04T23:09:49Z",
+            "mergeCommitSha": "024b88ad5498369e38ecaa8c827b8247e93ed212",
+            "insertions": 5,
+            "deletions": 5,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 16.966666666666665
+        },
+        {
+          "promptId": "e6f043:1796425318000:926",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T19:01:58-04:00",
+          "promptWords": 207,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 44,
+            "url": "https://github.com/hraness/vaportown/pull/44",
+            "createdAt": "2026-12-04T23:12:36Z",
+            "mergedAt": "2026-12-04T23:15:30Z",
+            "mergeCommitSha": "35e21b4b184ea55c02f010a370baf6263f86fca0",
+            "insertions": 954,
+            "deletions": 3688,
+            "filesChanged": 7
+          },
+          "minutesToMerge": 13.533333333333333
+        },
+        {
+          "promptId": "8172e9:1796426125000:1848",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:15:25-04:00",
+          "promptWords": 7,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 31,
+            "url": "https://github.com/hraness/vapor/pull/31",
+            "createdAt": "2026-12-04T23:18:18Z",
+            "mergedAt": "2026-12-04T23:18:47Z",
+            "mergeCommitSha": "e45226ae20364ff973b7ae1b2c7166e8306273fc",
+            "insertions": 9,
+            "deletions": 4,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 3.3666666666666667
+        },
+        {
+          "promptId": "8172e9:1796426125000:1848",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:15:25-04:00",
+          "promptWords": 7,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 14,
+            "url": "https://github.com/hraness/vapor-mac/pull/14",
+            "createdAt": "2026-12-04T23:18:21Z",
+            "mergedAt": "2026-12-04T23:18:51Z",
+            "mergeCommitSha": "2fc846769d7a69f321737716b8e20523f93ccafa",
+            "insertions": 59,
+            "deletions": 7,
+            "filesChanged": 4
+          },
+          "minutesToMerge": 3.433333333333333
+        },
+        {
+          "promptId": "8172e9:1796426125000:1848",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:15:25-04:00",
+          "promptWords": 7,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 17,
+            "url": "https://github.com/hraness/vapor-browser/pull/17",
+            "createdAt": "2026-12-04T23:18:24Z",
+            "mergedAt": "2026-12-04T23:18:56Z",
+            "mergeCommitSha": "153a5824bdd4b3bdf715361243f6ef78999f8c73",
+            "insertions": 44,
+            "deletions": 1,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 3.5166666666666666
+        },
+        {
+          "promptId": "efb899:1796426613000:146",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:23:33-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 46,
+            "url": "https://github.com/hraness/vaportown/pull/46",
+            "createdAt": "2026-12-04T23:26:13Z",
+            "mergedAt": "2026-12-04T23:29:32Z",
+            "mergeCommitSha": "c9fc4ed62b56f273d8802ef552d5349540345bf8",
+            "insertions": 1700,
+            "deletions": 553,
+            "filesChanged": 17
+          },
+          "minutesToMerge": 5.983333333333333
+        },
+        {
+          "promptId": "efb899:1796426613000:146",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:23:33-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 32,
+            "url": "https://github.com/hraness/vapor/pull/32",
+            "createdAt": "2026-12-04T23:29:09Z",
+            "mergedAt": "2026-12-04T23:29:58Z",
+            "mergeCommitSha": "b29915d22a55d00809e20e1b8e876e245cf4b880",
+            "insertions": 24,
+            "deletions": 9,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 6.416666666666667
+        },
+        {
+          "promptId": "efb899:1796426613000:146",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:23:33-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 16,
+            "url": "https://github.com/hraness/vapor-mac/pull/16",
+            "createdAt": "2026-12-04T23:29:16Z",
+            "mergedAt": "2026-12-04T23:30:03Z",
+            "mergeCommitSha": "a4dad2537846adcba1f88b745771980686065ae2",
+            "insertions": 20,
+            "deletions": 2,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 6.5
+        },
+        {
+          "promptId": "efb899:1796426613000:146",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:23:33-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 18,
+            "url": "https://github.com/hraness/vapor-browser/pull/18",
+            "createdAt": "2026-12-04T23:29:23Z",
+            "mergedAt": "2026-12-04T23:30:08Z",
+            "mergeCommitSha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+            "insertions": 20,
+            "deletions": 11,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 6.583333333333333
+        },
+        {
+          "promptId": "efb899:1796426613000:146",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:23:33-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor-diagrams",
+            "number": 10,
+            "url": "https://github.com/hraness/vapor-diagrams/pull/10",
+            "createdAt": "2026-12-04T23:29:30Z",
+            "mergedAt": "2026-12-04T23:30:14Z",
+            "mergeCommitSha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
+            "insertions": 20,
+            "deletions": 2,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 6.683333333333334
+        },
+        {
+          "promptId": "efb899:1796426613000:146",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:23:33-04:00",
+          "promptWords": 22,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 14,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/14",
+            "createdAt": "2026-12-04T23:29:36Z",
+            "mergedAt": "2026-12-04T23:30:19Z",
+            "mergeCommitSha": "0ac709a29f4f79035151d112c6e838ad9edb960a",
+            "insertions": 20,
+            "deletions": 8,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 6.766666666666667
+        },
+        {
+          "promptId": "d22e9f:1796426019000:910",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T19:13:39-04:00",
+          "promptWords": 62,
+          "pullRequest": {
+            "repo": "vapor-mac",
+            "number": 15,
+            "url": "https://github.com/hraness/vapor-mac/pull/15",
+            "createdAt": "2026-12-04T23:29:09Z",
+            "mergedAt": "2026-12-04T23:34:17Z",
+            "mergeCommitSha": "d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+            "insertions": 2407,
+            "deletions": 769,
+            "filesChanged": 12
+          },
+          "minutesToMerge": 20.633333333333333
+        },
+        {
+          "promptId": "5413f3:1796426562000:0",
+          "sessionKey": "5413f3",
+          "promptTimestamp": "2026-12-04T19:22:42-04:00",
+          "promptWords": 160,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 47,
+            "url": "https://github.com/hraness/vaportown/pull/47",
+            "createdAt": "2026-12-04T23:32:33Z",
+            "mergedAt": "2026-12-04T23:35:55Z",
+            "mergeCommitSha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+            "insertions": 9998,
+            "deletions": 2,
+            "filesChanged": 22
+          },
+          "minutesToMerge": 13.216666666666667
+        },
+        {
+          "promptId": "e6f043:1796427251000:979",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T19:34:11-04:00",
+          "promptWords": 96,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 48,
+            "url": "https://github.com/hraness/vaportown/pull/48",
+            "createdAt": "2026-12-04T23:39:18Z",
+            "mergedAt": "2026-12-04T23:40:03Z",
+            "mergeCommitSha": "db139488c08e2bc248bff03d8aacec532b4bc69b",
+            "insertions": 690,
+            "deletions": 236,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 5.866666666666666
+        },
+        {
+          "promptId": "efb899:1796427445000:216",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:37:25-04:00",
+          "promptWords": 23,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 49,
+            "url": "https://github.com/hraness/vaportown/pull/49",
+            "createdAt": "2026-12-04T23:42:48Z",
+            "mergedAt": "2026-12-04T23:43:25Z",
+            "mergeCommitSha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+            "insertions": 629,
+            "deletions": 935,
+            "filesChanged": 9
+          },
+          "minutesToMerge": 6
+        },
+        {
+          "promptId": "8172e9:1796427588000:1957",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:39:48-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 15,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/15",
+            "createdAt": "2026-12-04T23:44:13Z",
+            "mergedAt": "2026-12-04T23:44:40Z",
+            "mergeCommitSha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+            "insertions": 96,
+            "deletions": 5,
+            "filesChanged": 5
+          },
+          "minutesToMerge": 4.866666666666666
+        },
+        {
+          "promptId": "8172e9:1796427588000:1957",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:39:48-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 33,
+            "url": "https://github.com/hraness/vapor/pull/33",
+            "createdAt": "2026-12-04T23:47:49Z",
+            "mergedAt": "2026-12-04T23:48:24Z",
+            "mergeCommitSha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
+            "insertions": 17,
+            "deletions": 0,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 8.6
+        },
+        {
+          "promptId": "8172e9:1796427588000:1957",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:39:48-04:00",
+          "promptWords": 29,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 50,
+            "url": "https://github.com/hraness/vaportown/pull/50",
+            "createdAt": "2026-12-04T23:47:55Z",
+            "mergedAt": "2026-12-04T23:48:34Z",
+            "mergeCommitSha": "5e7776798521144bb1423eca17410eadec632f84",
+            "insertions": 44,
+            "deletions": 0,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 8.766666666666667
+        },
+        {
+          "promptId": "d22e9f:1796428201000:989",
+          "sessionKey": "d22e9f",
+          "promptTimestamp": "2026-12-04T19:50:01-04:00",
+          "promptWords": 104,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 19,
+            "url": "https://github.com/hraness/vapor-browser/pull/19",
+            "createdAt": "2026-12-04T23:58:20Z",
+            "mergedAt": "2026-12-04T23:59:05Z",
+            "mergeCommitSha": "d6baa0926ea3826addde1dd0eacfdff6553234ac",
+            "insertions": 966,
+            "deletions": 57,
+            "filesChanged": 15
+          },
+          "minutesToMerge": 9.066666666666666
+        },
+        {
+          "promptId": "efb899:1796428384000:268",
+          "sessionKey": "efb899",
+          "promptTimestamp": "2026-12-04T19:53:04-04:00",
+          "promptWords": 102,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 51,
+            "url": "https://github.com/hraness/vaportown/pull/51",
+            "createdAt": "2026-12-04T23:58:38Z",
+            "mergedAt": "2026-12-04T23:59:19Z",
+            "mergeCommitSha": "2e9f8d59be0a34c2eeec4725454f19becc0c1514",
+            "insertions": 476,
+            "deletions": 98,
+            "filesChanged": 6
+          },
+          "minutesToMerge": 6.25
+        },
+        {
+          "promptId": "8172e9:1796428541000:2026",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:55:41-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor",
+            "number": 34,
+            "url": "https://github.com/hraness/vapor/pull/34",
+            "createdAt": "2026-12-04T23:58:23Z",
+            "mergedAt": "2026-12-04T23:59:26Z",
+            "mergeCommitSha": "b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
+            "insertions": 11,
+            "deletions": 11,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 3.75
+        },
+        {
+          "promptId": "8172e9:1796428541000:2026",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:55:41-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor-browser",
+            "number": 20,
+            "url": "https://github.com/hraness/vapor-browser/pull/20",
+            "createdAt": "2026-12-04T23:58:29Z",
+            "mergedAt": "2026-12-04T23:59:55Z",
+            "mergeCommitSha": "8283ba141cfe80db5538fa92c42b488200029de8",
+            "insertions": 3,
+            "deletions": 3,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 4.233333333333333
+        },
+        {
+          "promptId": "8172e9:1796428541000:2026",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:55:41-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vapor-plugin-claude-reset",
+            "number": 16,
+            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/16",
+            "createdAt": "2026-12-04T23:58:36Z",
+            "mergedAt": "2026-12-04T23:59:59Z",
+            "mergeCommitSha": "a8bb7d53771a169f5181f9e22096d89b97e26222",
+            "insertions": 3,
+            "deletions": 3,
+            "filesChanged": 1
+          },
+          "minutesToMerge": 4.3
+        },
+        {
+          "promptId": "8172e9:1796428541000:2026",
+          "sessionKey": "8172e9",
+          "promptTimestamp": "2026-12-04T19:55:41-04:00",
+          "promptWords": 6,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 52,
+            "url": "https://github.com/hraness/vaportown/pull/52",
+            "createdAt": "2026-12-05T00:01:00Z",
+            "mergedAt": "2026-12-05T00:02:04Z",
+            "mergeCommitSha": "dbeecddf8869b6dff5c255c53eada06a60041cad",
+            "insertions": 22,
+            "deletions": 0,
+            "filesChanged": 2
+          },
+          "minutesToMerge": 6.383333333333334
+        },
+        {
+          "promptId": "5413f3:1796428489000:146",
+          "sessionKey": "5413f3",
+          "promptTimestamp": "2026-12-04T19:54:49-04:00",
+          "promptWords": 101,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 53,
+            "url": "https://github.com/hraness/vaportown/pull/53",
+            "createdAt": "2026-12-05T00:02:24Z",
+            "mergedAt": "2026-12-05T00:03:05Z",
+            "mergeCommitSha": "159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
+            "insertions": 7094,
+            "deletions": 146,
+            "filesChanged": 14
+          },
+          "minutesToMerge": 8.266666666666667
+        },
+        {
+          "promptId": "e6f043:1796430171000:1019",
+          "sessionKey": "e6f043",
+          "promptTimestamp": "2026-12-04T20:22:51-04:00",
+          "promptWords": 82,
+          "pullRequest": {
+            "repo": "vaportown",
+            "number": 55,
+            "url": "https://github.com/hraness/vaportown/pull/55",
+            "createdAt": "2026-12-05T00:26:28Z",
+            "mergedAt": "2026-12-05T00:27:10Z",
+            "mergeCommitSha": "d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
+            "insertions": 185,
+            "deletions": 4,
+            "filesChanged": 3
+          },
+          "minutesToMerge": 4.316666666666666
+        }
+      ],
+      "verifiedPullRequests": 124,
+      "ambiguousPullRequests": 4,
+      "unlinkedPullRequests": 27
+    }
+  }
 }

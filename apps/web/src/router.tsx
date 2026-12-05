@@ -22,6 +22,15 @@ const DocsPage = lazy(() =>
 const LabPage = lazy(() =>
   import("./routes/LabPage").then((m) => ({ default: m.LabPage })),
 );
+const BrowserPage = lazy(() =>
+  import("./routes/BrowserPage").then((m) => ({ default: m.BrowserPage })),
+);
+const RouterPage = lazy(() =>
+  import("./routes/RouterPage").then((m) => ({ default: m.RouterPage })),
+);
+const DispatchPage = lazy(() =>
+  import("./routes/DispatchPage").then((m) => ({ default: m.DispatchPage })),
+);
 const UpdatesPage = lazy(() =>
   import("./routes/UpdatesPage").then((m) => ({ default: m.UpdatesPage })),
 );
@@ -69,8 +78,8 @@ function NotFoundView() {
           Nothing at this coordinate.
         </h1>
         <p className="docs-desc">
-          Return to the index, browse the documentation, or open the component
-          lab.
+          Return to the index, browse the documentation, or explore Vapor
+          Browser.
         </p>
         <div className="cta-row">
           <Link to="/" className="btn btn-primary">
@@ -83,8 +92,8 @@ function NotFoundView() {
           >
             Read Docs
           </Link>
-          <Link to="/lab" className="btn">
-            Component Lab
+          <Link to="/browser" className="btn">
+            Vapor Browser
           </Link>
         </div>
       </div>
@@ -122,6 +131,30 @@ const labRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/lab",
   component: LabPage,
+});
+
+const browserRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/browser",
+  component: BrowserPage,
+});
+
+const vaporBrowserRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vapor-browser",
+  component: BrowserPage,
+});
+
+const routerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/router",
+  component: RouterPage,
+});
+
+const dispatchRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dispatch",
+  component: DispatchPage,
 });
 
 const updatesRoute = createRoute({
@@ -186,6 +219,10 @@ const deviceRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  routerRoute,
+  dispatchRoute,
+  browserRoute,
+  vaporBrowserRoute,
   docsIndexRoute,
   docsSlugRoute,
   buildlogRoute,

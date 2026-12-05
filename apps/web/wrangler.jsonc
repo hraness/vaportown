@@ -8,7 +8,7 @@
     "directory": "./dist/client",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/llms.txt", "/sitemap.xml", "/docs/*.md"]
+    "run_worker_first": ["/api/*", "/llms.txt", "/sitemap.xml", "/docs/*.md", "/music", "/music/*"]
   },
   "vars": {
     "APP_ORIGIN": "http://localhost:5173",

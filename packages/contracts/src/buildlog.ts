@@ -29,6 +29,136 @@ export interface BuildlogCommitRef {
   readonly sha: string;
 }
 
+export interface BuildlogPromptEvent {
+  readonly id: string;
+  readonly sessionKey: string;
+  readonly timestamp: string;
+  readonly timestampMs: number;
+  readonly words: number;
+  readonly chars: number;
+  readonly turnDurationSec?: number | undefined;
+  readonly toolCalls?: number | undefined;
+  readonly observedEndMs?: number | undefined;
+  readonly reportedPullRequests?: readonly BuildlogPullRequestReport[] | undefined;
+}
+
+export interface BuildlogPullRequestReport {
+  readonly repo: string;
+  readonly number: number;
+  readonly observedAtMs: number;
+}
+
+/** Immutable, public GitHub evidence, fetched once after a pull request merges. */
+export interface BuildlogPullRequest {
+  readonly repo: string;
+  readonly number: number;
+  readonly url: string;
+  readonly createdAt: string;
+  readonly mergedAt: string;
+  readonly mergeCommitSha: string;
+  readonly insertions: number;
+  readonly deletions: number;
+  readonly filesChanged: number;
+}
+
+export interface BuildlogPullRequestsCache {
+  readonly schemaVersion: 1;
+  readonly updatedAt: string;
+  readonly pullRequests: readonly BuildlogPullRequest[];
+}
+
+export interface BuildlogDelivery {
+  readonly promptId: string;
+  readonly sessionKey: string;
+  readonly promptTimestamp: string;
+  readonly promptWords: number;
+  readonly pullRequest: BuildlogPullRequest;
+  readonly minutesToMerge: number;
+}
+
+export interface BuildlogDeliveryAttribution {
+  readonly deliveries: readonly BuildlogDelivery[];
+  readonly verifiedPullRequests: number;
+  readonly ambiguousPullRequests: number;
+  readonly unlinkedPullRequests: number;
+}
+
+export interface BuildlogPromptQuote {
+  readonly id: string;
+  readonly timestamp: string;
+  readonly sessionKey: string;
+  readonly quote: string;
+  readonly words: number;
+  readonly outcome: string;
+  readonly habit: string;
+}
+
+export interface BuildlogHabitPattern {
+  readonly id: string;
+  readonly title: string;
+  readonly metric: string;
+  readonly summary: string;
+  readonly quotes: readonly string[];
+}
+
+export interface BuildlogOperatorStats {
+  readonly totalPrompts: number;
+  readonly uniqueSessions: number;
+  readonly totalWords: number;
+  readonly avgPromptWords: number;
+  readonly medianWords: number;
+  readonly shortPromptsPct: number;
+  readonly avgSessionMinutes: number | null;
+  readonly medianSessionMinutes: number | null;
+  readonly avgPromptsPerSession: number;
+  readonly observedTurns: number;
+  readonly medianTurnCookSec: number | null;
+  readonly avgTurnCookSec: number | null;
+  readonly p90TurnCookSec: number | null;
+  readonly totalToolCalls: number;
+  readonly avgToolCallsPerPrompt: number;
+  readonly matchedMergesCount: number;
+  readonly medianPromptToMergeMin: number | null;
+  readonly p25PromptToMergeMin: number | null;
+  readonly p75PromptToMergeMin: number | null;
+  readonly p90PromptToMergeMin: number | null;
+  readonly shippingPromptsCount: number;
+  readonly medianLinesPerShippingPrompt: number | null;
+  readonly avgLinesPerShippingPrompt: number | null;
+  readonly maxSinglePromptLines: number | null;
+  readonly maxSinglePromptWords: number | null;
+  readonly rapidBurstsUnder2m: number;
+  readonly fastestCrossSessionSwitchSec: number;
+  readonly peakConcurrentSessions: number;
+  readonly peakConcurrentAt: string;
+  readonly linesAddedPerPrompt: number;
+  readonly linesAddedPerWord: number;
+  readonly peakLinesPerMin15m: number;
+  readonly peakLinesPerMinAt: string;
+}
+
+export interface BuildlogOperatorTelemetry {
+  readonly stats: BuildlogOperatorStats;
+  readonly events: readonly BuildlogPromptEvent[];
+  readonly habits: readonly BuildlogHabitPattern[];
+  readonly featuredQuotes: readonly BuildlogPromptQuote[];
+  readonly attribution: BuildlogDeliveryAttribution;
+}
+
+export interface BuildlogSeriesPoint {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly label: string;
+  readonly commits: number;
+  readonly insertions: number;
+  readonly deletions: number;
+  readonly cumulativeInsertions: number;
+  readonly cumulativeCommits: number;
+  readonly prompts: number;
+  readonly promptWords: number;
+  readonly activeSessions: number;
+}
+
 export interface BuildlogChapterHighlight {
   readonly label: string;
   readonly detail: string;
@@ -44,6 +174,7 @@ export interface BuildlogChapterInput {
   readonly strategy: string;
   readonly narrative: readonly string[];
   readonly highlights: readonly BuildlogChapterHighlight[];
+  readonly prompts?: readonly BuildlogPromptQuote[] | undefined;
   readonly tags: readonly string[];
   readonly commits: readonly BuildlogCommitRef[];
   readonly editor: string;
@@ -57,6 +188,7 @@ export interface BuildlogChapter {
   readonly strategy: string;
   readonly narrative: readonly string[];
   readonly highlights: readonly BuildlogChapterHighlight[];
+  readonly prompts?: readonly BuildlogPromptQuote[] | undefined;
   readonly tags: readonly string[];
   readonly editor: string;
   readonly editedAt: string;
@@ -123,6 +255,7 @@ export interface BuildlogDataset {
   readonly repos: readonly BuildlogRepoSummary[];
   readonly velocityBuckets: readonly BuildlogVelocityBucket[];
   readonly chapters: readonly BuildlogChapter[];
+  readonly operator?: BuildlogOperatorTelemetry | undefined;
 }
 
 export interface BuildlogRepoWatermark {
@@ -141,5 +274,22 @@ export interface BuildlogCommitCache {
 export interface BuildlogChaptersFile {
   readonly schemaVersion: 1;
   readonly meta: BuildlogMeta;
+  readonly habits?: readonly BuildlogHabitPattern[] | undefined;
+  readonly featuredQuotes?: readonly BuildlogPromptQuote[] | undefined;
   readonly chapters: readonly BuildlogChapterInput[];
+}
+
+export interface BuildlogPromptSessionWatermark {
+  readonly mtimeMs: number;
+  readonly lastTimestampMs: number;
+  readonly promptCount: number;
+  readonly parserVersion?: number | undefined;
+}
+
+export interface BuildlogPromptsCache {
+  readonly schemaVersion: 1;
+  readonly updatedAt: string;
+  readonly commitCacheUpdatedAt?: string | undefined;
+  readonly watermarks: Readonly<Record<string, BuildlogPromptSessionWatermark>>;
+  readonly events: readonly BuildlogPromptEvent[];
 }

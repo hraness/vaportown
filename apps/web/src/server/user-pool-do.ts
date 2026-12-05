@@ -441,7 +441,9 @@ export class UserPoolDO {
       if (["task_updated", "task_removed", "account_updated", "usage_observed", "lease_acquired", "lease_released"].includes(asStr(event["type"]) ?? "")) {
         this.broadcastMergedSnapshot();
       }
-      await this.maybeDispatchApnsPush(host, event);
+      // A slow APNs connection must never hold up a daemon's RPC responses.
+      const push = this.maybeDispatchApnsPush(host, event).catch(() => undefined);
+      this.ctx.waitUntil?.(push);
       return;
     }
 

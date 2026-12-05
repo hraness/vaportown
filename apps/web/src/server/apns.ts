@@ -145,11 +145,11 @@ export async function sendApnsPush(
   const url = resolveApnsEndpoint(target.apnsToken, target.environment);
 
   const alert: Record<string, string> = {
-    title: notification.title.slice(0, 160),
-    body: notification.body.slice(0, 512),
+    title: notification.title.slice(0, 80),
+    body: notification.body.slice(0, 256),
   };
   if (notification.subtitle) {
-    alert["subtitle"] = notification.subtitle.slice(0, 160);
+    alert["subtitle"] = notification.subtitle.slice(0, 80);
   }
 
   const aps: Record<string, unknown> = {
@@ -165,11 +165,12 @@ export async function sendApnsPush(
 
   const body: Record<string, unknown> = { aps };
   if (notification.vapor) {
-    body["vapor"] = notification.vapor;
+    body["vapor"] = Object.fromEntries(Object.entries(notification.vapor).map(([key, value]) => [key, typeof value === "string" ? value.slice(0, 128) : value]));
   }
 
   const res = await fetchImpl(url, {
     method: "POST",
+    signal: AbortSignal.timeout(10_000),
     headers: {
       authorization: `bearer ${jwt}`,
       "apns-topic": config.bundleId,

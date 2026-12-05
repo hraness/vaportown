@@ -11,6 +11,12 @@ const LiveMockupFrame = lazy(() =>
   })),
 );
 
+const LazyHeroMockupStage = lazy(() =>
+  import("@vaportown/mockups").then((m) => ({
+    default: m.MockupStage,
+  })),
+);
+
 function MockupFallback({
   wallpaper,
 }: {
@@ -26,30 +32,69 @@ function MockupFallback({
   );
 }
 
+const COMPOSABLE_SURFACES = [
+  {
+    eyebrow: "01 · Subscription & Device Router",
+    title: "Vapor Router",
+    desc: "Meet you where you are—Ghostty, iTerm2, tmux, Linux, or CI. Zero-UI PTY rotation, earned resets, and shared fleet pools with zero lock-in.",
+    meta: "vapor + vapord · macOS & Linux",
+    to: "/router" as const,
+    cta: "Explore Router →",
+  },
+  {
+    eyebrow: "02 · Floating Calm Dispatch",
+    title: "Vapor Dispatch",
+    desc: "One input surface (⌘⇧V or vapor dispatch) into self-organizing Rex workspaces, programmable two-layer routing, and calm Blocked / Working / Done triage.",
+    meta: "Rex + Vapor.app · OSC 7501",
+    to: "/dispatch" as const,
+    cta: "Explore Dispatch →",
+  },
+  {
+    eyebrow: "03 · Shared Agent WebKit",
+    title: "Vapor Browser",
+    desc: "Persistent, isolated macOS WKWebView profiles with deterministic @eN snapshots and instant Human Handoff Footer—standalone or paired with Vapor.",
+    meta: "vapor-browser · macOS 14+ / MCP",
+    to: "/browser" as const,
+    cta: "Explore Browser →",
+  },
+  {
+    eyebrow: "04 · Native macOS Companion",
+    title: "Vapor.app for macOS",
+    desc: "Rex-native matte charcoal UI with OpenMono Nerd typography, live 5h/7d quota bars, storm-proof alerts, and Sparkle 2 auto-updates.",
+    meta: "hraness/vapor-mac · macOS 14+",
+    to: "/download" as const,
+    cta: "Download Vapor.app →",
+  },
+] as const;
+
 const SUITE_PROJECTS = [
   {
     name: "vapor & vapord",
     meta: "hraness/vapor · Rust",
     desc: "Self-organizing Rex task dispatcher, in-place PTY session rotator, Pool TUI, and shared multi-machine daemon.",
     href: "https://github.com/hraness/vapor",
+    internalTo: "/router" as const,
   },
   {
     name: "Vapor.app",
-    meta: "hraness/vapor-mac · Swift",
-    desc: "Native macOS 14+ menu bar companion for live quota bars, reset countdowns, and handoff notifications.",
+    meta: "hraness/vapor-mac · Swift · Menu Bar",
+    desc: "Native macOS 14+ menu bar companion with ⌘⇧V quick dispatch, live 5h/7d quota bars, one-click reset claims, and Vapor Browser status.",
     href: "https://github.com/hraness/vapor-mac",
+    internalTo: "/dispatch" as const,
   },
   {
-    name: "vapor-browser",
-    meta: "hraness/vapor-browser · Swift",
-    desc: "Standalone macOS WKWebView browser daemon and MCP server with persistent, isolated profiles across rotations.",
+    name: "Vapor Browser",
+    meta: "hraness/vapor-browser · Swift · MCP",
+    desc: "The browser for agents. Persistent, isolated macOS WKWebView profiles shared across tools, rotations, and remote machines.",
     href: "https://github.com/hraness/vapor-browser",
+    internalTo: "/browser" as const,
   },
   {
     name: "vapor-plugin-claude-reset",
     meta: "hraness/vapor-plugin-claude-reset · Swift",
     desc: "Optional macOS WebKit plugin that redeems earned Claude usage resets inside isolated per-account data stores.",
     href: "https://github.com/hraness/vapor-plugin-claude-reset",
+    internalTo: null,
   },
 ] as const;
 
@@ -99,6 +144,41 @@ const QUIET_FEATURES = [
 export function HomePage() {
   return (
     <>
+      {/* 0. Full-Width 3D Sunset Island Hero Stage above Meet Vapor */}
+      <section
+        aria-label="Vapor 3D workstation showcase"
+        style={{
+          position: "relative",
+          width: "100%",
+          overflow: "hidden",
+          background: "#e6b88e",
+          borderBottom: "1px solid var(--border-dark, rgba(255,255,255,0.08))",
+        }}
+      >
+        <Suspense
+          fallback={
+            <div
+              style={{
+                width: "100%",
+                height: "clamp(340px, 66vh, 680px)",
+                background:
+                  "linear-gradient(180deg, #b88b76 0%, #e6b88e 58%, #c79a74 100%)",
+              }}
+              aria-hidden="true"
+            />
+          }
+        >
+          <LazyHeroMockupStage
+            variant="hero"
+            initialScenarioId="multi-agent-fleet"
+            initialThemeId="tokyo-night"
+            initialMode="3d"
+            autoPlay
+            requireDragToggle
+          />
+        </Suspense>
+      </section>
+
       {/* 1. Classic Vapor Dark Swiss-Grid Hero + Live 2D Multi-Agent Fleet Mockup */}
       <section className="panel t-dark hero-panel">
         <div className="panel-inner">
@@ -111,24 +191,25 @@ export function HomePage() {
                 Meet Vapor. The calm, continuous layer for coding agents.
               </h1>
               <p className="hero-sub">
-                Self-organizing <strong>Rex</strong> task dispatcher and
-                in-place subscription router for <code>Claude Code</code>,{" "}
-                <code>Codex</code>, and <code>Antigravity</code>. Pool your
-                local accounts, route prompts into calm 2-pane splits, claim
-                earned resets, and swap across quota walls in the{" "}
-                <strong>same pane</strong>.
+                One continuous architecture for <code>Claude Code</code>,{" "}
+                <code>Codex</code>, and <code>Antigravity</code>. Start with the
+                zero-UI <Link to="/router" className="sl-link">Subscription &amp; Device Router</Link>{" "}
+                in any terminal, layer on{" "}
+                <Link to="/dispatch" className="sl-link">Floating Calm Dispatch</Link>{" "}
+                in <strong>Rex</strong> and <code>Vapor.app</code>, and keep
+                logins alive with{" "}
+                <Link to="/browser" className="sl-link">Vapor Browser</Link>.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
                   <span>Download</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
-                <Link
-                  to="/docs/$slug"
-                  params={{ slug: "getting-started" }}
-                  className="btn"
-                >
-                  <span>Docs</span>
+                <Link to="/router" className="btn">
+                  <span>Router</span>
+                </Link>
+                <Link to="/dispatch" className="btn">
+                  <span>Dispatch</span>
                 </Link>
                 <a
                   href={SITE_META.repoUrl}
@@ -405,33 +486,75 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. The Vapor Suite + 4x2 Quiet Capability Grid */}
+      {/* 5. One Architecture. Four Composable Surfaces. */}
       <section className="panel t-light">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">The Vapor Suite</div>
+          <div className="eyebrow-quiet">Composable by Design · Use One Surface or All Four</div>
           <div className="section-head">
             <h2 className="section-title">
-              Small, local-first tools that fit together cleanly.
+              One Architecture. Four Composable Surfaces.
             </h2>
             <p className="section-lead">
-              Use the CLI on its own, pair it with Rex and{" "}
-              <code>Vapor.app</code> on macOS, or add shared WebKit profiles and
-              reset plugins.
+              Every layer of Vapor stands on its own and composes cleanly when
+              you want the full workflow—from the zero-UI{" "}
+              <Link to="/router" className="sl-link">
+                Subscription &amp; Device Router
+              </Link>{" "}
+              and{" "}
+              <Link to="/dispatch" className="sl-link">
+                Floating Calm Dispatch
+              </Link>{" "}
+              to{" "}
+              <Link to="/browser" className="sl-link">
+                Vapor Browser
+              </Link>{" "}
+              and native{" "}
+              <Link to="/download" className="sl-link">
+                Vapor.app
+              </Link>
+              .
             </p>
           </div>
 
           <div className="cols-4">
+            {COMPOSABLE_SURFACES.map((surface) => (
+              <article key={surface.title} className="col-card">
+                <div className="eyebrow-quiet" style={{ marginBottom: 8 }}>
+                  {surface.eyebrow}
+                </div>
+                <h3>
+                  <Link to={surface.to} className="sl-link">
+                    {surface.title}
+                  </Link>
+                </h3>
+                <p>{surface.desc}</p>
+                <div className="col-meta" style={{ marginTop: "auto", paddingTop: 12 }}>
+                  <Link to={surface.to} className="sl-link">
+                    {surface.cta}
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="cols-4" style={{ marginTop: 28 }}>
             {SUITE_PROJECTS.map((project) => (
               <article key={project.name} className="col-card">
                 <h3>
-                  <a
-                    href={project.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="sl-link"
-                  >
-                    {project.name}
-                  </a>
+                  {project.internalTo ? (
+                    <Link to={project.internalTo} className="sl-link">
+                      {project.name}
+                    </Link>
+                  ) : (
+                    <a
+                      href={project.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="sl-link"
+                    >
+                      {project.name}
+                    </a>
+                  )}
                 </h3>
                 <p>{project.desc}</p>
                 <div className="col-meta">{project.meta}</div>
@@ -462,11 +585,15 @@ export function HomePage() {
               Get Vapor running in thirty seconds.
             </h2>
             <p className="section-lead">
-              Free, local-first, and formally verified. Read the latest{" "}
+              Free, local-first, and built for long agent runs. Explore{" "}
+              <Link to="/browser" className="sl-link">
+                Vapor Browser
+              </Link>
+              , read the latest{" "}
               <Link to="/updates" className="sl-link">
                 updates
-              </Link>{" "}
-              or inspect the live{" "}
+              </Link>
+              , or browse the{" "}
               <Link to="/buildlog" className="sl-link">
                 buildlog
               </Link>
@@ -478,15 +605,14 @@ export function HomePage() {
               <span>Download</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
-            <Link
-              to="/docs/$slug"
-              params={{ slug: "getting-started" }}
-              className="btn"
-            >
-              <span>Docs</span>
+            <Link to="/router" className="btn">
+              <span>Vapor Router</span>
             </Link>
-            <Link to="/lab" className="btn">
-              <span>3D &amp; 2D Mockup Lab</span>
+            <Link to="/dispatch" className="btn">
+              <span>Vapor Dispatch</span>
+            </Link>
+            <Link to="/browser" className="btn">
+              <span>Vapor Browser</span>
             </Link>
           </div>
         </div>

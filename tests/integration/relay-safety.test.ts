@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { createD1BillingStore, createInMemoryBillingStore, type BillingDeviceStore, type DeviceRecord } from "../../apps/web/src/server/billing-store.ts";
-import { UserPoolDO } from "../../apps/web/src/server/user-pool-do.ts";
+import { UserPoolDO, type UserPoolEnv } from "../../apps/web/src/server/user-pool-do.ts";
 import { createStripeCheckoutSession, ensureStripeCustomer, getOrCreateCheckout, handleStripeWebhookEvent } from "../../apps/web/src/server/stripe.ts";
-import { createSqliteD1Shim, createMockWebSocketPair, type MockWebSocket } from "../support/relay-runtime.ts";
+import { createSqliteD1Shim, createMockWebSocketPair, generateTestApnsKeyPair, type MockWebSocket } from "../support/relay-runtime.ts";
 
 const device = (id: string, accountId = "user", hostId: string | null = null): DeviceRecord => ({
   id, accountId, name: id, kind: hostId ? "mac" : "ios", hostId, tokenHash: `hash_${id}`,
   apnsToken: null, apnsEnvironment: null, lastSeenAtMs: 100, createdAtMs: 100, revokedAtMs: null,
 });
-async function relayHarness() {
+async function relayHarness(extra: Partial<UserPoolEnv> = {}) {
   const store = createInMemoryBillingStore();
   await store.upsertSubscription({ accountId: "user", plan: "pro", status: "active", updatedAtMs: 100 });
   for (const d of [device("host1", "user", "mac1"), device("host2", "user", "mac2"), device("phone")]) await store.insertDevice(d);
@@ -18,6 +18,7 @@ async function relayHarness() {
     __billingStore: store, __nowMs: () => 100,
     __createWebSocketPair() { const pair = createMockWebSocketPair(); sockets.push(pair[0]); return pair; },
     __createUpgradeResponse() { return new Response(null, { status: 200 }); }, __rpcTimeoutMs: 500,
+    ...extra,
   });
   const request = (path: string, id = "phone", init?: RequestInit) => relay.fetch(new Request(`https://vapor.town${path}`, {
     ...init, headers: { "x-vapor-account-id": "user", "x-vapor-device-id": id, ...(init?.headers ?? {}) },
@@ -60,7 +61,10 @@ it("rebinds a push token atomically across users and cannot steal it with a fore
     assert.equal((await store.listPushDevicesByAccount("other")).length, 1);
     assert.equal(await store.updateDevicePushToken("old", "other", token, "production", 102), false);
     assert.equal((await store.listPushDevicesByAccount("other")).length, 1);
-    await store.revokeDevice("new", "other", 103);
+    await store.updateDevicePushToken("new", "other", "b".repeat(64), "production", 103);
+    await store.clearDevicePushTokenIfMatch("new", token, "production");
+    assert.equal((await store.getDeviceById("new"))!.apnsToken, "b".repeat(64), "late rejection of an old APNs token cannot erase a newly registered token");
+    await store.revokeDevice("new", "other", 104);
     assert.equal((await store.listPushDevicesByAccount("other")).length, 0);
   } finally { db.close(); }
 });
@@ -190,4 +194,28 @@ it("rejects ambiguous task/account/project ownership without sending a mutation 
     assert.ok([409, 503].includes(response.status));
   }
   assert.deepEqual(h.sockets.map((socket) => socket.peer!.sent.length), before);
+});
+
+it("keeps RPC responses flowing while an APNs delivery remains pending", async () => {
+  const { pem } = await generateTestApnsKeyPair();
+  let started!: () => void, release!: () => void;
+  const pushStarted = new Promise<void>((resolve) => { started = resolve; });
+  const pushPending = new Promise<void>((resolve) => { release = resolve; });
+  const h = await relayHarness({ APNS_KEY_P8: pem, APNS_KEY_ID: "KEY1234567", APNS_TEAM_ID: "TEAM123456", APNS_BUNDLE_ID: "town.vapor.ios",
+    __fetchImpl: async () => { started(); await pushPending; return new Response(null, { status: 200 }); },
+  });
+  const host = h.sockets[0]!;
+  await h.store.updateDevicePushToken("phone", "user", "a".repeat(64), "production", 100);
+  host.send(JSON.stringify({ type: "host_hello", accounts: [{ id: "a" }], tasks: [{ id: "task" }] }));
+  await h.flush();
+  host.addEventListener("message", (event) => {
+    const rpc = JSON.parse(String(event.data));
+    if (rpc.type === "rpc_request") host.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: { focused: true } }));
+  });
+  try {
+    host.send(JSON.stringify({ type: "pool_event", event: { type: "limit_hit", account_id: "a", provider: "claude" } }));
+    await pushStarted;
+    const response = await h.request("/api/relay/v1/tasks/task/focus", "phone", { method: "POST" });
+    assert.equal(response.status, 200); assert.deepEqual(await response.json(), { focused: true });
+  } finally { release(); await h.flush(); }
 });

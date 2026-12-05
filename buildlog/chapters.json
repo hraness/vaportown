@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "meta": {
     "title": "Vapor Buildlog",
-    "subtitle": "Six repositories, 111 commits, one continuous afternoon of parallel agentic engineering.",
-    "thesis": "High-velocity agentic work looks chaotic if you read raw commit logs, yet remarkably deliberate when you zoom out to strategic waves. This chronicle rolls up every commit across the Vapor suite—linking straight to the diffs—to expose the architecture, synchronized fleet sweeps, and machine-enforced ratchets that kept six repos moving in lockstep.",
+    "subtitle": "Six repositories, 137 indexed commits, and 103 scoped human prompts.",
+    "thesis": "The Vapor suite develops across a Rust router, native Mac tools, shared diagrams, and a public web surface. These chapters group the commits into strategic waves so the links retain their context: what changed, which constraint it addressed, and how work in one repository enabled another.",
     "editorialVoice": "Clear-eyed systems journalism: zoom out to strategic intent, name the trade-offs, and keep every claim anchored to a verifiable commit.",
-    "updatedAt": "2026-12-04T19:22:00-04:00"
+    "updatedAt": "2026-12-04T21:11:20-04:00"
   },
   "chapters": [
     {
@@ -102,7 +102,27 @@
         }
       ],
       "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00"
+      "editedAt": "2026-12-04T19:22:00-04:00",
+      "prompts": [
+        {
+          "id": "w1-p1",
+          "timestamp": "2026-12-04T12:11:48-04:00",
+          "sessionKey": "9672ac",
+          "quote": "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor",
+          "words": 87,
+          "outcome": "Defined the steel thread: in-place PTY swap, Rex pairing, and public Rust workspace",
+          "habit": "Steel Thread"
+        },
+        {
+          "id": "w1-p2",
+          "timestamp": "2026-12-04T13:30:54-04:00",
+          "sessionKey": "9672ac",
+          "quote": "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+          "words": 114,
+          "outcome": "Codified the 5% formal verification rule and tiered CI pyramid across vapor & vaportown",
+          "habit": "Principles First"
+        }
+      ]
     },
     {
       "id": "02-carving-the-perimeter",
@@ -239,7 +259,27 @@
         }
       ],
       "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00"
+      "editedAt": "2026-12-04T19:22:00-04:00",
+      "prompts": [
+        {
+          "id": "w2-p1",
+          "timestamp": "2026-12-04T14:16:03-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)",
+          "words": 123,
+          "outcome": "Carved out hraness/vapor-browser as a standalone WKWebView daemon & MCP server",
+          "habit": "Clean Extraction"
+        },
+        {
+          "id": "w2-p2",
+          "timestamp": "2026-12-04T15:30:45-04:00",
+          "sessionKey": "e6f043",
+          "quote": "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)",
+          "words": 129,
+          "outcome": "Triggered the 5-repo Tufte/Alexander clarity pass and vapor-diagrams extraction",
+          "habit": "Taste Steering"
+        }
+      ]
     },
     {
       "id": "03-native-distribution-and-identity",
@@ -406,7 +446,27 @@
         }
       ],
       "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00"
+      "editedAt": "2026-12-04T19:22:00-04:00",
+      "prompts": [
+        {
+          "id": "w3-p1",
+          "timestamp": "2026-12-04T16:28:58-04:00",
+          "sessionKey": "e6f043",
+          "quote": "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos",
+          "words": 41,
+          "outcome": "23 seconds later switched panes to launch vapor-mac while 4-repo CI caching ran in parallel",
+          "habit": "10s Context Switch"
+        },
+        {
+          "id": "w3-p2",
+          "timestamp": "2026-12-04T16:58:28-04:00",
+          "sessionKey": "8172e9",
+          "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
+          "words": 69,
+          "outcome": "Locked in the Fresnel Clothoid Euler Spiral and rolled it across all 5 repos in 60 seconds",
+          "habit": "Fleet Sweep"
+        }
+      ]
     },
     {
       "id": "04-the-v02-rex-dispatch-pivot",
@@ -508,7 +568,27 @@
         }
       ],
       "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00"
+      "editedAt": "2026-12-04T19:22:00-04:00",
+      "prompts": [
+        {
+          "id": "w4-p1",
+          "timestamp": "2026-12-04T17:24:48-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks",
+          "words": 220,
+          "outcome": "Pivoted vapor, vapor-mac, vapor-diagrams, and vaportown to v0.2 self-organizing Rex dispatch",
+          "habit": "Product Pivot"
+        },
+        {
+          "id": "w4-p2",
+          "timestamp": "2026-12-04T17:37:36-04:00",
+          "sessionKey": "8172e9",
+          "quote": "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively",
+          "words": 45,
+          "outcome": "Pruned adjacent watermarks, created <VaporPlume />, and codified contrast rules in AGENTS.md",
+          "habit": "Visual Restraint"
+        }
+      ]
     },
     {
       "id": "05-fleet-wide-ratchets",
@@ -643,7 +723,27 @@
         }
       ],
       "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00"
+      "editedAt": "2026-12-04T19:22:00-04:00",
+      "prompts": [
+        {
+          "id": "w5-p1",
+          "timestamp": "2026-12-04T18:07:15-04:00",
+          "sessionKey": "8172e9",
+          "quote": "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies",
+          "words": 29,
+          "outcome": "Kicked off the 7-minute, 6-repo budgets.json + SHA-pinning + Dependabot sweep",
+          "habit": "Fleet Ratchet"
+        },
+        {
+          "id": "w5-p2",
+          "timestamp": "2026-12-04T18:25:08-04:00",
+          "sessionKey": "8172e9",
+          "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2",
+          "words": 23,
+          "outcome": "Cut main JS bundle by 43%, scope-gated Kani/TLA+/Lean CI, and enforced PoolReducer latency",
+          "habit": "2-Word Ratchet"
+        }
+      ]
     },
     {
       "id": "06-observability-and-edge-hardening",
@@ -750,7 +850,356 @@
         }
       ],
       "editor": "Antigravity",
-      "editedAt": "2026-12-04T19:22:00-04:00"
+      "editedAt": "2026-12-04T19:22:00-04:00",
+      "prompts": [
+        {
+          "id": "w6-p1",
+          "timestamp": "2026-12-04T18:52:04-04:00",
+          "sessionKey": "d22e9f",
+          "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast",
+          "words": 88,
+          "outcome": "Delivered vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
+          "habit": "Zero-Bug Dogfooding"
+        },
+        {
+          "id": "w6-p2",
+          "timestamp": "2026-12-04T19:12:11-04:00",
+          "sessionKey": "8172e9",
+          "quote": "propose more ... yes let's do it all of it",
+          "words": 9,
+          "outcome": "Triggered thin LTO, SVG XSS invariants, VaporMark lazy split, and verify-repo hygiene gates",
+          "habit": "2-Word Ratchet"
+        }
+      ]
+    },
+    {
+      "id": "07-superlogical-convergence-and-buildlog",
+      "index": "07",
+      "title": "The Superlogical Convergence, Visual QA & Recursive Buildlog",
+      "strategy": "Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.",
+      "narrative": [
+        "Several agent conversations overlap during this wave. In a 24-minute burst, vaportown drops react-aria-components entirely for zero-dependency WAI-ARIA primitives (-33% JS bundle, -82% modules), experiments with the Superlogical editorial aesthetic, then listens to the operator's gut check at 19:37 ('i kinda miss the old style') to synthesize the best of both worlds—restoring the Vapor Swiss-grid palette while preserving the new surfaces and 2D landing mockups. All five companion repos adopt the Ghostty/Superlogical README standard in unison at 19:29–19:30.",
+        "Meanwhile, vapor-mac races through v0.4.0 (obsidian FloatingPanel + headless Retina snapshot harness) and v0.5.0 (Rex-native matte charcoal UI + bundled OpenMono Nerd font), vapor enforces stripped release binary size budgets, vaportown wires ra visual journeys, and PR #47 lands this very /buildlog—closing the loop with a recursive chronicle of its own creation."
+      ],
+      "prompts": [
+        {
+          "id": "w7-p1",
+          "timestamp": "2026-12-04T19:22:42-04:00",
+          "sessionKey": "5413f3",
+          "quote": "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline",
+          "words": 160,
+          "outcome": "Birthed the incremental buildlog pipeline, multi-repo swimlane, and EDITORIAL.md playbook",
+          "habit": "Meta-Observability"
+        },
+        {
+          "id": "w7-p2",
+          "timestamp": "2026-12-04T19:37:25-04:00",
+          "sessionKey": "efb899",
+          "quote": "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here",
+          "words": 23,
+          "outcome": "Synthesized Vapor's Swiss-grid palette with Superlogical surfaces and verified visually (#49)",
+          "habit": "Taste Steering"
+        }
+      ],
+      "highlights": [
+        {
+          "label": "Zero-dep WAI-ARIA (-33% JS, -82% modules)",
+          "detail": "Replaces react-aria-components with bespoke accessible primitives, dropping main client gzip to 125 kB.",
+          "repo": "vaportown",
+          "sha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+          "prNumber": 45
+        },
+        {
+          "label": "Vapor.app v0.4.0 → v0.5.0 Rex-native UI",
+          "detail": "Ships obsidian FloatingPanel, headless Retina snapshot harness, matte charcoal UI, and bundled OpenMono Nerd.",
+          "repo": "vapor-mac",
+          "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "prNumber": 17
+        },
+        {
+          "label": "Recursive /buildlog launch",
+          "detail": "Ships the watermark-cached multi-repo buildlog, SVG swimlane, and editorial playbook to vapor.town/buildlog.",
+          "repo": "vaportown",
+          "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "prNumber": 47
+        },
+        {
+          "label": "Swiss-grid synthesis & ra visual QA",
+          "detail": "Restores Vapor's industrial palette while keeping new editorial surfaces and adds ra visual journey config.",
+          "repo": "vaportown",
+          "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "prNumber": 49
+        }
+      ],
+      "tags": [
+        "zero-dep-ui",
+        "vapor-mac",
+        "visual-qa",
+        "buildlog",
+        "binary-budgets"
+      ],
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "c9fc4ed62b56f273d8802ef552d5349540345bf8"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "9e02c8386fc65c572bc89906fae38d82db955fff"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b29915d22a55d00809e20e1b8e876e245cf4b880"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "a4dad2537846adcba1f88b745771980686065ae2"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "01d5eca0f702cfca876a1e7f773130b79afc281c"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "0ac709a29f4f79035151d112c6e838ad9edb960a"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "d1944c9a48a4a249caad6cc89ecb916c0ebefe7b"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "db139488c08e2bc248bff03d8aacec532b4bc69b"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba"
+        },
+        {
+          "repo": "vapor",
+          "sha": "a39078fe20cc4ab09e6d249728acdf5267d14d07"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "5e7776798521144bb1423eca17410eadec632f84"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-04T19:55:00-04:00"
+    },
+    {
+      "id": "08-public-surfaces-and-operating-feedback",
+      "index": "08",
+      "title": "Making the Suite Legible, Tightening the Feedback Loop",
+      "strategy": "Explain the distinct products on the public site, keep improving measured performance, and turn the build process itself into usable feedback.",
+      "narrative": [
+        "The next wave makes the product boundaries easier to understand. Dedicated Browser, Router, and Dispatch pages connect the native browser, subscription router, and Rex dispatcher to a shared story. The website adds a full-width 3D hero and launches Vapor Music as a separate instrument surface. On the native side, the browser gains its own icon and a clearer human handoff footer.",
+        "Operational work continues alongside the public surfaces. The core router and Swift tools tighten their performance ceilings, vapord orders projects by active Rex sessions, and visual QA catches small-screen glyph overlap and comment contrast. The first prompt telemetry reaches this buildlog; the operator then asks for a simpler view of shipping latency, change sizes, and session rhythm. The dashboard above responds by exposing measured distributions and their attribution coverage."
+      ],
+      "prompts": [
+        {
+          "id": "w8-metrics",
+          "timestamp": "2026-12-04T20:31:31-04:00",
+          "sessionKey": "5413f3",
+          "quote": "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity",
+          "words": 109,
+          "outcome": "Refocuses the buildlog on delivery latency, change sizes, prompt length, and observed session spans.",
+          "habit": "Ask for actionable measurements"
+        }
+      ],
+      "highlights": [
+        {
+          "label": "Explain the Router and Dispatch",
+          "detail": "Dedicated product pages connect the subscription router and self-organizing task dispatcher to the homepage.",
+          "repo": "vaportown",
+          "sha": "3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+          "prNumber": 54
+        },
+        {
+          "label": "Bring active projects forward",
+          "detail": "vapord orders projects by active Rex session, then recent modification time.",
+          "repo": "vapor",
+          "sha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+          "prNumber": 35
+        },
+        {
+          "label": "Close visual QA findings",
+          "detail": "Fixes narrow-screen glyph overlap and code-comment contrast.",
+          "repo": "vaportown",
+          "sha": "dbeecddf8869b6dff5c255c53eada06a60041cad",
+          "prNumber": 52
+        },
+        {
+          "label": "Launch Vapor Music",
+          "detail": "Adds the full-screen score instrument and a local history importer.",
+          "repo": "vaportown",
+          "sha": "bf314061deef4ed95fafd799ee93d1d427d04c5d",
+          "prNumber": 57
+        }
+      ],
+      "tags": [
+        "product-pages",
+        "performance-budgets",
+        "visual-qa",
+        "buildlog",
+        "music"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-browser",
+          "sha": "d6baa0926ea3826addde1dd0eacfdff6553234ac"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "2e9f8d59be0a34c2eeec4725454f19becc0c1514"
+        },
+        {
+          "repo": "vapor",
+          "sha": "b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "8283ba141cfe80db5538fa92c42b488200029de8"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "a8bb7d53771a169f5181f9e22096d89b97e26222"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "dbeecddf8869b6dff5c255c53eada06a60041cad"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "159472c0c8e2c017acf02d4a9f96fa124e8f9fd0"
+        },
+        {
+          "repo": "vapor",
+          "sha": "14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "3527d2a1a7bacf4022ac397e5b5658a96df9885d"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "d44d22f0f3881f5b4542ba8ee0cd97265b50cab3"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "bf314061deef4ed95fafd799ee93d1d427d04c5d"
+        }
+      ],
+      "editor": "Codex",
+      "editedAt": "2026-12-04T21:11:20-04:00"
+    }
+  ],
+  "habits": [
+    {
+      "id": "two-word-ratchet",
+      "title": "The Two-Word Ratchet Loop",
+      "metric": "Short follow-ups",
+      "summary": "Ask for a ranked audit, choose a wave, then use a brief follow-up to authorize implementation and another audit. The excerpts show this repeated loop across performance and build work.",
+      "quotes": [
+        "let's do all 5 of these, do all of them and then audit again and propose mroe",
+        "yes do all of wave 2",
+        "propose more",
+        "what's next"
+      ]
+    },
+    {
+      "id": "ten-second-conducting",
+      "title": "Switching Between Active Threads",
+      "metric": "Parallel conversations",
+      "summary": "Use waits in one repository to steer another conversation. Prompt timing reveals quick switches between sessions; the transcript excerpts explain what the operator was asking each one to do.",
+      "quotes": [
+        "while we wait can we audit ci and make sure it's as efficient as possible",
+        "ok yes do this with excellent parallelism like we've been doing like really swarming on it"
+      ]
+    },
+    {
+      "id": "high-leverage-taste",
+      "title": "High-Leverage Taste Nudges",
+      "metric": "Concrete visual references",
+      "summary": "Name a reference, point to a specific mismatch, and give the agent a clear direction. The Euler Spiral and iconography prompts show how a small amount of text can set a shared visual direction across surfaces.",
+      "quotes": [
+        "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place",
+        "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes"
+      ]
+    },
+    {
+      "id": "principles-before-ceremony",
+      "title": "Principles Before Ceremony",
+      "metric": "Reusable constraints",
+      "summary": "Pause early to codify the rules of engagement—frozen contracts, the 5% formal verification rule, SHA-pinned CI, and ratcheting budgets.json—so every subsequent prompt compounds on rails instead of accruing cleanup debt.",
+      "quotes": [
+        "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
+        "yes that's always what i want and that should be clear to you that you should always do this in vapor repos"
+      ]
+    },
+    {
+      "id": "adversarial-dogfooding",
+      "title": "Zero-Tolerance Dogfooding",
+      "metric": "Adversarial review default",
+      "summary": "Demand adversarial plan review, visual verification, and runtime observability upfront so agents catch their own regressions before the operator ever sees them—spawning vapor doctor, headless Retina snapshots, and ra journeys.",
+      "quotes": [
+        "ok make sure you dogfood super thoroughly so i don't run into any bugs you should catch all of them ahead of me",
+        "are you sure we have dogfooded sufficiently, also make sure we have amazing observability"
+      ]
+    }
+  ],
+  "featuredQuotes": [
+    {
+      "id": "fq-01",
+      "timestamp": "2026-12-04T12:26:19-04:00",
+      "sessionKey": "9672ac",
+      "quote": "let's go plain mit, is there an antigravity command to like swarm the build? you can just do it if you can",
+      "words": 38,
+      "outcome": "Kicked off Waves 0–3 in hraness/vapor (+47k lines, TLA+/Lean 4/Kani, PTY swap, Kitty TUI)",
+      "habit": "Swarm Dispatch"
+    },
+    {
+      "id": "fq-02",
+      "timestamp": "2026-12-04T16:58:28-04:00",
+      "sessionKey": "8172e9",
+      "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
+      "words": 69,
+      "outcome": "Triggered a 60-second synchronized brand rollout across all 5 repositories",
+      "habit": "Taste Steering"
+    },
+    {
+      "id": "fq-03",
+      "timestamp": "2026-12-04T18:25:08-04:00",
+      "sessionKey": "8172e9",
+      "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe",
+      "words": 17,
+      "outcome": "Launched the multi-wave optimization ratchet (-43% bundle, zero-dep WAI-ARIA, 50us reducer)",
+      "habit": "2-Word Ratchet"
+    },
+    {
+      "id": "fq-04",
+      "timestamp": "2026-12-04T18:52:04-04:00",
+      "sessionKey": "d22e9f",
+      "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely...",
+      "words": 88,
+      "outcome": "Spawned vapor doctor [--json] and vapor-mac v0.3.1 scenario driver + dogfood harness",
+      "habit": "Zero-Bug Dogfooding"
     }
   ]
 }
