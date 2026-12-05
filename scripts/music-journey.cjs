@@ -1,15 +1,23 @@
+// The Vapor Music journey: a link is a piece of music. Open one, hear it, watch it
+// grow, edit it, and recover from a link with nothing in it.
+//
+//   VAPOR_URL=http://127.0.0.1:PORT node scripts/music-journey.cjs
+//
+// Runs the project's pinned Playwright Chromium with real WebGL and real audio
+// synthesis (output muted). Checkpoint pictures go to RA_WALK_DIR.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {createHash} = require('node:crypto');
 const pw = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-core');
-const engine = process.env.VAPOR_BROWSER || 'chromium';
+
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
 const output = process.env.RA_WALK_DIR;
-const oldTake = '/music/v1.ATEAAAAEAAAEJMhyzgAgfgx0AiDeaJkB.yoWSDc52dZLK_QUbVQRQQWyUMT8a7WnWC7CzYXX2Tkk';
-// Seed 8 with the recorded conductor decisions that resolve the minor ii–V to G.
-const minorTake = '/music/v18.EggAAAAEBCsAAAAAAAAABAQrJAQrx_wcAAECASQEK1mJEQAfAAIkBCuz3zMAEQAMJAQrKCJXAAUAAyQEK6IdKAADAws.tNzNfl0s9zcvSxYgKGF1bH4mbxeKv_1CLvXLUhWa1j0';
+const software = process.platform === 'linux' || process.env.VAPOR_SOFTWARE_WEBGL === '1';
+// Twelve seconds: long enough to hear, short enough that autoplay has to act at once.
+const short = '/music/v19.Short-Walk/tempo=120/keys:epiano/bass:sub/A=chords:C,Am,F,G;keys:x---;bass:1---/B=A;chords:F,G;keys:x-x-';
+const signed = '/music/v1.ATEAAAAEAAAEJMhyzgAgfgx0AiDeaJkB.yoWSDc52dZLK_QUbVQRQQWyUMT8a7WnWC7CzYXX2Tkk';
 
+// Count what a page gives back when it is left, and tap the master output so sound can be measured while muted.
 async function observe(context) {
   await context.addInitScript(() => {
     const count = key => sessionStorage.setItem(key, Number(sessionStorage.getItem(key)) + 1);
@@ -39,374 +47,259 @@ async function observe(context) {
   });
 }
 
-async function tap(page, id) {
-  const control = typeof id === 'string' ? page.locator('#' + id) : id;
-  const b = await control.boundingBox();
-  assert.ok(b?.width && b?.height, 'Missing control ' + id);
-  const x = b.x + b.width / 2, y = b.y + b.height / 2;
-  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(x, y);
-  else await page.mouse.click(x, y);
-}
-async function ready(page, model = 'ready') {
-  try {
-    await page.waitForSelector('#field[data-graphics="ready"][data-model="' + model + '"]', {timeout: 30000});
-  } catch (error) {
-    const state = await page.evaluate(() => [location.href, document.title, document.querySelector('#field')?.dataset, document.getElementById('status')?.textContent]);
-    throw new Error('Score failed to open: ' + JSON.stringify(state), {cause: error});
+const field = (page, name) => page.locator('#field').getAttribute('data-' + name);
+const score = page => page.evaluate(() => decodeURI(location.pathname).slice('/music/'.length));
+async function ready(page) {
+  try { await page.waitForSelector('#field[data-graphics="ready"]', {timeout: 30000}); }
+  catch (error) {
+    const state = await page.evaluate(() => [location.href, document.title, {...document.querySelector('#field')?.dataset}, document.getElementById('unavailable')?.textContent]);
+    throw new Error('The player did not open: ' + JSON.stringify(state), {cause: error});
   }
+}
+async function tap(page, id) {
+  const control = page.locator('#' + id), box = await control.boundingBox();
+  assert.ok(box?.width && box?.height, 'Missing control ' + id);
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
 async function image(page, name) {
   if (!output) return;
   await fs.mkdir(output, {recursive: true});
   await page.screenshot({path: path.join(output, name)});
 }
-async function play(page) {
-  await tap(page, 'play');
-  await page.waitForSelector('#field[data-playing="true"]');
+/** The loudest sample at the master output right now, once there is one. */
+async function sounding(page) {
   const peak = await page.waitForFunction(() => {
     if (!window.musicAnalyser) return false;
     const pcm = new Float32Array(window.musicAnalyser.fftSize);
     window.musicAnalyser.getFloatTimeDomainData(pcm);
     const peak = Math.max(...pcm.map(Math.abs));
     return peak > .001 && peak;
-  }, undefined, {timeout: 20000});
-  return await peak.jsonValue();
+  }, undefined, {timeout: 20000, polling: 50});
+  return peak.jsonValue();
+}
+const time = page => field(page, 'time').then(Number);
+const until = (page, seconds, timeout = 40000) => page.waitForFunction(t => Number(document.getElementById('field').dataset.time) >= t, seconds, {timeout});
+/** The roll has drawn something other than its background. */
+async function drawn(page) {
+  const shot = await page.locator('#field').screenshot(), {width, height, colours} = await page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/png'}));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    const {data} = context.getImageData(0, 0, bitmap.width, bitmap.height), colours = new Set();
+    for (let i = 0; i < data.length; i += 4 * 97) colours.add((data[i] >> 4) << 8 | (data[i + 1] >> 4) << 4 | data[i + 2] >> 4);
+    return {width: bitmap.width, height: bitmap.height, colours: colours.size};
+  }, [...shot]);
+  assert.ok(width > 200 && height > 200 && colours > 12, `The roll looks empty (${colours} colours)`);
+  return colours;
 }
 
-async function fieldFixture(page, edition, seed, atmosphere) {
-  return page.evaluate(async ({edition, seed, atmosphere}) => {
-    const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
-    const {createScore, addressOf, midiFile} = await import(new URL('../../score.mjs', app));
-    const {environmentRegions, createInstrument} = await import(new URL('../../sound.mjs', app));
-    const score = createScore({edition, seed, blend: 3, harmony: 3, density: 3, atmosphere});
-    const bars = [...score.nextPair(), ...score.nextPair()];
-    let start = 0;
-    const records = bars.map(bar => {
-      const at = start;
-      start += bar.beats * 60 / bar.qpm;
-      return {bar, start: at};
-    });
-    const regions = environmentRegions(records);
-    const path = (await addressOf(score.take())).replace('/musicbox/', '/music/');
-    // The independent native render isolates the environmental channel, while
-    // the real player below renders the original, complete signed performance.
-    const ctx = new OfflineAudioContext(2, Math.ceil((start + .8) * 16000), 16000);
-    const instrument = createInstrument(ctx);
-    for (const {bar, start} of records) instrument.bar({...bar, notes: [], pedals: []}, start);
-    const first = regions[0], inside = first && (first.start + Math.min(first.end, start)) / 2;
-    const reading = first ? instrument.environmentAt(inside)[0] : null;
-    const out = await ctx.startRendering(), pcm = out.getChannelData(0);
-    const rms = time => {
-      const offset = Math.round(time * out.sampleRate), length = Math.min(1600, pcm.length - offset);
-      let sum = 0;
-      for (let i = offset; i < offset + length; i++) sum += pcm[i] ** 2;
-      return Math.sqrt(sum / length);
-    };
-    const body = first ? rms(inside) : rms(.3);
-    instrument.close();
-    const noField = bars.map(({environment, shoreSeed, ...bar}) => bar);
-    const equalMidi = String(midiFile(bars)) === String(midiFile(noField));
-    return {path, regions, body, reading, equalMidi};
-  }, {edition, seed, atmosphere});
-}
-
-async function walkField(page) {
-  const fixtures = [];
-  for (const [edition, seed, atmosphere, kind] of [
-    [17, 9, 3, 'brook'], [16, 3, 3, 'insects'], [16, 14, 3, 'wind'], [16, 12, 3, 'surf'],
-    [15, 2, 3, 'shore'], [14, 2, 3, 'shore'], [13, 2, 3, 'shore'], [17, 9, 0], [17, 9, 4]
-  ]) {
-    const f = await fieldFixture(page, edition, seed, atmosphere);
-    assert.ok(f.equalMidi);
-    if (kind) {
-      assert.equal(f.regions[0]?.kind, kind);
-      assert.equal(f.reading?.kind, kind);
-      assert.ok(f.reading.gain > 0 && f.body > .000005, JSON.stringify([edition, seed, f]));
-    } else {
-      assert.equal(f.regions.length, 0);
-      assert.equal(f.body, 0);
-    }
-    fixtures.push(f);
-  }
-  const [brook, insects, , , shore] = fixtures;
-  await page.goto(base + brook.path);
-  await ready(page);
-  const event = page.getByRole('button', {name: /^Brook, bar /}).first();
-  await event.waitFor();
-  assert.equal(await page.locator('#field').getAttribute('data-environment'), '');
-  const lane = await event.boundingBox(), canvas = await page.locator('#field').boundingBox();
-  let pitched = false;
-  for (const dy of [15, 23, 32]) {
-    for (const x of [.29, .45, .57, .70]) {
-      await page.touchscreen.tap(canvas.x + canvas.width * x, lane.y - dy);
-      if (/[A-G][#♭♯]?\d/.test(await page.locator('#note').textContent())) { pitched = true; break; }
-    }
-    if (pitched) break;
-  }
-  assert.ok(pitched, 'An exposed pitched note above the unpitched timeline can still be picked');
-  await tap(page, event);
-  await page.waitForSelector('#environment-events button[aria-pressed="true"]', {timeout: 4000});
-  assert.match(await page.locator('#note').textContent(), /Brook, bar 2, beat .*seconds, pan .*right/);
-  await image(page, '06-environment-score.png');
-  await tap(page, event);
-  await play(page);
-  await page.waitForSelector('#field[data-environment="brook"]');
-  const reading = await page.locator('#environment-readout').textContent();
-  assert.match(reading, /Brook.*gain -\d+ dB.*right/);
-  await image(page, '07-environment-mixer.png');
-  await page.waitForSelector('#field[data-environment=""]');
-  await tap(page, 'play');
-  await page.waitForSelector('#field[data-playing="false"]');
-  assert.match(await page.locator('#environment-readout').textContent(), /paused/i);
-  await page.waitForFunction(() => document.getElementById('status').textContent.includes('Replay link in address bar'));
-  const revision = new URL(page.url()).pathname;
-  await page.reload();
-  await ready(page);
-  assert.equal(new URL(page.url()).pathname, revision);
-  await page.goto(base + shore.path);
-  await ready(page);
-  assert.ok(await page.getByRole('button', {name: /^Shore wash, bar /}).count());
-  await play(page);
-  await page.waitForSelector('#field[data-environment="shore"]');
-  assert.match(await page.locator('#environment-readout').textContent(), /Shore wash.*gain/);
-  await page.goBack();
-  await page.waitForURL(url => url.pathname === revision);
-  await ready(page);
-  assert.equal(new URL(page.url()).pathname, revision);
-  assert.equal(await page.locator('#field').getAttribute('data-environment'), '');
-  for (const rest of fixtures.slice(-2)) {
-    await page.goto(base + rest.path);
-    await ready(page);
-    assert.equal(await page.locator('#environment-events button').count(), 0);
-    await tap(page, 'environment-channel');
-    await page.waitForFunction(() => document.getElementById('note').textContent.includes('Quiet'), undefined, {timeout: 4000});
-  }
-  await page.goto(base + insects.path);
-  await ready(page);
-  await page.setViewportSize({width: 480, height: 280});
-  await page.waitForSelector('#field[data-viewport^="480x"]');
-  for (const control of ['rack', 'environment-channel', 'harmony', 'atmosphere']) {
-    const rect = await page.locator('#' + control).boundingBox();
-    assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= 280 && rect.x >= 0 && rect.x + rect.width <= 480, control);
-  }
-  await tap(page, 'environment-channel');
-  await page.waitForFunction(() => document.getElementById('note').textContent.includes('Quiet'));
-  await page.setViewportSize({width: 320, height: 568});
-  return {reading, audible: fixtures.slice(0, 7).map(f => [f.reading.kind, Number(f.body.toFixed(6))]),
-    rests: fixtures.slice(-2).map(f => f.body)};
-}
-
-async function walkMotif(desktop, signedPage) {
-  const fixture = await signedPage.evaluate(async () => {
-    const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
-    const {createScore, addressOf} = await import(new URL('../../score.mjs', app));
-    const {performedDirections} = await import(new URL('player.mjs', app));
-    const written = seed => createScore({edition: 17, seed, blend: 3, harmony: 3, density: 3, atmosphere: 1});
-    const score = written(2), bars = Array.from({length: 4}, () => score.nextPair()).flat();
-    const response = written(5).nextPair()[1];
-    return {path: (await addressOf(score.take())).replace('/musicbox/', '/music/'),
-      statements: [bars[0], bars[1], bars[2], bars[5], bars[6], bars[7], response].map(bar => performedDirections(bar).map(row => row.value))};
-  });
-  assert.deepEqual(fixture.statements, [['Introduce the theme'], [], ['Sequence the pitches'],
-    ['Fragment the theme'], [], ['Interrupt the resolution'], ['Echo the previous theme']]);
-  await desktop.goto(base + fixture.path);
-  await ready(desktop);
-  await tap(desktop, 'direction');
-  await desktop.waitForFunction(() => document.getElementById('conductor').textContent.includes('Introduce the theme'));
-  await play(desktop);
-  await desktop.waitForFunction(() => document.getElementById('field').dataset.bar === '5' &&
-    document.getElementById('conductor').textContent.includes('Fragment the theme') &&
-    document.getElementById('conductor').textContent.includes('Predominant'), undefined, {timeout: 35000});
-  await image(desktop, '08-phrase-direction.png');
-  await desktop.waitForFunction(() => document.getElementById('field').dataset.bar === '7' &&
-    document.getElementById('conductor').textContent.includes('Interrupt the resolution'), undefined, {timeout: 15000});
-  await tap(desktop, 'play');
-}
-
-async function walkPop(desktop) {
-  const fixtures = await desktop.evaluate(async () => {
-    const entry = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
-    const {createScore, addressOf} = await import(new URL('../../score.mjs', entry));
-    const {barEffects} = await import(new URL('effect-moves.mjs', entry));
-    const make = async seed => {
-      const score = createScore({edition: 18, seed});
-      const bars = Array.from({length: 4}, () => score.nextPair()).flat();
-      const fill = bars.find(bar => bar.notes.some(note => note.popRole === 'kit answer'));
-      const toms = fill ? [...new Set(barEffects(fill, 0, new Map()).events
-        .map(move => move.instrument).filter(name => /tom/i.test(name)))] : [];
-      return {path: await addressOf(score.take()), family: bars[0].writing, toms};
-    };
-    return [await make(4), await make(16)];
-  });
-  for (const fixture of fixtures) {
-    await desktop.goto(base + fixture.path);
-    await ready(desktop);
-    await desktop.waitForSelector('#field[data-arrangement="' + fixture.family + '"]');
-    const roster = await desktop.locator('#mixer-roster').textContent();
-    assert.match(roster, /Contour bass/);
-    assert.ok(await play(desktop) > .001);
-    if (fixture.family === 'city-pop') {
-      assert.match(roster, /Bell electric piano/);
-      await tap(desktop, 'direction');
-      await desktop.waitForFunction(() => document.getElementById('conductor').textContent.includes('Tonic colour'));
-      await image(desktop, '09-city-pop.png');
-    } else {
-      assert.match(roster, /Toms · Circuit kit/);
-      assert.deepEqual(fixture.toms, ['Low tom', 'Low-mid tom']);
-      await desktop.waitForFunction(() => document.getElementById('field').dataset.bar === '6',
-        undefined, {timeout: 35000});
-      await image(desktop, '10-electronic-kit.png');
-    }
-    await tap(desktop, 'play');
-  }
-  await desktop.goto(base + minorTake);
-  await ready(desktop);
-  const cadenceSymbols = await desktop.evaluate(async () => {
-    const entry = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
-    const faces = await (await fetch(new URL('type.json', entry))).json();
-    return faces.every(({glyphs}) => glyphs['ø'] && glyphs['♭']);
-  });
-  assert.ok(cadenceSymbols, 'The served score atlas must draw the half-diminished and flat signs');
-  await tap(desktop, 'direction');
-  await play(desktop);
-  for (const [number, chord] of [[6, 'Aø7'], [7, 'D7♭9'], [8, 'Gm6/9']]) {
-    await desktop.waitForFunction(([number, chord]) =>
-      Number(document.getElementById('field').dataset.bar) + 1 === number &&
-      document.getElementById('conductor').textContent.endsWith('. ' + chord),
-      [number, chord], {timeout: 25000});
-    if (number === 6) await image(desktop, '11-minor-cadence.png');
-  }
-  await tap(desktop, 'play');
+/** How much of the road ahead (the upper part of the roll) has notes on it, as a fraction of its pixels. */
+async function ahead(page) {
+  const shot = await page.locator('#field').screenshot();
+  return page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/png'}));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    const top = Math.round(bitmap.height * .15), rows = Math.round(bitmap.height * .4), {data} = context.getImageData(0, top, bitmap.width, rows);
+    let lit = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.max(data[i], data[i + 1], data[i + 2]) > 110) lit++;
+    return lit / (data.length / 4);
+  }, [...shot]);
 }
 
 async function run() {
-  const browser = await pw[engine].launch(engine === 'chromium' ? {
-    executablePath: process.env.VAPOR_CHROMIUM || pw.chromium.executablePath(),
-    args: ['--mute-audio', '--use-gl=angle', '--use-angle=metal'],
-  } : {});
-  try {
-    const context = await browser.newContext({viewport: {width: 1280, height: 800}, acceptDownloads: true});
+  const executablePath = pw.chromium.executablePath();
+  assert.ok(!/Google Chrome\.app/.test(executablePath), 'The journey runs the pinned browser, never the installed Chrome');
+  const browser = await pw.chromium.launch({
+    executablePath,
+    args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-features=PaintHolding,MacAppCodeSignClone',
+      ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--use-angle=metal'])],
+  });
+  console.log(JSON.stringify({browser: browser.version(), executablePath, software}));
+  const exceptions = [], foreign = [];
+  const watch = async context => {
     await observe(context);
-    const urls = [], exceptions = [];
     await context.route('**/*', route => {
-      const u = new URL(route.request().url());
-      urls.push(u);
-      if (u.protocol === 'http:' || u.protocol === 'https:') {
-        if (u.origin !== new URL(base).origin) return route.abort();
-      }
+      const url = new URL(route.request().url());
+      if (/^https?:$/.test(url.protocol) && url.origin !== new URL(base).origin) { foreign.push(url.href); return route.abort(); }
       return route.continue();
     });
+  };
+  try {
+    const context = await browser.newContext({viewport: {width: 1280, height: 800}, acceptDownloads: true});
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: new URL(base).origin});
+    await watch(context);
     const page = await context.newPage();
-    page.on('pageerror', e => { exceptions.push(e.message); console.error(e.message); });
+    page.on('pageerror', error => { exceptions.push(error.message); console.error(error.message); });
+
+    // 1. Music from the site's navigation: a new piece, written here, with its link in the address bar.
     await page.goto(base);
-    await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).waitFor();
-    assert.equal(urls.filter(u => u.pathname.startsWith('/music-assets/')).length, 0);
     await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).click();
     await ready(page);
-    assert.match(page.url(), /\/music\/v18\./);
-    assert.equal(await page.title(), 'Vapor Music · Vapor Town');
-    assert.match(await page.locator('#field').getAttribute('data-arrangement'),
-      /^(phase|nocturne|breakbeat|dialogue|chorale|counterpoint|city-pop|electro-pop)$/);
-    const grain = await page.evaluate(async () => {
-      const app = new URL(document.querySelector('script[data-player]').dataset.player, location.href);
-      const {barEffects, effectReader, parameterCount} = await import(new URL('effect-moves.mjs', app));
-      const {createBar} = await import(new URL('../../score.mjs', app));
-      const hit = {voice: 6, instrument: 'drum-kit', pitch: 38, velocity: 71, length: .1, at: 0};
-      const bar = createBar({notes: [{...hit, grain: {motion: 'reverse', seed: 8, amount: .4}},
-        {...hit, at: .25}]});
-      const memory = new Map(), event = barEffects(bar, 0, memory);
-      const first = event.events.find(e => e.column === 8);
-      const read = effectReader();
-      const active = time => read(event, time).values.has(first.slot);
-      return [first.touched, first.from, active(0), active(.25 * 60 / bar.qpm),
-        active(first.until + .01), parameterCount(15), parameterCount(16)];
-    });
-    assert.deepEqual(grain, [true, 0, true, true, false, 8, 9]);
-    assert.deepEqual(await page.locator('#field').evaluate(el =>
-      ['blend', 'harmony', 'density', 'atmosphere'].map(id => el.dataset[id])), ['3','3','3','1']);
-    await tap(page, page.locator('#styles button').last());
-    await page.waitForSelector('#field[data-blend="4"]');
-    const peak = await play(page);
-    await page.waitForSelector('#field[data-worker-zones]:not([data-worker-zones="0"])');
+    await page.waitForURL(url => url.pathname.startsWith('/music/v19.'));
+    const first = await score(page);
+    assert.equal(await field(page, 'score'), first, 'The address is the score');
+    assert.ok(Number(await field(page, 'notes')) > 20);
+    const parts = await page.locator('#parts button').count();
+    assert.ok(parts >= 1, 'Every part is named in the legend');
+    assert.ok((await page.locator('#title').textContent()).trim().length > 1);
+    await tap(page, 'play');
+    await page.waitForSelector('#field[data-playing="true"]');
+    const peak = await sounding(page);
+    await until(page, 2.5);
+    const colours = await drawn(page);
+    // Every part that is sounding says so, and names the effects on it.
+    assert.ok(await page.locator('#parts button:not(.resting)').count() >= 1);
+    assert.ok(await page.locator('.words .scene').count() >= 1, 'Scenes are named on the roll');
+    assert.ok(await page.locator('.words .pad').count() + await page.locator('.words .chord').count() >= 1);
     await image(page, '01-playing.png');
+    // Selecting a part dims the others; selecting it again brings them back.
+    await page.locator('#parts button').first().click();
+    assert.equal(await page.locator('#parts button[aria-pressed="true"]').count(), 1);
+    await page.locator('#parts button').first().click();
+    assert.equal(await page.locator('#parts button[aria-pressed="true"]').count(), 0);
     await tap(page, 'play');
     await page.waitForSelector('#field[data-playing="false"]');
-    await tap(page, 'legend');
-    await page.waitForFunction(() => !document.getElementById('midi').hidden);
-    const signed = new URL(page.url()).pathname;
-    const expected = await page.evaluate(async source => {
-      const entry = new URL('../../score.mjs', new URL(document.querySelector('script[data-player]').dataset.player, location.href));
-      const {readAddress, Score, midiFile} = await import(entry.href);
-      const take = await readAddress(source), score = Score.fromAddress(take);
-      const bars = take.entries.length ? take.entries.flatMap(instruction => score.playEntry(instruction)) : score.pair();
-      const bytes = midiFile(bars);
-      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
-    }, signed);
-    const downloadEvent = page.waitForEvent('download');
+    const paused = await time(page);
+    await page.waitForTimeout(400);
+    assert.equal(await time(page), paused, 'Pause holds the clock');
+
+    // 2. A short link with autoplay on: the piece is extended before it runs out, and the link grows with it.
+    await page.goto(base + short);
+    await ready(page);
+    assert.equal(await score(page), short.slice('/music/'.length));
+    assert.equal(await field(page, 'autoplay'), 'true');
+    assert.equal(await field(page, 'scenes'), '2');
+    await tap(page, 'play');
+    await page.waitForSelector('#field[data-grown]', {timeout: 15000});
+    const grown = await score(page), written = await field(page, 'grown');
+    assert.ok(grown.startsWith('v19.Short-Walk/') && grown.length > short.length - 7 && grown.includes('/' + written + '='), 'The new scene is in the link: ' + grown);
+    assert.ok(Number(await field(page, 'scenes')) > 2);
+    assert.ok(await page.locator('#timeline button.grown').count() >= 1, 'The timeline marks what autoplay wrote');
+    await until(page, 12.6);
+    assert.equal(await field(page, 'playing'), 'true', 'The music carries on past where the link used to end');
+    assert.equal(await field(page, 'scene'), written);
+    const grownPeak = await sounding(page);
+    // What autoplay wrote is drawn on the road ahead, not only heard.
+    const road = await ahead(page);
+    assert.ok(road > .004, 'The new scene is on the roll: ' + road);
+    await image(page, '02-autoplay.png');
+
+    // 3. Autoplay off: the same link plays to its written end and stops there.
+    await page.locator('label[for="autoplay"], .switch').first().click();
+    await page.waitForSelector('#field[data-autoplay="false"]');
+    await page.goto(base + short);
+    await ready(page);
+    assert.equal(await field(page, 'autoplay'), 'false', 'The choice is remembered');
+    await tap(page, 'play');
+    await page.waitForSelector('#field[data-playing="true"]');
+    await page.locator('#timeline button').last().click();      // jump to the last scene
+    await until(page, 8.2);
+    await page.waitForFunction(() => document.getElementById('next').textContent === 'Ends here', undefined, {timeout: 15000});
+    await image(page, '03-ends.png');
+    await page.waitForSelector('#field[data-playing="false"]', {timeout: 20000});
+    assert.equal(await score(page), short.slice('/music/'.length), 'Nothing was added');
+    assert.equal(await field(page, 'scenes'), '2');
+    assert.equal(await field(page, 'grown'), null);
+
+    // 4. The score is text. A slip is named as it is typed; a correction plays at once and becomes the link.
+    await tap(page, 'edit');
+    await page.waitForSelector('#editor:not([hidden])');
+    const text = page.locator('#text'), original = await text.inputValue();
+    assert.match(original, /^v19\.Short-Walk\ntempo=120\n/);
+    assert.match(original, /\nA=chords:C,Am,F,G;\n {2}keys:x---;\n/, 'A scene is spread over lines, one part to a line');
+    await text.fill(original.replace('keys:epiano', 'keys:epianoo'));
+    await page.waitForFunction(() => /epianoo/.test(document.getElementById('warnings').textContent));
+    await image(page, '04-editor.png');
+    await text.fill(original.replace('tempo=120', 'tempo=96').replace('keys:epiano', 'keys:vibes'));
+    await page.waitForFunction(() => !document.getElementById('warnings').children.length);
+    await tap(page, 'apply');
+    await page.waitForURL(url => url.pathname.includes('/tempo=96/') && url.pathname.includes('/keys:vibes/'));
+    await page.waitForSelector('#field[data-playing="true"]');
+    assert.match(await page.locator('#meta').textContent(), /96 bpm/);
+    const download = page.waitForEvent('download');
     await tap(page, 'midi');
-    const file = await downloadEvent;
-    const midi = await fs.readFile(await file.path());
+    const midi = await fs.readFile(await (await download).path());
     assert.equal(midi.toString('ascii', 0, 4), 'MThd');
-    assert.equal(createHash('sha256').update(midi).digest('hex'), expected);
-    await tap(page, 'history');
-    const transfer = page.getByRole('link', {name: 'Import history'});
-    await transfer.waitFor();
-    await image(page, '02-history.png');
-    await transfer.click();
-    await page.waitForURL('**/music/transfer');
-    assert.equal(await page.locator('a[href="https://portal.toys/music/transfer"]').count(), 1);
-    const disposed = await page.evaluate(() => ['closedAudio', 'closedWorkers', 'closedGraphics'].map(key => Number(sessionStorage.getItem(key))));
-    assert.ok(disposed[0] >= 1 && disposed[1] >= 2 && disposed[2] >= 1, 'Disposed audio, workers, graphics: ' + disposed);
+    await tap(page, 'copytext');
+    await page.waitForFunction(() => document.getElementById('status').textContent === 'Link copied');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.evaluate(() => location.href));
+    await tap(page, 'close');
+    // Back returns to the link as it was before the edit.
     await page.goBack();
+    await page.waitForFunction(expected => decodeURI(location.pathname) === expected, short);
+    await page.waitForFunction(() => /120 bpm/.test(document.getElementById('meta').textContent));
+
+    // 5. The guide: the language, a score to try, and the skill for an agent.
+    await page.getByRole('link', {name: 'Docs', exact: true}).click();
+    await page.waitForURL(base + '/music/docs');
+    const released = await page.evaluate(() => ['closedAudio', 'closedWorkers', 'closedGraphics'].map(key => Number(sessionStorage.getItem(key))));
+    assert.ok(released.every(n => n >= 1), 'Leaving the player releases audio, workers and graphics: ' + released);
+    await page.waitForSelector('html[data-docs="ready"]', {timeout: 20000});
+    for (const heading of ['The score language', 'Composing', 'Instruments']) assert.ok(await page.getByRole('heading', {name: new RegExp('^' + heading)}).count(), heading);
+    await page.evaluate(() => { window.musicAnalyser = null; });
+    await page.locator('#try-play').click();
+    const docsPeak = await sounding(page);
+    await page.locator('#try-play').click();
+    assert.match(await page.locator('#try-open').getAttribute('href'), /^\/music\/v19\.First-Light\//);
+    await page.locator('#copy-skill').click();
+    await page.waitForFunction(() => document.getElementById('copy-skill').textContent === 'Copied');
+    const skill = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(skill, /^---\nname: vapor-music\n/);
+    assert.match(skill, /v19\./);
+    await image(page, '05-docs.png');
+    await page.locator('#try-open').click();
     await ready(page);
-    assert.equal(new URL(page.url()).pathname, signed);
-    assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
-    await tap(page, 'newscore');
-    await page.waitForURL(url => url.pathname.startsWith('/music/v18.') && url.pathname !== signed);
-    await ready(page);
-    assert.equal(await page.locator('#field').getAttribute('data-blend'), '4');
-    await page.getByRole('link', {name: 'Vapor Town', exact: true}).click();
-    await page.waitForURL(base + '/');
-    const phone = await browser.newContext({viewport: {width: 320, height: 568}, hasTouch: true, deviceScaleFactor: 1});
-    await observe(phone);
-    await phone.route('**/models/*.bin', route => route.abort());
+    assert.match(await score(page), /^v19\.First-Light\//);
+
+    // 6. Recovery, on a phone: a link with no music in it is shown as text with what is wrong, and New still works.
+    const phone = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 2});
+    await watch(phone);
     const mobile = await phone.newPage();
-    await mobile.goto(base + oldTake);
-    await ready(mobile, 'offline');
-    assert.equal(await mobile.locator('#field').getAttribute('data-arrangement'), null);
-    assert.equal(new URL(mobile.url()).pathname, oldTake);
-    const offlinePeak = await play(mobile);
-    await tap(mobile, 'play');
-    await mobile.waitForSelector('#field[data-playing="false"]');
-    await tap(mobile, 'legend');
-    await mobile.waitForSelector('#legend[aria-expanded="true"]');
-    await image(mobile, '03-phone.png');
-    await phone.unroute('**/models/*.bin');
-    await tap(mobile, 'retry');
+    mobile.on('pageerror', error => { exceptions.push(error.message); console.error(error.message); });
+    const lost = '/music/v19.Lost-Song/tempo=100/keys:piano';
+    await mobile.goto(base + lost);
     await ready(mobile);
-    await mobile.goto(base + oldTake.slice(0, -2) + 'xx');
-    await mobile.getByRole('link', {name: 'Open a new score'}).waitFor();
-    await image(mobile, '04-recovery.png');
-    await mobile.getByRole('link', {name: 'Open a new score'}).click();
-    await ready(mobile);
-    assert.equal(await mobile.locator('#field').getAttribute('data-blend'), '3');
-    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 320);
-    await image(mobile, '05-mobile-rack.png');
-    const restoredScore = new URL(mobile.url()).pathname;
-    await phone.route('**/runtime/musicbox/app.mjs', route => route.abort());
+    await mobile.waitForSelector('#editor:not([hidden])');
+    assert.equal(await field(mobile, 'silent'), 'true');
+    assert.equal(decodeURI(new URL(mobile.url()).pathname), lost, 'A damaged link is left as it was written');
+    assert.match(await mobile.locator('#warnings').textContent(), /no scenes/);
+    assert.match(await mobile.locator('#text').inputValue(), /keys:piano/);
+    await image(mobile, '06-recovery.png');
+    await mobile.locator('#text').fill('v19.Lost-Song\ntempo=100\nkeys:piano\nA=chords:C,F;\n  keys:x---');
+    await tap(mobile, 'apply');
+    await mobile.waitForSelector('#field[data-silent="false"][data-playing="true"]');
+    await sounding(mobile);
+    await tap(mobile, 'close');
+    await tap(mobile, 'newscore');
+    await mobile.waitForURL(url => url.pathname.startsWith('/music/v19.') && !url.pathname.includes('Lost-Song'));
+    await mobile.waitForSelector('#field[data-playing="true"]');
+    await until(mobile, 1.5);
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390, 'Nothing spills off a phone');
+    await drawn(mobile);
+    await image(mobile, '07-phone.png');
+    // The player itself fails to arrive: say so and offer to reload the same link.
+    const kept = new URL(mobile.url()).pathname;
+    await phone.route('**/open/app.mjs', route => route.abort());
     await mobile.reload();
     await mobile.getByRole('button', {name: 'Reload score'}).waitFor();
-    await phone.unroute('**/runtime/musicbox/app.mjs');
+    await phone.unroute('**/open/app.mjs');
     await mobile.getByRole('button', {name: 'Reload score'}).click();
     await ready(mobile);
-    assert.equal(new URL(mobile.url()).pathname, restoredScore);
-    const field = await walkField(mobile);
-    await walkMotif(page, mobile);
-    await walkPop(page);
-    assert.deepEqual(urls.filter(u => u.hostname.endsWith('portal.toys')), []);
+    assert.equal(new URL(mobile.url()).pathname, kept);
+
+    // 7. A signed link from an earlier edition still opens the desk it was made on.
+    await page.goto(base + signed);
+    await page.waitForSelector('#field[data-graphics="ready"][data-model]', {timeout: 30000});
+    assert.equal(new URL(page.url()).pathname, signed);
+    assert.match(await page.locator('script[data-player]').getAttribute('data-player'), /\/runtime\/musicbox\/app\.mjs$/);
+    await image(page, '08-signed.png');
+
     assert.deepEqual(exceptions, []);
-    assert.ok(urls.some(u => u.pathname.endsWith('/three.mjs')));
-    console.log(JSON.stringify({engine, field, peak, offlinePeak, midiBytes: midi.length, disposed, model: 'online/offline/recovered', phone: '320x568'}));
+    assert.deepEqual(foreign, [], 'The player asks nothing of any other site');
+    console.log(JSON.stringify({peak, grownPeak, docsPeak, colours, road, parts, written, midiBytes: midi.length, released, phone: '390x844'}));
+    await phone.close(); await context.close();
   } finally { await browser.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
