@@ -362,6 +362,8 @@ export function StageWebGL({
   const [journalOpen, setJournalOpen] = useState(false);
   // The spyglass: a closer look at Vapor Town.
   const [spyglass, setSpyglass] = useState(false);
+  const [spyCanPan, setSpyCanPan] = useState(false);
+  const [spyDragging, setSpyDragging] = useState(false);
   const [townLine, setTownLine] = useState("Vapor Town");
   const journalId = useId();
   const hudRef = useRef<HTMLDivElement | null>(null);
@@ -388,7 +390,10 @@ export function StageWebGL({
   useEffect(() => {
     if (!journalOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") setJournalOpen(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      setJournalOpen(false);
     };
     const onPointerDown = (event: PointerEvent): void => {
       if (event.target instanceof Node && hudRef.current?.contains(event.target)) return;
@@ -768,15 +773,26 @@ export function StageWebGL({
         halfV,
       };
     };
+    const syncSpyCanPan = (): void => {
+      const limits = spyLimits();
+      setSpyCanPan(limits.yaw > 0 || limits.pitch > 0);
+    };
     const restoreHeroCamera = (): void => {
       if (!spyApplied) return;
       camera.position.copy(heroPos);
       camera.quaternion.copy(heroQuat);
+      if (camera.fov !== HERO_FOV) {
+        camera.fov = HERO_FOV;
+        camera.updateProjectionMatrix();
+      }
       spyApplied = false;
     };
     const applySpyglass = (dt: number): void => {
       const want = spyOn ? 1 : 0;
       if (spyBlend === 0 && want === 0) {
+        spyYaw = 0;
+        spyPitch = 0;
+        controls.enabled = dragEnabledRef.current;
         if (camera.fov !== HERO_FOV) {
           camera.fov = HERO_FOV;
           camera.updateProjectionMatrix();
@@ -785,6 +801,17 @@ export function StageWebGL({
       }
       spyBlend = reducedMotion ? want : spyBlend + (want - spyBlend) * (1 - Math.exp(-4.6 * dt));
       if (Math.abs(want - spyBlend) < 0.002) spyBlend = want;
+      if (spyBlend === 0 && want === 0) {
+        spyYaw = 0;
+        spyPitch = 0;
+        controls.enabled = dragEnabledRef.current;
+        if (camera.fov !== HERO_FOV) {
+          camera.fov = HERO_FOV;
+          camera.updateProjectionMatrix();
+        }
+        return;
+      }
+      controls.enabled = false;
       const ease = spyBlend * spyBlend * (3 - 2 * spyBlend);
       heroPos.copy(camera.position);
       heroQuat.copy(camera.quaternion);
@@ -816,7 +843,10 @@ export function StageWebGL({
     let spyDrag: { id: number; x: number; y: number } | null = null;
     const onSpyPointerDown = (e: PointerEvent): void => {
       if (!spyOn) return;
+      const limits = spyLimits();
+      if (limits.yaw <= 0 && limits.pitch <= 0) return;
       spyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      setSpyDragging(true);
     };
     const onSpyPointerMove = (e: PointerEvent): void => {
       if (!spyOn || !spyDrag || spyDrag.id !== e.pointerId) return;
@@ -828,7 +858,10 @@ export function StageWebGL({
       needsImmediateRender = true;
     };
     const onSpyPointerUp = (e: PointerEvent): void => {
-      if (spyDrag?.id === e.pointerId) spyDrag = null;
+      if (spyDrag?.id === e.pointerId) {
+        spyDrag = null;
+        setSpyDragging(false);
+      }
     };
     canvas.addEventListener("pointerdown", onSpyPointerDown, { passive: true });
     window.addEventListener("pointermove", onSpyPointerMove, { passive: true });
@@ -1043,6 +1076,7 @@ export function StageWebGL({
 
       volumetricVapor?.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
+      restoreHeroCamera();
       publishTelemetry(latestSeascape);
 
       if (sceneAssembled && !completeFrameRendered) {
@@ -1300,7 +1334,7 @@ export function StageWebGL({
     const pointerStarts = new Map<number, { x: number; y: number }>();
 
     const onCanvasPointerDown = (e: PointerEvent): void => {
-      if (!dragEnabledRef.current) return;
+      if (spyOn || !dragEnabledRef.current) return;
       pointerStarts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
 
@@ -1334,6 +1368,7 @@ export function StageWebGL({
     };
 
     const onDoubleClick = (): void => {
+      if (spyOn) return;
       const preset = latestPresetRef.current;
       setPreset(preset);
       onPresetChangeRef.current?.(preset);
@@ -1368,12 +1403,16 @@ export function StageWebGL({
       if (!entry || disposed) return;
       const w = Math.max(1, Math.round(entry.contentRect.width));
       const h = Math.max(1, Math.round(entry.contentRect.height));
+      restoreHeroCamera();
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      syncSpyCanPan();
       maxDpr = Math.min(window.devicePixelRatio || 1, dprCap);
       currentDpr = Math.min(currentDpr, maxDpr);
       renderer.setPixelRatio(currentDpr);
       renderer.setSize(w, h, false);
+      needsImmediateRender = true;
+      startLoop();
     });
     resizeObserver.observe(container);
 
@@ -1444,18 +1483,26 @@ export function StageWebGL({
     const setSpyglassControl = (on: boolean, instant = false): void => {
       spyOn = on;
       if (!on) {
+        spyDrag = null;
+        setSpyDragging(false);
+        if (instant) {
+          spyYaw = 0;
+          spyPitch = 0;
+        }
+      } else if (spyBlend === 0) {
         spyYaw = 0;
         spyPitch = 0;
       }
       if (instant) spyBlend = on ? 1 : 0;
-      controls.enabled = dragEnabledRef.current && !on;
+      syncSpyCanPan();
+      controls.enabled = dragEnabledRef.current && !on && spyBlend === 0;
       townLineClock = 1;
       needsImmediateRender = true;
       startLoop();
     };
 
     const setDragEnabledControl = (enabled: boolean): void => {
-      controls.enabled = enabled && !spyOn;
+      controls.enabled = enabled && !spyOn && spyBlend === 0;
       if (!enabled) {
         activeOrbitGesture = false;
         pointerStarts.clear();
@@ -1501,13 +1548,18 @@ export function StageWebGL({
 
   useEffect(() => {
     controllerRef.current?.setSpyglass(spyglass);
-    if (!spyglass) return;
+  }, [spyglass]);
+
+  useEffect(() => {
+    if (!spyglass || journalOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") setSpyglass(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      setSpyglass(false);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [spyglass]);
+  }, [spyglass, journalOpen]);
 
   const handleGoLive = (): void => {
     setLive(true);
@@ -1632,9 +1684,13 @@ export function StageWebGL({
             height: "100%",
             opacity: canvasReady ? 1 : 0,
             transition: "opacity 280ms ease",
-            pointerEvents: dragEnabled ? "auto" : "none",
-            cursor: dragEnabled ? (isDragging ? "grabbing" : "grab") : "default",
-            touchAction: dragEnabled ? "none" : "pan-y",
+            pointerEvents: spyglass || dragEnabled ? "auto" : "none",
+            cursor: (spyglass ? spyCanPan : dragEnabled)
+              ? (spyglass ? spyDragging : isDragging)
+                ? "grabbing"
+                : "grab"
+              : "default",
+            touchAction: (spyglass ? spyCanPan : dragEnabled) ? "none" : "pan-y",
           }}
         />
       )}
@@ -1898,7 +1954,7 @@ export function StageWebGL({
         </div>
       ) : null}
 
-      {orbitAction !== "hidden" && !webglError ? (
+      {orbitAction !== "hidden" && !spyglass && !webglError ? (
         <button
           type="button"
           aria-label={

@@ -481,6 +481,8 @@ export class VillageSim {
 
   /** Tells the town the weather has just been changed by hand. */
   weatherChanged(): void {
+    this.festivalDay = Number.NaN;
+    this.sunCache.clear();
     if (Number.isFinite(this.simMs)) this.nextWatchMs = this.simMs;
   }
 
@@ -522,20 +524,28 @@ export class VillageSim {
 
   /** Once a minute the town looks at the sky. */
   private watch(now: number): void {
-    this.nextWatchMs = now + MS_PER_MIN;
+    this.nextWatchMs = (Math.floor(now / MS_PER_MIN) + 1) * MS_PER_MIN;
     const conditions = this.conditionsAt(now);
     const bad = foul(conditions);
     if (bad && !this.wasFoul) {
       for (const agent of this.agents) {
         if (!agent.fair || agent.follow >= 0) continue;
-        this.cutShort(agent, now + hash(this.seed, agent.id, now / MS_PER_MIN) * 20_000);
+        this.cutShort(agent, now + hash(this.seed, agent.id, Math.floor(now / MS_PER_MIN)) * 20_000);
       }
     }
     // A squall sends the boats home.
     if (!seaworthy(conditions)) {
       for (const boat of this.boats) {
         const skipper = this.agents[boat.skipper]!;
-        if (boat.ground >= 0 && (skipper.act === "fish" || (skipper.act === "sail" && skipper.queue.some((i) => i.act === "fish")))) {
+        const outwardOrFishing =
+          skipper.act === "fish" ||
+          (skipper.act === "sail" &&
+            (skipper.pending?.act === "fish" || skipper.queue.some((i) => i.act === "fish")));
+        const alreadyRecalled =
+          skipper.queue.length > 0 &&
+          skipper.queue[0]!.effect?.kind === "landed" &&
+          skipper.pending?.act !== "fish";
+        if (boat.ground >= 0 && outwardOrFishing && !alreadyRecalled) {
           skipper.queue = this.landing(skipper, boat, now);
           skipper.pending = null;
           this.cutShort(skipper, now + 5000);
@@ -599,6 +609,7 @@ export class VillageSim {
       case "landed": {
         const boat = this.boats[agent.boat]!;
         boat.ground = -1;
+        for (const id of boat.crew) this.agents[id]!.queue = this.ashoreDay(this.agents[id]!, now, false);
         this.release(boat, now);
         break;
       }
@@ -608,10 +619,13 @@ export class VillageSim {
   private release(boat: { crew: number[] }, now: number): void {
     for (const id of boat.crew) {
       const mate = this.agents[id]!;
-      if (mate.follow < 0) continue;
-      mate.follow = -1;
-      mate.node = this.agents[this.boats[mate.boat]!.skipper]!.node;
-      mate.endMs = now;
+      if (mate.follow >= 0) {
+        mate.follow = -1;
+        mate.node = this.agents[this.boats[mate.boat]!.skipper]!.node;
+        mate.endMs = now;
+      } else if (mate.act === "aboard" || mate.pending?.act === "aboard") {
+        this.cutShort(mate, now);
+      }
     }
   }
 
@@ -647,7 +661,7 @@ export class VillageSim {
     if (place && intent.node === undefined) {
       if (place.indoor || place.spots.length === 0) {
         target = place.door;
-      } else if (agent.place === place.id && place.spots.includes(agent.node)) {
+      } else if (place.spots.includes(agent.node) && !this.occupied.has(agent.node)) {
         target = agent.node;
         spot = agent.node;
       } else {
@@ -722,8 +736,14 @@ export class VillageSim {
     if (intent.onArrive) this.apply(agent, intent.onArrive, now);
     if (intent.act === "aboard" && !agent.skipper && agent.boat >= 0) {
       // The mate waits on the jetty and then goes wherever the skipper goes.
-      agent.follow = this.boats[agent.boat]!.skipper;
-      agent.endMs = Infinity;
+      const skipper = this.agents[this.boats[agent.boat]!.skipper]!;
+      if (skipper.act === "aboard" || skipper.act === "sail" || skipper.act === "fish" || skipper.pending?.act === "aboard") {
+        agent.follow = skipper.id;
+        agent.endMs = Infinity;
+      } else {
+        if (agent.queue.length === 0) agent.queue = this.ashoreDay(agent, now, true);
+        agent.endMs = now;
+      }
     }
     // People out by choice look up at the sky every so often.
     if (agent.fair && agent.endMs - now > 12 * MS_PER_MIN) {
@@ -842,9 +862,9 @@ export class VillageSim {
         if (agent.skipper) {
           stay("aboard", berth, at(4.85), { effect: { kind: "cast-off" } });
         } else {
+          // Released by the skipper with an ashoreDay schedule (which includes bedtime).
           stay("aboard", berth, at(4.9));
-          // Released by the skipper; then the rest of a mate's day.
-          out.push(...this.ashoreDay(agent, at(4.9), false));
+          return out;
         }
         break;
       }
@@ -1011,7 +1031,7 @@ export class VillageSim {
       }
       case "carpenter": {
         stay("inside", home, at(7.4));
-        const site = this.kind("site").find((p) => p.stage === this.level + 1);
+        const site = this.plan.places.find((p) => p.kind === "site" && p.stage === this.level + 1);
         const bench = this.plan.places[agent.work];
         const outside = bench?.spots[agent.id % 2];
         if (rest) {
@@ -1217,7 +1237,7 @@ export class VillageSim {
       if (agent.skipper) {
         const known = Number.isFinite(this.fleetLandingMs) && dayOf(this.fleetLandingMs - VILLAGE_ANCHOR_HOUR * MS_PER_HOUR) === day;
         this.fleetLandingMs = known ? Math.min(this.fleetLandingMs, from) : from;
-        out.push({ act: "sell", place: stall, until: Math.max(at(13.1), from + 100 * MS_PER_MIN), node: this.plan.places[stall]?.door });
+        out.push({ act: "sell", place: stall, until: Math.max(at(13.1), from + 100 * MS_PER_MIN), node: this.plan.places[stall]?.door, fair: true });
       } else {
         out.push({ act: "mend", place: nets, until: Math.max(at(13), from + 90 * MS_PER_MIN), fair: true });
       }
@@ -1372,7 +1392,7 @@ export class VillageSim {
     if (!this.isFestival(day)) return { lit: 0, release: 0 };
     const hour = (worldMs - day * MS_PER_DAY) / MS_PER_HOUR;
     const lit = Math.max(0, Math.min(1, (hour - 18.9) * 4, (22.4 - hour) * 4));
-    const release = Math.max(0, Math.min(1, (hour - 21.7) / 0.3));
+    const release = Math.max(0, Math.min(1, (hour - 21.7) / 0.6));
     return { lit, release: hour < 22.3 ? release : 0 };
   }
 

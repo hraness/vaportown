@@ -258,16 +258,15 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
     fire: islanderAt(state.worldMs).fire > 0.3,
   });
   let current: Conditions = { daylight: 1, rain: 0, storm: 0, fog: 0, wind: 4, moon: 0.5, fire: false };
-  let currentMs = 0;
   const conditionsAt = (worldMs: number): Conditions => {
-    // The present is what the scene shows; other times come from the forecast,
-    // in five-minute steps.
-    if (Math.abs(worldMs - currentMs) < 150_000 || !stateAt) return current;
-    const key = Math.floor(worldMs / 300_000);
+    if (!stateAt) return current;
+    // One-minute steps match the town's weather watch, so a visitor who stayed
+    // all day and one who arrives later read the exact same sky history.
+    const key = Math.floor(worldMs / 60_000);
     let conditions = cache.get(key);
     if (!conditions) {
-      if (cache.size > 900) cache.clear();
-      conditions = toConditions(stateAt(key * 300_000));
+      if (cache.size > 4096) cache.clear();
+      conditions = toConditions(stateAt(key * 60_000));
       cache.set(key, conditions);
     }
     return conditions;
@@ -313,7 +312,6 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
     lastElapsed = elapsedSec;
     const t = seascape.worldMs;
     current = toConditions(seascape);
-    currentMs = t;
     sim.advanceTo(t, conditionsAt);
     if (wardrobes.length !== sim.villagers.length) wardrobes = sim.villagers.map(wardrobe);
 
@@ -634,17 +632,17 @@ export function buildVillage(qualityTier: "low" | "high" = "high"): VillageAssem
       if (quay) {
         const count = qualityTier === "high" ? 28 : 14;
         for (let i = 0; i < count; i++) {
-          const start = (i / count) * 0.75;
-          const age = festival.release - start;
-          if (age <= 0) continue;
-          const seconds = age * 0.3 * 3600 * 0.2;
+          const start = (i / count) * 0.65;
+          const life = (festival.release - start) / 0.35;
+          if (life <= 0 || life >= 1) continue;
+          const rise = life * 125;
+          const alpha = Math.min(1, life * 8) * Math.max(0, 1 - Math.max(0, (life - 0.55) / 0.45));
           const [qx, qz] = quay.corners[i % (quay.corners.length / 2)]!;
-          const rise = Math.min(140, seconds * 0.5);
           glows.add(
             qx + wx * rise * 0.5 + Math.sin(i * 3.1 + elapsedSec * 0.2) * 3,
             quay.y + 2 + rise,
             qz + wz * rise * 0.5 + Math.cos(i * 1.7 + elapsedSec * 0.17) * 3,
-            1.7, 1.0, 0.6, 0.22, 1.0,
+            1.7, 1.0, 0.6, 0.22, alpha,
           );
         }
       }

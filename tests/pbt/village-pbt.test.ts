@@ -48,9 +48,10 @@ const fair = (ms: number): Conditions => ({
 });
 const gale = (ms: number): Conditions => ({ ...fair(ms), rain: 0.9, storm: 0.85, wind: 16 });
 
-// A few years of island days, and a moment within one.
-const dayIndex = fc.integer({ min: 20_000, max: 21_500 });
-const hourOfDay = fc.double({ min: 0, max: 24, noNaN: true, maxExcluded: true });
+// A few years of island days, and a uniformly sampled moment within one.
+const dayIndex = fc.noBias(fc.integer({ min: 20_000, max: 21_500 }));
+const hourOfDay = fc.noBias(fc.integer({ min: 0, max: DAY - 1 })).map((ms) => ms / HOUR);
+const stepHours = fc.noBias(fc.integer({ min: 36_000, max: 5 * HOUR })).map((ms) => ms / HOUR);
 
 /** Nodes that can be walked to from `from`, never crossing water. */
 function reachable(plan: TownPlan, from: number): Set<number> {
@@ -119,12 +120,15 @@ function snapshot(sim: VillageSim, t: number): string[] {
 }
 
 describe("Vapor Town simulation (PBT)", () => {
-  it("has everyone home asleep at the small-hours anchor, whatever the weather", () => {
+  it("has everyone home asleep at the small-hours anchor after living a full day, whatever the weather", () => {
     fc.assert(
       fc.property(dayIndex, fc.boolean(), fc.integer({ min: 0, max: 3 }), (day, stormy, level) => {
+        const weather = stormy ? gale : fair;
         const sim = new VillageSim(PLAN, { level });
-        const t = day * DAY + VILLAGE_ANCHOR_HOUR * HOUR + 60_000;
-        sim.advanceTo(t, stormy ? gale : fair);
+        // Step through a whole lived day and cross the next 03:30 anchor.
+        for (const h of [9.5, 16.0, 21.5]) sim.advanceTo(day * DAY + h * HOUR, weather);
+        const t = (day + 1) * DAY + VILLAGE_ANCHOR_HOUR * HOUR + 60_000;
+        sim.advanceTo(t, weather);
         const out = {} as AgentSample;
         for (const v of sim.villagers) {
           sim.sample(v.id, t, out);
@@ -132,6 +136,15 @@ describe("Vapor Town simulation (PBT)", () => {
         }
         const boat = {} as BoatSample;
         for (let i = 0; i < sim.boatCount; i++) assert.equal(sim.boat(i, t, boat, out).out, false);
+        assert.equal(sim.flock(t, out), false);
+        const fresh = new VillageSim(PLAN, { level });
+        fresh.advanceTo(t, weather);
+        assert.deepEqual(snapshot(sim, t), snapshot(fresh, t));
+        // And waking up after the anchor must match a fresh start too.
+        const wakeCheck = (day + 1) * DAY + 4.202 * HOUR;
+        sim.advanceTo(wakeCheck, weather);
+        fresh.advanceTo(wakeCheck, weather);
+        assert.deepEqual(snapshot(sim, wakeCheck), snapshot(fresh, wakeCheck));
       }),
       { numRuns: 20 },
     );
@@ -142,7 +155,7 @@ describe("Vapor Town simulation (PBT)", () => {
       fc.property(
         dayIndex,
         hourOfDay,
-        fc.array(fc.double({ min: 0.01, max: 5, noNaN: true }), { minLength: 1, maxLength: 12 }),
+        fc.array(stepHours, { minLength: 1, maxLength: 12 }),
         fc.boolean(),
         (day, hour, steps, stormy) => {
           const weather = stormy
@@ -184,7 +197,8 @@ describe("Vapor Town simulation (PBT)", () => {
             // Going through a door or stepping aboard is not travel.
             if (!prior.visible || !after.visible || prior.aboard !== after.aboard) continue;
             const moved = Math.hypot(after.x - prior.x, after.z - prior.z);
-            assert.ok(moved <= 5.2 * 2 + 0.6, `${v.role} ${v.id} moved ${moved.toFixed(2)} in two seconds`);
+            const maxSpeed = 5.2 * (v.role === "cat" ? 1.3 : v.child ? 1.15 : 1.08);
+            assert.ok(moved <= maxSpeed * 2 + 0.6, `${v.role} ${v.id} moved ${moved.toFixed(2)} in two seconds`);
           }
         }
       }),
@@ -193,11 +207,15 @@ describe("Vapor Town simulation (PBT)", () => {
   });
 
   it("keeps people ashore and under a roof in a gale", () => {
+    const galeHour = fc.noBias(fc.integer({ min: 7 * HOUR, max: 20 * HOUR })).map((ms) => ms / HOUR);
     fc.assert(
-      fc.property(dayIndex, fc.double({ min: 7, max: 20, noNaN: true }), (day, hour) => {
+      fc.property(dayIndex, galeHour, fc.boolean(), (day, hour, midMorningOnset) => {
+        const weather = midMorningOnset
+          ? (ms: number): Conditions => ((((ms / HOUR) % 24) + 24) % 24 >= 6.8 ? gale(ms) : fair(ms))
+          : gale;
         const sim = new VillageSim(PLAN);
-        const t = day * DAY + hour * HOUR;
-        sim.advanceTo(t, gale);
+        const t = day * DAY + Math.max(hour, midMorningOnset ? 7.8 : 7) * HOUR;
+        sim.advanceTo(t, weather);
         const out = {} as AgentSample;
         const boat = {} as BoatSample;
         let outdoors = 0;

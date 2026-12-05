@@ -93,6 +93,7 @@ describe("habitat record (PBT)", () => {
           assert.ok(after.cairnStones >= before.cairnStones && after.cairnStones <= 9);
           assert.ok(after.pathLanterns >= before.pathLanterns && after.pathLanterns <= 6);
           assert.ok(after.garden >= before.garden && after.garden <= 1);
+          assert.ok(after.town >= before.town && after.town <= 3);
           assert.ok(!before.pennant || after.pennant);
           before = after;
         }

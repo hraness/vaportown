@@ -543,6 +543,27 @@ async function mockupOrbit(page) {
   await revealShowcase(showcase, graphicsWait);
   await orbit.waitFor(graphicsWait);
   assert.equal((await orbit.textContent())?.trim(), "Orbit", "Phone must start with drag locked.");
+  // On a phone, Town must unlock panning across the village, hide Orbit, and close journal before Town on Escape.
+  const phoneControls = showcase.getByRole("group", { name: "Coastal time of day and sea state", exact: true });
+  await phoneControls.getByRole("button", { name: "Look closer at Vapor Town", exact: true }).click(graphicsWait);
+  assert.equal(await orbitButtons.count(), 0, "Orbit toggle must hide while looking at Vapor Town.");
+  await page.waitForFunction(() => {
+    const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+    const style = element ? getComputedStyle(element) : null;
+    return style?.pointerEvents === "auto" && style?.cursor === "grab" && style?.touchAction === "none";
+  }, undefined, graphicsWait);
+  await phoneControls.getByRole("button", { name: /^Island journal/ }).click(graphicsWait);
+  const phoneJournal = phoneControls.getByRole("region", { name: "Island journal", exact: true });
+  await phoneJournal.waitFor(graphicsWait);
+  await page.keyboard.press("Escape");
+  await phoneJournal.waitFor({ state: "hidden", ...graphicsWait });
+  assert.equal(
+    await phoneControls.getByRole("button", { name: "Back to the desk", exact: true }).getAttribute("aria-pressed"),
+    "true",
+    "Closing the journal with Escape must keep Vapor Town in view.",
+  );
+  await page.keyboard.press("Escape");
+  await orbit.waitFor(graphicsWait);
 }
 
 try {

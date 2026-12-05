@@ -120,6 +120,42 @@ describe("Vapor Town on Pine Island", () => {
     assert.equal(census(0.5, 0).lit, 0);
     assert.equal(census(1, 0.9).lit, 0, "a squall calls the festival off");
     assert.ok(!census(0.5, 0).acts.has("dance"));
+
+    // Changing the sky by hand updates the festival immediately, and lantern release rises smoothly until 22:18.
+    let storm = 0;
+    const liveSim = new VillageSim(plan);
+    liveSim.advanceTo(t, (ms) => ({ ...fair(ms), moon: 1, storm, rain: storm }));
+    assert.equal(liveSim.festival(t).lit, 1);
+    const r1 = liveSim.festival(day * DAY + 21.85 * HOUR).release;
+    const r2 = liveSim.festival(day * DAY + 22.05 * HOUR).release;
+    const r3 = liveSim.festival(day * DAY + 22.25 * HOUR).release;
+    assert.ok(r1 > 0 && r2 > r1 && r3 > r2 && r3 < 1, `${r1}, ${r2}, ${r3}`);
+    storm = 0.9;
+    liveSim.weatherChanged();
+    liveSim.advanceTo(t + 1000, (ms) => ({ ...fair(ms), moon: 1, storm, rain: storm }));
+    assert.equal(liveSim.festival(t + 1000).lit, 0);
+  });
+
+  it("sends carpenters to the next scaffolded building site as the town grows", () => {
+    const day = Math.floor(Date.UTC(2026, 11, 9) / DAY); // Wednesday
+    const t = day * DAY + 10 * HOUR;
+    const out = {} as AgentSample;
+    for (const level of [0, 1, 2]) {
+      const site = plan.places.find((p) => p.kind === "site" && p.stage === level + 1);
+      assert.ok(site, `missing site for stage ${level + 1}`);
+      const sim = new VillageSim(plan, { level });
+      sim.advanceTo(t, fair);
+      const carpenters = sim.villagers.filter((v) => v.role === "carpenter");
+      assert.ok(carpenters.length >= 1);
+      const siteNodes = new Set([site.door, ...site.spots]);
+      for (const c of carpenters) {
+        sim.sample(c.id, t, out);
+        const nearSite = [...siteNodes].some(
+          (n) => Math.hypot(out.x - plan.nodes[n * 3]!, out.z - plan.nodes[n * 3 + 2]!) < 0.05,
+        );
+        assert.ok(nearSite && out.act === "work", `carpenter ${c.id} not working at stage-${level + 1} site`);
+      }
+    }
   });
 
   it("grows with the visitor and says so", () => {
