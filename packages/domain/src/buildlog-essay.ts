@@ -6,7 +6,7 @@ import type {
   BuildlogPullRequest,
   BuildlogSeriesPoint,
 } from "@vaportown/contracts";
-import { attributeBuildlogDeliveries } from "./buildlog.js";
+import { attributeBuildlogDeliveries } from "./buildlog-attribution.js";
 
 export const BUILDLOG_ESSAY_PROVIDERS = ["antigravity", "codex", "claude"] as const;
 export type BuildlogEssayProvider = (typeof BUILDLOG_ESSAY_PROVIDERS)[number];

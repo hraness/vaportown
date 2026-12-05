@@ -5,6 +5,7 @@ import type { BuildlogEssayProvider } from "@vaportown/domain";
 import { VaporPlume } from "../components/VaporMark";
 import { EssayTokenFlow, measuredTraffic, tokenNumber } from "../components/buildlog/EssayTokens";
 import { EssayAtlas } from "../components/buildlog/EssayAtlas";
+import { EssayCycle } from "../components/buildlog/EssayCycle";
 import { EssayChronicle } from "../components/buildlog/EssayChronicle";
 import { EssayPatterns, EssayRatchets } from "../components/buildlog/EssayMethod";
 import { EssayVolume } from "../components/buildlog/EssayVolume";
@@ -56,6 +57,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
   const [chronicleQuery, setChronicleQuery] = useState("");
+  const [cycleChoice, setCycleChoice] = useState("");
   const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
   const events = DATA.operator?.events ?? [];
   const analysis = useMemo(() => createBuildlogEssayAnalysis(DATA.operator?.events ?? [], DATA.operator?.attribution ?? EMPTY_ATTRIBUTION), [DATA]);
@@ -105,7 +107,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
         <div data-metric="delivery"><dt>Prompt → merge · median</dt><dd>{duration(analysis.totals.latencyMinutes.median)}</dd><small>{coverage.deliveries.length} linked PRs</small></div>
       </dl>
       <p className="be-cover-note">Diffs include generated files and repeat edits. <a href="#sources">Coverage &amp; definitions ↓</a></p>
-      <nav className="be-contents" aria-label="Essay sections"><a href="#chronicle"><b>01</b> The chronicle</a><a href="#patterns"><b>02</b> How to steer</a><a href="#ratchet"><b>03</b> Keep the gain</a><a href="#rhythm"><b>04</b> The pace</a><a href="#sources">Token counts &amp; sources</a></nav>
+      <nav className="be-contents" aria-label="Essay sections"><a href="#chronicle"><b>01</b> The chronicle</a><a href="#patterns"><b>02</b> How to steer</a><a href="#cycle"><b>03</b> The feedback loop</a><a href="#ratchet"><b>04</b> CI limits</a><a href="#rhythm">Diff volume</a><a href="#sources">Token counts &amp; sources</a></nav>
     </header>
 
     <section className="be-shell be-section" id="chronicle">
@@ -127,9 +129,14 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
       </aside>}
     </section>
 
+    <EssayCycle dataset={DATA} analysis={analysis} offset={offset} choice={cycleChoice} setChoice={setCycleChoice} />
+
     <section className="be-shell be-section" id="ratchet">
       <div className="be-story-heading"><h2>What the next change had to pass</h2></div>
-      <EssayRatchets dataset={DATA} />
+      <EssayRatchets dataset={DATA} onInspectRun={key => {
+        setCycleChoice(key);
+        requestAnimationFrame(() => document.getElementById("delivery-clock")?.focus({ preventScroll: true }));
+      }} />
     </section>
 
     <section className="be-shell be-section" id="rhythm">

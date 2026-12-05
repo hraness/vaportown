@@ -419,6 +419,21 @@ Security analysis caught a slow extraction pattern in the transcript reader. A b
 
 Delivery times use GitHub mergedAt and an exact indexed merge commit, with a delivery report in the same observed human turn. Ambiguous or historical mentions are excluded. Session and turn spans are elapsed observations, including waits. Diff volume includes generated and vendored text. Percentiles use linear interpolation.
 
+### The delivery clock
+
+| Recorded interval | Sample | Median | 90th percentile |
+| :--- | ---: | ---: | ---: |
+| Request → PR opened | 108 PRs | 6.27 min | 15.37 min |
+| PR opened → merged | 108 PRs | 0.68 min | 2.26 min |
+| Merge → first assistant report | 108 PRs | 1.56 min | 8.42 min |
+| Request → first assistant report | 108 PRs | 10.15 min | 21.17 min |
+| Last linked report → next captured request | 52 turns | 5.54 min | 17.61 min |
+| Request → next captured request after feedback | 52 turns | 17.47 min | 33.18 min |
+
+Across 108 PRs opened during their linked turns, the longest interval was before opening for 90, open to merge for 4, and merge to report for 14. The remaining counts are 0 tied, 1 already open and 0 incomplete.
+
+Of 55 linked turns, 52 had a subsequent captured request in the same conversation after all linked PRs were reported. 3 had no later captured request, 0 had overlapping feedback, and 0 lacked a complete trace. This measures the observed feedback cadence. Reasoning, active editing, review and waiting can share an interval.
+
 ### Captured Sources
 
 | Source | Human prompts | Sessions | Capture state |
@@ -456,3 +471,15 @@ The median linked return reaches a merged PR in 7.2 min. The middle half spans 4
 The visual edition keeps the whole capture in view while a smaller time window is explored. Its provider plots share their axes. A selected prompt connects its changed lines and word count to a scrubbable clock containing the recorded request, merge, report, and last observation. Generated text remains part of the diff and can account for much of an individual return.
 
 A prompt may begin a project, redirect an existing conversation, or authorize the next step. The measured turn can include work begun earlier. Open the linked PRs to understand that context. Raw conversations stay local; only timing, counts, and public delivery evidence enter the static capture.
+
+### CI timing on selected budget changes
+
+Each row follows the final-head pull request workflow on a change to a recorded CI ceiling. Jobs can overlap. The elapsed column spans workflow creation to the last executed job’s finish.
+
+| Pull request | Executed / skipped jobs | Elapsed | Last finisher relative to merge |
+| :--- | ---: | ---: | :--- |
+| [vaportown #40](https://github.com/hraness/vaportown/pull/40) | 10 / 0 | [28 s](https://github.com/hraness/vaportown/actions/runs/47438293082/attempts/1) | 4 s before merge |
+| [vaportown #43](https://github.com/hraness/vaportown/pull/43) | 10 / 0 | [31 s](https://github.com/hraness/vaportown/actions/runs/47443443692/attempts/1) | 4 s before merge |
+| [vaportown #45](https://github.com/hraness/vaportown/pull/45) | 10 / 0 | [40 s](https://github.com/hraness/vaportown/actions/runs/47447096335/attempts/1) | 4 s before merge |
+| [vapor-browser #20](https://github.com/hraness/vapor-browser/pull/20) | 1 / 2 | [7 s](https://github.com/hraness/vapor-browser/actions/runs/47450894611/attempts/1) | 75 s before merge |
+| [vapor-mac #12](https://github.com/hraness/vapor-mac/pull/12) | 3 / 0 | [57 s](https://github.com/hraness/vapor-mac/actions/runs/47442328109/attempts/1) | 41 s after merge |

@@ -361,6 +361,174 @@ async function tokenLedger(page, feed, checkpoint) {
     if (await ledger.getAttribute('open') !== null) await ledger.locator('summary').click();
   }
 }
+function cycleObservations(feed) {
+  const events = feed.operator.events;
+  const receipts = new Map();
+  const sessions = new Map();
+  for (const event of events) {
+    const session = JSON.stringify([event.provider ?? 'antigravity', event.sessionKey]);
+    const neighbors = sessions.get(session) ?? [];
+    neighbors.push(event);
+    sessions.set(session, neighbors);
+  }
+  const next = new Map();
+  for (const session of sessions.values()) {
+    session.sort((a, b) => a.timestampMs - b.timestampMs || a.id.localeCompare(b.id));
+    session.forEach((event, index) => next.set(event.id, session[index + 1]?.timestampMs ?? null));
+  }
+  for (const delivery of feed.operator.attribution.deliveries) {
+    const p = events.find(e => e.id === delivery.promptId);
+    const pr = delivery.pullRequest;
+    assert.ok(p, 'The linked delivery names a captured human turn.');
+    const merge = Date.parse(pr.mergedAt);
+    const reports = (p.reportedPullRequests ?? []).filter(r => r.repo === pr.repo && r.number === pr.number &&
+      r.observedAtMs >= merge && r.observedAtMs <= p.observedEndMs).map(r => r.observedAtMs);
+    assert.ok(reports.length, 'A linked delivery has a qualifying report.');
+    receipts.set(`${pr.repo}#${pr.number}`, { prompt: p.id, url: pr.url, request: p.timestampMs, open: Date.parse(pr.createdAt),
+      merge, report: Math.min(...reports), next: next.get(p.id) });
+  }
+  return receipts;
+}
+
+function cycleDuration(ms) {
+  if (ms === null) return '—';
+  const seconds = Math.round(ms / 1000);
+  const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+  if (!minutes) return `${seconds}s`;
+  return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+}
+
+function percentileMs(input, fraction) {
+  const values = [...input].sort((a, b) => a - b);
+  const i = fraction * (values.length - 1);
+  return values.length ? values[Math.floor(i)] + (values[Math.ceil(i)] - values[Math.floor(i)]) * (i % 1) : null;
+}
+
+async function deliveryCycle(page, feed, checkpoint) {
+  const cycle = page.locator('#cycle');
+  await cycle.waitFor();
+  const receipts = cycleObservations(feed);
+  const rows = [...receipts.values()];
+  const ordered = rows.filter(row => row.open >= row.request);
+  const stages = {
+    requestToOpen: ordered.map(row => row.open - row.request),
+    openToMerge: ordered.map(row => row.merge - row.open),
+    mergeToReport: ordered.map(row => row.report - row.merge),
+  };
+  for (const [key, values] of Object.entries(stages)) {
+    const row = cycle.locator(`[data-stage="${key}"]`);
+    assert.equal(await row.getAttribute('data-n'), String(values.length), `${key}: distinct PR population`);
+    for (const fraction of [.5, .9]) {
+      const ms = percentileMs(values, fraction);
+      assert.ok((await row.innerText()).includes(cycleDuration(ms)),
+        `${key}: the visible interval follows the observed timestamps`);
+    }
+  }
+
+  const turns = new Map();
+  for (const row of rows) {
+    const last = turns.get(row.prompt);
+    if (!last || row.report > last.report) turns.set(row.prompt, row);
+  }
+  const complete = [...turns.values()].filter(row => row.next !== null && row.next >= row.report);
+  for (const [key, origin] of [['reportToNext', 'report'], ['requestToNext', 'request']]) {
+    const observation = cycle.locator(`[data-loop="${key}"]`);
+    const ms = percentileMs(complete.map(row => row.next - row[origin]), .5);
+    assert.equal(await observation.locator('dd').innerText(), cycleDuration(ms),
+      `${key}: count each originating turn once using its last qualifying PR report`);
+  }
+
+  assert.ok((await cycle.locator('.be-feedback p').innerText()).includes(`${complete.length} of ${turns.size}`),
+    'The feedback denominator counts each originating human turn once.');
+
+  const selector = cycle.getByRole('combobox', { name: 'Delivery to inspect', exact: true });
+  const options = await selector.locator('option').evaluateAll(nodes => nodes.map(node => node.value));
+  for (const key of receipts.keys()) assert.ok(options.includes(key), `${key} is available for inspection`);
+  async function checkSelected(key) {
+    const row = receipts.get(key);
+    if (!row) return;
+    for (const step of ['request', 'open', 'merge', 'report', 'next']) {
+      const mark = cycle.locator(`[data-step="${step}"]`);
+      if (row[step] === null) {
+        assert.equal(await mark.locator('time').count(), 0, `${key}/${step}: a missing observation has no clock reading`);
+        assert.ok(await mark.locator('.be-no-stamp').isVisible(), `${key}/${step}: its missing evidence is visible`);
+      } else {
+        const time = mark.locator('time');
+        const datetime = await time.getAttribute('datetime');
+        const local = new Date(row[step] + parseIsoTzOffsetMinutes(feed.stats.spanStart) * 60000).toISOString().slice(11, 19);
+        assert.equal(await time.innerText(), local, `${key}/${step}: visible local clock time`);
+        assert.equal(Date.parse(datetime), row[step], `${key}/${step}: exact recorded timestamp`);
+      }
+    }
+    const visible = await cycle.locator('[data-step] time').evaluateAll(nodes => nodes.map(node => Date.parse(node.dateTime)));
+    assert.deepEqual(visible, visible.slice().sort((a, b) => a - b), `${key}: chronological landmarks`);
+    assert.ok((await cycle.locator('a[href]').evaluateAll(nodes => nodes.map(node => node.href))).includes(row.url));
+  }
+
+  await selector.focus();
+  await selector.press('Home');
+  await selector.press('ArrowDown');
+  const keyboardKey = await selector.inputValue();
+  assert.equal(keyboardKey, options[Math.min(1, options.length - 1)], 'Keyboard input selects a different delivery.');
+  await checkSelected(keyboardKey);
+  const early = [...receipts].find(([, row]) => row.open < row.request);
+  const missing = [...receipts].find(([, row]) => row.next === null);
+  for (const example of [early, missing].filter(Boolean)) {
+    await selector.selectOption(example[0]);
+    await checkSelected(example[0]);
+  }
+  const examples = feed.ciExamples ?? [];
+  const expectedOptions = [...new Set([...receipts.keys(), ...examples.map(item => `${item.repo}#${item.number}`)])].sort();
+  assert.deepEqual(options.slice().sort(), expectedOptions, 'Only recorded delivery or CI evidence enters the case selector.');
+  const jobs = cycle.locator('.be-ci-job[data-job-id]');
+  for (const ci of examples) {
+    const key = `${ci.repo}#${ci.number}`;
+    await selector.selectOption(key);
+    const jobIds = await jobs.evaluateAll(nodes => nodes.map(node => node.dataset.jobId).sort());
+    assert.deepEqual(jobIds, ci.jobs.map(job => String(job.id)).sort(), `${key}: the selected check run supplies its jobs`);
+    const origin = Math.min(Date.parse(ci.runCreatedAt), ...ci.jobs.map(job => Date.parse(job.createdAt)));
+    const merge = Date.parse(ci.mergedAt);
+    const finish = Math.max(merge, ...ci.jobs.map(job => Date.parse(job.completedAt)));
+    const pct = ms => (ms - origin) * 100 / Math.max(1, finish - origin);
+    const rendered = await jobs.evaluateAll(nodes => nodes.map(job => {
+      const track = job.querySelector('.be-ci-track');
+      const created = track.querySelector('i').style, active = track.querySelector('b').style;
+      return { id: job.dataset.jobId, name: job.querySelector('a').textContent, url: job.querySelector('a').href,
+        runtime: job.querySelector('strong').textContent, coordinates: [created.left, created.width,
+          active.left, active.width, track.querySelector('em').style.left].map(parseFloat) };
+    }));
+    for (const job of ci.jobs) {
+      const actual = rendered.find(item => item.id === String(job.id));
+      const created = Date.parse(job.createdAt), started = Date.parse(job.startedAt), completed = Date.parse(job.completedAt);
+      assert.equal(actual.name, job.name);
+      assert.equal(actual.url, `https://github.com/hraness/${ci.repo}/actions/runs/${ci.runId}/job/${job.id}`);
+      assert.equal(actual.runtime, cycleDuration(completed - started), `${job.id}: actual job runtime`);
+      const coordinates = [pct(created), pct(started) - pct(created), pct(started), pct(completed) - pct(started), pct(merge)];
+      coordinates.forEach((value, i) => assert.ok(Math.abs(actual.coordinates[i] - value) < .001,
+        `${job.id}: job start delays, concurrent runtime and merge marker use one clock`));
+    }
+    await checkSelected(key);
+    if (!receipts.has(key)) {
+      for (const step of ['request', 'report', 'next']) {
+        assert.equal(await cycle.locator(`[data-step="${step}"] time`).count(), 0, `${key}: CI alone cannot identify ${step}`);
+      }
+    }
+  }
+  const noCi = [...receipts.keys()].find(key => !examples.some(item => key === `${item.repo}#${item.number}`));
+  if (noCi) {
+    await selector.selectOption(noCi);
+    assert.equal(await jobs.count(), 0, 'A delivery without a matching CI sample shows no borrowed jobs.');
+    assert.match(await cycle.locator('.be-case-clock').innerText(), /no job-level timing/i);
+  }
+  const featured = examples.find(item => receipts.has(`${item.repo}#${item.number}`));
+  if (featured) await selector.selectOption(`${featured.repo}#${featured.number}`);
+  if (checkpoint) {
+    await screenshot(page, checkpoint, '#cycle');
+    if (featured && checkpoint === '10-delivery-cycle.png') await screenshot(page, '10a-parallel-check-jobs.png', '.be-check-clock');
+  }
+  await noOverflow(page);
+}
+
 async function strategyFlow(page, feed, checkpoint = false) {
   const order = await page.evaluate(() => {
     const ids = ['chronicle', 'patterns', 'ratchet', 'rhythm', 'sources'];
@@ -457,6 +625,14 @@ async function strategyFlow(page, feed, checkpoint = false) {
       const columns = (await row.locator('td').allTextContents()).map(value => value.trim());
       assert.deepEqual(columns.slice(0, 3), [before, after, measured]);
       assert.ok((await row.locator('a').evaluateAll(links => links.map(link => link.href))).includes(receipt));
+      const timing = row.getByRole('link', { name: /Inspect CI timing/ });
+      if (await timing.count()) {
+        await timing.click();
+        const url = new URL(receipt);
+        const [, , repo, , pr] = url.pathname.split('/');
+        assert.equal(await page.getByRole('combobox', { name: 'Delivery to inspect' }).inputValue(), repo + '#' + pr);
+        assert.ok(await page.locator('#delivery-clock .be-ci-job').count() > 0);
+      }
     }
     assert.match(await page.locator('#ratchet').innerText(), /ceiling/i);
     if (checkpoint) await screenshot(page, '01d-ratchets.png', '#ratchet');
@@ -714,6 +890,7 @@ async function run() {
     await opening(page, '01-desktop-essay.png');
     await inspectAtlas(page, feed, true);
     await strategyFlow(page, feed, true);
+    await deliveryCycle(page, feed, '10-delivery-cycle.png');
     await exploreMetrics(page);
     const analysis = await providerCoverage(page, feed, true);
     const repo = await volumeControls(page, feed);
@@ -730,6 +907,7 @@ async function run() {
     await opening(mobile, '06a-phone-opening.png');
     await inspectAtlas(mobile, feed);
     await strategyFlow(mobile, feed);
+    await deliveryCycle(mobile, feed, '10b-phone-cycle.png');
     await chooseWave(mobile, feed.chapters[0], true);
     await screenshot(mobile, '06b-phone-chronicle.png', '#chronicle-detail');
     await exploreMetrics(mobile);
@@ -755,6 +933,10 @@ async function run() {
     assert.equal(captures.get(synthetic).attempts, 2);
     await inspectAtlas(fixturePage, fixture.dataset);
     await strategyFlow(fixturePage, fixture.dataset);
+    const fixtureReceipts = [...cycleObservations(fixture.dataset).values()];
+    assert.ok(fixtureReceipts.some(row => row.open < row.request) && fixtureReceipts.some(row => row.next === null),
+      'The fixture exercises a pre-open PR and an unobserved next request.');
+    await deliveryCycle(fixturePage, fixture.dataset);
     await exploreMetrics(fixturePage);
     const syntheticAnalysis = await providerCoverage(fixturePage, fixture.dataset);
     assert.equal(syntheticAnalysis.providers.find(source => source.provider === 'claude').prompts, 2);

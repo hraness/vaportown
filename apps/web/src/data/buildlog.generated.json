@@ -7,6 +7,329 @@
     "editorialVoice": "Write compactly and concretely. Connect each decision to what shipped and what later work can reuse. Keep measurements and public receipts beside the claim.",
     "updatedAt": "2026-12-05T03:58:10Z"
   },
+  "ciExamples": [
+    {
+      "repo": "vaportown",
+      "number": 40,
+      "headSha": "26ad71aa3015c87c6b1585d80acef7b659fc86cf",
+      "mergeCommitSha": "ec8b678c1ea615d21384b45296ba789f13f24b8d",
+      "openedAt": "2026-12-04T22:27:19Z",
+      "mergedAt": "2026-12-04T22:27:55Z",
+      "runId": 47438293082,
+      "runAttempt": 1,
+      "runName": "CI",
+      "runCreatedAt": "2026-12-04T22:27:23Z",
+      "timing": "before-merge",
+      "skippedJobs": [],
+      "jobs": [
+        {
+          "id": 145409030531,
+          "name": "Static, unit & build",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:51Z"
+        },
+        {
+          "id": 145409030948,
+          "name": "Deterministic simulation (2/4)",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:49Z"
+        },
+        {
+          "id": 145409030956,
+          "name": "Deterministic simulation (1/4)",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:50Z"
+        },
+        {
+          "id": 145409030977,
+          "name": "Integration tests",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:49Z"
+        },
+        {
+          "id": 145409031097,
+          "name": "Deterministic simulation (3/4)",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:40Z"
+        },
+        {
+          "id": 145409031115,
+          "name": "Property-based tests",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:49Z"
+        },
+        {
+          "id": 145409031198,
+          "name": "Detect changed scopes",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:31Z"
+        },
+        {
+          "id": 145409031342,
+          "name": "Deterministic simulation (4/4)",
+          "createdAt": "2026-12-04T22:27:23Z",
+          "startedAt": "2026-12-04T22:27:26Z",
+          "completedAt": "2026-12-04T22:27:51Z"
+        },
+        {
+          "id": 145409099631,
+          "name": "TLA+ model checking",
+          "createdAt": "2026-12-04T22:27:31Z",
+          "startedAt": "2026-12-04T22:27:34Z",
+          "completedAt": "2026-12-04T22:27:38Z"
+        },
+        {
+          "id": 145409099676,
+          "name": "Lean 4 proofs & oracle",
+          "createdAt": "2026-12-04T22:27:31Z",
+          "startedAt": "2026-12-04T22:27:34Z",
+          "completedAt": "2026-12-04T22:27:38Z"
+        }
+      ]
+    },
+    {
+      "repo": "vaportown",
+      "number": 43,
+      "headSha": "788378ca1339ce67f630e2f1160071a913e91e50",
+      "mergeCommitSha": "c1c883885deb914bc315e786b4b10ea861dd8d0c",
+      "openedAt": "2026-12-04T23:02:46Z",
+      "mergedAt": "2026-12-04T23:03:24Z",
+      "runId": 47443443692,
+      "runAttempt": 1,
+      "runName": "CI",
+      "runCreatedAt": "2026-12-04T23:02:49Z",
+      "timing": "before-merge",
+      "skippedJobs": [],
+      "jobs": [
+        {
+          "id": 145426791439,
+          "name": "Static, unit & build",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:52Z",
+          "completedAt": "2026-12-04T23:03:20Z"
+        },
+        {
+          "id": 145426791686,
+          "name": "Deterministic simulation (1/4)",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:53Z",
+          "completedAt": "2026-12-04T23:03:07Z"
+        },
+        {
+          "id": 145426791704,
+          "name": "Deterministic simulation (4/4)",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:53Z",
+          "completedAt": "2026-12-04T23:03:12Z"
+        },
+        {
+          "id": 145426791718,
+          "name": "Deterministic simulation (2/4)",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:53Z",
+          "completedAt": "2026-12-04T23:03:15Z"
+        },
+        {
+          "id": 145426791732,
+          "name": "Property-based tests",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:53Z",
+          "completedAt": "2026-12-04T23:03:17Z"
+        },
+        {
+          "id": 145426791807,
+          "name": "Deterministic simulation (3/4)",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:53Z",
+          "completedAt": "2026-12-04T23:03:06Z"
+        },
+        {
+          "id": 145426791696,
+          "name": "Detect changed scopes",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:54Z",
+          "completedAt": "2026-12-04T23:02:58Z"
+        },
+        {
+          "id": 145426791875,
+          "name": "Integration tests",
+          "createdAt": "2026-12-04T23:02:50Z",
+          "startedAt": "2026-12-04T23:02:54Z",
+          "completedAt": "2026-12-04T23:03:16Z"
+        },
+        {
+          "id": 145426855407,
+          "name": "TLA+ model checking",
+          "createdAt": "2026-12-04T23:02:58Z",
+          "startedAt": "2026-12-04T23:03:00Z",
+          "completedAt": "2026-12-04T23:03:02Z"
+        },
+        {
+          "id": 145426855444,
+          "name": "Lean 4 proofs & oracle",
+          "createdAt": "2026-12-04T23:02:58Z",
+          "startedAt": "2026-12-04T23:03:01Z",
+          "completedAt": "2026-12-04T23:03:05Z"
+        }
+      ]
+    },
+    {
+      "repo": "vaportown",
+      "number": 45,
+      "headSha": "1fd9a2e3aa85baa52000400916a8e545b083802c",
+      "mergeCommitSha": "9e02c8386fc65c572bc89906fae38d82db955fff",
+      "openedAt": "2026-12-04T23:22:51Z",
+      "mergedAt": "2026-12-04T23:29:51Z",
+      "runId": 47447096335,
+      "runAttempt": 1,
+      "runName": "CI",
+      "runCreatedAt": "2026-12-04T23:29:07Z",
+      "timing": "before-merge",
+      "skippedJobs": [],
+      "jobs": [
+        {
+          "id": 145439235620,
+          "name": "Detect changed scopes",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:10Z",
+          "completedAt": "2026-12-04T23:29:15Z"
+        },
+        {
+          "id": 145439235271,
+          "name": "Integration tests",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:28Z"
+        },
+        {
+          "id": 145439235640,
+          "name": "Deterministic simulation (2/4)",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:29Z"
+        },
+        {
+          "id": 145439235652,
+          "name": "Deterministic simulation (3/4)",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:32Z"
+        },
+        {
+          "id": 145439235731,
+          "name": "Deterministic simulation (4/4)",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:28Z"
+        },
+        {
+          "id": 145439235736,
+          "name": "Static, unit & build",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:47Z"
+        },
+        {
+          "id": 145439235904,
+          "name": "Property-based tests",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:34Z"
+        },
+        {
+          "id": 145439236045,
+          "name": "Deterministic simulation (1/4)",
+          "createdAt": "2026-12-04T23:29:08Z",
+          "startedAt": "2026-12-04T23:29:11Z",
+          "completedAt": "2026-12-04T23:29:28Z"
+        },
+        {
+          "id": 145439291830,
+          "name": "TLA+ model checking",
+          "createdAt": "2026-12-04T23:29:15Z",
+          "startedAt": "2026-12-04T23:29:18Z",
+          "completedAt": "2026-12-04T23:29:20Z"
+        },
+        {
+          "id": 145439291885,
+          "name": "Lean 4 proofs & oracle",
+          "createdAt": "2026-12-04T23:29:15Z",
+          "startedAt": "2026-12-04T23:29:18Z",
+          "completedAt": "2026-12-04T23:29:21Z"
+        }
+      ]
+    },
+    {
+      "repo": "vapor-browser",
+      "number": 20,
+      "headSha": "a60a2d5bcb4fbe712614ddfd66f55d5410aadf16",
+      "mergeCommitSha": "8283ba141cfe80db5538fa92c42b488200029de8",
+      "openedAt": "2026-12-04T23:58:29Z",
+      "mergedAt": "2026-12-04T23:59:55Z",
+      "runId": 47450894611,
+      "runAttempt": 1,
+      "runName": "CI",
+      "runCreatedAt": "2026-12-04T23:58:33Z",
+      "timing": "before-merge",
+      "skippedJobs": [
+        "macOS (Swift build & test)",
+        "Formal (TLA+ model check & trace validation)"
+      ],
+      "jobs": [
+        {
+          "id": 145452076683,
+          "name": "Detect changed scopes",
+          "createdAt": "2026-12-04T23:58:34Z",
+          "startedAt": "2026-12-04T23:58:36Z",
+          "completedAt": "2026-12-04T23:58:40Z"
+        }
+      ]
+    },
+    {
+      "repo": "vapor-mac",
+      "number": 12,
+      "headSha": "bffaca6c55aa39ddf3aa360f95303b03c0433c03",
+      "mergeCommitSha": "1b10790ceb0bdf63e191780f8d6431e2d6561bfe",
+      "openedAt": "2026-12-04T22:54:49Z",
+      "mergedAt": "2026-12-04T22:55:09Z",
+      "runId": 47442328109,
+      "runAttempt": 1,
+      "runName": "CI",
+      "runCreatedAt": "2026-12-04T22:54:53Z",
+      "timing": "overlaps-merge",
+      "skippedJobs": [],
+      "jobs": [
+        {
+          "id": 145422974050,
+          "name": "VaporMacCore tests (Linux)",
+          "createdAt": "2026-12-04T22:54:55Z",
+          "startedAt": "2026-12-04T22:54:59Z",
+          "completedAt": "2026-12-04T22:55:50Z"
+        },
+        {
+          "id": 145422975960,
+          "name": "Detect macOS surface changes",
+          "createdAt": "2026-12-04T22:54:55Z",
+          "startedAt": "2026-12-04T22:54:59Z",
+          "completedAt": "2026-12-04T22:55:02Z"
+        },
+        {
+          "id": 145423035860,
+          "name": "macOS build & test",
+          "createdAt": "2026-12-04T22:55:03Z",
+          "startedAt": "2026-12-04T22:55:06Z",
+          "completedAt": "2026-12-04T22:55:49Z"
+        }
+      ]
+    }
+  ],
   "stats": {
     "totalCommits": 146,
     "totalRepos": 6,

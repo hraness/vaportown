@@ -98,6 +98,31 @@ export interface BuildlogPullRequest {
   readonly filesChanged: number;
 }
 
+/** An executed job from one attempt of an exact-head pull request workflow. */
+export interface BuildlogCiJob {
+  readonly id: number;
+  readonly name: string;
+  readonly createdAt: string;
+  readonly startedAt: string;
+  readonly completedAt: string;
+}
+
+export interface BuildlogCiExample {
+  readonly repo: string;
+  readonly number: number;
+  readonly headSha: string;
+  readonly mergeCommitSha: string;
+  readonly openedAt: string;
+  readonly mergedAt: string;
+  readonly runId: number;
+  readonly runAttempt: number;
+  readonly runName: string;
+  readonly runCreatedAt: string;
+  readonly timing: "before-merge" | "overlaps-merge";
+  readonly skippedJobs: readonly string[];
+  readonly jobs: readonly BuildlogCiJob[];
+}
+
 export interface BuildlogPullRequestsCache {
   readonly schemaVersion: 1;
   readonly updatedAt: string;
@@ -298,6 +323,7 @@ export interface BuildlogDataset {
   readonly velocityBuckets: readonly BuildlogVelocityBucket[];
   readonly chapters: readonly BuildlogChapter[];
   readonly operator?: BuildlogOperatorTelemetry | undefined;
+  readonly ciExamples?: readonly BuildlogCiExample[];
 }
 
 export interface BuildlogRepoWatermark {

@@ -31,6 +31,16 @@
           "image": "01d-ratchets.png"
         },
         {
+          "action": "Inspect a delivery from request through merge, report and the next recorded human request. Change pull requests using the keyboard.",
+          "expect": "Stage counts and timings agree with observed PR and conversation records. An already-open PR retains its earlier timestamp, and absent feedback stays unmeasured.",
+          "image": "10-delivery-cycle.png"
+        },
+        {
+          "action": "Read the delivery clock on a phone and inspect the recorded check jobs for a qualifying pull request.",
+          "expect": "Parallel jobs retain their own start and finish times. The chart and case controls fit the viewport, including when a trace has no CI sample.",
+          "image": "10b-phone-cycle.png"
+        },
+        {
           "action": "Change repository, measure, and interval; focus the busiest hour, drag the overview, and adjust the window with the keyboard.",
           "expect": "Local-day additions and deletions are conserved, empty buckets remain visible, and focus controls narrow and restore the actual recorded interval.",
           "image": "02-focused-code-volume.png"
@@ -80,6 +90,8 @@
       "sources": [
         "apps/web/src/routes/BuildlogPage.tsx",
         "apps/web/src/components/buildlog/EssayAtlas.tsx",
+        "apps/web/src/components/buildlog/EssayCycle.tsx",
+        "packages/domain/src/buildlog-cycle.ts",
         "apps/web/src/components/buildlog/EssayTokens.tsx",
         "apps/web/src/components/buildlog/EssayChronicle.tsx",
         "apps/web/src/components/buildlog/EssayVolume.tsx",

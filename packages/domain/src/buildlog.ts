@@ -1,11 +1,11 @@
+import { isBuildlogCiExample } from "./buildlog-ci.js";
 import type {
   BuildlogChapter,
   BuildlogChapterInput,
+  BuildlogCiExample,
   BuildlogChaptersFile,
   BuildlogCommit,
   BuildlogDataset,
-  BuildlogDelivery,
-  BuildlogDeliveryAttribution,
   BuildlogOperatorStats,
   BuildlogPromptEvent,
   BuildlogProviderSource,
@@ -17,10 +17,11 @@ import type {
   BuildlogWorkerTokenUsage,
   BuildlogVelocityBucket,
 } from "@vaportown/contracts";
+import { attributeBuildlogDeliveries, commitKey } from "./buildlog-attribution.js";
+import { analyzeBuildlogCycles } from "./buildlog-cycle.js";
+import { createBuildlogEssayAnalysis } from "./buildlog-essay.js";
 
-export function commitKey(repo: string, sha: string): string {
-  return `${repo}:${sha}`;
-}
+export { attributeBuildlogDeliveries, commitKey };
 
 export function extractPrNumber(subject: string): number | undefined {
   const match = subject.match(/\(#(\d+)\)\s*$/);
@@ -333,62 +334,6 @@ function mean(values: readonly number[]): number | null {
   return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
-/**
- * Observational attribution, never a nearest-prompt guess. A receipt must match
- * an indexed main-branch merge commit, and exactly one human turn must report
- * that PR after its real GitHub merge time. Historical mentions cannot qualify.
- */
-export function attributeBuildlogDeliveries(
-  commits: readonly BuildlogCommit[],
-  promptEvents: readonly BuildlogPromptEvent[],
-  pullRequests: readonly BuildlogPullRequest[],
-): BuildlogDeliveryAttribution {
-  const indexed = new Map(commits.map((c) => [commitKey(c.repo, c.sha), c]));
-  const verified = new Map<string, BuildlogPullRequest>();
-  for (const pr of pullRequests) {
-    const commit = indexed.get(commitKey(pr.repo, pr.mergeCommitSha));
-    const mergedMs = Date.parse(pr.mergedAt);
-    const createdMs = Date.parse(pr.createdAt);
-    if (commit?.prNumber !== pr.number || !Number.isFinite(mergedMs) ||
-        !Number.isFinite(createdMs) || createdMs > mergedMs) continue;
-    verified.set(`${pr.repo}#${pr.number}`, pr);
-  }
-  const deliveries: BuildlogDelivery[] = [];
-  let ambiguousPullRequests = 0;
-  let unlinkedPullRequests = 0;
-  for (const pr of verified.values()) {
-    const mergedMs = Date.parse(pr.mergedAt);
-    const candidates = new Map<string, BuildlogPromptEvent>();
-    for (const p of promptEvents) {
-      if (p.timestampMs > mergedMs || (p.observedEndMs ?? p.timestampMs) < mergedMs) continue;
-      if (p.reportedPullRequests?.some((r) => r.repo === pr.repo && r.number === pr.number &&
-          r.observedAtMs >= mergedMs && r.observedAtMs <= (p.observedEndMs ?? p.timestampMs))) {
-        candidates.set(p.id, p);
-      }
-    }
-    if (candidates.size > 1) {
-      ambiguousPullRequests += 1;
-      continue;
-    }
-    const p = candidates.values().next().value;
-    if (!p) {
-      unlinkedPullRequests += 1;
-      continue;
-    }
-    deliveries.push({
-      promptId: p.id,
-      sessionKey: p.sessionKey,
-      promptTimestamp: p.timestamp,
-      promptWords: p.words,
-      pullRequest: pr,
-      minutesToMerge: (mergedMs - p.timestampMs) / 60_000,
-    });
-  }
-  deliveries.sort((a, b) => Date.parse(a.pullRequest.mergedAt) - Date.parse(b.pullRequest.mergedAt) ||
-    a.pullRequest.repo.localeCompare(b.pullRequest.repo) || a.pullRequest.number - b.pullRequest.number);
-  return { deliveries, verifiedPullRequests: verified.size, ambiguousPullRequests, unlinkedPullRequests };
-}
-
 export function findUnsummarizedCommits(
   commits: readonly BuildlogCommit[],
   chapters: readonly BuildlogChapterInput[],
@@ -469,6 +414,7 @@ export function compileBuildlogDataset(
   sources: readonly BuildlogProviderSource[] = [],
   tokenUsage: readonly BuildlogTokenUsage[] = [],
   workerTokenUsage: readonly BuildlogWorkerTokenUsage[] = [],
+  ciCandidates: readonly unknown[] = [],
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -617,9 +563,20 @@ export function compileBuildlogDataset(
     totalFilesChanged += c.filesChanged;
   }
 
+  const ciExamples: BuildlogCiExample[] = [];
+  for (const entry of ciCandidates) {
+    if (!isBuildlogCiExample(entry, pullRequests, commitMap) ||
+        ciExamples.some(prior => prior.repo === entry.repo && prior.number === entry.number)) {
+      errors.push("CI example does not match a unique indexed pull request, merge commit and valid job timetable.");
+      continue;
+    }
+    ciExamples.push(entry);
+  }
+
   const dataset: BuildlogDataset = {
     schemaVersion: 1,
     meta: chaptersFile.meta,
+    ...(ciExamples.length ? { ciExamples } : {}),
     stats: {
       totalCommits: sortedCommits.length,
       totalRepos: repos.length,
@@ -764,6 +721,26 @@ export function renderBuildlogMarkdown(
       "Delivery times use GitHub mergedAt and an exact indexed merge commit, with a delivery report in the same observed human turn. Ambiguous or historical mentions are excluded. Session and turn spans are elapsed observations, including waits. Diff volume includes generated and vendored text. Percentiles use linear interpolation.",
       "",
     );
+    const cycle = analyzeBuildlogCycles(createBuildlogEssayAnalysis(dataset.operator.events, attribution));
+    metrics.push("### The delivery clock", "",
+      "| Recorded interval | Sample | Median | 90th percentile |",
+      "| :--- | ---: | ---: | ---: |");
+    const timings = [
+      ["Request → PR opened", cycle.stages.requestToOpen, "PRs"],
+      ["PR opened → merged", cycle.stages.openToMerge, "PRs"],
+      ["Merge → first assistant report", cycle.stages.mergeToReport, "PRs"],
+      ["Request → first assistant report", cycle.stages.requestToReport, "PRs"],
+      ["Last linked report → next captured request", cycle.feedback.reportToNext, "turns"],
+      ["Request → next captured request after feedback", cycle.feedback.requestToNext, "turns"],
+    ] as const;
+    for (const [label, distribution, unit] of timings) {
+      metrics.push(`| ${label} | ${distribution.count} ${unit} | ${minutes(distribution.median)} | ${minutes(distribution.p90)} |`);
+    }
+    metrics.push("",
+      `Across ${cycle.stages.requestToOpen.count} PRs opened during their linked turns, the longest interval was before opening for ${cycle.longestStageCounts.requestToOpen}, open to merge for ${cycle.longestStageCounts.openToMerge}, and merge to report for ${cycle.longestStageCounts.mergeToReport}. The remaining counts are ${cycle.longestStageCounts.tied} tied, ${cycle.alreadyOpen} already open and ${cycle.incomplete} incomplete.`,
+      "",
+      `Of ${cycle.linkedTurns} linked turns, ${cycle.feedbackPairs} had a subsequent captured request in the same conversation after all linked PRs were reported. ${cycle.noNextTurns} had no later captured request, ${cycle.overlappingTurns} had overlapping feedback, and ${cycle.incompleteTurns} lacked a complete trace. This measures the observed feedback cadence. Reasoning, active editing, review and waiting can share an interval.`,
+      "");
     if (dataset.operator.sources?.length) {
       const names = { antigravity: "Antigravity", codex: "Codex", claude: "Claude" };
       metrics.push("### Captured Sources", "", "| Source | Human prompts | Sessions | Capture state |", "| :--- | ---: | ---: | :--- |");
@@ -863,6 +840,21 @@ export function renderBuildlogMarkdown(
       );
     }
     lines.push("");
+  }
+
+  if (dataset.ciExamples?.length) {
+    metrics.push("### CI timing on selected budget changes", "",
+      "Each row follows the final-head pull request workflow on a change to a recorded CI ceiling. Jobs can overlap. The elapsed column spans workflow creation to the last executed job’s finish.", "",
+      "| Pull request | Executed / skipped jobs | Elapsed | Last finisher relative to merge |", "| :--- | ---: | ---: | :--- |");
+    for (const example of dataset.ciExamples) {
+      const repository = dataset.repos.find(item => item.repo.id === example.repo)!.repo.github;
+      const end = Math.max(...example.jobs.map(job => Date.parse(job.completedAt)));
+      const seconds = (end - Date.parse(example.runCreatedAt)) / 1000;
+      const mergeGap = (Date.parse(example.mergedAt) - end) / 1000;
+      const relation = mergeGap === 0 ? "at merge" : `${Math.abs(mergeGap)} s ${mergeGap > 0 ? "before" : "after"} merge`;
+      metrics.push(`| [${example.repo} #${example.number}](https://github.com/${repository}/pull/${example.number}) | ${example.jobs.length} / ${example.skippedJobs.length} | [${seconds} s](https://github.com/${repository}/actions/runs/${example.runId}/attempts/${example.runAttempt}) | ${relation} |`);
+    }
+    metrics.push("");
   }
 
   lines.push(...repositories, ...metrics);

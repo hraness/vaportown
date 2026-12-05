@@ -556,6 +556,14 @@ function cmdSyncPulls() {
   console.log(`Merge cache ready: ${pullRequests.length} exact-commit GitHub receipts (${pullRequests.length - existing.length} new, ${existing.length} immutable cache hits).`);
 }
 
+function loadCiExamples() {
+  const path = resolve(BUILDLOG_DIR, "ci-examples.json");
+  if (!existsSync(path)) return [];
+  const ledger = readJson(path);
+  if (ledger.schemaVersion !== 1 || !Array.isArray(ledger.examples)) throw new Error("Invalid CI example ledger.");
+  return ledger.examples;
+}
+
 async function tokenUsageFor(events) {
   if (!existsSync(resolve(BUILDLOG_DIR, "tokens.cache.json"))) return [[], []];
   return (await import("./buildlog-tokens.mjs")).loadBuildlogTokenUsage(ROOT, events);
@@ -576,6 +584,7 @@ async function cmdBuild() {
     loadPullRequestsCache().pullRequests,
     promptsCache.sources ?? [],
     ...await tokenUsageFor(promptsCache.events),
+    loadCiExamples(),
   );
 
   if (errors.length > 0) {
@@ -614,6 +623,7 @@ async function cmdCheck() {
     loadPullRequestsCache().pullRequests,
     promptsCache.sources ?? [],
     ...await tokenUsageFor(promptsCache.events),
+    loadCiExamples(),
   );
 
   const checkErrors = [...errors];
