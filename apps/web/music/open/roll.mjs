@@ -400,6 +400,7 @@ export function createRoll(canvas) {
     for (let p = low; p <= high; p++) keys.push({x: pitchX(p), w: keyW * .94, black: [1, 3, 6, 8, 10].includes(p % 12), pitch: p});
     for (const id of lanes) keys.push({x: laneX(id), w: laneW * .9, lane: id});
     live = keys.map(() => [0, 0, 0, 0]);
+    cursor = 0;
     canvas.dataset.notes = String(events.length);
   }
 
@@ -407,6 +408,7 @@ export function createRoll(canvas) {
   function paintBoard(now) {
     if (!performance) return;
     const {events, parts} = performance, B = [];
+    if (cursor > events.length) cursor = events.length;
     // Light a key while one of its notes sounds.
     for (const cell of live) cell[3] *= .86;
     while (cursor > 0 && events[cursor - 1].t > now) cursor--;

@@ -15,7 +15,7 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const say = message => { $('status').textContent = message; clearTimeout(say.timer); say.timer = setTimeout(() => { $('status').textContent = ''; }, 4200); };
 
 let shownSection = -1;
-let roll, playback, text = '', track = null, performance_ = null, sound = [], changes = [], sounding = [], focus = null, growing = false, grownAt = Infinity, disposed = false, silent = false, raf = 0;
+let roll, playback, text = '', track = null, performance_ = null, sound = [], changes = [], sounding = [], focus = null, growing = null, grownAt = Infinity, disposed = false, silent = false, raf = 0;
 
 /** Take a checked score as the current one and work out what a listener is told about it. */
 function adopt(result, score) {
@@ -42,9 +42,9 @@ function open(next, {push = false, play = false} = {}) {
   try { result = check(next); } catch (error) { say(error.message); return false; }
   // A clean score is kept in its plainest spelling. One with something wrong is kept as it was written, so nothing typed is lost.
   adopt(result, result.warnings.length ? next : formatTrack(result.track));
-  grownAt = Infinity; growing = false;
+  grownAt = Infinity; growing = null; focus = null;
   address(text, push);
-  roll.show(performance_);
+  roll.show(performance_); roll.focus(null);
   document.title = (track.title || 'Untitled') + ' · Vapor Music';
   $('title').textContent = track.title || 'Untitled';
   const first = performance_.sections[0];
@@ -53,7 +53,9 @@ function open(next, {push = false, play = false} = {}) {
   // The key to the roll names this piece's own room and echo.
   $('key-rev').textContent = 'reverb smoke: ' + (buses.space?.type ?? 'hall');
   $('key-echo').textContent = 'echo repeats: ' + ({'4': 'quarter', '8': 'eighth', '8d': 'dotted eighth', '16': 'sixteenth', '4d': 'dotted quarter', '8t': 'eighth triplet', '4t': 'quarter triplet', '2': 'half'}[buses.echo?.time] ?? buses.echo?.time ?? 'eighth');
-  drawParts(); drawTimeline(); showWarnings(result.warnings); fit();
+  drawParts(); drawTimeline(); showWarnings(result.warnings);
+  if (!$('editor').hidden) $('text').value = asLines(text);
+  fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length);
   if (track.auto?.some(p => p.name === 'off')) setAuto(false, false);
   // A link with no music in it yet is shown as text, with what is wrong, so it can be put right here.
@@ -163,7 +165,9 @@ function take(step, seam) {
   grownAt = Math.min(grownAt, seam);
   roll.show(performance_, {bornFrom: seam - .01, clock: globalThis.performance.now() / 1000});
   roll.focus(focus);
-  address(text); drawTimeline(); fit();
+  address(text); drawTimeline();
+  if (!$('editor').hidden && document.activeElement !== $('text')) $('text').value = asLines(text);
+  fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length); canvas.dataset.grown = step.scene; canvas.dataset.chosen = chosenBy;
   say((chosenBy === 'model' ? 'This browser\u2019s model chose ' : 'Autoplay wrote ') + step.scene + ': ' + step.about);
 }
@@ -174,14 +178,15 @@ async function grow(now) {
   // Late enough that the new scene is seen arriving. Nine seconds or more ahead it joins without a seam;
   // closer than that (autoplay switched on near the end) the player takes back what it had rendered past the join.
   if (lead > 15 || lead < 1.5) return;
-  growing = true;
+  const job = {}, from = text;
+  growing = job;
   try {
     chosenBy = 'engine';
-    const step = await evolve(text, {seed: randomSeed(), choose: globalThis.LanguageModel ? chooser : null});
-    if (disposed || step.text.length > budget + 400 || !playback.playing || playback.time > seam - .8) return;
+    const step = await evolve(from, {seed: randomSeed(), choose: globalThis.LanguageModel ? chooser : null});
+    if (disposed || growing !== job || text !== from || !$('autoplay').checked || step.text.length > budget + 400 || !playback.playing || playback.time > seam - .8) return;
     take(step, seam);
     playback.text = text; playback.extend(text);
-  } catch (error) { console.warn(error); } finally { growing = false; }
+  } catch (error) { console.warn(error); } finally { if (growing === job) growing = null; }
 }
 /**
  * Starting or jumping to a point with too little written music left to extend it in passing: write the
@@ -191,9 +196,14 @@ async function growFrom(at) {
   if (growing || !$('autoplay').checked || text.length > budget) return false;
   const seam = seamOf(performance_);
   if (at >= seam || seam - at >= 9) return false;
-  growing = true;
-  try { take(await evolve(text, {seed: randomSeed()}), seam); return true; }
-  catch (error) { console.warn(error); return false; } finally { growing = false; }
+  const job = {}, from = text;
+  growing = job;
+  try {
+    const step = await evolve(from, {seed: randomSeed()});
+    if (disposed || growing !== job || text !== from || !$('autoplay').checked) return false;
+    take(step, seam);
+    return true;
+  } catch (error) { console.warn(error); return false; } finally { if (growing === job) growing = null; }
 }
 
 // ---- the frame
