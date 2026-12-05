@@ -134,7 +134,7 @@ describe("GET /api/weather", () => {
     assert.equal(h.upstream.length, 1);
     assert.equal(h.upstream[0]!.url, "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=12.25&lon=-56.75");
     assert.equal(h.upstream[0]!.headers.get("user-agent"), WEATHER_USER_AGENT);
-    assert.match(WEATHER_USER_AGENT, /^vapor\.town github\.com\/hraness\/vaportown$/);
+    assert.match(WEATHER_USER_AGENT, /^vapor\.town github\.com\/vaportown\/vaportown$/);
     // And only the cell is kept, until the provider's own expiry.
     assert.deepEqual([...h.stored.keys()], ["https://weather.vapor.internal/v1/12.25/-56.75"]);
     assert.equal([...h.stored.values()][0]!.headers.get("cache-control"), "public, max-age=1800");

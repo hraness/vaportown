@@ -24,7 +24,7 @@ it("keeps native source identities private and bounds explicit global-chat admis
   try {
     writeJson(join(fixture, "package.json"), { type: "module" });
     copyBuildlogCli(root, fixture);
-    writeJson(join(fixture, "buildlog/repos.json"), { repos: [{ id: "vapor", github: "hraness/vapor", branch: "main" }] });
+    writeJson(join(fixture, "buildlog/repos.json"), { repos: [{ id: "vapor", github: "vaportown/vapor", branch: "main" }] });
     writeJson(join(fixture, "buildlog/commits.cache.json"), { updatedAt: "2026-12-04T18:00:00Z", commits: [] });
     writeRows(owner, [metadata, row("continue the approved private-prompt-marker"),
       { type: "response_item", timestamp: new Date(epoch + 10000).toISOString(), payload: { type: "custom_tool_call", call_id: "one", input: "private-tool-marker" } }]);
@@ -66,7 +66,7 @@ it("keeps native source identities private and bounds explicit global-chat admis
     // A real repository origin can admit a future source whose first task is brief.
     const workspace = join(fixture, "repo"); mkdirSync(workspace);
     execFileSync("git", ["init", "--quiet", "--initial-branch=main", workspace]);
-    execFileSync("git", ["-C", workspace, "remote", "add", "origin", "https://github.com/hraness/vapor.git"]);
+    execFileSync("git", ["-C", workspace, "remote", "add", "origin", "https://github.com/vaportown/vapor.git"]);
     writeRows(unrelated, [{ type: "user", uuid: "new", timestamp: new Date(epoch).toISOString(), sessionId: "private-claude-id", cwd: workspace,
       message: { role: "user", content: "fix the ledger private-prompt-marker" } }]);
     utimesSync(unrelated, Date.now() / 1000 + 7200, Date.now() / 1000 + 7200);

@@ -1,4 +1,4 @@
-// Source: https://github.com/hraness/vapor-diagrams (src/catalog.ts)
+// Source: https://github.com/vaportown/vapor-diagrams (src/catalog.ts)
 import type { DiagramSpec } from "./types";
 
 /**

@@ -6,7 +6,7 @@ import { attributeBuildlogDeliveries, computeMultiMetricSeries, computeOperatorS
 const base = Date.parse("2026-12-04T12:00:00Z");
 const iso = (minutes: number) => new Date(base + minutes * 60_000).toISOString();
 function receipt(number = 1, mergedMinutes = 10): BuildlogPullRequest {
-  return { repo: "vapor", number, url: `https://github.com/hraness/vapor/pull/${number}`,
+  return { repo: "vapor", number, url: `https://github.com/vaportown/vapor/pull/${number}`,
     createdAt: iso(1), mergedAt: iso(mergedMinutes), mergeCommitSha: String(number).padStart(40, "a"),
     insertions: 100, deletions: 20, filesChanged: 3 };
 }
@@ -14,7 +14,7 @@ function commit(pr: BuildlogPullRequest): BuildlogCommit {
   return { repo: pr.repo, sha: pr.mergeCommitSha, shortSha: pr.mergeCommitSha.slice(0, 7),
     timestamp: iso(-10), timestampMs: base - 600_000, subject: `Task (#${pr.number})`, prNumber: pr.number,
     filesChanged: pr.filesChanged, insertions: pr.insertions, deletions: pr.deletions,
-    commitUrl: `https://github.com/hraness/${pr.repo}/commit/${pr.mergeCommitSha}`, prUrl: pr.url };
+    commitUrl: `https://github.com/vaportown/${pr.repo}/commit/${pr.mergeCommitSha}`, prUrl: pr.url };
 }
 function prompt(prs: readonly BuildlogPullRequest[], changes: Partial<BuildlogPromptEvent> = {}): BuildlogPromptEvent {
   return { id: "one", sessionKey: "session-one", timestamp: iso(0), timestampMs: base,

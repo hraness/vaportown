@@ -20,7 +20,7 @@ export function TopNav() {
             <NerdGlyph name="terminal" />
           </span>
           <span>{SITE_META.name}</span>
-          <span className="nav-sub">hraness/vapor</span>
+          <span className="nav-sub">vaportown/vapor</span>
         </Link>
 
         <nav className="nav-links" aria-label="Primary navigation">

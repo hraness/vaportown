@@ -5,9 +5,9 @@ import { inspectBuildlogProviderTranscript, parseBuildlogClaudeTranscript, parse
 
 const epoch = Date.parse("2026-12-04T16:00:00Z");
 const at = (seconds: number) => new Date(epoch + seconds * 1000).toISOString();
-const repo: BuildlogRepo = { id: "vapor", github: "hraness/vapor", branch: "main", role: "core", layer: "core", color: "#000000" };
+const repo: BuildlogRepo = { id: "vapor", github: "vaportown/vapor", branch: "main", role: "core", layer: "core", color: "#000000" };
 const commit: BuildlogCommit = { repo: "vapor", sha: "a".repeat(40), shortSha: "aaaaaaa", timestamp: at(90), timestampMs: epoch + 90000,
-  subject: "Ship (#2)", prNumber: 2, filesChanged: 1, insertions: 5, deletions: 2, commitUrl: `https://github.com/hraness/vapor/commit/${"a".repeat(40)}` };
+  subject: "Ship (#2)", prNumber: 2, filesChanged: 1, insertions: 5, deletions: 2, commitUrl: `https://github.com/vaportown/vapor/commit/${"a".repeat(40)}` };
 const raw = (...rows: unknown[]) => rows.map(row => JSON.stringify(row)).join("\n");
 const meta = (extra = {}) => ({ type: "session_meta", payload: { id: "private-native-session", cwd: "/private/work", thread_source: "user", source: "vscode", ...extra } });
 const codexUser = (text: string, seconds = 0, id = "u1") => ({ timestamp: at(seconds), type: "response_item", payload: { type: "message", role: "user", id, content: [{ type: "input_text", text }] } });
@@ -26,8 +26,8 @@ describe("Codex transcript projection", () => {
       { timestamp: at(11), type: "response_item", payload: { type: "function_call", call_id: "call1", arguments: "private-tool-marker" } },
       { timestamp: at(12), type: "event_msg", payload: { type: "item_completed", item: { type: "function_call", call_id: "call1" } } },
       { timestamp: at(13), type: "response_item", payload: { type: "custom_tool_call", call_id: "call2", input: "private-tool-marker" } },
-      { timestamp: at(80), type: "response_item", payload: { type: "function_call_output", output: "Merged https://github.com/hraness/vapor/pull/2" } },
-      codexAssistant("Merged https://github.com/hraness/vapor/pull/2", 100));
+      { timestamp: at(80), type: "response_item", payload: { type: "function_call_output", output: "Merged https://github.com/vaportown/vapor/pull/2" } },
+      codexAssistant("Merged https://github.com/vaportown/vapor/pull/2", 100));
     assert.equal(events.length, 1);
     assert.equal(events[0]!.provider, "codex");
     assert.equal(events[0]!.words, 4);
@@ -75,9 +75,9 @@ describe("Claude transcript projection", () => {
       claudeUser("vapor automatic wake", 2, "wake", { turnOrigin: "system", origin: { kind: "hook" } }),
       { type: "assistant", timestamp: at(10), uuid: "a1", message: { role: "assistant", content: [{ type: "tool_use", id: "tool1", name: "Bash", input: { text: "private-tool-marker" } }] } },
       { type: "assistant", timestamp: at(11), uuid: "a2", message: { role: "assistant", content: [{ type: "tool_use", id: "tool1", name: "Bash" }] } },
-      { type: "user", timestamp: at(20), uuid: "result", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "tool1", content: "Merged https://github.com/hraness/vapor/pull/2" }] } },
+      { type: "user", timestamp: at(20), uuid: "result", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "tool1", content: "Merged https://github.com/vaportown/vapor/pull/2" }] } },
       { type: "summary", timestamp: at(200), summary: "private summary" },
-      { type: "assistant", timestamp: at(100), uuid: "a3", message: { role: "assistant", content: [{ type: "text", text: "Merged https://github.com/hraness/vapor/pull/2" }] } });
+      { type: "assistant", timestamp: at(100), uuid: "a3", message: { role: "assistant", content: [{ type: "text", text: "Merged https://github.com/vaportown/vapor/pull/2" }] } });
     assert.equal(events.length, 1);
     assert.equal(events[0]!.provider, "claude");
     assert.equal(events[0]!.words, 4);

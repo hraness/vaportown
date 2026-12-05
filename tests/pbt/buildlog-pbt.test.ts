@@ -30,7 +30,7 @@ const commitArb: fc.Arbitrary<BuildlogCommit> = fc
     ...c,
     shortSha: c.sha.slice(0, 7),
     timestamp: new Date(c.timestampMs).toISOString(),
-    commitUrl: `https://github.com/hraness/${c.repo}/commit/${c.sha}`,
+    commitUrl: `https://github.com/vaportown/${c.repo}/commit/${c.sha}`,
   }));
 
 describe("buildlog pure boundary properties", () => {

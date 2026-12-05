@@ -26,7 +26,7 @@ import {
 import { VaporIconMark } from "./VaporMark";
 
 const INSTALL_CMD =
-  "curl -fsSL https://raw.githubusercontent.com/hraness/vapor/main/scripts/install.sh | sh";
+  "curl -fsSL https://raw.githubusercontent.com/vaportown/vapor/main/scripts/install.sh | sh";
 
 function AppShellInner({ children }: { readonly children: ReactNode }) {
   const { pathname, hash } = useRouterState({
@@ -387,7 +387,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       },
       {
         id: "cmd-github",
-        label: "Open github.com/hraness/vapor",
+        label: "Open github.com/vaportown/vapor",
         description: "Source code, CLI releases, and plugins",
         group: "Endpoints",
         glyph: "external",
@@ -459,7 +459,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         <div className="sl-footer-bar">
           <span className="sl-footer-brand">
             <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={20} />
-            <span>Vapor · hraness © 2026</span>
+            <span>Vapor · vaportown © 2026</span>
           </span>
           <nav className="sl-footer-links" aria-label="Footer navigation">
             {([

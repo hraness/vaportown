@@ -477,7 +477,7 @@ vapor-browser close tab_1`,
             title: "claude-reset.sh",
             lang: "bash",
             code: `# Install the helper (Apple silicon, macOS 14+)
-curl -fsSL https://raw.githubusercontent.com/hraness/vapor-plugin-claude-reset/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/vaportown/vapor-plugin-claude-reset/main/scripts/install.sh | sh
 
 # Let the local service pick up the new plugin
 vapor daemon restart

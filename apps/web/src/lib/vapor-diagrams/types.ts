@@ -1,4 +1,4 @@
-// Source: https://github.com/hraness/vapor-diagrams (src/types.ts)
+// Source: https://github.com/vaportown/vapor-diagrams (src/types.ts)
 import type { IconMode, IconName } from "./icons";
 import type { ToneName, VaporThemeName } from "./tokens";
 

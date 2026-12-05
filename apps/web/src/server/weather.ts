@@ -17,7 +17,7 @@
 export const WEATHER_GRID_DEG = 0.25;
 
 /** How this site identifies itself to the forecast provider. */
-export const WEATHER_USER_AGENT = "vapor.town github.com/hraness/vaportown";
+export const WEATHER_USER_AGENT = "vapor.town github.com/vaportown/vaportown";
 
 const FORECAST_ENDPOINT = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
 const ATTRIBUTION = "Weather data from MET Norway, adapted (CC BY 4.0)";

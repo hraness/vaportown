@@ -3,7 +3,7 @@
   "repos": [
     {
       "id": "vapor",
-      "github": "hraness/vapor",
+      "github": "vaportown/vapor",
       "branch": "main",
       "role": "Self-organizing Rex task dispatcher, in-place PTY subscription router, and vapord pool daemon (Rust)",
       "layer": "core",
@@ -11,7 +11,7 @@
     },
     {
       "id": "vaportown",
-      "github": "hraness/vaportown",
+      "github": "vaportown/vaportown",
       "branch": "main",
       "role": "vapor.town website, documentation, accessible UI primitives, and 2D/WebGL mockup studio",
       "layer": "web",
@@ -19,7 +19,7 @@
     },
     {
       "id": "vapor-plugin-claude-reset",
-      "github": "hraness/vapor-plugin-claude-reset",
+      "github": "vaportown/vapor-plugin-claude-reset",
       "branch": "main",
       "role": "Isolated macOS WebKit lifecycle plugin for redeeming earned Claude quota resets (Swift)",
       "layer": "native",
@@ -27,7 +27,7 @@
     },
     {
       "id": "vapor-browser",
-      "github": "hraness/vapor-browser",
+      "github": "vaportown/vapor-browser",
       "branch": "main",
       "role": "Standalone macOS WKWebView browser daemon, CLI, and MCP server for coding agents (Swift)",
       "layer": "native",
@@ -35,7 +35,7 @@
     },
     {
       "id": "vapor-diagrams",
-      "github": "hraness/vapor-diagrams",
+      "github": "vaportown/vapor-diagrams",
       "branch": "main",
       "role": "Zero-dependency TypeScript inline SVG diagram engine with OpenMono Nerd glyphs",
       "layer": "tooling",
@@ -43,7 +43,7 @@
     },
     {
       "id": "vapor-mac",
-      "github": "hraness/vapor-mac",
+      "github": "vaportown/vapor-mac",
       "branch": "main",
       "role": "Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift)",
       "layer": "native",

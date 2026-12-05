@@ -1,5 +1,5 @@
 {
-  "description": "Code-enforced performance, bundle-size, and build-time budgets for hraness/vaportown. CI fails on regression and prints ratchet hints when headroom exceeds 20%.",
+  "description": "Code-enforced performance, bundle-size, and build-time budgets for vaportown/vaportown. CI fails on regression and prints ratchet hints when headroom exceeds 20%.",
   "ratchetHeadroomRatio": 0.2,
   "budgets": {
     "client_index_gzip_kb": {

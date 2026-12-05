@@ -21,7 +21,7 @@ function CompositionCase({ outcome }: { outcome: BuildlogPromptOutcome }) {
       {parts.map((part, i) => <span key={part.label} style={{ width: `${part.lines / 14806 * 100}%`, background: separated ? ["#2e6672", "#859984", "#c1c8b8"][i] : "#2e6672" }} />)}
     </div>
     <figcaption>{separated ? parts.map(part => <span key={part.label}><b>{number(part.lines)}</b> {part.label.toLowerCase()}</span>) : <span><b>14,806</b> additions + deletions</span>}</figcaption>
-    <p className="be-case-source">Two generated JSON feeds and three machine-owned caches account for 78% of this return. Classification follows the file diffs in <a href="https://github.com/hraness/vaportown/commit/7dbb1f99cfb8614b356e7f249f4554fe2f576f7e" target="_blank" rel="noreferrer">#60</a>; the remaining text includes the focused parser repair in <a href="https://github.com/hraness/vaportown/pull/62" target="_blank" rel="noreferrer">#62</a>.</p>
+    <p className="be-case-source">Two generated JSON feeds and three machine-owned caches account for 78% of this return. Classification follows the file diffs in <a href="https://github.com/vaportown/vaportown/commit/7dbb1f99cfb8614b356e7f249f4554fe2f576f7e" target="_blank" rel="noreferrer">#60</a>; the remaining text includes the focused parser repair in <a href="https://github.com/vaportown/vaportown/pull/62" target="_blank" rel="noreferrer">#62</a>.</p>
   </figure>;
 }
 

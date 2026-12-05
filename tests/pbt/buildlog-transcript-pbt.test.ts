@@ -4,7 +4,7 @@ import fc from "fast-check";
 import type { BuildlogCommit, BuildlogPullRequest, BuildlogRepo } from "@vaportown/contracts";
 import { mergeBuildlogPullRequests, parseBuildlogTranscript } from "../../packages/domain/src/buildlog-transcript.js";
 
-const repo: BuildlogRepo = { id: "vapor", github: "hraness/vapor", branch: "main", role: "Core", layer: "core", color: "#000000" };
+const repo: BuildlogRepo = { id: "vapor", github: "vaportown/vapor", branch: "main", role: "Core", layer: "core", color: "#000000" };
 const epoch = Date.parse("2026-12-04T16:00:00Z");
 const word = fc.stringMatching(/^[a-z]{1,12}$/);
 const parse = (rows: unknown[]) => parseBuildlogTranscript(rows.map((r) => JSON.stringify(r)).join("\n"), "s", [repo], [], epoch);
@@ -60,10 +60,10 @@ describe("buildlog transcript privacy and conservation properties", () => {
         timestamp: new Date(epoch).toISOString(), timestampMs: epoch,
         subject: `Ship (#${number})`, prNumber: number, filesChanged: 1,
         insertions: lines, deletions: 0,
-        commitUrl: `https://github.com/hraness/vapor/commit/${number.toString(16).padStart(40, "0")}`,
+        commitUrl: `https://github.com/vaportown/vapor/commit/${number.toString(16).padStart(40, "0")}`,
       }));
       const receipts: BuildlogPullRequest[] = rows.map(({ number, lines }) => ({
-        repo: "vapor", number, url: `https://github.com/hraness/vapor/pull/${number}`,
+        repo: "vapor", number, url: `https://github.com/vaportown/vapor/pull/${number}`,
         createdAt: new Date(epoch).toISOString(), mergedAt: new Date(epoch + 60000).toISOString(),
         mergeCommitSha: number.toString(16).padStart(40, "0"), insertions: lines, deletions: 0, filesChanged: 1,
       }));

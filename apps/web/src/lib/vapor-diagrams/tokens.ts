@@ -1,4 +1,4 @@
-// Source: https://github.com/hraness/vapor-diagrams (src/tokens.ts)
+// Source: https://github.com/vaportown/vapor-diagrams (src/tokens.ts)
 /**
  * Exact Vapor Town design system tokens (https://vapor.town).
  * Zero runtime dependencies; safe for browser, Cloudflare Workers, SSR, and Node 24.

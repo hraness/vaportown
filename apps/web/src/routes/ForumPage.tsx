@@ -361,7 +361,7 @@ export function ForumPage() {
                 rel="noreferrer"
                 className="sl-link"
               >
-                github.com/hraness/vapor-forum
+                github.com/vaportown/vapor-forum
               </a>{" "}
               with detailed protocol sketches and prior-art notes.
             </p>

@@ -26,7 +26,7 @@ function CheckClock({ sample }: { sample: BuildlogCiExample }) {
   const lastEnd = Math.max(...jobs.map(job => Date.parse(job.completedAt)));
   const lastNames = jobs.filter(job => Date.parse(job.completedAt) === lastEnd).map(job => job.name).join(" and ");
   const summedRuntime = jobs.reduce((sum, job) => sum + Date.parse(job.completedAt) - Date.parse(job.startedAt), 0);
-  const runUrl = `https://github.com/hraness/${sample.repo}/actions/runs/${sample.runId}`;
+  const runUrl = `https://github.com/vaportown/${sample.repo}/actions/runs/${sample.runId}`;
   return <figure className="be-check-clock" aria-label="Workflow jobs on one elapsed clock">
     <div className="be-check-title"><h4>{sample.runName} · {elapsed(lastEnd - Date.parse(sample.runCreatedAt))} to the last job</h4><a href={runUrl + "/attempts/" + sample.runAttempt} target="_blank" rel="noreferrer">GitHub run ↗</a></div>
     <div className="be-check-scale"><span>Job</span><span>0s <b>{elapsed(end - zero)}</b></span><span>Runtime</span></div>
@@ -62,7 +62,7 @@ function CaseClock({ trace, sample, offset }: { trace: BuildlogCycleTrace | unde
         <time dateTime={new Date(stamp.ms).toISOString()}>{timeOfDay(stamp.ms, offset)}</time>}</li>)}</ol>
     <p className="be-cycle-note">{trace && trace.openMs < trace.requestMs && <>The PR was already open when this request arrived. </>}
       {!trace && <>This PR has no uniquely linked human turn in the capture. </>}
-      {repo && pr && <a href={pull?.url ?? `https://github.com/hraness/${repo}/pull/${pr}`} target="_blank" rel="noreferrer">View {repo} #{pr} ↗</a>}</p>
+      {repo && pr && <a href={pull?.url ?? `https://github.com/vaportown/${repo}/pull/${pr}`} target="_blank" rel="noreferrer">View {repo} #{pr} ↗</a>}</p>
     {sample ? <CheckClock sample={sample} /> : <p className="be-cycle-note">This capture has no job-level timing for this PR.</p>}
   </div>;
 }

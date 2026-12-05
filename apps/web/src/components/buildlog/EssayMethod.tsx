@@ -96,7 +96,7 @@ export function EssayRatchets({ dataset, onInspectRun, onInspectWave }: {
         <td>{row.before}</td>
         <td><strong>{row.after}</strong><span className="be-limit-track" aria-hidden="true"><i style={{ left: `${geometry.leftPct}%`, width: `${geometry.widthPct}%` }} /><b style={{ left: `${geometry.tickPct}%` }} /></span></td>
         <td>{row.observed}</td>
-        <td className="be-ratchet-receipts">{row.prs.map(pr => <a key={pr} href={`https://github.com/hraness/${row.repo}/pull/${pr}`} target="_blank" rel="noreferrer">#{pr} ↗</a>)}{row.ciExampleKey &&
+        <td className="be-ratchet-receipts">{row.prs.map(pr => <a key={pr} href={`https://github.com/vaportown/${row.repo}/pull/${pr}`} target="_blank" rel="noreferrer">#{pr} ↗</a>)}{row.ciExampleKey &&
           <a className="be-run-link" href="#delivery-clock" onClick={() => onInspectRun(row.ciExampleKey!)}>Inspect CI timing ↑</a>}</td>
       </tr>;
     })}</tbody></table></div> : <p className="be-caption">This capture has no indexed receipts for these historical budget changes.</p>}

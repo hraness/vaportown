@@ -18,7 +18,7 @@ function link(href, page) {
   const [file, hash] = href.split('#'), name = /([a-z]+)\.md$/.exec(file)?.[1];
   if (name && pages.some(([id]) => id === name)) return '#' + (hash ? name + '-' + hash : name);
   if (!file && hash) return '#' + page + '-' + hash;
-  return 'https://github.com/hraness/vapor-music/blob/main/' + file.replace(/^(\.\.\/)+/, '');
+  return 'https://github.com/vaportown/vapor-music/blob/main/' + file.replace(/^(\.\.\/)+/, '');
 }
 function inline(text, page) {
   return escape(text)
@@ -104,7 +104,7 @@ $('copy-skill').onclick = async () => {
 // ---- the guide
 const texts = await Promise.all(pages.map(([name]) => fetch(`${base}/docs/${name}.md`).then(response => response.ok ? response.text() : Promise.reject(new Error(name)))))
   .catch(() => null);
-if (!texts) $('pages').innerHTML = '<p role="alert">The guide could not be loaded. Reload to try again, or read it on <a href="https://github.com/hraness/vapor-music/tree/main/docs">GitHub</a>.</p>';
+if (!texts) $('pages').innerHTML = '<p role="alert">The guide could not be loaded. Reload to try again, or read it on <a href="https://github.com/vaportown/vapor-music/tree/main/docs">GitHub</a>.</p>';
 else {
   $('pages').innerHTML = pages.map(([name], i) => `<section class="page">${markdown(texts[i], name)}</section>`).join('');
   const contents = [['', 'Music as a link', 1], ['agents', 'For AI agents', 1]];

@@ -655,7 +655,7 @@ describe("email templates & docs renderers", () => {
       name: "VaporTown",
       domain: "vaportown.dev",
       url: "https://vaportown.dev",
-      repoUrl: "https://github.com/hraness/vaportown",
+      repoUrl: "https://github.com/vaportown/vaportown",
       tagline: "Verified passwordless auth.",
       description: "Clean-room magic link and passkey authentication.",
       licenseLabel: "MIT",

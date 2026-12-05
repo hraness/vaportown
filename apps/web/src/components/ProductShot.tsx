@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 /**
  * Product pictures on this site are screenshots of the shipping UI, not drawings.
  * `app-*.webp` come from Vapor.app's real SwiftUI views (`scripts/render-marketing.sh` in
- * hraness/vapor-mac) and `browser-*.webp` from Vapor Browser's real handoff window
- * (`scripts/render-marketing.sh` in hraness/vapor-browser), both rendered over synthetic state.
+ * vaportown/vapor-mac) and `browser-*.webp` from Vapor Browser's real handoff window
+ * (`scripts/render-marketing.sh` in vaportown/vapor-browser), both rendered over synthetic state.
  */
 export type AppShotName =
   | "dispatch"

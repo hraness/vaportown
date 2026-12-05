@@ -6,8 +6,8 @@ function createBuildlogEssayFixture() {
   const at = minutes => new Date(base + minutes * 60000).toISOString();
   const localAt = minutes => new Date(base + minutes * 60000 - 4 * 3600000).toISOString().replace(/Z$/, '-04:00');
   const repos = [
-    { id: 'vapor', github: 'hraness/vapor', branch: 'main', role: 'Synthetic router work', layer: 'core', color: '#a54f2d' },
-    { id: 'vaportown', github: 'hraness/vaportown', branch: 'main', role: 'Synthetic essay work', layer: 'web', color: '#2e6672' },
+    { id: 'vapor', github: 'vaportown/vapor', branch: 'main', role: 'Synthetic router work', layer: 'core', color: '#a54f2d' },
+    { id: 'vaportown', github: 'vaportown/vaportown', branch: 'main', role: 'Synthetic essay work', layer: 'web', color: '#2e6672' },
   ];
   const plans = [
     { provider: 'antigravity', start: 0, words: 24, tools: 12, returns: [[7, 120, 15], [8.5, 45, 5]] },
