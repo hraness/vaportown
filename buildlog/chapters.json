@@ -110,7 +110,7 @@
           "quote": "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor",
           "words": 77,
           "outcome": "Sets the core task: in-place session rotation, Rex pairing, and a public Rust workspace.",
-          "habit": "Set boundaries"
+          "habit": "Define the task"
         },
         {
           "id": "w1-p2",
@@ -119,7 +119,7 @@
           "quote": "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity",
           "words": 104,
           "outcome": "Sets a tiered verification policy for vapor and vaportown, reserving formal methods for a small critical core.",
-          "habit": "Set boundaries"
+          "habit": "Choose the checks"
         }
       ]
     },
@@ -266,7 +266,7 @@
           "quote": "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)",
           "words": 113,
           "outcome": "Defines vapor-browser as a standalone WebKit tool with an agent interface and plugin integration.",
-          "habit": "Extract what repeats"
+          "habit": "Keep it standalone"
         },
         {
           "id": "w2-p2",
@@ -275,7 +275,7 @@
           "quote": "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)",
           "words": 119,
           "outcome": "Sets a clearer diagram and icon direction; reusable SVG work moves into vapor-diagrams.",
-          "habit": "Make taste actionable"
+          "habit": "Simplify the visuals"
         }
       ]
     },
@@ -452,7 +452,7 @@
           "quote": "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos",
           "words": 41,
           "outcome": "Requests a CI audit while other work waits; cache and job-scope changes follow across repositories.",
-          "habit": "Use the waiting"
+          "habit": "Audit while waiting"
         },
         {
           "id": "w3-p2",
@@ -461,7 +461,7 @@
           "quote": "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos",
           "words": 69,
           "outcome": "Chooses the Euler Spiral for shared headers, favicons, and repository documentation.",
-          "habit": "Make taste actionable"
+          "habit": "Choose the mark"
         }
       ]
     },
@@ -573,7 +573,7 @@
           "quote": "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks",
           "words": 220,
           "outcome": "Clarifies dispatch alongside routing across the CLI, native companion, diagrams, and website.",
-          "habit": "Clarify the job"
+          "habit": "Design the task flow"
         },
         {
           "id": "w4-p2",
@@ -582,7 +582,7 @@
           "quote": "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively",
           "words": 45,
           "outcome": "Specifies restrained icon and watermark use; the revisions enter the shared visual rules.",
-          "habit": "Make taste actionable"
+          "habit": "Use fewer marks"
         }
       ]
     },
@@ -727,7 +727,7 @@
           "quote": "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies",
           "words": 29,
           "outcome": "Requests security and dependency review alongside performance; checked budgets and pinned actions follow across the suite.",
-          "habit": "Preserve the improvement"
+          "habit": "Audit dependencies"
         },
         {
           "id": "w5-p2",
@@ -736,7 +736,7 @@
           "quote": "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2",
           "words": 23,
           "outcome": "Approves another optimization pass covering web loading, CI scope, and reducer latency checks.",
-          "habit": "Audit and repeat",
+          "habit": "Approve the next wave",
           "sourceKind": "conversation"
         }
       ]
@@ -854,7 +854,7 @@
           "quote": "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast",
           "words": 88,
           "outcome": "Calls for thorough use and fast diagnosis; the work adds a doctor command and native scenario tooling.",
-          "habit": "Ask for running evidence"
+          "habit": "Make failures visible"
         },
         {
           "id": "w6-p2",
@@ -863,7 +863,7 @@
           "quote": "propose more ... yes let's do it all of it",
           "words": 9,
           "outcome": "Continues the audit loop through smaller loading, safety, release-size, and repository-hygiene changes.",
-          "habit": "Audit and repeat",
+          "habit": "Ask what remains",
           "sourceKind": "conversation"
         }
       ]
@@ -884,7 +884,7 @@
           "quote": "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline",
           "words": 160,
           "outcome": "Requests a chronological, commit-linked buildlog with an editorial throughline.",
-          "habit": "Record the decisions"
+          "habit": "Document the work"
         },
         {
           "id": "w7-p2",
@@ -893,7 +893,7 @@
           "quote": "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here",
           "words": 23,
           "outcome": "Directs the return to Vapor’s established palette while preserving useful interface work.",
-          "habit": "Make taste actionable"
+          "habit": "Preserve what worked"
         }
       ],
       "highlights": [
@@ -1014,7 +1014,7 @@
           "quote": "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity",
           "words": 109,
           "outcome": "Asks for delivery timing, change size, prompt length, and observed conversation spans.",
-          "habit": "Ask for useful measurements"
+          "habit": "Measure the pace"
         }
       ],
       "highlights": [
