@@ -7,8 +7,8 @@ export const SITE_META: SiteMeta = {
   repoUrl: "https://github.com/hraness/vapor",
   tagline: "Dispatch coding agents. Never stall on a quota wall.",
   description:
-    "Open-source Rex task dispatcher, macOS menu bar companion, and in-place subscription router for Claude Code, Codex, and Antigravity.",
-  licenseLabel: "MIT",
+    "Source-available Rex task dispatcher, macOS menu bar companion, and in-place subscription router for Claude Code, Codex, and Antigravity.",
+  licenseLabel: "FSL-1.1-MIT",
 };
 
 export const DOC_GROUPS: readonly DocPage["group"][] = [

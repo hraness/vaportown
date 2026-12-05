@@ -24,7 +24,7 @@ export function BrowserPage() {
           <div className="hero-grid" style={{ marginTop: 8, paddingBottom: "var(--pad-y)" }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                hraness/vapor-browser · MIT · macOS 14+ · Works Standalone
+                hraness/vapor-browser · FSL-1.1-MIT · macOS 14+ · Works Standalone
               </div>
               <h1 className="hero-claim">
                 Vapor Browser. The browser for agents.
