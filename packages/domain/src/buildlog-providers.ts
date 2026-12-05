@@ -32,6 +32,17 @@ function textOf(content: unknown): string {
 /** Transport images and instruction envelopes are not words submitted in a task prompt. */
 function humanText(content: unknown): string | null {
   const input = textOf(content).trim();
+  const replyTag = "<send_user_message_question_reply>";
+  if (input.startsWith(replyTag)) {
+    try {
+      const closing = input.indexOf("</send_user_message_question_reply>", replyTag.length);
+      if (closing < 0) return null;
+      const replies: unknown = JSON.parse(input.slice(replyTag.length, closing));
+      if (!Array.isArray(replies)) return null;
+      const answers = replies.map(reply => object(reply).answer).filter((answer): answer is string => typeof answer === "string");
+      return answers.join("\n").trim() || null;
+    } catch { return null; }
+  }
   const chunks: string[] = [];
   let cursor = 0;
   for (let start = input.indexOf("<image ", cursor); start >= 0; start = input.indexOf("<image ", cursor)) {
@@ -174,13 +185,18 @@ function normalizedClaude(rows: readonly Row[]): Row[] {
   return result;
 }
 
+/** Human boundaries for receipt attribution, including off-project requests. */
+export function buildlogCodexHumanStarts(raw: string): readonly number[] {
+  return normalizedCodex(rowsOf(raw)).filter(row => row.type === "USER_INPUT").map(row => Date.parse(String(row.created_at))).filter(Number.isFinite);
+}
+
 export function parseBuildlogCodexTranscript(raw: string, sessionKey: string, repos: readonly BuildlogRepo[],
-  commits: readonly BuildlogCommit[], minimumTimestampMs: number, initialScope = false, maximumTimestampMs = Number.POSITIVE_INFINITY): readonly BuildlogPromptEvent[] {
+  commits: readonly BuildlogCommit[], minimumTimestampMs: number, initialScope = false, maximumTimestampMs = Number.POSITIVE_INFINITY, reviewedStarts?: ReadonlySet<number>): readonly BuildlogPromptEvent[] {
   const rows = rowsOf(raw);
   if (codexExcluded(codexMeta(rows))) return [];
   const qualifiedKey = sessionKey.startsWith("codex:") ? sessionKey : `codex:${sessionKey}`;
   return parseBuildlogTranscript(normalizedCodex(rows).filter(row => Date.parse(String(row.created_at)) <= maximumTimestampMs).map(row => JSON.stringify(row)).join("\n"), qualifiedKey,
-    repos, commits, minimumTimestampMs, { provider: "codex", initialScope, nativeRequests: true });
+    repos, commits, minimumTimestampMs, { provider: "codex", initialScope, nativeRequests: true, ...(reviewedStarts ? { reviewedStarts } : {}) });
 }
 
 export function parseBuildlogClaudeTranscript(raw: string, sessionKey: string, repos: readonly BuildlogRepo[],

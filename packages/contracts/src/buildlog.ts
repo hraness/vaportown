@@ -51,9 +51,15 @@ export interface BuildlogTokenUsage {
   readonly usageRecords: number;
 }
 
+/** Delegated conversations linked to a captured parent turn by provider evidence. */
+export interface BuildlogWorkerTokenUsage extends Omit<BuildlogTokenUsage, "coveredPrompts"> {
+  readonly discoveredSessions: number;
+}
+
 export interface BuildlogTokensCache {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 1 | 2;
   readonly scope: "captured-parent-turns";
+  readonly workerTokenUsage?: readonly BuildlogWorkerTokenUsage[];
   readonly eventsSha256: string;
   readonly tokenUsage: readonly BuildlogTokenUsage[];
 }
@@ -90,6 +96,31 @@ export interface BuildlogPullRequest {
   readonly insertions: number;
   readonly deletions: number;
   readonly filesChanged: number;
+}
+
+/** An executed job from one attempt of an exact-head pull request workflow. */
+export interface BuildlogCiJob {
+  readonly id: number;
+  readonly name: string;
+  readonly createdAt: string;
+  readonly startedAt: string;
+  readonly completedAt: string;
+}
+
+export interface BuildlogCiExample {
+  readonly repo: string;
+  readonly number: number;
+  readonly headSha: string;
+  readonly mergeCommitSha: string;
+  readonly openedAt: string;
+  readonly mergedAt: string;
+  readonly runId: number;
+  readonly runAttempt: number;
+  readonly runName: string;
+  readonly runCreatedAt: string;
+  readonly timing: "before-merge" | "overlaps-merge";
+  readonly skippedJobs: readonly string[];
+  readonly jobs: readonly BuildlogCiJob[];
 }
 
 export interface BuildlogPullRequestsCache {
@@ -178,6 +209,7 @@ export interface BuildlogOperatorTelemetry {
   readonly attribution: BuildlogDeliveryAttribution;
   readonly sources?: readonly BuildlogProviderSource[] | undefined;
   readonly tokenUsage?: readonly BuildlogTokenUsage[] | undefined;
+  readonly workerTokenUsage?: readonly BuildlogWorkerTokenUsage[] | undefined;
 }
 
 export interface BuildlogSeriesPoint {
@@ -291,6 +323,7 @@ export interface BuildlogDataset {
   readonly velocityBuckets: readonly BuildlogVelocityBucket[];
   readonly chapters: readonly BuildlogChapter[];
   readonly operator?: BuildlogOperatorTelemetry | undefined;
+  readonly ciExamples?: readonly BuildlogCiExample[];
 }
 
 export interface BuildlogRepoWatermark {

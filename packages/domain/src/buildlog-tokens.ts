@@ -1,5 +1,5 @@
-import type { BuildlogPromptEvent, BuildlogProvider, BuildlogTokenUsage } from "@vaportown/contracts";
-import { inspectBuildlogProviderTranscript } from "./buildlog-providers.js";
+import type { BuildlogPromptEvent, BuildlogProvider, BuildlogTokenUsage, BuildlogWorkerTokenUsage } from "@vaportown/contracts";
+import { buildlogCodexHumanStarts, inspectBuildlogProviderTranscript } from "./buildlog-providers.js";
 
 type Row = Record<string, unknown>;
 interface Counters { readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number }
@@ -47,10 +47,15 @@ function inWindow(timestamp: number, events: readonly BuildlogPromptEvent[]): Bu
  */
 export function projectBuildlogTokenUsage(raw: string, provider: BuildlogProvider,
   sessionEvents: readonly BuildlogPromptEvent[]): readonly BuildlogTokenObservation[] {
+  return projectUsage(rowsOf(raw), raw, provider, sessionEvents);
+}
+
+function projectUsage(rows: Row[], raw: string, provider: BuildlogProvider,
+  sessionEvents: readonly BuildlogPromptEvent[]): readonly BuildlogTokenObservation[] {
   const events = sessionEvents.filter(event => providerOf(event) === provider).sort((a, b) => a.timestampMs - b.timestampMs);
   if (!events.length) return [];
   if (new Set(events.map(event => event.sessionKey)).size !== 1) throw new Error("Token projection requires one admitted parent source.");
-  const rows = rowsOf(raw), observations = new Map<string, BuildlogTokenObservation>();
+  const observations = new Map<string, BuildlogTokenObservation>();
   const record = (event: BuildlogPromptEvent | undefined, usage: Counters) => {
     if (!event) return;
     const prior = observations.get(event.id);
@@ -156,4 +161,110 @@ export function isBuildlogTokenUsageLedger(value: unknown, events: readonly Buil
       ? row.coveredSessions === 0 && row.usageRecords === 0 && row.inputTokens === null && row.cachedInputTokens === null && row.outputTokens === null
       : row.coveredSessions > 0 && row.usageRecords >= row.coveredPrompts && counters(row.inputTokens, row.cachedInputTokens, row.outputTokens) !== null;
   });
+}
+
+/** Exact tool-result envelope, never prose, a supplied path, or a mentioned identifier. */
+export function buildlogAntigravitySpawns(raw: string, events: readonly BuildlogPromptEvent[]) {
+  const spawns: { id: string; timestampMs: number; event: BuildlogPromptEvent }[] = [];
+  let invoked = false;
+  for (const row of rowsOf(raw)) {
+    if (row.source === "MODEL" && row.type === "PLANNER_RESPONSE") {
+      invoked = Array.isArray(row.tool_calls) && row.tool_calls.some(call => object(call).name === "invoke_subagent");
+    }
+    if (!invoked || row.source !== "MODEL" || row.type !== "GENERIC" || typeof row.content !== "string") continue;
+    const match = /^Created At: [^\n]+\nCompleted At: [^\n]+\nCreated the following subagent:\n(\{[^}]*\})/.exec(row.content);
+    if (!match) continue;
+    let id: unknown;
+    try { id = object(JSON.parse(match[1]!)).conversationId; } catch { continue; }
+    const timestampMs = Date.parse(String(row.created_at)), event = inWindow(timestampMs, events);
+    if (typeof id === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) && event) {
+      spawns.push({ id, timestampMs, event });
+    }
+  }
+  return spawns;
+}
+
+/** A newly launched Antigravity transcript contains a single delegated task.
+ * Stop at its first user input if the conversation is subsequently repurposed. */
+export function projectBuildlogAntigravityWorker(raw: string, spawnMs: number, event: BuildlogPromptEvent, through: number) {
+  if (!inWindow(spawnMs, [event])) return undefined;
+  const all = rowsOf(raw);
+  const takeover = all.findIndex(row => row.type === "USER_INPUT");
+  const rows = takeover < 0 ? all : all.slice(0, takeover);
+  const bounded = { ...event, timestampMs: spawnMs, observedEndMs: through };
+  return projectUsage(rows, raw, "antigravity", [bounded])[0];
+}
+
+export function isBuildlogWorkerUsageLedger(value: unknown, events: readonly BuildlogPromptEvent[]): value is readonly BuildlogWorkerTokenUsage[] {
+  if (!Array.isArray(value) || value.length !== PROVIDERS.length) return false;
+  return PROVIDERS.every((provider, index) => {
+    const row = object(value[index]);
+    if (Object.keys(row).sort().join(",") !== "cachedInputTokens,coveredSessions,discoveredSessions,inputTokens,outputTokens,provider,usageRecords" ||
+        row.provider !== provider || !count(row.discoveredSessions) || !count(row.coveredSessions) ||
+        row.coveredSessions > row.discoveredSessions || !count(row.usageRecords) ||
+        row.discoveredSessions > 0 && !events.some(event => providerOf(event) === provider)) return false;
+    return row.coveredSessions ? row.usageRecords >= row.coveredSessions && counters(row.inputTokens, row.cachedInputTokens, row.outputTokens) !== null
+      : row.usageRecords === 0 && row.inputTokens === null && row.cachedInputTokens === null && row.outputTokens === null;
+  });
+}
+
+/** Native response receipts can arrive after the last visible assistant action.
+ * Bind a real provider turn to an observed request first, then follow that exact ID
+ * through the shared cutoff. Never infer a join from another conversation's clock. */
+export function buildlogCodexReceiptTurns(raw: string, nativeId: string, events: readonly BuildlogPromptEvent[]) {
+  const turns = new Map<string, { event: BuildlogPromptEvent; until: number }[]>();
+  const admitted = new Set(events.map(event => event.timestampMs));
+  const excluded = buildlogCodexHumanStarts(raw).filter(start => !admitted.has(start)).sort((a, b) => a - b);
+  for (const row of rowsOf(raw)) {
+    if (row.type !== "token_usage_record") continue;
+    const payload = object(row.payload);
+    if (payload.thread_id !== nativeId || typeof payload.turn_id !== "string" || payload.turn_id !== payload.root_turn_id) continue;
+    const event = inWindow(Date.parse(String(row.timestamp)), events);
+    if (!event) continue;
+    const group = turns.get(payload.turn_id) ?? [];
+    if (group.some(item => item.event.id === event.id)) continue;
+    group.push({ event, until: excluded.find(stamp => stamp > event.timestampMs) ?? Infinity });
+    group.sort((a, b) => a.event.timestampMs - b.event.timestampMs);
+    turns.set(payload.turn_id, group);
+  }
+  return turns;
+}
+
+export function projectBuildlogCodexReceipts(raw: string, nativeId: string, turns: ReadonlyMap<string, readonly { event: BuildlogPromptEvent; until: number }[]>,
+  through: number, workerStart?: number): readonly BuildlogTokenObservation[] {
+  const rows = rowsOf(raw), meta = object(rows[0]?.payload);
+  if (rows[0]?.type !== "session_meta" || meta.id !== nativeId) return [];
+  let boundary = 0;
+  if (workerStart !== undefined) {
+    if (meta.thread_source !== "subagent" || Date.parse(String(meta.timestamp)) !== workerStart) return [];
+    const own = rows.find(row => row.type === "event_msg" && object(row.payload).type === "thread_settings_applied" &&
+      object(row.payload).thread_id === nativeId);
+    if (!count(own?.ordinal) || (meta.forked_from_id !== undefined || meta.subagent_history_start_ordinal !== undefined) &&
+        own.ordinal !== meta.subagent_history_start_ordinal) return [];
+    boundary = own.ordinal;
+  } else if (inspectBuildlogProviderTranscript(raw, "codex").excludedHistory) return [];
+  const receipts = new Map<string, string>(), observed = new Map<string, BuildlogTokenObservation>();
+  for (const row of rows) {
+    if (row.type !== "token_usage_record" || !count(row.ordinal) || row.ordinal < boundary) continue;
+    const payload = object(row.payload), time = Date.parse(String(row.timestamp)), usage = object(payload.usage);
+    if (payload.thread_id !== nativeId || typeof payload.turn_id !== "string" || typeof payload.root_turn_id !== "string" ||
+        typeof payload.response_id !== "string" || !payload.response_id || !Number.isFinite(time) || time > through) continue;
+    if (workerStart === undefined && payload.turn_id !== payload.root_turn_id || workerStart !== undefined && time < workerStart) continue;
+    const event = turns.get(payload.root_turn_id)?.findLast(item => time >= item.event.timestampMs && time < item.until)?.event;
+    const delta = counters(usage.input_tokens, usage.cached_input_tokens, usage.output_tokens);
+    if (!event || time < event.timestampMs || !delta) continue;
+    const fingerprint = JSON.stringify([event.id, payload.turn_id, delta]);
+    const prior = receipts.get(payload.response_id);
+    if (prior !== undefined) {
+      if (prior !== fingerprint) throw new Error("Conflicting native token receipts.");
+      continue;
+    }
+    receipts.set(payload.response_id, fingerprint);
+    const previous = observed.get(event.id);
+    const sum = previous ? plus(previous, delta) : delta;
+    if (!sum) throw new Error("Recorded token counters exceed the exact integer range.");
+    observed.set(event.id, { ...sum, provider: "codex", sessionKey: event.sessionKey, promptId: event.id,
+      usageRecords: (previous?.usageRecords ?? 0) + 1 });
+  }
+  return [...observed.values()];
 }

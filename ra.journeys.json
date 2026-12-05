@@ -2,23 +2,43 @@
   "version": 1,
   "journeys": {
     "inspect-buildlog": {
-      "title": "Follow one person's strategy, prompting patterns, and delivery evidence",
-      "start": "Serve a fresh build on a loopback origin and set VAPOR_URL. Provision this lockfile's Chromium with npx --no-install playwright-core install chromium. Run under host-run --mode=shared --lane=browser. The walk follows the visible strategic chronicle before expanding detailed analytics, using isolated reduced-motion contexts, the real anonymous capture, and browser-only fixtures for chapter selection, future Claude activity, and recovery.",
+      "title": "Trace a day of commits, decisions and agent work",
+      "start": "Serve a fresh loopback build and set VAPOR_URL. Install its pinned Chromium with npx --no-install playwright-core install chromium. Run the journey under host-run --mode=shared --lane=browser. It opens the real capture at desktop and phone sizes, then exercises the same view with synthetic records.",
       "steps": [
         {
-          "action": "Open /buildlog, read the compact topline, and select strategic waves with their prompt excerpts and receipts.",
-          "expect": "The chronicle is visible before detailed analytics; chapter, previous/next, and prompt controls show the selected wave's actual narrative and public evidence.",
+          "action": "Read the desktop opening and trace the indexed commits across repositories.",
+          "expect": "One mark represents each indexed commit on a common clock.",
+          "image": "01-desktop-essay.png"
+        },
+        {
+          "action": "Select a wave on the timeline, focus the busiest hour, then return to a wave and open its instruction.",
+          "expect": "A wave highlights its commits and updates all lane counts on the full-day clock. Zoom shows a peak 60-minute interval. Selecting a wave restores the day and its instruction link moves keyboard focus into the chronicle.",
+          "image": "01a-busiest-hour.png"
+        },
+        {
+          "action": "Select a wave, read its instruction and inspect the full account and public receipts.",
+          "expect": "The selected wave presents its strategy and prompt. Opening the notes reveals the narrative. Previous and next controls move across the filtered waves.",
           "image": "01b-strategic-chronicle.png"
         },
         {
           "action": "Read the prompting patterns and follow them back to their strategic waves, including from a restrictive search and an empty search with a repository filter.",
-          "expect": "Literal curated instructions remain intact; pattern navigation clears both filters, restores the full wave picker, and selects its target wave.",
+          "expect": "Following an instruction clears both filters, restores the wave picker and opens the matching wave.",
           "image": "01c-prompting-patterns.png"
         },
         {
           "action": "Compare the client, browser-test, and reducer ratchets with their public receipts.",
           "expect": "Three real examples distinguish CI ceilings from measured results; synthetic captures do not borrow these historical claims.",
           "image": "01d-ratchets.png"
+        },
+        {
+          "action": "Inspect a delivery from request through merge, report and the next recorded human request. Change pull requests using the keyboard.",
+          "expect": "Stage counts and timings agree with observed PR and conversation records. An already-open PR retains its earlier timestamp, and absent feedback stays unmeasured.",
+          "image": "10-delivery-cycle.png"
+        },
+        {
+          "action": "Read the delivery clock on a phone and inspect the recorded check jobs for a qualifying pull request.",
+          "expect": "Parallel jobs retain their own start and finish times. The chart and case controls fit the viewport, including when a trace has no CI sample.",
+          "image": "10b-phone-cycle.png"
         },
         {
           "action": "Change repository, measure, and interval; focus the busiest hour, drag the overview, and adjust the window with the keyboard.",
@@ -41,9 +61,9 @@
           "image": "05-empty-chronicle-filter.png"
         },
         {
-          "action": "Read and select strategic waves, then explore source controls and hourly deletion volume on a 320 px phone.",
-          "expect": "The compact opening, chronicle, and controls fit the viewport, respect reduced motion, and reuse the same immutable capture.",
-          "image": "06b-phone-chronicle.png"
+          "action": "Open the essay on a 320 px phone, focus its busiest hour and follow a wave before exploring source and code volume controls.",
+          "expect": "The phone opening shows the repository timeline. Keyboard and touch controls fit the viewport and reuse the same capture.",
+          "image": "06a-phone-opening.png"
         },
         {
           "action": "Open the real page with a malformed synthetic capture, then retry it.",
@@ -56,8 +76,8 @@
           "image": "08-synthetic-claude-trace.png"
         },
         {
-          "action": "Open the agent-token ledger and compare reported input, cache, output, and covered turns for each provider.",
-          "expect": "The headline and provider rows agree with reported counters and their coverage; unavailable fixture counters remain unmeasured rather than inferred from prompt words or tool calls.",
+          "action": "Read the token breakdown and inspect the separate parent and worker records.",
+          "expect": "Input plus output agrees with the headline. Cache reads count once inside input. Measured parents and discovered workers have distinct coverage, and the fixture preserves unavailable counters.",
           "image": "09-token-ledger.png"
         }
       ],
@@ -69,6 +89,10 @@
       ],
       "sources": [
         "apps/web/src/routes/BuildlogPage.tsx",
+        "apps/web/src/components/buildlog/EssayAtlas.tsx",
+        "apps/web/src/components/buildlog/EssayCycle.tsx",
+        "packages/domain/src/buildlog-cycle.ts",
+        "apps/web/src/components/buildlog/EssayTokens.tsx",
         "apps/web/src/components/buildlog/EssayChronicle.tsx",
         "apps/web/src/components/buildlog/EssayVolume.tsx",
         "apps/web/src/components/buildlog/EssayDistributions.tsx",

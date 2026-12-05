@@ -3,14 +3,19 @@ import type { BuildlogEssayAnalysis, BuildlogEssayProvider, BuildlogPromptOutcom
 import { buildBuildlogDeliveryTrace, scrubBuildlogDeliveryTrace } from "@vaportown/domain";
 import { PROVIDERS, ProviderMark, clock, compact, duration, measured, number, usePlotWidth } from "./essay";
 
+export function isBuildlogContinuation(outcome: BuildlogPromptOutcome) {
+  const refs = outcome.deliveries.map(d => `${d.pullRequest.repo}#${d.pullRequest.number}`);
+  return outcome.provider === "codex" && outcome.words === 17 && outcome.changedLines === 14806 &&
+    refs.length === 2 && refs.includes("vaportown#60") && refs.includes("vaportown#62");
+}
+
 function CompositionCase({ outcome }: { outcome: BuildlogPromptOutcome }) {
   const [separated, setSeparated] = useState(false);
-  const refs = new Set(outcome.deliveries.map(d => `${d.pullRequest.repo}#${d.pullRequest.number}`));
-  if (outcome.provider !== "codex" || outcome.words !== 17 || outcome.changedLines !== 14806 || refs.size !== 2 || !refs.has("vaportown#60") || !refs.has("vaportown#62")) return null;
+  if (!isBuildlogContinuation(outcome)) return null;
   const parts = [{ label: "Generated feeds", lines: 7298 }, { label: "Caches", lines: 4255 }, { label: "Other text", lines: 3253 }];
   return <figure className="be-composition-case">
-    <span className="be-kicker">A CASE INSIDE THIS CAPTURE</span><h4>What the largest return contains.</h4>
-    <p>The 17-word request resumed an existing buildlog conversation. Its two linked PRs changed 14,806 lines. Open the composition and most of the volume resolves into the feeds and caches that make this page possible.</p>
+    <span className="be-kicker">A CASE INSIDE THIS CAPTURE</span><h4>Inside the buildlog diff</h4>
+    <p>The 17-word request resumed an existing buildlog conversation. Its two linked PRs changed 14,806 lines. The two generated feeds appear in the diff alongside the code that reads them.</p>
     <button type="button" aria-pressed={separated} onClick={() => setSeparated(value => !value)}>{separated ? "Show the total" : "Separate the artifacts"}</button>
     <div className="be-composition-bar" role="img" aria-label={separated ? "7,298 generated feed lines; 4,255 cache lines; 3,253 other changed lines" : "14,806 changed lines in total"}>
       {parts.map((part, i) => <span key={part.label} style={{ width: `${part.lines / 14806 * 100}%`, background: separated ? ["#2e6672", "#859984", "#c1c8b8"][i] : "#2e6672" }} />)}

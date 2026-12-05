@@ -6,15 +6,15 @@ const patternWaves: Readonly<Record<string, string>> = {
 };
 
 export function EssayPatterns({ dataset, onInspect }: { dataset: BuildlogDataset; onInspect: (id: string, promptId?: string) => void }) {
-  return <div className="be-pattern-grid">{dataset.operator?.habits.map((pattern, index) => {
+  return <div className="be-pattern-grid">{dataset.operator?.habits.map(pattern => {
     const match = dataset.chapters.flatMap(chapter => (chapter.prompts ?? []).map(prompt => ({ chapter, prompt })))
-      .find(({ prompt }) => pattern.quotes.some(excerpt => prompt.quote.includes(excerpt)));
+      .find(({ prompt }) => pattern.quotes[0] && prompt.quote.includes(pattern.quotes[0]));
     const chapter = match?.chapter ?? dataset.chapters.find(item => item.index === patternWaves[pattern.id]) ?? dataset.chapters[0];
     return <article className="be-pattern" key={pattern.id}>
-      <div className="be-pattern-index">{String(index + 1).padStart(2, "0")}</div><h3>{pattern.title}</h3>
+      <h3>{pattern.title}</h3>
       {pattern.quotes[0] && <blockquote>“{pattern.quotes[0]}”</blockquote>}
       <p>{pattern.summary}</p>
-      {chapter && <a href="#chronicle-detail" data-chapter-id={chapter.id} data-prompt-id={match?.prompt.id} onClick={() => onInspect(chapter.id, match?.prompt.id)}>See Wave {chapter.index}: {chapter.title} ↗</a>}
+      {chapter && <a href="#chronicle-detail" data-chapter-id={chapter.id} data-prompt-id={match?.prompt.id} onClick={() => onInspect(chapter.id, match?.prompt.id)}>Wave {chapter.index} ↗</a>}
     </article>;
   })}</div>;
 }
@@ -25,12 +25,12 @@ const ratchets = [
   { id: "reducer-latency", sha: "1b10790ceb0bdf63e191780f8d6431e2d6561bfe", measure: "Mac app · reducer p99", before: "250 µs", after: "50 µs", observed: "≈10 µs", repo: "vapor-mac", prs: [12] },
 ] as const;
 
-export function EssayRatchets({ dataset }: { dataset: BuildlogDataset }) {
+export function EssayRatchets({ dataset, onInspectRun }: { dataset: BuildlogDataset; onInspectRun: (key: string) => void }) {
   const commits = dataset.chapters.flatMap(chapter => chapter.commits);
   const observed = ratchets.filter(row => commits.some(commit => commit.repo === row.repo && commit.sha.startsWith(row.sha)));
   return <>
-    <ol className="be-ratchet-loop" aria-label="The improvement loop">{["Audit", "Choose a wave", "Implement", "Measure", "Tighten the check", "Audit again"].map(step => <li key={step}>{step}</li>)}</ol>
-    {observed.length > 0 ? <div className="be-ratchet-wrap"><table className="be-ratchet-table"><caption>{observed.length} recorded improvements with tighter CI ceilings</caption><thead><tr><th scope="col">What CI measures</th><th scope="col">Earlier ceiling</th><th scope="col">Later ceiling</th><th scope="col">Measured result</th><th scope="col">Receipt</th></tr></thead><tbody>{observed.map(row => <tr key={row.id} data-ratchet={row.id}><th scope="row">{row.measure}</th><td>{row.before}</td><td><strong>{row.after}</strong></td><td>{row.observed}</td><td>{row.prs.map(pr => <a key={pr} href={`https://github.com/hraness/${row.repo}/pull/${pr}`} target="_blank" rel="noreferrer">#{pr} ↗</a>)}</td></tr>)}</tbody></table></div> : <p className="be-caption">This capture has no indexed receipts for these historical budget changes.</p>}
-    <p className="be-caption">Ceilings are allowed maxima; results are the measurements recorded with those changes. Thresholds still need review and calibration. The gain is a check that remembers, so the next feature has to account for its cost.</p>
+    {observed.length > 0 ? <div className="be-ratchet-wrap"><table className="be-ratchet-table"><caption>{observed.length} recorded improvements with tighter CI ceilings</caption><thead><tr><th scope="col">What CI measures</th><th scope="col">Earlier ceiling</th><th scope="col">Later ceiling</th><th scope="col">Measured result</th><th scope="col">Receipt</th></tr></thead><tbody>{observed.map(row => <tr key={row.id} data-ratchet={row.id}><th scope="row">{row.measure}</th><td>{row.before}</td><td><strong>{row.after}</strong><span className="be-limit-track" aria-hidden="true"><i style={{ width: parseFloat(row.after) / parseFloat(row.before) * 100 + "%" }} /><b style={{ left: parseFloat(row.observed.replace("≈", "")) / parseFloat(row.before) * 100 + "%" }} /></span></td><td>{row.observed}</td><td>{row.prs.map(pr => <a key={pr} href={`https://github.com/hraness/${row.repo}/pull/${pr}`} target="_blank" rel="noreferrer">#{pr} ↗</a>)}{dataset.ciExamples?.some(sample => sample.repo === row.repo && sample.mergeCommitSha === row.sha) &&
+      <a className="be-run-link" href="#delivery-clock" onClick={() => onInspectRun(row.repo + "#" + row.prs.at(-1))}>Inspect CI timing ↑</a>}</td></tr>)}</tbody></table></div> : <p className="be-caption">This capture has no indexed receipts for these historical budget changes.</p>}
+    <p className="be-caption">Each track runs from zero to the earlier CI limit. Green ends at the new limit. The tick marks the measured result.</p>
   </>;
 }

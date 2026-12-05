@@ -354,10 +354,10 @@ function cmdSyncPrompts(args) {
   // Explicit source roots are hermetic for replay fixtures and portable imports.
   const explicit = Boolean(brain || optionValue(args, "--codex-dir") || optionValue(args, "--claude-dir"));
   const codexRoots = optionValue(args, "--codex-dir") ? [resolve(optionValue(args, "--codex-dir"))] : explicit ? [] : [
-    resolve(homedir(), ".codex/sessions"), ...profileDirectories("codex-profiles", "home/sessions"),
+    resolve(homedir(), ".codex/sessions"), ...profileDirectories("codex-profiles", "home/sessions"), ...profileDirectories("codex-personal", "home/sessions"),
   ];
   const claudeRoots = optionValue(args, "--claude-dir") ? [resolve(optionValue(args, "--claude-dir"))] : explicit ? [] : [
-    resolve(homedir(), ".claude/projects"), ...profileDirectories("claude-profiles", "config/projects"),
+    resolve(homedir(), ".claude/projects"), ...profileDirectories("claude-profiles", "config/projects"), ...profileDirectories("claude-personal", "config/projects"),
   ];
   const cache = loadPromptsCache();
   const { repos } = readJson(REPOS_PATH);
@@ -366,6 +366,12 @@ function cmdSyncPrompts(args) {
   const cutoffChanged = cache.minimumTimestampMs !== minimumTimestampMs;
   const localCache = existsSync(LOCAL_TRANSCRIPTS_CACHE_PATH) ? readJson(LOCAL_TRANSCRIPTS_CACHE_PATH) : { watermarks: {} };
   const admissions = { ...localCache.admissions };
+  const recoveryPath = resolve(BUILDLOG_DIR, "recovered-turns.json");
+  const recovery = existsSync(recoveryPath) ? readJson(recoveryPath) : { sessions: {} };
+  const recoveryOnly = args.includes("--recover");
+  if (recoveryOnly && (!Object.keys(recovery.sessions).length || !Number.isFinite(Date.parse(recovery.through)))) {
+    throw new Error("A reviewed, time-bounded turn manifest is required for recovery.");
+  }
   const snapshotMs = Date.now();
   for (const provider of ["codex", "claude"]) {
     const nativeId = optionValue(args, `--admit-${provider}`);
@@ -431,16 +437,18 @@ function cmdSyncPrompts(args) {
   };
   let scanned = 0, skippedCached = 0;
   for (const source of [...descriptors.values()].sort((a, b) => a.key.localeCompare(b.key))) {
+    const reviewed = recovery.sessions[source.key];
+    if (recoveryOnly && !reviewed) continue;
     const previous = nextWatermarks[source.key] ?? localWatermarks[source.key];
     const admissionChanged = admissions[source.key]?.throughTimestampMs !== localCache.admissions?.[source.key]?.throughTimestampMs;
-    if (previous?.mtimeMs === source.mtimeMs && previous?.parserVersion === BUILDLOG_TRANSCRIPT_PARSER_VERSION &&
+    if (!recoveryOnly && previous?.mtimeMs === source.mtimeMs && previous?.parserVersion === BUILDLOG_TRANSCRIPT_PARSER_VERSION &&
         (!admitted.has(source.key) || !commitCacheChanged) && !cutoffChanged && !admissionChanged) { skippedCached++; continue; }
     scanned++;
     const raw = readFileSync(source.path, "utf8");
     let events = [];
-    if (source.provider === "antigravity") {
+    if (!recoveryOnly && source.provider === "antigravity") {
       if (admitted.has(source.key) || hasVaporBuildlogFirstRequest(raw)) events = parseBuildlogTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs);
-    } else {
+    } else if (!recoveryOnly) {
       const info = inspectBuildlogProviderTranscript(raw, source.provider);
       const manual = admissions[source.key];
       const workspace = inWorkspace(info.cwd);
@@ -451,10 +459,23 @@ function cmdSyncPrompts(args) {
           manual ? manual.throughTimestampMs : Number.POSITIVE_INFINITY);
       }
     }
+    if (reviewed) {
+      const through = Date.parse(recovery.through);
+      const starts = new Set(reviewed.map(stamp => Date.parse(stamp)).filter(ms => ms >= minimumTimestampMs));
+      const recovered = source.provider === "antigravity"
+        ? parseBuildlogTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs, { reviewedStarts: starts, through })
+        : parseBuildlogCodexTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs, false, through, starts);
+      if (recovered.length !== starts.size || recovered.some(event => !starts.has(event.timestampMs))) {
+        throw new Error("A reviewed turn could not be reproduced; capture left unchanged.");
+      }
+      const merged = new Map((recoveryOnly ? eventsBySession.get(source.key) ?? [] : events).map(event => [event.id, event]));
+      for (const event of recovered) merged.set(event.id, event);
+      events = [...merged.values()].sort((a, b) => a.timestampMs - b.timestampMs || a.id.localeCompare(b.id));
+    }
     eventsBySession.set(source.key, events);
     if (events.length) {
       admitted.add(source.key);
-      nextWatermarks[source.key] = { mtimeMs: source.mtimeMs, parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION,
+      nextWatermarks[source.key] = { mtimeMs: recoveryOnly ? (previous?.provider ? previous.mtimeMs : Date.parse(recovery.through)) : source.mtimeMs, parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION,
         provider: source.provider, lastTimestampMs: events.at(-1).timestampMs, promptCount: events.length };
       delete localWatermarks[source.key];
     } else {
@@ -462,12 +483,15 @@ function cmdSyncPrompts(args) {
       localWatermarks[source.key] = { mtimeMs: source.mtimeMs, parserVersion: BUILDLOG_TRANSCRIPT_PARSER_VERSION };
     }
   }
+  if (recoveryOnly && Object.keys(recovery.sessions).some(key => !descriptors.has(key))) {
+    throw new Error("A reviewed parent transcript is unavailable; capture left unchanged.");
+  }
   const events = [...eventsBySession.values()].flat().sort((a, b) => a.timestampMs - b.timestampMs || a.id.localeCompare(b.id));
   const sources = summarizeBuildlogProviders(events);
   const changed = JSON.stringify(events) !== JSON.stringify(cache.events);
   if (changed || JSON.stringify(nextWatermarks) !== JSON.stringify(cache.watermarks) || commitCacheChanged || cutoffChanged ||
       JSON.stringify(sources) !== JSON.stringify(cache.sources) || !existsSync(PROMPTS_CACHE_PATH)) {
-    writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed ? new Date().toISOString() : cache.updatedAt,
+    writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed && !recoveryOnly ? new Date().toISOString() : cache.updatedAt,
       commitCacheUpdatedAt: commitCache.updatedAt, minimumTimestampMs, watermarks: nextWatermarks, events, sources });
   }
   const admittedSessions = [...admitted].sort();
@@ -532,8 +556,16 @@ function cmdSyncPulls() {
   console.log(`Merge cache ready: ${pullRequests.length} exact-commit GitHub receipts (${pullRequests.length - existing.length} new, ${existing.length} immutable cache hits).`);
 }
 
+function loadCiExamples() {
+  const path = resolve(BUILDLOG_DIR, "ci-examples.json");
+  if (!existsSync(path)) return [];
+  const ledger = readJson(path);
+  if (ledger.schemaVersion !== 1 || !Array.isArray(ledger.examples)) throw new Error("Invalid CI example ledger.");
+  return ledger.examples;
+}
+
 async function tokenUsageFor(events) {
-  if (!existsSync(resolve(BUILDLOG_DIR, "tokens.cache.json"))) return [];
+  if (!existsSync(resolve(BUILDLOG_DIR, "tokens.cache.json"))) return [[], []];
   return (await import("./buildlog-tokens.mjs")).loadBuildlogTokenUsage(ROOT, events);
 }
 
@@ -551,7 +583,8 @@ async function cmdBuild() {
     promptsCache.events,
     loadPullRequestsCache().pullRequests,
     promptsCache.sources ?? [],
-    await tokenUsageFor(promptsCache.events),
+    ...await tokenUsageFor(promptsCache.events),
+    loadCiExamples(),
   );
 
   if (errors.length > 0) {
@@ -589,7 +622,8 @@ async function cmdCheck() {
     promptsCache.events,
     loadPullRequestsCache().pullRequests,
     promptsCache.sources ?? [],
-    await tokenUsageFor(promptsCache.events),
+    ...await tokenUsageFor(promptsCache.events),
+    loadCiExamples(),
   );
 
   const checkErrors = [...errors];

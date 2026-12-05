@@ -1,6 +1,7 @@
+import { copyBuildlogCli } from "./buildlog-cli-fixture.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,9 +23,7 @@ it("keeps native source identities private and bounds explicit global-chat admis
   const writeJson = (path: string, value: unknown) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, JSON.stringify(value)); };
   try {
     writeJson(join(fixture, "package.json"), { type: "module" });
-    for (const relative of ["scripts/buildlog.mjs", "packages/domain/src/buildlog.ts", "packages/domain/src/buildlog-transcript.ts", "packages/domain/src/buildlog-providers.ts"]) {
-      mkdirSync(dirname(join(fixture, relative)), { recursive: true }); copyFileSync(join(root, relative), join(fixture, relative));
-    }
+    copyBuildlogCli(root, fixture);
     writeJson(join(fixture, "buildlog/repos.json"), { repos: [{ id: "vapor", github: "hraness/vapor", branch: "main" }] });
     writeJson(join(fixture, "buildlog/commits.cache.json"), { updatedAt: "2026-12-04T18:00:00Z", commits: [] });
     writeRows(owner, [metadata, row("continue the approved private-prompt-marker"),
@@ -98,9 +97,7 @@ it("reprojects changed cutoffs and restores previously admitted legacy and globa
   ];
   try {
     writeJson(join(fixture, "package.json"), { type: "module" });
-    for (const relative of ["scripts/buildlog.mjs", "packages/domain/src/buildlog.ts", "packages/domain/src/buildlog-transcript.ts", "packages/domain/src/buildlog-providers.ts"]) {
-      mkdirSync(dirname(join(fixture, relative)), { recursive: true }); copyFileSync(join(root, relative), join(fixture, relative));
-    }
+    copyBuildlogCli(root, fixture);
     writeJson(join(fixture, "buildlog/repos.json"), { repos: [] });
     writeJson(join(fixture, "buildlog/commits.cache.json"), { updatedAt: commitUpdated, commits: [] });
     writeRows(legacyPath, legacyRows);

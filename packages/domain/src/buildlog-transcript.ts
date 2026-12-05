@@ -130,7 +130,7 @@ export function parseBuildlogTranscript(
   repos: readonly BuildlogRepo[],
   commits: readonly BuildlogCommit[],
   minimumTimestampMs: number,
-  options: { readonly provider?: BuildlogProvider; readonly initialScope?: boolean; readonly nativeRequests?: boolean } = {},
+  options: { readonly provider?: BuildlogProvider; readonly initialScope?: boolean; readonly nativeRequests?: boolean; readonly reviewedStarts?: ReadonlySet<number>; readonly through?: number } = {},
 ): readonly BuildlogPromptEvent[] {
   const rows = readRows(raw);
   if (rows.some((row) => String(row.source).toLowerCase() === "subagent" ||
@@ -148,15 +148,19 @@ export function parseBuildlogTranscript(
   let current: Turn | null = null;
   let vaporScope = options.initialScope ?? false;
   for (const row of rows) {
+    if (options.through !== undefined && Date.parse(String(row.created_at)) > options.through) continue;
     const request = requestOf(row, options.nativeRequests);
     if (request !== null) {
       current = null;
-      if (UNRELATED_REQUEST.test(request)) { vaporScope = false; continue; }
-      if (isVaporBuildlogRequest(request)) vaporScope = true;
-      if (!vaporScope) continue;
       const timestamp = timestampOf(row, options.nativeRequests ?? false);
       const timestampMs = Date.parse(timestamp);
-      if (!Number.isFinite(timestampMs) || timestampMs < minimumTimestampMs) continue;
+      if (options.reviewedStarts) {
+        vaporScope = options.reviewedStarts.has(timestampMs);
+      } else {
+        if (UNRELATED_REQUEST.test(request)) { vaporScope = false; continue; }
+        if (isVaporBuildlogRequest(request)) vaporScope = true;
+      }
+      if (!vaporScope || !Number.isFinite(timestampMs) || timestampMs < minimumTimestampMs) continue;
       const suffix = Number.isInteger(row.step_index) ? `:${row.step_index}` : "";
       current = {
         event: {

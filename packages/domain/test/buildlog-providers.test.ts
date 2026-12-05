@@ -129,3 +129,18 @@ describe("provider coverage", () => {
     assert.equal(sources[0]!.promptCount, 0);
   });
 });
+
+it("recovers only reviewed handoff turns, counts submitted answers and clips a partially observed final turn", () => {
+  const iso = (n: number) => new Date(1_800_000_000_000 + n * 1000).toISOString();
+  const msg = (n: number, role: string, text: string) => ({ type: "response_item", timestamp: iso(n),
+    payload: { type: "message", role, content: [{ type: role === "user" ? "input_text" : "output_text", text }] } });
+  const reply = "<send_user_message_question_reply>\n" + JSON.stringify([{ answer: "go ahead", question: "private automatically echoed question" }]) + "\n</send_user_message_question_reply>";
+  const transcript = [{ type: "session_meta", payload: { id: "private", thread_source: "user" } },
+    msg(1, "user", "resume this screenshot"), msg(2, "assistant", "private handoff"), msg(3, "user", "unrelated conversation"),
+    msg(4, "assistant", "unrelated work"), msg(5, "user", reply), msg(6, "assistant", "project result"),
+    msg(7, "assistant", "later result"), msg(8, "user", "unrelated new request"),
+  ].map(row => JSON.stringify(row)).join("\n");
+  const recovered = parseBuildlogCodexTranscript(transcript, "public", [], [], 0, false, Date.parse(iso(6)), new Set([Date.parse(iso(1)), Date.parse(iso(5))]));
+  assert.deepEqual(recovered.map(row => [row.words, row.turnDurationSec]), [[3, 1], [2, 1]]);
+  assert.doesNotMatch(JSON.stringify(recovered), /private|screenshot|question|unrelated|go ahead/);
+});

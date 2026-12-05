@@ -48,7 +48,9 @@ function captureAsset(request) {
 async function frame(page, selector) {
   const locator = page.locator(selector).first();
   await locator.waitFor();
-  await locator.evaluate(element => {
+  await locator.evaluate(async element => {
+    // Let pending focus and navigation restoration finish before framing the next section.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const configured = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--anchor-offset'));
     window.scrollTo({ top: Math.max(0, element.getBoundingClientRect().top + window.scrollY - (Number.isFinite(configured) ? configured + 12 : 155)), behavior: 'instant' });
   });
@@ -132,6 +134,86 @@ function privacy(feed) {
     for (const field of ['text', 'content', 'prompt', 'raw', 'transcript', 'path']) assert.equal(field in event, false);
   }
 }
+async function opening(page, image) {
+  const visible = await page.locator('.be-atlas [data-commit-sha]').evaluateAll(marks =>
+    window.scrollY === 0 && marks.some(mark => {
+      const bounds = mark.getBoundingClientRect();
+      return bounds.top >= 0 && bounds.bottom <= window.innerHeight && bounds.left >= 0 && bounds.right <= window.innerWidth;
+    }));
+  await screenshot(page, image);
+  assert.ok(visible, 'The first viewport shows recorded work before the reader scrolls.');
+}
+async function inspectAtlas(page, feed, checkpoint = false) {
+  const atlas = page.locator('figure.be-atlas');
+  const commits = feed.chapters.flatMap(chapter => chapter.commits);
+  const marks = atlas.locator('[data-commit-sha]');
+  const plotted = async () => (await marks.evaluateAll(elements => elements.map(mark => mark.getAttribute('data-commit-sha')))).sort();
+  const all = commits.map(commit => commit.sha).sort();
+  assert.deepEqual(await plotted(), all, 'Each atlas mark maps to an indexed commit.');
+  const start = Math.min(...commits.map(commit => commit.timestampMs));
+  const end = Math.max(...commits.map(commit => commit.timestampMs));
+  for (const { repo, commitCount } of feed.repos.filter(row => row.commitCount)) {
+    const lane = atlas.getByRole('img', { name: `${repo.id}, ${commitCount} commits`, exact: true });
+    const positions = await lane.locator('[data-commit-sha]').evaluateAll(lines =>
+      Object.fromEntries(lines.map(line => [line.getAttribute('data-commit-sha'), Number(line.getAttribute('x1'))])));
+    for (const commit of commits.filter(item => item.repo === repo.id)) {
+      const expected = (commit.timestampMs - start) * 100 / Math.max(1, end - start);
+      assert.ok(Math.abs(positions[commit.sha] - expected) < 0.001, 'Repository marks share one linear clock.');
+    }
+  }
+  const selector = atlas.getByRole('combobox', { name: 'Strategic wave on the timeline', exact: true });
+  const wave = atlas.locator('a[href="#chronicle-detail"][data-chapter-id]');
+  assert.equal(await selector.inputValue(), '');
+  assert.equal(await wave.count(), 0);
+  const options = await selector.locator('option').evaluateAll(items => items.map(item => item.value));
+  assert.deepEqual(options, ['', ...feed.chapters.map(chapter => chapter.id)]);
+  const chapter = feed.chapters.findLast(chapter => chapter.prompts?.length) ?? feed.chapters.at(-1);
+  const coordinates = () => marks.evaluateAll(lines => Object.fromEntries(
+    lines.map(line => [line.getAttribute('data-commit-sha'), line.getAttribute('x1')])));
+  const fullDay = await coordinates();
+  async function selectWave() {
+    await selector.selectOption(chapter.id);
+    assert.deepEqual(await coordinates(), fullDay, 'A wave keeps all commits on their full-day coordinates.');
+    const highlighted = await atlas.locator('[data-in-wave="true"][data-commit-sha]')
+      .evaluateAll(lines => lines.map(line => line.getAttribute('data-commit-sha')).sort());
+    assert.deepEqual(highlighted, chapter.commits.map(commit => commit.sha).sort());
+    assert.equal(await atlas.locator('[data-in-wave="false"][data-commit-sha]').count(), commits.length - highlighted.length);
+    const rows = await atlas.locator('.be-atlas-row').evaluateAll(items => items.map(item => [
+      item.querySelector('span[title]').title, Number(item.querySelector('strong').textContent),
+    ]));
+    for (const [repo, count] of rows) assert.equal(count, chapter.commits.filter(commit => commit.repo === repo).length);
+    assert.equal(await wave.getAttribute('data-chapter-id'), chapter.id);
+  }
+  await selectWave();
+  if (checkpoint) await screenshot(page, '01e-selected-wave-atlas.png', '.be-atlas');
+  const busiest = atlas.getByRole('button', { name: 'Busiest hour', exact: true });
+  const restore = atlas.getByRole('button', { name: 'Show whole day', exact: true });
+  await busiest.focus();
+  await busiest.press('Enter');
+  assert.equal(await restore.getAttribute('aria-pressed'), 'true');
+  assert.equal(await selector.inputValue(), '', 'Focusing an hour clears the wave selection.');
+  assert.equal(await wave.count(), 0);
+  const windows = commits.map(start => commits.filter(item =>
+    item.timestampMs >= start.timestampMs && item.timestampMs < start.timestampMs + 3600000));
+  const peak = Math.max(...windows.map(items => items.length));
+  const peakMarks = await plotted();
+  assert.equal(peakMarks.length, peak);
+  assert.ok(windows.some(items => items.length === peak && items.every(item => peakMarks.includes(item.sha))),
+    'Zoom keeps exactly the commits from one densest rolling hour.');
+  assert.match(normalizedText(await atlas.innerText()), new RegExp(`\\b${peak} commits?\\b`, 'i'), 'Peak matches the densest rolling hour.');
+  if (checkpoint) await screenshot(page, '01a-busiest-hour.png', '.be-atlas');
+  await restore.press('Enter');
+  assert.equal(await busiest.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(await plotted(), all, 'Leaving the busiest hour restores the full day.');
+  await busiest.press('Enter');
+  await selectWave();
+  assert.equal(await busiest.getAttribute('aria-pressed'), 'false', 'Selecting a wave exits the zoomed hour.');
+  const chapterId = chapter.id;
+  await wave.focus();
+  await wave.press('Enter');
+  await page.locator(`#chronicle-detail[data-chapter-id="${chapterId}"]`).waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === 'chronicle-detail');
+}
 async function chooseWave(page, chapter, keyboard = false) {
   const button = page.getByRole('group', { name: 'Choose a strategic wave', exact: true })
     .locator(`button[data-chapter-id="${chapter.id}"]`);
@@ -146,7 +228,16 @@ async function waveEvidence(page, chapter) {
   const copy = normalizedText(await detail.innerText());
   assert.ok(copy.includes(normalizedText(chapter.title)), `${chapter.id}: selected title`);
   assert.ok(copy.includes(normalizedText(chapter.strategy)), `${chapter.id}: selected strategy`);
-  for (const paragraph of chapter.narrative) assert.ok(copy.includes(normalizedText(paragraph)), `${chapter.id}: selected narrative`);
+  const readings = await detail.locator('.be-wave-numbers dd').allTextContents();
+  assert.equal(readings[0], formatNumber(chapter.commits.length));
+  assert.equal(readings[1], formatNumber(new Set(chapter.commits.map(commit => commit.repo)).size));
+  reportedNumber(readings[2], chapter.insertions + chapter.deletions, 'Selected wave shows its measured change volume.');
+  const notes = detail.locator('details.be-wave-notes');
+  assert.equal(await notes.getAttribute('open'), null, 'The selected instruction stays ahead of the full narrative.');
+  await notes.locator('summary').click();
+  const narrative = normalizedText(await notes.locator('.be-chapter-copy').innerText());
+  for (const paragraph of chapter.narrative) assert.ok(narrative.includes(normalizedText(paragraph)), `${chapter.id}: selected narrative`);
+  await notes.locator('summary').click();
   for (const highlight of chapter.highlights.slice(0, 3)) {
     const receipt = chapter.commits.find(commit => commit.repo === highlight.repo && commit.sha === highlight.sha);
     assert.ok(receipt, 'A displayed strategic highlight has an indexed commit receipt.');
@@ -209,28 +300,235 @@ async function patternFilterRecovery(page, feed, link) {
 }
 async function tokenLedger(page, feed, checkpoint) {
   const ledger = page.locator('details.be-token-ledger');
+  const analysis = analysisOf(feed);
+  const parents = feed.operator.tokenUsage ?? [];
+  const workers = feed.operator.workerTokenUsage ?? [];
+  const measured = [...parents, ...workers].filter(row => row.inputTokens !== null || row.outputTokens !== null);
+  const complete = measured.length && measured.every(row => row.inputTokens !== null && row.outputTokens !== null);
+  const sum = key => measured.reduce((total, row) => total + row[key], 0);
+  const headline = await page.locator('.be-topline [data-metric="tokens"] dd').innerText();
+  reportedNumber(headline, complete ? sum('inputTokens') + sum('outputTokens') : null, 'Headline sums the two token directions once.');
+  const flow = page.locator('.be-token-flow');
+  if (complete) {
+    const parts = measured.every(row => row.cachedInputTokens !== null)
+      ? { cached: sum('cachedInputTokens'), other: sum('inputTokens') - sum('cachedInputTokens') }
+      : { input: sum('inputTokens') };
+    parts.output = sum('outputTokens');
+    for (const [key, expected] of Object.entries(parts)) {
+      const reading = flow.locator(`[data-token-part="${key}"] dd`);
+      reportedNumber(await reading.innerText(), expected, `Token composition: ${key}`);
+      assert.equal(await reading.getAttribute('title'), formatNumber(expected));
+    }
+    assert.equal(await flow.locator('[data-token-part]').count(), Object.keys(parts).length);
+    if (checkpoint) await screenshot(page, '09a-token-composition.png', '.be-token-flow');
+  } else {
+    assert.equal(await flow.count(), 0);
+    await page.getByText('Token traffic is unavailable for this capture.', { exact: true }).waitFor();
+  }
+
   if (await ledger.getAttribute('open') === null) await ledger.locator('summary').click();
   try {
-    const analysis = analysisOf(feed);
-    assert.equal(await ledger.locator('tbody tr').count(), 3);
-    for (const source of analysis.providers) {
-      const usage = feed.operator.tokenUsage?.find(row => row.provider === source.provider);
-      const row = ledger.locator(`tbody tr[data-provider="${source.provider}"]`);
-      assert.equal(await row.locator('th').innerText(), providerNames[source.provider]);
+    const parentRows = ledger.locator('.be-token-table:not(.be-worker-table) tbody tr');
+    const workerRows = ledger.locator('.be-worker-table tbody tr');
+    assert.equal(await parentRows.count(), analysis.providers.length);
+    assert.equal(await workerRows.count(), workers.length);
+    async function checkRow(row, provider, usage, coverage) {
+      assert.equal(await row.locator('th').innerText(), providerNames[provider]);
       const cells = (await row.locator('td').allTextContents()).map(value => value.trim());
       for (const [index, key] of ['inputTokens', 'cachedInputTokens', 'outputTokens'].entries()) {
-        reportedNumber(cells[index], usage?.[key] ?? null, `${source.provider} ${key} follows reported coverage`);
+        reportedNumber(cells[index], usage?.[key] ?? null, `${provider} ${key} follows reported coverage`);
       }
-      assert.equal(cells[3], `${usage?.coveredPrompts ?? 0}/${source.prompts}`);
+      assert.equal(cells[3], coverage);
     }
-    const sessions = (feed.operator.tokenUsage ?? []).reduce((sum, row) => sum + row.coveredSessions, 0);
-    assert.ok((await ledger.locator('summary').innerText()).includes(`${sessions}/${analysis.totals.sessions} parent sessions`));
+    for (const source of analysis.providers) {
+      const usage = parents.find(row => row.provider === source.provider);
+      await checkRow(ledger.locator(`.be-token-table:not(.be-worker-table) tr[data-provider="${source.provider}"]`),
+        source.provider, usage, `${usage?.coveredPrompts ?? 0}/${source.prompts}`);
+    }
+    for (const worker of workers) {
+      await checkRow(ledger.locator(`.be-worker-table tr[data-provider="${worker.provider}"]`),
+        worker.provider, worker, `${worker.coveredSessions}/${worker.discoveredSessions}`);
+    }
+    const sessions = parents.reduce((total, row) => total + row.coveredSessions, 0);
+    const covered = workers.reduce((total, row) => total + row.coveredSessions, 0);
+    const discovered = workers.reduce((total, row) => total + row.discoveredSessions, 0);
+    const coverage = await ledger.locator('summary').innerText();
+    assert.ok(coverage.includes(`${sessions}/${analysis.totals.sessions} parent sessions`));
+    assert.ok(coverage.includes(`${covered}/${discovered} linked workers`));
     if (checkpoint) await screenshot(page, '09-token-ledger.png', '.be-token-ledger');
     await noOverflow(page);
   } finally {
     if (await ledger.getAttribute('open') !== null) await ledger.locator('summary').click();
   }
 }
+function cycleObservations(feed) {
+  const events = feed.operator.events;
+  const receipts = new Map();
+  const sessions = new Map();
+  for (const event of events) {
+    const session = JSON.stringify([event.provider ?? 'antigravity', event.sessionKey]);
+    const neighbors = sessions.get(session) ?? [];
+    neighbors.push(event);
+    sessions.set(session, neighbors);
+  }
+  const next = new Map();
+  for (const session of sessions.values()) {
+    session.sort((a, b) => a.timestampMs - b.timestampMs || a.id.localeCompare(b.id));
+    session.forEach((event, index) => next.set(event.id, session[index + 1]?.timestampMs ?? null));
+  }
+  for (const delivery of feed.operator.attribution.deliveries) {
+    const p = events.find(e => e.id === delivery.promptId);
+    const pr = delivery.pullRequest;
+    assert.ok(p, 'The linked delivery names a captured human turn.');
+    const merge = Date.parse(pr.mergedAt);
+    const reports = (p.reportedPullRequests ?? []).filter(r => r.repo === pr.repo && r.number === pr.number &&
+      r.observedAtMs >= merge && r.observedAtMs <= p.observedEndMs).map(r => r.observedAtMs);
+    assert.ok(reports.length, 'A linked delivery has a qualifying report.');
+    receipts.set(`${pr.repo}#${pr.number}`, { prompt: p.id, url: pr.url, request: p.timestampMs, open: Date.parse(pr.createdAt),
+      merge, report: Math.min(...reports), next: next.get(p.id) });
+  }
+  return receipts;
+}
+
+function cycleDuration(ms) {
+  if (ms === null) return '—';
+  const seconds = Math.round(ms / 1000);
+  const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+  if (!minutes) return `${seconds}s`;
+  return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+}
+
+function percentileMs(input, fraction) {
+  const values = [...input].sort((a, b) => a - b);
+  const i = fraction * (values.length - 1);
+  return values.length ? values[Math.floor(i)] + (values[Math.ceil(i)] - values[Math.floor(i)]) * (i % 1) : null;
+}
+
+async function deliveryCycle(page, feed, checkpoint) {
+  const cycle = page.locator('#cycle');
+  await cycle.waitFor();
+  const receipts = cycleObservations(feed);
+  const rows = [...receipts.values()];
+  const ordered = rows.filter(row => row.open >= row.request);
+  const stages = {
+    requestToOpen: ordered.map(row => row.open - row.request),
+    openToMerge: ordered.map(row => row.merge - row.open),
+    mergeToReport: ordered.map(row => row.report - row.merge),
+  };
+  for (const [key, values] of Object.entries(stages)) {
+    const row = cycle.locator(`[data-stage="${key}"]`);
+    assert.equal(await row.getAttribute('data-n'), String(values.length), `${key}: distinct PR population`);
+    for (const fraction of [.5, .9]) {
+      const ms = percentileMs(values, fraction);
+      assert.ok((await row.innerText()).includes(cycleDuration(ms)),
+        `${key}: the visible interval follows the observed timestamps`);
+    }
+  }
+
+  const turns = new Map();
+  for (const row of rows) {
+    const last = turns.get(row.prompt);
+    if (!last || row.report > last.report) turns.set(row.prompt, row);
+  }
+  const complete = [...turns.values()].filter(row => row.next !== null && row.next >= row.report);
+  for (const [key, origin] of [['reportToNext', 'report'], ['requestToNext', 'request']]) {
+    const observation = cycle.locator(`[data-loop="${key}"]`);
+    const ms = percentileMs(complete.map(row => row.next - row[origin]), .5);
+    assert.equal(await observation.locator('dd').innerText(), cycleDuration(ms),
+      `${key}: count each originating turn once using its last qualifying PR report`);
+  }
+
+  assert.ok((await cycle.locator('.be-feedback p').innerText()).includes(`${complete.length} of ${turns.size}`),
+    'The feedback denominator counts each originating human turn once.');
+
+  const selector = cycle.getByRole('combobox', { name: 'Delivery to inspect', exact: true });
+  const options = await selector.locator('option').evaluateAll(nodes => nodes.map(node => node.value));
+  for (const key of receipts.keys()) assert.ok(options.includes(key), `${key} is available for inspection`);
+  async function checkSelected(key) {
+    const row = receipts.get(key);
+    if (!row) return;
+    for (const step of ['request', 'open', 'merge', 'report', 'next']) {
+      const mark = cycle.locator(`[data-step="${step}"]`);
+      if (row[step] === null) {
+        assert.equal(await mark.locator('time').count(), 0, `${key}/${step}: a missing observation has no clock reading`);
+        assert.ok(await mark.locator('.be-no-stamp').isVisible(), `${key}/${step}: its missing evidence is visible`);
+      } else {
+        const time = mark.locator('time');
+        const datetime = await time.getAttribute('datetime');
+        const local = new Date(row[step] + parseIsoTzOffsetMinutes(feed.stats.spanStart) * 60000).toISOString().slice(11, 19);
+        assert.equal(await time.innerText(), local, `${key}/${step}: visible local clock time`);
+        assert.equal(Date.parse(datetime), row[step], `${key}/${step}: exact recorded timestamp`);
+      }
+    }
+    const visible = await cycle.locator('[data-step] time').evaluateAll(nodes => nodes.map(node => Date.parse(node.dateTime)));
+    assert.deepEqual(visible, visible.slice().sort((a, b) => a - b), `${key}: chronological landmarks`);
+    assert.ok((await cycle.locator('a[href]').evaluateAll(nodes => nodes.map(node => node.href))).includes(row.url));
+  }
+
+  await selector.selectOption(options[0]);
+  const nextDelivery = cycle.getByRole('button', { name: 'Next delivery', exact: true });
+  if (options.length > 1) { await nextDelivery.focus(); await nextDelivery.press('Enter'); }
+  const keyboardKey = await selector.inputValue();
+  assert.equal(keyboardKey, options[Math.min(1, options.length - 1)], 'Keyboard input selects a different delivery.');
+  await checkSelected(keyboardKey);
+  const early = [...receipts].find(([, row]) => row.open < row.request);
+  const missing = [...receipts].find(([, row]) => row.next === null);
+  for (const example of [early, missing].filter(Boolean)) {
+    await selector.selectOption(example[0]);
+    await checkSelected(example[0]);
+  }
+  const examples = feed.ciExamples ?? [];
+  const expectedOptions = [...new Set([...receipts.keys(), ...examples.map(item => `${item.repo}#${item.number}`)])].sort();
+  assert.deepEqual(options.slice().sort(), expectedOptions, 'Only recorded delivery or CI evidence enters the case selector.');
+  const jobs = cycle.locator('.be-ci-job[data-job-id]');
+  for (const ci of examples) {
+    const key = `${ci.repo}#${ci.number}`;
+    await selector.selectOption(key);
+    const jobIds = await jobs.evaluateAll(nodes => nodes.map(node => node.dataset.jobId).sort());
+    assert.deepEqual(jobIds, ci.jobs.map(job => String(job.id)).sort(), `${key}: the selected check run supplies its jobs`);
+    const origin = Math.min(Date.parse(ci.runCreatedAt), ...ci.jobs.map(job => Date.parse(job.createdAt)));
+    const merge = Date.parse(ci.mergedAt);
+    const finish = Math.max(merge, ...ci.jobs.map(job => Date.parse(job.completedAt)));
+    const pct = ms => (ms - origin) * 100 / Math.max(1, finish - origin);
+    const rendered = await jobs.evaluateAll(nodes => nodes.map(job => {
+      const track = job.querySelector('.be-ci-track');
+      const created = track.querySelector('i').style, active = track.querySelector('b').style;
+      return { id: job.dataset.jobId, name: job.querySelector('a').textContent, url: job.querySelector('a').href,
+        runtime: job.querySelector('strong').textContent, coordinates: [created.left, created.width,
+          active.left, active.width, track.querySelector('em').style.left].map(parseFloat) };
+    }));
+    for (const job of ci.jobs) {
+      const actual = rendered.find(item => item.id === String(job.id));
+      const created = Date.parse(job.createdAt), started = Date.parse(job.startedAt), completed = Date.parse(job.completedAt);
+      assert.equal(actual.name, job.name);
+      assert.equal(actual.url, `https://github.com/hraness/${ci.repo}/actions/runs/${ci.runId}/job/${job.id}`);
+      assert.equal(actual.runtime, cycleDuration(completed - started), `${job.id}: actual job runtime`);
+      const coordinates = [pct(created), pct(started) - pct(created), pct(started), pct(completed) - pct(started), pct(merge)];
+      coordinates.forEach((value, i) => assert.ok(Math.abs(actual.coordinates[i] - value) < .001,
+        `${job.id}: job start delays, concurrent runtime and merge marker use one clock`));
+    }
+    await checkSelected(key);
+    if (!receipts.has(key)) {
+      for (const step of ['request', 'report', 'next']) {
+        assert.equal(await cycle.locator(`[data-step="${step}"] time`).count(), 0, `${key}: CI alone cannot identify ${step}`);
+      }
+    }
+  }
+  const noCi = [...receipts.keys()].find(key => !examples.some(item => key === `${item.repo}#${item.number}`));
+  if (noCi) {
+    await selector.selectOption(noCi);
+    assert.equal(await jobs.count(), 0, 'A delivery without a matching CI sample shows no borrowed jobs.');
+    assert.match(await cycle.locator('.be-case-clock').innerText(), /no job-level timing/i);
+  }
+  const featured = examples.find(item => receipts.has(`${item.repo}#${item.number}`));
+  if (featured) await selector.selectOption(`${featured.repo}#${featured.number}`);
+  if (checkpoint) {
+    await screenshot(page, checkpoint, '#cycle');
+    if (featured && checkpoint === '10-delivery-cycle.png') await screenshot(page, '10a-parallel-check-jobs.png', '.be-check-clock');
+  }
+  await noOverflow(page);
+}
+
 async function strategyFlow(page, feed, checkpoint = false) {
   const order = await page.evaluate(() => {
     const ids = ['chronicle', 'patterns', 'ratchet', 'rhythm', 'sources'];
@@ -251,13 +549,6 @@ async function strategyFlow(page, feed, checkpoint = false) {
   const changed = feed.stats.totalInsertions + feed.stats.totalDeletions;
   const compactChanged = changed >= 1000 ? `${Number((changed / 1000).toFixed(1))}k` : formatNumber(changed);
   assert.equal(await metric('changed-lines').innerText(), compactChanged);
-  const outputTokens = feed.operator.tokenUsage?.map(source => source.outputTokens).filter(Number.isFinite) ?? [];
-  if (!outputTokens.length) {
-    assert.equal(await metric('tokens').innerText(), '—', 'Unavailable token counts are not inferred from words or calls.');
-  } else {
-    reportedNumber(await metric('tokens').innerText(), outputTokens.reduce((sum, value) => sum + value, 0),
-      'The headline uses reported output tokens with only display rounding');
-  }
   assert.doesNotMatch(await topline.innerText(), /NaN|Infinity|undefined/);
   const picker = page.getByRole('group', { name: 'Choose a strategic wave', exact: true });
   assert.equal(await picker.getByRole('button').count(), feed.chapters.length);
@@ -308,6 +599,18 @@ async function strategyFlow(page, feed, checkpoint = false) {
   if (feed.operator.habits.length) await patternFilterRecovery(page, feed,
     patterns.first().locator('a[href="#chronicle-detail"][data-chapter-id]'));
   if (checkpoint) await screenshot(page, '01c-prompting-patterns.png', '#patterns');
+  const example = analysisOf(feed).linkedOutcomes.find(outcome => outcome.words === 17 && outcome.changedLines === 14806 &&
+    [60, 62].every(pr => outcome.deliveries.some(d => d.pullRequest.repo === 'vaportown' && d.pullRequest.number === pr)));
+  const replay = page.getByRole('link', { name: /^Replay the two merges/ });
+  if (example) {
+    await replay.focus();
+    await replay.press('Enter');
+    await page.waitForFunction(promptId => document.querySelector('#returns').open &&
+      document.querySelector('select[aria-label="Prompt to inspect"]').value === promptId, example.promptId);
+    const deliveries = page.getByRole('combobox', { name: 'Delivery to replay' }).locator('option');
+    assert.equal(await deliveries.count(), 2, 'The short continuation opens both reported PRs.');
+    await page.locator('#returns > summary').click();
+  } else assert.equal(await replay.count(), 0, 'Other captures do not inherit the historical continuation.');
   const indexedCommits = feed.chapters.flatMap(chapter => chapter.commits);
   const expectedRatchets = [
     ['client-js', '9e02c8386fc65c572bc89906fae38d82db955fff', '350 kB', '130 kB', '112.74 kB', 'https://github.com/hraness/vaportown/pull/45'],
@@ -322,6 +625,14 @@ async function strategyFlow(page, feed, checkpoint = false) {
       const columns = (await row.locator('td').allTextContents()).map(value => value.trim());
       assert.deepEqual(columns.slice(0, 3), [before, after, measured]);
       assert.ok((await row.locator('a').evaluateAll(links => links.map(link => link.href))).includes(receipt));
+      const timing = row.getByRole('link', { name: /Inspect CI timing/ });
+      if (await timing.count()) {
+        await timing.click();
+        const url = new URL(receipt);
+        const [, , repo, , pr] = url.pathname.split('/');
+        assert.equal(await page.getByRole('combobox', { name: 'Delivery to inspect' }).inputValue(), repo + '#' + pr);
+        assert.ok(await page.locator('#delivery-clock .be-ci-job').count() > 0);
+      }
     }
     assert.match(await page.locator('#ratchet').innerText(), /ceiling/i);
     if (checkpoint) await screenshot(page, '01d-ratchets.png', '#ratchet');
@@ -425,7 +736,7 @@ async function volumeControls(page, feed, checkpoint = true) {
   assert.ok(detail.includes(`+${formatNumber(dayCommits.reduce((sum, commit) => sum + commit.insertions, 0))} added`));
   assert.ok(detail.includes(`−${formatNumber(dayCommits.reduce((sum, commit) => sum + commit.deletions, 0))} deleted`));
 
-  await page.getByRole('button', { name: 'Busiest hour', exact: true }).click();
+  await page.locator('.be-volume').getByRole('button', { name: 'Busiest hour', exact: true }).click();
   const full = computeMultiMetricSeries(commits, [], 15, offset);
   const busy = busiestBuildlogWindow(full, 60, 'changed');
   assert.ok(busy);
@@ -576,8 +887,10 @@ async function run() {
     privacy(feed);
     await open(page);
     await noOverflow(page);
-    await screenshot(page, '01-desktop-essay.png');
+    await opening(page, '01-desktop-essay.png');
+    await inspectAtlas(page, feed, true);
     await strategyFlow(page, feed, true);
+    await deliveryCycle(page, feed, '10-delivery-cycle.png');
     await exploreMetrics(page);
     const analysis = await providerCoverage(page, feed, true);
     const repo = await volumeControls(page, feed);
@@ -591,8 +904,10 @@ async function run() {
     const mobile = await phone.newPage();
     await open(mobile);
     await noOverflow(mobile);
-    await screenshot(mobile, '06a-phone-opening.png');
+    await opening(mobile, '06a-phone-opening.png');
+    await inspectAtlas(mobile, feed);
     await strategyFlow(mobile, feed);
+    await deliveryCycle(mobile, feed, '10b-phone-cycle.png');
     await chooseWave(mobile, feed.chapters[0], true);
     await screenshot(mobile, '06b-phone-chronicle.png', '#chronicle-detail');
     await exploreMetrics(mobile);
@@ -616,7 +931,12 @@ async function run() {
     await fixturePage.getByRole('button', { name: 'Try the capture again', exact: true }).click();
     await ready(fixturePage);
     assert.equal(captures.get(synthetic).attempts, 2);
+    await inspectAtlas(fixturePage, fixture.dataset);
     await strategyFlow(fixturePage, fixture.dataset);
+    const fixtureReceipts = [...cycleObservations(fixture.dataset).values()];
+    assert.ok(fixtureReceipts.some(row => row.open < row.request) && fixtureReceipts.some(row => row.next === null),
+      'The fixture exercises a pre-open PR and an unobserved next request.');
+    await deliveryCycle(fixturePage, fixture.dataset);
     await exploreMetrics(fixturePage);
     const syntheticAnalysis = await providerCoverage(fixturePage, fixture.dataset);
     assert.equal(syntheticAnalysis.providers.find(source => source.provider === 'claude').prompts, 2);

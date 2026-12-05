@@ -12,7 +12,7 @@ function createBuildlogEssayFixture() {
   const plans = [
     { provider: 'antigravity', start: 0, words: 24, tools: 12, returns: [[7, 120, 15], [8.5, 45, 5]] },
     { provider: 'antigravity', start: 30, words: 5, tools: 8, returns: [[55, 150, 30]] },
-    { provider: 'codex', start: 65, words: 80, tools: 24, returns: [[75, 600, 100]] },
+    { provider: 'codex', start: 65, opened: 60, words: 80, tools: 24, returns: [[75, 600, 100]] },
     { provider: 'codex', start: 95, words: 14, tools: 6, returns: [[99, 30, 5]] },
     { provider: 'claude', start: 130, words: 45, tools: 18, returns: [[148, 1050, 150]] },
     { provider: 'claude', start: 505, words: 8, tools: 15, returns: [[530, 220, 30]] },
@@ -33,9 +33,9 @@ function createBuildlogEssayFixture() {
         timestampMs: Date.parse(timestamp), subject: `Synthetic ${plan.provider} return (#${number})`,
         prNumber: number, filesChanged: 2, insertions, deletions,
         commitUrl: `https://github.com/${repo.github}/commit/${sha}`, prUrl: url });
-      pullRequests.push({ repo: repo.id, number, url, createdAt: at(plan.start + .5), mergedAt: at(merged),
+      pullRequests.push({ repo: repo.id, number, url, createdAt: at(plan.opened ?? plan.start + .5), mergedAt: at(merged),
         mergeCommitSha: sha, insertions, deletions, filesChanged: 2 });
-      reports.push({ repo: repo.id, number, observedAtMs: Date.parse(at(lastMerge + .5)) });
+      reports.push({ repo: repo.id, number, observedAtMs: Date.parse(at(merged + .5)) });
       receiptIndex++;
     }
     events.push({ id: promptId, provider: plan.provider, sessionKey: `${plan.provider}-synthetic-session`,
