@@ -30,6 +30,8 @@ export default {
   },
   states: {
     home: "/",
+    router: "/router",
+    dispatch: "/dispatch",
     buildlog: "/buildlog",
     music: "/music",
     "docs-getting-started": "/docs/getting-started",

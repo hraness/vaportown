@@ -132,7 +132,7 @@ const QUIET_FEATURES = [
   {
     icon: "check" as const,
     title: "Formally verified",
-    desc: "Pool ranking, lease conservation, and NoStaleOriginalStop checked in Lean 4, TLA+, and Kani.",
+    desc: "Lean 4 and TLA+ cover ranking, leases, and rotation. Kani checks terminal parser bounds.",
   },
   {
     icon: "plug" as const,
@@ -330,7 +330,7 @@ export function HomePage() {
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">vapor pool status</span>
+                  <span className="sl-code-cmd">vapor pool ls</span>
                   {"\n"}
                   <span className="sl-code-ok">● claude:max-3</span>
                   <span className="sl-code-out">   18% 5h · 41% 7d · leased</span>
@@ -358,20 +358,19 @@ export function HomePage() {
 
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Stream every handoff and task transition as structured JSON.
+                  Inspect service health and current tasks from your terminal.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
-                  <span className="sl-code-cmd">vapor events</span>{" "}
-                  <span className="sl-code-flag">--follow</span>
+                  <span className="sl-code-cmd">vapor doctor</span>{" "}
+                  <span className="sl-code-flag">--json</span>
                   {"\n"}
                   <span className="sl-code-out">
-                    19:04:12 task.state_changed {`{"id":"task-042","state":"working"}`}
+                    Health across vapord, Rex, Vapor Browser, and Vapor.app
                   </span>
                   {"\n"}
-                  <span className="sl-code-out">
-                    19:06:48 handoff.committed {`{"from":"pro-1","to":"pro-2","epoch":4}`}
-                  </span>
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor tasks</span>
                 </pre>
               </div>
 
