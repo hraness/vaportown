@@ -446,3 +446,9 @@
 .be-linked-example p { max-width: 79ch; margin: 0; font: 14px/1.45 Georgia, serif; }
 .be-linked-example a { font: 11px/1.5 var(--font-mono); text-underline-offset: 3px; }
 @media (max-width: 600px) { .be-linked-example { display: grid; } }
+
+@media (max-width: 480px) {
+  .be-chronicle-layout { gap: 14px; }
+  .be-wave-picker { display: flex; flex-direction: row; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; }
+  .be-wave-picker button { flex: 0 0 66%; min-height: 68px; align-items: start; scroll-snap-align: start; }
+}
