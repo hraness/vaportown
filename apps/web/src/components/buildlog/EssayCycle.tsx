@@ -10,7 +10,7 @@ const stageLabels: Readonly<Record<BuildlogCycleStage, string>> = {
 const stages = Object.keys(stageLabels) as BuildlogCycleStage[];
 const prKey = (repo: string, pr: number) => repo + "#" + pr;
 function elapsed(ms: number) {
-  const seconds = Math.round(ms / 1000);
+  const seconds = Math.round(Math.round(ms) / 1000);
   const minutes = Math.floor(seconds / 60), rest = seconds % 60;
   return minutes ? `${minutes}m${rest ? " " + rest + "s" : ""}` : seconds + "s";
 }
@@ -32,8 +32,9 @@ function CheckClock({ sample }: { sample: BuildlogCiExample }) {
     <div className="be-check-scale"><span>Job</span><span>0s <b>{elapsed(end - zero)}</b></span><span>Runtime</span></div>
     {jobs.map(job => {
       const created = position(Date.parse(job.createdAt)), started = position(Date.parse(job.startedAt)), finished = position(Date.parse(job.completedAt));
+      const timing = `From the start of this clock: created +${elapsed(Date.parse(job.createdAt) - zero)}, started +${elapsed(Date.parse(job.startedAt) - zero)}, finished +${elapsed(Date.parse(job.completedAt) - zero)}. The PR merged at +${elapsed(merge - zero)}.`;
       return <div className="be-ci-job" data-job-id={job.id} key={job.id}><a href={runUrl + "/job/" + job.id} target="_blank" rel="noreferrer">{job.name}</a>
-        <div className="be-ci-track" aria-hidden="true"><i style={{ left: created + "%", width: (started - created) + "%" }} />
+        <div className="be-ci-track" role="img" aria-label={timing} title={timing}><i style={{ left: created + "%", width: (started - created) + "%" }} />
           <b style={{ left: started + "%", width: (finished - started) + "%" }} /><em style={{ left: position(merge) + "%" }} /></div>
         <strong>{elapsed(Date.parse(job.completedAt) - Date.parse(job.startedAt))}</strong></div>;
     })}
