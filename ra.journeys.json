@@ -26,8 +26,8 @@
           "image": "01c-prompting-patterns.png"
         },
         {
-          "action": "Compare the client, browser-test, and reducer ratchets with their public receipts.",
-          "expect": "Three real examples distinguish CI ceilings from measured results; synthetic captures do not borrow these historical claims.",
+          "action": "Step through the five verification layers, follow a recorded payoff to its wave, and compare the six ceiling and floor ratchets with their public receipts.",
+          "expect": "All five layers expose their toolchain, boundaries, and indexed payoffs; six real CI ceiling and throughput-floor ratchets link to their PRs and CI clocks, while synthetic captures borrow none.",
           "image": "01d-ratchets.png"
         },
         {
@@ -95,8 +95,10 @@
       "sources": [
         "apps/web/src/routes/BuildlogPage.tsx",
         "apps/web/src/components/buildlog/EssayAtlas.tsx",
+        "apps/web/src/components/buildlog/EssayMethod.tsx",
         "apps/web/src/components/buildlog/EssayCycle.tsx",
         "packages/domain/src/buildlog-cycle.ts",
+        "packages/domain/src/buildlog-foundations.ts",
         "apps/web/src/components/buildlog/EssayTokens.tsx",
         "apps/web/src/components/buildlog/EssayChronicle.tsx",
         "apps/web/src/components/buildlog/EssayVolume.tsx",

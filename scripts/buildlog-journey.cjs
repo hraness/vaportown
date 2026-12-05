@@ -5,7 +5,7 @@ const pw = require('playwright-core');
 const { resolvePinnedBrowserPath, pinnedChromiumLaunchOptions } = require('./buildlog-browser.cjs');
 const { createBuildlogEssayFixture } = require('./fixtures/buildlog-essay-fixture.cjs');
 const {
-  createBuildlogEssayAnalysis, selectBuildlogEssayProvider, parseIsoTzOffsetMinutes,
+  createBuildlogEssayAnalysis, selectBuildlogEssayProvider, parseIsoTzOffsetMinutes, resolveBuildlogFoundations,
 } = require('../packages/domain/src/index.ts');
 
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
@@ -634,31 +634,65 @@ async function strategyFlow(page, feed, checkpoint = false) {
     assert.equal(await deliveries.count(), 2, 'The short continuation opens both reported PRs.');
     await page.locator('#returns > summary').click();
   } else assert.equal(await replay.count(), 0, 'Other captures do not inherit the historical continuation.');
-  const indexedCommits = feed.chapters.flatMap(chapter => chapter.commits);
-  const expectedRatchets = [
-    ['client-js', '9e02c8386fc65c572bc89906fae38d82db955fff', '350 kB', '130 kB', '112.74 kB', 'https://github.com/hraness/vaportown/pull/45'],
-    ['browser-tests', '8283ba141cfe80db5538fa92c42b488200029de8', '15 s', '6 s', '3.34 s', 'https://github.com/hraness/vapor-browser/pull/20'],
-    ['reducer-latency', '1b10790ceb0bdf63e191780f8d6431e2d6561bfe', '250 µs', '50 µs', '≈10 µs', 'https://github.com/hraness/vapor-mac/pull/12'],
-  ].filter(([, sha]) => indexedCommits.some(commit => commit.sha === sha));
+  const foundations = resolveBuildlogFoundations(feed);
+  const layerGroup = page.getByRole('group', { name: 'Choose a verification layer', exact: true });
+  assert.equal(await layerGroup.getByRole('button').count(), foundations.layers.length);
+  const foundationDetail = page.locator('#foundation-detail');
+  const nextLayer = page.getByRole('button', { name: 'Next verification layer', exact: true });
+  const prevLayer = page.getByRole('button', { name: 'Previous verification layer', exact: true });
+  await nextLayer.focus();
+  await nextLayer.press('Enter');
+  await page.locator(`#foundation-detail[data-layer-id="${foundations.layers[1].id}"]`).waitFor();
+  await prevLayer.focus();
+  await prevLayer.press('Enter');
+  await page.locator(`#foundation-detail[data-layer-id="${foundations.layers[0].id}"]`).waitFor();
+  for (const layer of foundations.layers) {
+    await layerGroup.locator(`button[data-layer-id="${layer.id}"]`).click();
+    await page.locator(`#foundation-detail[data-layer-id="${layer.id}"]`).waitFor();
+    const detailCopy = normalizedText(await foundationDetail.innerText());
+    assert.ok(detailCopy.includes(normalizedText(layer.headline)), `${layer.id}: foundation headline`);
+    assert.ok(detailCopy.includes(normalizedText(layer.tools)), `${layer.id}: foundation tools`);
+    const payoffItems = foundationDetail.locator('.be-payoff-list li[data-payoff]');
+    assert.equal(await payoffItems.count(), layer.payoffs.length, `${layer.id}: payoff count matches indexed receipts`);
+    for (const payoff of layer.payoffs) {
+      const item = foundationDetail.locator(`.be-payoff-list li[data-payoff="${payoff.id}"]`);
+      const hrefs = await item.locator('a').evaluateAll(links => links.map(link => link.href));
+      assert.ok(hrefs.includes(payoff.receiptUrl), `${payoff.id}: public GitHub receipt`);
+    }
+  }
+  const propertiesLayer = foundations.layers.find(item => item.id === 'properties') ?? foundations.layers[0];
+  await layerGroup.locator(`button[data-layer-id="${propertiesLayer.id}"]`).click();
+  await page.locator(`#foundation-detail[data-layer-id="${propertiesLayer.id}"]`).waitFor();
+  if (propertiesLayer.payoffs.length) {
+    const waveLink = foundationDetail.locator('.be-payoff-list a[href="#chronicle-detail"][data-chapter-id]').first();
+    await patternFilterRecovery(page, feed, waveLink);
+  }
+  assert.equal(await page.getByRole('list', { name: 'How an audit or fix becomes a CI ratchet', exact: true }).locator('li').count(),
+    foundations.loop.length);
+  if (checkpoint) await screenshot(page, '01d-ratchets.png', '#ratchet');
   const ratchets = page.locator('.be-ratchet-table');
-  if (expectedRatchets.length) {
-    assert.equal(await ratchets.locator('tbody tr').count(), expectedRatchets.length);
-    for (const [id, , before, after, measured, receipt] of expectedRatchets) {
-      const row = ratchets.locator(`tbody tr[data-ratchet="${id}"]`);
+  if (foundations.ratchets.length) {
+    assert.equal(await ratchets.locator('tbody tr').count(), foundations.ratchets.length);
+    for (const rowSpec of foundations.ratchets) {
+      const row = ratchets.locator(`tbody tr[data-ratchet="${rowSpec.id}"]`);
+      assert.equal(await row.getAttribute('data-direction'), rowSpec.direction);
       const columns = (await row.locator('td').allTextContents()).map(value => value.trim());
-      assert.deepEqual(columns.slice(0, 3), [before, after, measured]);
-      assert.ok((await row.locator('a').evaluateAll(links => links.map(link => link.href))).includes(receipt));
+      assert.deepEqual(columns.slice(0, 3), [rowSpec.before, rowSpec.after, rowSpec.observed]);
+      const finalReceipt = `https://github.com/hraness/${rowSpec.repo}/pull/${rowSpec.prs.at(-1)}`;
+      assert.ok((await row.locator('a').evaluateAll(links => links.map(link => link.href))).includes(finalReceipt));
       const timing = row.getByRole('link', { name: /Inspect CI timing/ });
-      if (await timing.count()) {
+      if (rowSpec.ciExampleKey) {
+        assert.equal(await timing.count(), 1);
         await timing.click();
-        const url = new URL(receipt);
-        const [, , repo, , pr] = url.pathname.split('/');
-        assert.equal(await page.getByRole('combobox', { name: 'Delivery to inspect' }).inputValue(), repo + '#' + pr);
+        assert.equal(await page.getByRole('combobox', { name: 'Delivery to inspect' }).inputValue(), rowSpec.ciExampleKey);
         assert.ok(await page.locator('#delivery-clock .be-ci-job').count() > 0);
+      } else {
+        assert.equal(await timing.count(), 0);
       }
     }
     assert.match(await page.locator('#ratchet').innerText(), /ceiling/i);
-    if (checkpoint) await screenshot(page, '01d-ratchets.png', '#ratchet');
+    assert.match(await page.locator('#ratchet').innerText(), /floor/i);
+    if (checkpoint) await screenshot(page, '01f-ratchet-bounds.png', '.be-ratchet-mechanic');
   } else assert.equal(await ratchets.count(), 0, 'Synthetic captures do not borrow real improvement evidence.');
   await tokenLedger(page, feed, checkpoint);
   await noOverflow(page);
@@ -992,6 +1026,7 @@ async function run() {
     await deliveryCycle(mobile, feed, '10b-phone-cycle.png');
     await chooseWave(mobile, feed.chapters[0], true);
     await screenshot(mobile, '06b-phone-chronicle.png', '#chronicle-detail');
+    await screenshot(mobile, '06c-phone-foundations.png', '#ratchet');
     await exploreMetrics(mobile);
     await providerCoverage(mobile, feed);
     await volumeControls(mobile, feed, 'phone');

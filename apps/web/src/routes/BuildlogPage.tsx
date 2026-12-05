@@ -106,7 +106,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
         <div data-metric="delivery"><dt>Prompt → merge · median</dt><dd>{duration(analysis.totals.latencyMinutes.median)}</dd><small>{coverage.deliveries.length} linked PRs</small></div>
       </dl>
       <p className="be-cover-note">Diffs include generated files and repeat edits. <a href="#sources">Coverage &amp; definitions ↓</a></p>
-      <nav className="be-contents" aria-label="Essay sections"><a href="#chronicle">Chronicle</a><a href="#patterns">Prompting patterns</a><a href="#cycle">Delivery cycle</a><a href="#ratchet">CI limits</a><a href="#rhythm">Hourly activity</a><a href="#sources">Tokens &amp; sources</a></nav>
+      <nav className="be-contents" aria-label="Essay sections"><a href="#chronicle">Chronicle</a><a href="#patterns">Prompting patterns</a><a href="#cycle">Delivery cycle</a><a href="#ratchet">Foundations &amp; ratchets</a><a href="#rhythm">Hourly activity</a><a href="#sources">Tokens &amp; sources</a></nav>
     </header>
 
     <section className="be-shell be-section" id="chronicle">
@@ -131,8 +131,8 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
     <EssayCycle dataset={DATA} analysis={analysis} offset={offset} choice={cycleChoice} setChoice={setCycleChoice} />
 
     <section className="be-shell be-section" id="ratchet">
-      <div className="be-story-heading"><h2>What the next change had to pass</h2></div>
-      <EssayRatchets dataset={DATA} onInspectRun={key => {
+      <div className="be-story-heading"><h2>Foundations &amp; ratchets</h2><span>Types · tests · simulation · proofs · budgets</span></div>
+      <EssayRatchets dataset={DATA} onInspectWave={inspectChapter} onInspectRun={key => {
         setCycleChoice(key);
         requestAnimationFrame(() => document.getElementById("delivery-clock")?.focus({ preventScroll: true }));
       }} />

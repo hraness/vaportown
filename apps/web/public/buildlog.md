@@ -45,6 +45,88 @@ The resulting doctor command reported daemon, pool and plugin state. Native scen
 
 A short follow-up carries earlier context. The useful instruction identifies the next decision and keeps the result available to later work.
 
+## Foundations & Ratchets
+
+Each check matches the failure class it prevents while keeping local tests under seconds and parallel Linux CI under a minute. When an audit or bug fix lands, the check or bound tightens in git so later changes inherit the constraint.
+
+### Five-layer verification stack
+
+#### 01. Types & zero-I/O boundaries (Every file · <1s incremental)
+
+**Principle:** Parse at the edge and keep domain packages free of I/O.
+
+Frozen contracts and pure cores—Rust newtypes (LeaseToken, SwapEpoch, BasisPoints), @vaportown/domain, and Linux-tested VaporMacCore—sit behind injectable Clock, Rng, and Crypto ports. Freezing contracts first lets parallel agents work across adapters and UI simultaneously without merge conflicts or hidden side effects.
+
+- **Tools**: tsc -b · clippy -D warnings · -warnings-as-errors · verify-repo · cargo-deny
+- **Boundary**: 100% of code; pure packages forbid fetch, filesystem, database, and UI imports
+- **Payoff — Strict tsc caught a dead edges field** ([vapor-diagrams #9](https://github.com/hraness/vapor-diagrams/pull/9), Wave 06): Enabling strict TypeScript compiler gates in CI flagged a nonexistent edges property in vapor-diagrams that runtime JS tests had missed.
+- **Payoff — Fleet-wide zero-I/O & SHA-pinned CI gates** ([vapor #10](https://github.com/hraness/vapor/pull/10), Wave 05): Blocked impure imports inside core crates and packages, pinned 40-char Action SHAs, and denied yanked crates across the suite.
+
+#### 02. Property tests & differential oracles (Pure parsers, reducers & boundaries)
+
+**Principle:** Generate adversarial inputs instead of hand-picking examples.
+
+proptest (Rust) and fast-check (TypeScript) feed arbitrary byte chunking, control characters, SQL parameter counts, and command traces into pure parsers and reducers. Where a Lean 4 kernel exists, PBT compares the production TypeScript state machine directly against the compiled Lean CLI oracle so proof and runtime cannot drift.
+
+- **Tools**: proptest · fast-check · Lean 4 stdin/stdout differential oracle
+- **Boundary**: Every parser, serializer, SQL chunker, HTML/SVG escaper, and pure state reducer
+- **Payoff — proptest caught OSC 8 terminal escape injection** ([vapor 45ae6cc](https://github.com/hraness/vapor/commit/45ae6cc8607d0825bb4bf8fbfcf3c0be127d4f17), Wave 01): Generated C0/C1 control characters inside hyperlink URLs and labels broke out of OSC 8 sequences in vapor-tui, prompting control-byte sanitization.
+- **Payoff — Replaced backtracking regexes with bounded scans** ([vaportown #62](https://github.com/hraness/vaportown/pull/62), Wave 09): Swapped polynomial regex matching in the buildlog transcript reader for linear marker scans backed by adversarial and fast-check regressions.
+- **Payoff — Locked SVG label escaping against XSS** ([vapor-diagrams #8](https://github.com/hraness/vapor-diagrams/pull/8), Wave 06): Added untrusted-input escaping invariants across inline diagram rendering while ratcheting vapor-diagrams checks.
+
+#### 03. Seeded deterministic simulation (Concurrent swaps, relays & faults)
+
+**Principle:** Collapse async races and dropped frames into one integer seed.
+
+Multi-step stateful flows—in-place PTY account swaps, WebKit quota-reset claims, passkey races, and Durable Object Cloud Relay queues—run on virtual clocks under aggressive fault injection. Invariants execute on every tick; any failure replays from DST_SEED=<n>, and 100 seeds × 200 ticks finish in under 2 seconds in release.
+
+- **Tools**: vapor-sim FaultConfig · tests/dst · validate_trace.py (TLA+ trace check)
+- **Boundary**: Concurrent state machines, retries, webhooks, and PTY lifecycles; zero wall-clock sleeps
+- **Payoff — Simulated lost connections & mid-swap typing before live use** ([vapor 55df16d](https://github.com/hraness/vapor/commit/55df16dbf27df521f2bb5e7ec7708a40b474f131), Wave 01): vapor-sim paired deterministic chaos faults with TLA+ trace checking to exercise live terminal account rotation safely.
+- **Payoff — 100-seed reset-claim DST & warm-test timing separation** ([vapor #26](https://github.com/hraness/vapor/pull/26), Wave 05): Pre-compiled Rust tests before timing workspace_test_ms and separated debug from release bounds on 100-seed simulation runs.
+
+#### 04. Real runtimes & ra journeys (SQLite, sockets & rendered screens)
+
+**Principle:** Replay the rendered screen and recovery path, not just HTTP 200.
+
+Integration suites hit real workerd/SQLite migrations, loopback sockets, and a byte-identical cloud-contract-v1.json shared across TypeScript, Rust, and Swift. On top of passing APIs, ra check and ra walk drive real web views (1440px down to 320px touch phones) and offscreen macOS views to check computed WCAG contrast, overflow, focus, and recovery.
+
+- **Tools**: workerd + D1 SQLite · cloud-contract-v1.json · ra check & ra walk · vapor doctor
+- **Boundary**: Runtime boundaries, open menus/modals, 320px layouts, and deterministic scenario harnesses
+- **Payoff — ra check caught mobile glyph overlap & comment contrast** ([vaportown #52](https://github.com/hraness/vaportown/pull/52), Wave 08): Visual checks flagged narrow-screen icon overlap and low-contrast code comments on vapor.town after unit and type checks had passed.
+- **Payoff — Paired vapor doctor --json with native scenario replay** ([vapor-mac #13](https://github.com/hraness/vapor-mac/pull/13), Wave 06): Added a single JSON health check across daemon, pool, and plugins alongside a mock-daemon UI dogfood harness for Vapor.app.
+
+#### 05. Bounded formal models & proofs (Critical ~5% protocol & byte core)
+
+**Principle:** Prove the small state core and keep formal ceremony off UI glue.
+
+Heavy tools are reserved for tiny, load-bearing protocols and untrusted byte parsers, and explicitly banned from UI chrome and CRUD. TLA+ (TLC) and finite state explorers check rotation, lease fencing, browser handoffs, and relay convergence; zero-Mathlib Lean 4 proves auth and lease conservation laws; Kani checks bounded panic freedom in vapor-vt.
+
+- **Tools**: TLA+ (TLC) · finite state explorer · Lean 4 (zero Mathlib) · Kani
+- **Boundary**: Opt-in ~5% protocol/security kernels (<15s in CI); path-gated so unrelated PRs skip toolchains in 4–5s
+- **Payoff — Proved live terminal work survives rotation & lease fencing** ([vapor 65a4184](https://github.com/hraness/vapor/commit/65a41845e04e227029c91999a4b7b5d0b4922e31), Wave 01): TLA+ (NoStaleOriginalStop, KeepTypedReplacement, NoDoubleLease), Lean 4 proofs, and Kani VT harnesses anchored Wave 1.
+- **Payoff — Path-gated Kani, Lean 4, TLA+, and macOS CI jobs** ([vapor #22](https://github.com/hraness/vapor/pull/22), Wave 05): Skipped heavyweight proof and macOS runners when PRs only touched unrelated paths while adding hot-path runtime budgets.
+
+### The ratchet loop
+
+1. **Expose slack or failure** — An audit pass, adversarial seed, or journey walk turns up bundle weight, latency, or a broken screen.
+2. **Land the structural fix** — Cut the dependency, isolate pure state from I/O, or add the failing seed and contrast assertion first.
+3. **Lock the tighter gate** — Commit the stricter compiler rule, journey check, or budgets.json bound (>20% headroom prints a ratchet hint).
+4. **Calibrate to real runners** — Set limits from measured CI clocks—including upward when shared Linux runners jitter—so parallel CI stays under 60s.
+
+### Recorded CI budget ratchets
+
+| Check | Earlier bound | Ratcheted bound | Measured result | How it moved | Receipts |
+| :--- | ---: | ---: | ---: | :--- | :--- |
+| Web client · gzip | 350 kB | **130 kB** | 112.74 kB | Lazy-split routes & Shiki grammars, then replaced react-aria-components with zero-dep WAI-ARIA (−82% modules) | [#40](https://github.com/hraness/vaportown/pull/40), [#43](https://github.com/hraness/vaportown/pull/43), [#45](https://github.com/hraness/vaportown/pull/45) |
+| Browser · warm tests | 15 s | **6 s** | 3.34 s | Separated SwiftPM package planning from warm XCTest execution and path-gated unchanged PRs | [#20](https://github.com/hraness/vapor-browser/pull/20) |
+| Mac app · reducer p99 | 250 µs | **50 µs** | ≈10 µs | Kept PoolReducer pure in Linux-compatible VaporMacCore and deduplicated CI test runs | [#12](https://github.com/hraness/vapor-mac/pull/12) |
+| Router · dispatch p99 | 50 µs | **6 µs** | 2.6–3.6 µs | Four ceiling steps (50 → 25 → 10 → 6 µs) across 100 active Rex sessions with proptest invariants | [#22](https://github.com/hraness/vapor/pull/22), [#24](https://github.com/hraness/vapor/pull/24), [#27](https://github.com/hraness/vapor/pull/27), [#34](https://github.com/hraness/vapor/pull/34) |
+| Router · stripped CLI | 5.0 MB | **3.5 MB** | 2.64 MB | Enabled thin LTO, symbol stripping, dependency pruning, and cargo-deny gates | [#31](https://github.com/hraness/vapor/pull/31), [#33](https://github.com/hraness/vapor/pull/33), [#34](https://github.com/hraness/vapor/pull/34) |
+| Terminal · VT parse floor | 50 MB/s | **130 MB/s** | ≈170 MB/s | Raised minimum ANSI byte-stream throughput (50 → 80 → 110 → 130 MB/s) alongside Kani proofs | [#22](https://github.com/hraness/vapor/pull/22), [#24](https://github.com/hraness/vapor/pull/24), [#27](https://github.com/hraness/vapor/pull/27), [#34](https://github.com/hraness/vapor/pull/34) |
+
+Ceilings step down as bundle weight, warm-test duration, or p99 latency drops; throughput floors step up as zero-I/O parsers speed up. When headroom exceeds 20%, CI prints a ratchet hint; shared Linux runner jitter is calibrated upward when evidence requires it.
+
 ## 01. Start with a session that survives a swap
 
 **Strategy:** The router had to switch subscriptions while the terminal session stayed open.

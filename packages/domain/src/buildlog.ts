@@ -20,6 +20,7 @@ import type {
 import { attributeBuildlogDeliveries, commitKey } from "./buildlog-attribution.js";
 import { analyzeBuildlogCycles } from "./buildlog-cycle.js";
 import { createBuildlogEssayAnalysis } from "./buildlog-essay.js";
+import { resolveBuildlogFoundations } from "./buildlog-foundations.js";
 
 export { attributeBuildlogDeliveries, commitKey };
 
@@ -790,6 +791,54 @@ export function renderBuildlogMarkdown(
       if (pattern.quotes[0]) lines.push(`> ${pattern.quotes[0]}`, "");
     }
     lines.push("A short follow-up carries earlier context. The useful instruction identifies the next decision and keeps the result available to later work.", "");
+  }
+
+  const foundations = resolveBuildlogFoundations(dataset);
+  lines.push(
+    "## Foundations & Ratchets",
+    "",
+    "Each check matches the failure class it prevents while keeping local tests under seconds and parallel Linux CI under a minute. When an audit or bug fix lands, the check or bound tightens in git so later changes inherit the constraint.",
+    "",
+    "### Five-layer verification stack",
+    "",
+  );
+  for (const layer of foundations.layers) {
+    lines.push(
+      `#### ${layer.index}. ${layer.name} (${layer.scope})`,
+      "",
+      `**Principle:** ${layer.headline}.`,
+      "",
+      layer.approach,
+      "",
+      `- **Tools**: ${layer.tools}`,
+      `- **Boundary**: ${layer.boundary}`,
+    );
+    for (const payoff of layer.payoffs) {
+      lines.push(`- **Payoff — ${payoff.label}** ([${payoff.receiptBadge}](${payoff.receiptUrl}), Wave ${payoff.chapterIndex}): ${payoff.detail}`);
+    }
+    lines.push("");
+  }
+  lines.push("### The ratchet loop", "");
+  for (const step of foundations.loop) {
+    lines.push(`${Number(step.index)}. **${step.label}** — ${step.detail}`);
+  }
+  lines.push("");
+  if (foundations.ratchets.length > 0) {
+    lines.push(
+      "### Recorded CI budget ratchets",
+      "",
+      "| Check | Earlier bound | Ratcheted bound | Measured result | How it moved | Receipts |",
+      "| :--- | ---: | ---: | ---: | :--- | :--- |",
+    );
+    for (const row of foundations.ratchets) {
+      const links = row.prs.map((pr) => `[#${pr}](https://github.com/hraness/${row.repo}/pull/${pr})`).join(", ");
+      lines.push(`| ${row.measure} | ${row.before} | **${row.after}** | ${row.observed} | ${row.mechanism} | ${links} |`);
+    }
+    lines.push(
+      "",
+      "Ceilings step down as bundle weight, warm-test duration, or p99 latency drops; throughput floors step up as zero-I/O parsers speed up. When headroom exceeds 20%, CI prints a ratchet hint; shared Linux runner jitter is calibrated upward when evidence requires it.",
+      "",
+    );
   }
 
   for (const ch of dataset.chapters) {
