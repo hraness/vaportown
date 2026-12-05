@@ -14,20 +14,89 @@ const section = process.argv.find(value => value.startsWith("--section="))?.spli
 assert.ok(section === undefined || ["docs", "search", "mobile", "recovery", "orbit"].includes(section),
   "Use --section=docs|search|mobile|recovery|orbit for a focused rerun.");
 const runs = name => !section || section === name;
-const owned = await openBrowser({ args: process.platform === "linux" ? [
+const softwareWebGL = process.platform === "linux" || process.argv.includes("--software-webgl");
+const browserOptions = { args: softwareWebGL ? [
   "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-] : [] });
+] : [] };
+const canvasReadyBudget = softwareWebGL ? 45_000 : 15_000;
+let owned = await openBrowser(browserOptions);
 console.log(JSON.stringify(owned.receipt));
 const receipts = [];
 const errors = [];
+const consoleWarnings = [];
 let context;
 let activeState = "starting";
 let originalFailure;
 
+async function freshBrowser(state) {
+  try {
+    await context?.close();
+  } finally {
+    context = undefined;
+    await owned.close();
+  }
+  owned = await openBrowser(browserOptions);
+  console.log(JSON.stringify({ state, browser: owned.receipt, softwareWebGL }));
+}
+
+// Read only: a context is queried only after the app has rendered its canvas.
+function pageDiagnostics() {
+  const canvas = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+  const style = canvas ? getComputedStyle(canvas) : null;
+  let webGL = null;
+  if (canvas && style?.opacity === "1") {
+    try {
+      const gl = canvas.getContext("webgl2");
+      if (gl) {
+        const debug = gl.getExtension("WEBGL_debug_renderer_info");
+        webGL = { lost: gl.isContextLost(), version: gl.getParameter(gl.VERSION),
+          renderer: gl.getParameter(gl.RENDERER),
+          unmaskedRenderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
+          contextAttributes: gl.getContextAttributes() };
+      }
+    } catch (error) { webGL = { error: String(error) }; }
+  }
+  return {
+    readyState: document.readyState, title: document.title,
+    coarsePointer: matchMedia("(pointer: coarse)").matches, devicePixelRatio,
+    statuses: Array.from(document.querySelectorAll('[role="status"]')).map(element => element.textContent?.slice(0, 500)),
+    buttons: Array.from(document.querySelectorAll("button")).slice(0, 30).map(element => ({
+      label: element.getAttribute("aria-label") ?? element.textContent?.trim(),
+      pressed: element.getAttribute("aria-pressed"),
+    })),
+    canvas: canvas ? { width: canvas.width, height: canvas.height,
+      bounds: canvas.getBoundingClientRect().toJSON(), opacity: style.opacity,
+      cursor: style.cursor, pointerEvents: style.pointerEvents } : null,
+    webGL,
+  };
+}
+
+async function boundedDiagnostics(page) {
+  let timer;
+  try {
+    return await Promise.race([
+      page.evaluate(pageDiagnostics).catch(error => ({ unavailable: error.message })),
+      new Promise(resolve => { timer = setTimeout(() => resolve({ unavailable: "Page did not answer diagnostics within 2s." }), 2000); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+async function canvasReady(page, state) {
+  const started = Date.now();
+  await page.waitForFunction(() => {
+    const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+    return element && getComputedStyle(element).opacity === "1";
+  }, undefined, { timeout: canvasReadyBudget });
+  const receipt = { state, canvasReadyMs: Date.now() - started, canvasReadyBudget,
+    softwareWebGL, ...await boundedDiagnostics(page) };
+  receipts.push(receipt);
+  console.log(JSON.stringify(receipt));
+}
+
 async function freshPage(touch = false) {
   await context?.close();
   context = await owned.browser.newContext({ viewport: { width: 1440, height: 900 },
-    reducedMotion: "reduce", hasTouch: touch, isMobile: touch });
+    reducedMotion: "reduce", hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
   await context.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
@@ -41,6 +110,14 @@ async function freshPage(touch = false) {
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (["warning", "error"].includes(message.type()) && consoleWarnings.length < 40) {
+      consoleWarnings.push({ state: activeState, type: message.type(), text: message.text().slice(0, 1000) });
+    }
+  });
+  page.on("crash", () => {
+    if (consoleWarnings.length < 40) consoleWarnings.push({ state: activeState, type: "crash", text: "Page crashed." });
+  });
   return page;
 }
 
@@ -302,13 +379,10 @@ async function mockupOrbit(page) {
   const showcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
   await showcase.waitFor();
   const done = showcase.getByRole("button", { name: "Disable 3D drag orbit to scroll page", exact: true });
+  await canvasReady(page, "fine-pointer-canvas-ready");
   await done.waitFor();
   assert.equal(await done.getAttribute("aria-pressed"), "true", "Roomy desktop mockup must start in Orbit.");
   const canvas = showcase.getByLabel(/^3D MacBook Air terminal mockup/);
-  await page.waitForFunction(() => {
-    const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
-    return element && getComputedStyle(element).opacity === "1";
-  }, undefined, { timeout: 15_000 });
   await checkpoint(showcase, "06-desktop-orbit.png");
   await canvas.hover();
   const bounds = await canvas.boundingBox();
@@ -367,16 +441,19 @@ try {
     }
     if (runs("recovery")) await recovery(page);
     if (runs("orbit")) {
-      page = await freshPage(true);
       activeState = "coarse-pointer-orbit";
+      await freshBrowser(activeState);
+      page = await freshPage(true);
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto(origin);
       assert.ok(await page.evaluate(() => matchMedia("(pointer: coarse)").matches));
       const orbit = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true })
         .getByRole("button", { name: "Enable 3D drag orbit", exact: true });
+      await canvasReady(page, "coarse-pointer-canvas-ready");
       await orbit.waitFor();
       assert.equal(await orbit.getAttribute("aria-pressed"), "false", "Roomy touch screens must start locked.");
       receipts.push({ state: activeState, locked: true });
+      await freshBrowser("fine-pointer-orbit");
       page = await freshPage();
       await mockupOrbit(page);
     }
@@ -393,7 +470,9 @@ try {
         state: activeState, url: page?.url(), viewport: page?.viewportSize(),
         error: { name: error.name, message: error.message, stack: error.stack,
           actual: error.actual, expected: error.expected },
-        browser: owned.receipt, receipts, pageErrors: errors,
+        browser: owned.receipt, softwareWebGL, canvasReadyBudget, receipts,
+        pageErrors: errors, consoleWarnings,
+        page: page ? await boundedDiagnostics(page) : null,
       }, null, 2));
       if (page) {
         await page.screenshot({ path: join(output, "failure-viewport.png") });
