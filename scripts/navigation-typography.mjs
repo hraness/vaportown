@@ -6,8 +6,9 @@ import { assertVerticalAlignment } from "./navigation-assertions.mjs";
 // Canvas and WebGL lettering is checked at its source in site-typography.test.ts.
 export async function verifySiteTypography(page, origin) {
   const routes = new Map([
-    ["/docs", ".docs-nav-list"], ["/router", ".hero-claim"],
-    ["/app", ".hero-claim"], ["/browser", ".hero-claim"], ["/download", "h1"], ["/compare", "h1"],
+    ["/docs", ".docs-nav-list"], ["/harness", ".hero-claim"],
+    ["/app", ".hero-claim"], ["/studio", ".hero-claim"], ["/forum", ".hero-claim"],
+    ["/browser", ".hero-claim"], ["/download", "h1"], ["/compare", "h1"],
     ["/buildlog", "#volume-title"], ["/pricing", "h1"], ["/pricing?checkout=canceled", ".status-banner"],
     ["/account", "h1"], ["/device", "h1"], ["/auth", "h1"], ["/auth/verify", "h1"],
     ["/music/transfer", "#file"],

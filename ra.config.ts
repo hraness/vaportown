@@ -76,8 +76,10 @@ export default defineConfig({
     device: "/device?code=ABCD-EFGH",
     download: "/download",
     browser: "/browser",
-    router: "/router",
+    harness: "/harness",
     app: "/app",
+    studio: "/studio",
+    forum: "/forum",
     buildlog: "/buildlog",
     music: "/music",
     "docs-getting-started": "/docs/getting-started",
@@ -86,7 +88,7 @@ export default defineConfig({
     auth: "/auth",
     "not-found": { url: "/no-such-coordinate", status: 200 },
     "docs-menu": {
-      url: "/router",
+      url: "/harness",
       views: ["desktop", "901x640", "901x420"],
       live: true,
       steps: async (page) => {
@@ -101,7 +103,7 @@ export default defineConfig({
       },
     },
     "mobile-navigation": {
-      url: "/router",
+      url: "/harness",
       views: ["phone", "phone.dark", "narrow"],
       live: true,
       steps: async (page) => {
@@ -114,7 +116,7 @@ export default defineConfig({
       },
     },
     "command-search": {
-      url: "/router",
+      url: "/harness",
       live: true,
       steps: async (page) => {
         await page.getByRole("button", { name: "Open command palette", exact: true }).click();
@@ -126,7 +128,7 @@ export default defineConfig({
       },
     },
     "keyboard-shortcuts": {
-      url: "/router",
+      url: "/harness",
       live: true,
       steps: async (page) => { await page.keyboard.press("?"); },
       expect: async (page) => {

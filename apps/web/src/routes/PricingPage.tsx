@@ -40,14 +40,14 @@ const VALUE_PROPS = [
       "Sign in from the Mac app's Settings, or with vapor login on a Mac or Linux machine. A picker in the menu, or the vapor command, then shows the accounts, tasks and projects on any of your machines and sends tasks there. No tunnels or open ports.",
   },
   {
-    title: "iPhone app, in development",
+    title: "iPhone companion & push alerts",
     detail:
-      "An iPhone companion for watching sessions and sending tasks is being built. It is not available yet and will be part of Pro when it ships.",
+      "Pair Vapor for iOS with a short device code to inspect tasks across all your Macs, see 5-hour and weekly pools, dispatch work away from your desk, and get push alerts when an agent needs you.",
   },
   {
-    title: "iPhone alerts, with the app",
+    title: "Managed SQLite-to-D1 sync for plugins",
     detail:
-      "Alerts for a limit, a reset, a switch or a task that needs you will arrive with the iPhone app. Until then, notifications are on the Mac.",
+      "Plugins like Vapor Forum store data locally in SQLite first; Vapor Pro syncs your structured tables across every Mac, Linux host and iPhone via Cloudflare D1 and your account's Durable Object.",
   },
   {
     title: "Provider credentials stay local",

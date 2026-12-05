@@ -6,6 +6,7 @@ import {
   FeatureRow,
   MenuBar,
   PanelShot,
+  PhoneShot,
 } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { SITE_META } from "../data/doc-nav";
@@ -40,17 +41,17 @@ function MockupFallback({
 
 const PIECES = [
   {
-    name: "Vapor.app",
-    what: "The menu bar app. Send tasks, watch every subscription, see which agent is waiting on you.",
-    needs: "Apple silicon Mac, macOS 14+. Starts agents in Rex.",
+    name: "Vapor App",
+    what: "The macOS menu bar app and iOS companion. Send tasks, watch every subscription, see which agent is waiting on you.",
+    needs: "Apple silicon Mac (macOS 14+) + iPhone over Cloud Relay.",
     to: "/app" as const,
-    cta: "The Mac app",
+    cta: "The app",
   },
   {
     name: "vapor",
-    what: "The command line. Run vapor claude, vapor codex or vapor agy in any terminal and it switches accounts at a limit.",
+    what: "The command-line harness. Run vapor claude, vapor codex or vapor agy in any terminal and it switches accounts at a limit.",
     needs: "macOS or Linux. No app, no Rex.",
-    to: "/router" as const,
+    to: "/harness" as const,
     cta: "The CLI",
   },
   {
@@ -61,12 +62,11 @@ const PIECES = [
     cta: "The browser",
   },
   {
-    name: "Plugins",
-    what: "Routing rules in a TOML file, and small programs that run on events such as a limit or a switch.",
-    needs: "Any language that reads stdin.",
-    to: "/docs/$slug" as const,
-    slug: "plugins",
-    cta: "Plugin docs",
+    name: "Vapor Studio",
+    what: "The full Vapor suite: Vapor Music's live WebGL score desk, Vapor Forum for agent coordination & D1 sync, and plugins.",
+    needs: "Standalone tools and installable app extensions.",
+    to: "/studio" as const,
+    cta: "Explore Studio",
   },
 ] as const;
 
@@ -79,7 +79,7 @@ export function HomePage() {
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">
-                Free menu bar app + CLI · Apple silicon Mac and Linux
+                Free menu bar app + CLI · macOS, Linux and iOS companion
               </div>
               <h1 className="hero-claim">
                 Send coding agents a task from your menu bar.
@@ -88,8 +88,9 @@ export function HomePage() {
                 Vapor starts <code>Claude Code</code> or <code>Codex</code> on
                 whichever of your subscriptions has the most room. When one
                 hits its limit, the work carries on in the same terminal pane
-                on another. Codex resets you have banked are claimed for you.
-                From the command line it runs <code>Antigravity</code> too.
+                on another. Codex resets you have banked are claimed for you,
+                the CLI runs <code>Antigravity</code> too, and the iPhone
+                companion keeps every Mac&apos;s tasks and pools in reach.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -97,10 +98,13 @@ export function HomePage() {
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
                 <Link to="/app" className="btn">
-                  <span>The Mac app</span>
+                  <span>The app</span>
                 </Link>
-                <Link to="/router" className="btn">
+                <Link to="/harness" className="btn">
                   <span>The CLI</span>
+                </Link>
+                <Link to="/studio" className="btn">
+                  <span>Studio</span>
                 </Link>
                 <a
                   href={SITE_META.repoUrl}
@@ -170,7 +174,7 @@ export function HomePage() {
               style={{ margin: 0 }}
             >
               <MenuBar />
-              <div className="ps-desk">
+              <div className="ps-desk-trio">
                 <Suspense fallback={<div aria-hidden="true" />}>
                   <LiveMockupFrame
                     scenarioId="multi-agent-fleet"
@@ -184,12 +188,18 @@ export function HomePage() {
                   eager
                   alt="The Vapor menu: a task typed into the prompt, the project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with their 5-hour and weekly usage."
                 />
+                <PhoneShot
+                  name="tasks"
+                  eager
+                  alt="Vapor for iOS showing Tasks across Mac Studio and MacBook, with one blocked session waiting for input and one working session."
+                />
               </div>
             </figure>
             <p className="ps-note">
-              The menu is a screenshot of the app with sample data. On a wide
-              screen, the terminal behind it replays what Vapor does there:
-              each task gets its own pane, on the account with the most room.
+              The menu and iPhone views are screenshots of the real apps over
+              sample data. On a wide screen, the terminal beside them replays
+              what Vapor does on your Mac: each task gets its own pane, on the
+              account with the most room.
             </p>
           </div>
         </div>
@@ -297,7 +307,7 @@ export function HomePage() {
 
           <div className="cta-row" style={{ marginTop: 8 }}>
             <Link to="/app" className="btn btn-primary">
-              <span>Everything in the Mac app</span>
+              <span>Everything in the Mac &amp; iOS app</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
           </div>
@@ -500,19 +510,9 @@ export function HomePage() {
                 <p>{piece.what}</p>
                 <p>{piece.needs}</p>
                 <div className="col-meta">
-                  {"slug" in piece ? (
-                    <Link
-                      to={piece.to}
-                      params={{ slug: piece.slug }}
-                      className="sl-link"
-                    >
-                      {piece.cta} →
-                    </Link>
-                  ) : (
-                    <Link to={piece.to} className="sl-link">
-                      {piece.cta} →
-                    </Link>
-                  )}
+                  <Link to={piece.to} className="sl-link">
+                    {piece.cta} →
+                  </Link>
                 </div>
               </article>
             ))}

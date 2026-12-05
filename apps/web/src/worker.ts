@@ -357,8 +357,10 @@ export default {
         renderSitemapXml(DOC_PAGES, siteForOrigin, [
           "/",
           "/pricing",
-          "/router",
+          "/harness",
           "/app",
+          "/studio",
+          "/forum",
           "/music",
           "/music/docs",
           "/music/skill.md",

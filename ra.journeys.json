@@ -255,17 +255,17 @@
       "steps": [
         {
           "action": "Open the homepage and read the opening.",
-          "expect": "The headline says Vapor sends coding agents a task from the menu bar. The hero shows the app's own rendered panel beside a live terminal.",
+          "expect": "The headline says Vapor sends coding agents a task from the menu bar. The hero shows both the Mac menu bar panel and the iOS companion beside a live terminal.",
           "image": "00-home.png"
         },
         {
           "action": "Follow The CLI; use arrow keys across its terminal examples and copy the two-machine commands.",
-          "expect": "The CLI page opens, keyboard tabs reveal the account and SSH examples, and the copied commands carry no shell prompt.",
+          "expect": "The CLI page opens at /harness, keyboard tabs reveal the account and SSH examples, and the copied commands carry no shell prompt.",
           "image": "01-cli.png"
         },
         {
-          "action": "Follow The Mac app, inspect the routing and plugin examples, and copy both.",
-          "expect": "The page shows every screen of the menu as rendered by the app. The copied rules are valid TOML and the plugin imports node:fs.",
+          "action": "Follow The app, inspect the Mac and iOS screens plus the routing and plugin examples, and copy both.",
+          "expect": "The page opens at /app showing both Mac and iOS views. The copied rules are valid TOML and the plugin imports node:fs.",
           "image": "02-mac-app.png"
         },
         {
@@ -274,8 +274,8 @@
           "image": "03-recovery.png"
         },
         {
-          "action": "Open Vapor Browser, then the comparison page, and follow its link back to the browser comparison.",
-          "expect": "The browser page shows the real handoff window at full resolution and the comparison lands on the browser table.",
+          "action": "Open Vapor Browser, Vapor Studio and Vapor Forum, then the comparison page, and follow its link back to the browser comparison.",
+          "expect": "The browser page shows the real handoff window at full resolution, Studio and Forum present the full suite and D1 sync plugin model, and the comparison lands on the browser table.",
           "image": "04-browser.png"
         },
         {
@@ -305,8 +305,10 @@
       ],
       "sources": [
         "apps/web/src/routes/HomePage.tsx",
-        "apps/web/src/routes/RouterPage.tsx",
+        "apps/web/src/routes/HarnessPage.tsx",
         "apps/web/src/routes/AppPage.tsx",
+        "apps/web/src/routes/StudioPage.tsx",
+        "apps/web/src/routes/ForumPage.tsx",
         "apps/web/src/routes/BrowserPage.tsx",
         "apps/web/src/routes/ComparePage.tsx",
         "apps/web/src/routes/DownloadPage.tsx",
@@ -444,7 +446,7 @@
         },
         {
           "action": "Repeat navigation, Search, shortcuts and keyboard recovery on a 320px touch phone, then recover an unknown guide and retired routes.",
-          "expect": "Labels, descriptions and arbitrary queries wrap visibly without overflow, keyboard focus stays usable, and recovery reaches the real guide, Mac app, Buildlog or homepage.",
+          "expect": "Labels, descriptions and arbitrary queries wrap visibly without overflow, keyboard focus stays usable, and recovery reaches the real guide, App, CLI, Buildlog or homepage.",
           "image": "05-narrow-navigation.png"
         },
         {

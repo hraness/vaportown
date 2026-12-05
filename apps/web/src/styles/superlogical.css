@@ -97,12 +97,22 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
 @media (max-width: 960px) { .sl-cli-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) { .sl-changelog-entry { grid-template-columns: 1fr; gap: 8px; } }
 
-/* Product shots: screenshots of the shipping UI, hung from a menu bar or set in a window. */
+/* Product shots: screenshots of the shipping UI, hung from a menu bar, framed on iPhone, or set in a window. */
 .ps-tray { padding: 1px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.24); font-weight: 700; }
 .ps-panel { display: block; width: 100%; max-width: 396px; height: auto; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.42)); }
+.ps-phone {
+  display: inline-block; width: 100%; max-width: 248px; padding: 7px; border-radius: 34px;
+  background: #1d1e22;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 20px 34px -12px rgba(0, 0, 0, 0.56);
+}
+.ps-phone-img { display: block; width: 100%; height: auto; border-radius: 27px; }
 .ps-solo { margin: 0; display: flex; justify-content: flex-end; }
+.ps-duo { margin: 0; }
+.ps-duo-stage { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); gap: clamp(10px, 1.8vw, 18px); align-items: end; }
 .ps-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 396px); gap: clamp(12px, 2vw, 22px); align-items: start; }
 .ps-desk > :first-child { min-width: 0; }
+.ps-desk-trio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 356px) minmax(0, 226px); gap: clamp(12px, 1.8vw, 20px); align-items: start; }
+.ps-desk-trio > :first-child { min-width: 0; }
 .ps-win { margin: 0; border-radius: 11px; overflow: hidden; background: #1e1f22; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 22px 34px -14px rgba(0, 0, 0, 0.5); }
 .ps-win-bar { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px; background: #2a2b2f; color: rgba(255, 255, 255, 0.74); font-size: 11.5px; font-weight: 600; }
 .ps-dots { display: inline-flex; gap: 6px; }
@@ -121,12 +131,30 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
 .ps-copy ul { margin: 0; padding-left: 18px; }
 .ps-copy code, .ps-note code { padding: 1px 5px; border-radius: 4px; background: var(--surface-hover); font-size: 0.94em; }
 .ps-note { margin: 18px 0 0; font-size: 13px; line-height: 1.7; color: var(--muted); max-width: 86ch; }
+.studio-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 24px); margin-top: 24px; }
+.studio-card { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: clamp(18px, 2.4vw, 26px); border-radius: var(--radius); border: 1px solid var(--rule); background: var(--surface-sub); min-width: 0; }
+.studio-card h3 { margin: 6px 0 8px; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.2; letter-spacing: -0.02em; }
+.studio-card p { margin: 0; font-size: 14px; line-height: 1.68; color: var(--muted); }
+.studio-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.studio-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rule); color: inherit; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.studio-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.studio-tag[data-tone="live"]::before { background: var(--ok); }
+.studio-tag[data-tone="preview"]::before { background: var(--accent); }
+@media (max-width: 1120px) {
+  .ps-desk-trio { grid-template-columns: minmax(0, 380px) minmax(0, 236px); justify-content: center; align-items: end; }
+  .ps-desk-trio > :first-child { display: none; }
+}
 @media (max-width: 860px) {
   .ps-desk { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .ps-desk > :first-child { display: none; }
   .ps-solo { justify-content: center; }
   .ps-copy, .ps-fig, .ps-row[data-wide] .ps-copy, .ps-row[data-wide] .ps-fig { grid-column: 1 / -1; }
   .ps-row[data-flip] .ps-copy { order: 0; }
+  .studio-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .ps-duo-stage, .ps-desk-trio { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; }
+  .ps-phone { max-width: 224px; }
 }
 
 /* Comparison tables: on a phone each row becomes a card with its column names inline. */

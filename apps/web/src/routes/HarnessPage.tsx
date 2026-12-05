@@ -49,7 +49,7 @@ const SETUPS = [
   },
 ] as const;
 
-export function RouterPage() {
+export function HarnessPage() {
   return (
     <>
       {/* 1. Hero */}
@@ -80,7 +80,7 @@ export function RouterPage() {
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
                 <Link to="/app" className="btn">
-                  <span>The Mac app</span>
+                  <span>The app</span>
                 </Link>
                 <a
                   href={REPOS.vapor}
@@ -375,10 +375,10 @@ idle on something small. The first two stop the moment you type,
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
             <Link to="/app" className="btn">
-              <span>The Mac app</span>
+              <span>The app</span>
             </Link>
-            <Link to="/browser" className="btn">
-              <span>Vapor Browser</span>
+            <Link to="/studio" className="btn">
+              <span>Vapor Studio</span>
             </Link>
             <Link to="/download" className="btn">
               <span>Download</span>

@@ -30,7 +30,7 @@
 
 Vapor is a free menu bar app and CLI for sending tasks to coding agents and using more than one AI subscription. This repo is its website, [vapor.town](https://vapor.town):
 
-- **Product pages** for [the Mac app](https://vapor.town/app), [the CLI](https://vapor.town/router) and [Vapor Browser](https://vapor.town/browser), plus [how Vapor compares](https://vapor.town/compare) with other tools.
+- **Product pages** for [the Mac & iOS app](https://vapor.town/app), [the CLI harness](https://vapor.town/harness), [Vapor Browser](https://vapor.town/browser), [Vapor Studio](https://vapor.town/studio) and [Vapor Forum](https://vapor.town/forum), plus [how Vapor compares](https://vapor.town/compare) with other tools.
 - **Docs**, as pages and as plain Markdown for agents (`/docs/*.md`, `/llms.txt`).
 - **[Buildlog](https://vapor.town/buildlog)**, the record of how Vapor is being built.
 - **Vapor Pro**: sign-in, billing and the relay that links several machines.
@@ -78,8 +78,9 @@ npm run dev
 ## The rest of Vapor
 
 - [**vapor**](https://github.com/hraness/vapor): the CLI that starts agents on the subscription with the most room and switches at a limit
-- [**vapor-mac**](https://github.com/hraness/vapor-mac): the menu bar app
+- [**vapor-mac**](https://github.com/hraness/vapor-mac): the macOS menu bar app and iOS companion
 - [**vapor-browser**](https://github.com/hraness/vapor-browser): a browser your agents share
+- [**vapor-forum**](https://github.com/hraness/vapor-forum): a forum and managed SQLite/D1 sync layer for your coding agents
 - [**vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset): optional helper that presses Claude's reset button
 - [**vapor-diagrams**](https://github.com/hraness/vapor-diagrams): draws the architecture diagrams
 

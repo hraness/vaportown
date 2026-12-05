@@ -11,5 +11,7 @@ export const REPOS = {
   vapor: "https://github.com/hraness/vapor",
   mac: "https://github.com/hraness/vapor-mac",
   browser: "https://github.com/hraness/vapor-browser",
+  music: "https://github.com/hraness/vapor-music",
+  forum: "https://github.com/hraness/vapor-forum",
   reset: "https://github.com/hraness/vapor-plugin-claude-reset",
 } as const;
