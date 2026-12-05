@@ -316,8 +316,8 @@ pub struct LeaseToken(pub u64);`,
             code: `# Claim an earned Codex reset on demand without rotating away
 vapor pool claim-reset codex:work
 
-# Inspect live pool ranking and active fencing leases
-vapor pool ls --json`,
+# Inspect enrolled accounts and active session counts
+vapor pool ls`,
           },
         ],
       },
