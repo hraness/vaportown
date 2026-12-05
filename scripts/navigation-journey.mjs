@@ -113,10 +113,10 @@ async function freshPage(touch = false, graphics = false) {
   return page;
 }
 
-async function checkpoint(locator, name) {
+async function checkpoint(locator, name, timeout = 10_000) {
   if (!output) return;
   await mkdir(output, { recursive: true });
-  await locator.screenshot({ path: join(output, name) });
+  await locator.screenshot({ path: join(output, name), timeout });
 }
 
 async function inspect(page, locator, state) {
@@ -366,17 +366,18 @@ async function recovery(page) {
 
 async function mockupOrbit(page) {
   activeState = "mockup-orbit";
+  const graphicsWait = { timeout: canvasReadyBudget };
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(origin);
   await canvasReady(page, "fine-pointer-canvas-ready");
   const showcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
-  await showcase.waitFor();
+  await showcase.waitFor(graphicsWait);
   const done = showcase.getByRole("button", { name: "Disable 3D drag orbit to scroll page", exact: true });
-  await done.waitFor();
+  await done.waitFor(graphicsWait);
   assert.equal(await done.getAttribute("aria-pressed"), "true", "Roomy desktop mockup must start in Orbit.");
   const canvas = showcase.getByLabel(/^3D MacBook Air terminal mockup/);
-  await checkpoint(showcase, "06-desktop-orbit.png");
-  await canvas.hover();
+  await checkpoint(showcase, "06-desktop-orbit.png", canvasReadyBudget);
+  await canvas.hover(graphicsWait);
   const bounds = await canvas.boundingBox();
   assert.ok(bounds, "Orbit needs the real rendered canvas.");
   try {
@@ -385,32 +386,32 @@ async function mockupOrbit(page) {
     await page.waitForFunction(() => {
       const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
       return element && getComputedStyle(element).cursor === "grabbing";
-    });
+    }, undefined, graphicsWait);
   } finally {
     await page.mouse.up();
   }
   await page.waitForFunction(() => {
     const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
     return element && getComputedStyle(element).cursor === "grab";
-  });
+  }, undefined, graphicsWait);
   const start = await page.evaluate(() => scrollY);
   await page.mouse.wheel(0, 240);
-  await page.waitForFunction(before => scrollY > before, start);
-  await done.click();
+  await page.waitForFunction(before => scrollY > before, start, graphicsWait);
+  await done.click(graphicsWait);
   const orbit = showcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
   assert.equal(await orbit.getAttribute("aria-pressed"), "false");
   await page.setViewportSize({ width: 1280, height: 900 });
   await focusIs(orbit, "Resize must preserve explicit Done mode.");
-  await orbit.click();
+  await orbit.click(graphicsWait);
   assert.equal(await done.getAttribute("aria-pressed"), "true");
   await page.setViewportSize({ width: 901, height: 640 });
-  await orbit.waitFor();
+  await orbit.waitFor(graphicsWait);
   assert.equal(await orbit.getAttribute("aria-pressed"), "false", "Compact layout must lock Orbit.");
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await done.waitFor();
+  await done.waitFor(graphicsWait);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await orbit.waitFor();
+  await orbit.waitFor(graphicsWait);
   assert.equal(await orbit.getAttribute("aria-pressed"), "false", "Phone must start with drag locked.");
 }
 
