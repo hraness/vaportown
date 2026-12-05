@@ -431,6 +431,18 @@ async function strategyFlow(page, feed, checkpoint = false) {
   if (feed.operator.habits.length) await patternFilterRecovery(page, feed,
     patterns.first().locator('a[href="#chronicle-detail"][data-chapter-id]'));
   if (checkpoint) await screenshot(page, '01c-prompting-patterns.png', '#patterns');
+  const example = analysisOf(feed).linkedOutcomes.find(outcome => outcome.words === 17 && outcome.changedLines === 14806 &&
+    [60, 62].every(pr => outcome.deliveries.some(d => d.pullRequest.repo === 'vaportown' && d.pullRequest.number === pr)));
+  const replay = page.getByRole('link', { name: 'Replay the two merges', exact: true });
+  if (example) {
+    await replay.focus();
+    await replay.press('Enter');
+    await page.waitForFunction(promptId => document.querySelector('#returns').open &&
+      document.querySelector('select[aria-label="Prompt to inspect"]').value === promptId, example.promptId);
+    const deliveries = page.getByRole('combobox', { name: 'Delivery to replay' }).locator('option');
+    assert.equal(await deliveries.count(), 2, 'The short continuation opens both reported PRs.');
+    await page.locator('#returns > summary').click();
+  } else assert.equal(await replay.count(), 0, 'Other captures do not inherit the historical continuation.');
   const indexedCommits = feed.chapters.flatMap(chapter => chapter.commits);
   const expectedRatchets = [
     ['client-js', '9e02c8386fc65c572bc89906fae38d82db955fff', '350 kB', '130 kB', '112.74 kB', 'https://github.com/hraness/vaportown/pull/45'],
