@@ -254,25 +254,14 @@ export function RouterPage() {
             </p>
           </div>
 
-          <div className="doc-table-wrap">
-            <table className="doc-table">
-              <thead>
-                <tr>
-                  <th>Setup</th>
-                  <th>Environment</th>
-                  <th>How Vapor Router Fits</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ROUTER_SETUPS.map((row) => (
-                  <tr key={row.setup}>
-                    <td><strong>{row.setup}</strong></td>
-                    <td>{row.environment}</td>
-                    <td>{row.howItFits}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="cols-3">
+            {ROUTER_SETUPS.map((row) => (
+              <article className="col-card" key={row.setup}>
+                <h3>{row.setup}</h3>
+                <p><strong>{row.environment}</strong></p>
+                <p>{row.howItFits}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>

@@ -13,6 +13,7 @@ console.log(JSON.stringify(owned.receipt));
 async function checkpoint(page, name) {
   if (!output) return;
   await mkdir(output, { recursive: true });
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: join(output, name), fullPage: true });
 }
 
@@ -92,6 +93,10 @@ try {
   await page.goto(`${origin}/router`);
   await page.getByRole("heading", { name: "Route subscriptions and devices. Keep your exact terminal." }).waitFor();
   await fits(page);
+  const setup = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Multi-Mac / Tailscale Fleet", exact: true }),
+  });
+  assert.ok(await setup.evaluate(element => element.getBoundingClientRect().width >= 240), "Setup text is squeezed into a narrow table column.");
   await checkpoint(page, "04-router-phone.png");
   await page.getByRole("link", { name: "Explore Dispatch", exact: true }).first().click();
   await page.getByRole("heading", { name: "Floating calm across every coding agent you run." }).waitFor();

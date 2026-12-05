@@ -35,7 +35,7 @@
         },
         {
           "action": "Open Router on a 320px phone viewport.",
-          "expect": "The heading, examples, compatibility table, and navigation fit without page overflow.",
+          "expect": "The heading, examples, setup cards, and navigation fit without page overflow; setup text has a readable column width.",
           "image": "04-router-phone.png"
         },
         {
