@@ -443,7 +443,7 @@ function instrumentCaption(e) {
       : timbres[n.tone].name;
   const techniques = {
     pluck: 'Pluck',
-    strum: 'Strum',
+    strum: n.strumDirection ? (n.strumDirection === 'up' ? 'Upstroke' : 'Downstroke') : 'Strum',
     mute: 'Palm mute',
     prepared: 'Bead on string',
     snap: 'Snap',
@@ -452,7 +452,7 @@ function instrumentCaption(e) {
     slide: 'Slide',
     bend: 'Bend',
     portamento: 'Portamento',
-    legato: 'Broad bow',
+    legato: timbres[n.tone].id === 'glide-synth' ? 'Connected synth line' : 'Broad bow',
     flautando: 'Flautando',
     crescendo: 'Swelling bow',
     ponticello: 'Sul ponticello',
@@ -776,7 +776,8 @@ export async function createField(canvas, edition = 1) {
     if (lastEffects !== rack.revision) {
       lastEffects = rack.revision;
       const info = [...rack.values.values()].filter(f => f.touched).map(f =>
-        rackName(bar, lanes[f.row]) + ' · ' + parameters[f.column][0] + ' ' + f.label).join('. ');
+        (f.column === 8 ? f.instrument : rackName(bar, lanes[f.row])) +
+        ' · ' + parameters[f.column][0] + ' ' + f.label).join('. ');
       document.getElementById('effects').textContent = info;
       canvas.dataset.effects = String([...rack.values.values()].filter(f => f.touched).length);
     }

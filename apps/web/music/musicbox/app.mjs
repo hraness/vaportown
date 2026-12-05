@@ -5,6 +5,7 @@ import {tunings} from './tuning.mjs';
 import {groupNames, groupsFor} from './production.mjs';
 import {blendOptions, textureGuides} from './effect-rack.mjs';
 import {freshGuides, rememberGuide} from './guide-storage.mjs';
+import {environmentNames} from './edit-feed.mjs';
 const $ = (id) => document.getElementById(id),
   canvas = $('field');
 // Canonicalize links read from the original on-device archive.
@@ -88,7 +89,7 @@ function stage(take, count, bar) {
     title: bar.title,
     bars: count * 2,
     key: bar.keyLabel,
-    section: bar.groove?.style ?? bar.arrangement,
+    section: bar.writing ? bar.arrangement : (bar.groove?.style ?? bar.arrangement),
     variation: snapshot.variation ?? 0
   };
   ticket.ready = Promise.all([addressOf(snapshot), ids.get(take)])
@@ -359,6 +360,7 @@ function draw() {
     }
   }
   if (data.group !== String(group)) data.group = String(group);
+  if (frame.bar.writing && data.arrangement !== frame.bar.writing) data.arrangement = frame.bar.writing;
   if (data.playing !== String(playing)) data.playing = String(playing);
   const description =
     frame.bar.title +
@@ -372,7 +374,7 @@ function draw() {
     (frame.bar.position + 1) +
     ' of ' +
     frame.bar.totalBars +
-    '.';
+    (frame.bar.environment ? '. ' + environmentNames[frame.bar.environment.kind] + '.' : '.');
   if ($('description').textContent !== description) $('description').textContent = description;
   const conduct = player.direction(frame, conductorOpen);
   const blend = player.guide('blend');
@@ -578,7 +580,8 @@ async function act(id, entryId = previousTargets?.find(t => t.id === id)?.entryI
     if (document.activeElement === buttons.get(id)) pagedFrom = buttons.get(id);
   } else if (id.startsWith('feed-row-')) {
     const entry = (focusedEdits ?? player.editFeed).find(row => row.id === entryId);
-    if (entry) selectNote(field.feedNote(entry));
+    if (entry?.note) selectNote(field.feedNote(entry));
+    else if (entry) status(entry.summary);
   } else if (id === 'rack') {
     rackOpen = !rackOpen;
   } else if (id.startsWith('knob-')) {

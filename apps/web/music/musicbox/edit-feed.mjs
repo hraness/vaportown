@@ -8,10 +8,11 @@ import {trackInk} from './roll-edits.mjs';
 export const feedLimit = 24;
 const drumNames = new Map(lanes.filter(lane => lane.voice === 6).map(lane => [lane.id, lane.name]));
 const verbs = {changed: 'rewritten', added: 'added', removed: 'removed', performance: 'touch', effect: 'FX'};
+export const environmentNames = {wind: 'Reed wind', brook: 'Brook', insects: 'Distant insects', surf: 'Distant surf'};
 
 export function phraseEdits(pair, saved = false) {
   const counts = new Map(), tracks = new Set();
-  let total = 0, best, lowest = Infinity;
+  let total = 0, best, environment, lowest = Infinity;
   const first = pair[0];
   const seats = first.edition >= 12 ? parts.length : 14;
   function consider(note, edit) {
@@ -38,13 +39,24 @@ export function phraseEdits(pair, saved = false) {
     if (!changes) continue;
     for (const [note, edit] of changes.marks) consider(note, edit);
     for (const note of changes.removed) consider(note, {kind: 'removed', detail: 'Removed from the seeded phrase'});
+    if (changes.environment) {
+      const {before, after} = changes.environment;
+      const part = environmentNames[after ?? before];
+      const detail = before === after ? 'texture varied' : after ? 'enters' : 'rests';
+      environment = {part, detail, color: trackInk(14, 0)};
+      counts.set('effect', (counts.get('effect') ?? 0) + 1);
+      tracks.add(part);
+      total++;
+    }
   }
+  best ??= environment;
   if (!best) return null;
   const bars = (first.position + 1) + '–' + (pair.at(-1).position + 1);
   const breakdown = [...counts].map(([kind, count]) => count + ' ' + verbs[kind]).join(', ');
   return {...best, id: first.number, bars, saved, total,
     summary: (saved ? 'Saved edits' : 'Model edits') + ' in bars ' + bars + '. ' +
-      breakdown + '. ' + [...tracks].join(', ') + '. ' + best.part + ' · ' + best.detail};
+      breakdown + '. ' + [...tracks].join(', ') + '. ' + best.part + ' · ' + best.detail +
+      (environment && best !== environment ? '. ' + environment.part + ' ' + environment.detail : '')};
 }
 
 export function feedPage(entries = [], anchor, rows) {
