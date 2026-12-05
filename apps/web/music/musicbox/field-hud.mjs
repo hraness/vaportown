@@ -2,6 +2,7 @@ import {batch, quad} from './field-batch.mjs';
 import {groupsFor, groupColors} from './production.mjs';
 import {rowNames, sustainedRows} from './phrase-dialogue.mjs';
 import {makeRack, rackBounds} from './effect-rack.mjs';
+import {drawEnvironmentLane, makeFieldIndicators, environmentHeight} from './environment-lane.mjs';
 const drumLabels = ['K', 'R', 'S', 'H', 'C'];
 const base = `precision highp float;attribute vec3 position;attribute vec4 a0,a1,a2;uniform vec2 viewport;varying vec2 uv;varying vec4 ink;varying vec4 src;varying vec2 px;
 void main(){vec2 xy=a0.xy+position.xy*a0.zw;gl_Position=vec4(2.*xy.x/viewport.x-1.,1.-2.*xy.y/viewport.y,0.,1.);uv=position.xy;px=a0.zw;ink=a2;src=a1;}`;
@@ -27,6 +28,7 @@ export async function headsUp(T, scene, uniforms) {
   const drawSolids = batch(T, scene, quad, 3, base, solids, uniforms, 1),
     drawType = batch(T, scene, quad, 3, base, letters, uniforms, 2);
   const drawRack = makeRack(T, scene, uniforms);
+  const drawIndicators = makeFieldIndicators(T, scene, uniforms);
   let boxes = [],
     glyphs = [],
     targets = [];
@@ -111,7 +113,7 @@ export async function headsUp(T, scene, uniforms) {
     glyphs = [];
     targets = [];
     const {w, h, bar, playing, model, group, focus, axes, error, detail, legend, canShare, feedback} = state;
-    const rack = rackBounds(w, h, state.rackOpen, bar.palette, state.blend !== undefined, state.harmony !== undefined);
+    const rack = rackBounds(w, h, state.rackOpen, bar.palette, state.blend !== undefined, state.harmony !== undefined, !!state.environment);
     const small = w < 590,
       margin = small ? 13 : 27,
       top = small ? 14 : 23,
@@ -206,6 +208,7 @@ export async function headsUp(T, scene, uniforms) {
             cw = sideScore ? sideWidth : Math.min(365, w - dx - margin);
           const rows = [
             ['Sounding', conduct.heard],
+            ...conduct.performed.map(i => [i.label, i.value]),
             ...(bar.harmony ? [[bar.harmony.language, bar.harmony.function]] : []),
             ...(conduct.at ? [['Bar ' + conduct.at + ' · ' + conduct.later, conduct.next]] : []),
             ...conduct.instructions.slice(0, 3).map((i) => [i.label, i.value])
@@ -353,7 +356,11 @@ export async function headsUp(T, scene, uniforms) {
       if (lib.offset) action('newer', '<', x + cardW - 92, 44);
       if (lib.more) action('older', '>', x + cardW - 48, 44);
     }
-    drawRack(state, {panel, label, width, fit, target, rgb});
+    const indicators = [];
+    const tools = {panel, label, width, fit, target, rgb, indicators};
+    drawEnvironmentLane(state, rack, tools);
+    drawRack(state, tools);
+    drawIndicators(indicators);
     const caption = error || detail || '';
     const captionLines = [];
     const captionSize = small ? 12 : 13;
@@ -370,7 +377,7 @@ export async function headsUp(T, scene, uniforms) {
       for (const x of [2, w - 4]) for (const y of [2, h - 14]) panel(x, y, 2, 12, 1, amber);
     }
     if (captionHeight) {
-      const y = rack.scoreH - margin - captionHeight;
+      const y = rack.scoreH - (state.environment ? environmentHeight(state.fieldSelection) : 0) - margin - captionHeight;
       const cw = Math.max(...captionLines.map(line => width(line, captionSize))) + 16;
       panel(margin - 1, y, cw, captionHeight, 4, field, .96);
       captionLines.forEach((line, i) => label(line, margin + 7, y + 17 + i * 16, captionSize, error ? amber : white));

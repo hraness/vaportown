@@ -130,6 +130,21 @@
           "action": "Open the current score on a phone and reload with its player temporarily unavailable.",
           "expect": "The full instrument grid fits the phone. Reload score recovers the same signed address once the player is reachable.",
           "image": "05-mobile-rack.png"
+        },
+        {
+          "action": "Open the signed Ambient brook score on a 320 px phone and tap its unpitched region before playback.",
+          "expect": "The region gives the written bar, beat, duration and stereo position. Its quiet mixer and pitched notes keep their own selections.",
+          "image": "06-environment-score.png"
+        },
+        {
+          "action": "Play through the brook and its rest, pause, reload, then go Back from archived moving shore. Inspect the Off and Drone scores.",
+          "expect": "The mixer shows the actual source gain and pan only while audio runs. Both modern field events and archived shore produce stereo audio. Off and Drone have empty field lanes and the signed score keeps its pitches and MIDI.",
+          "image": "07-environment-mixer.png"
+        },
+        {
+          "action": "Expand the conductor on a signed thematic score and listen through its eighth bar.",
+          "expect": "The current theme and cadence rows describe a fragment over the predominant before the later interrupted resolution. A silent bar omits the dormant instructions and a quoted reply follows its source.",
+          "image": "08-phrase-direction.png"
         }
       ],
       "run": [
@@ -141,7 +156,10 @@
         "apps/web/music/musicbox/app.mjs",
         "apps/web/music/musicbox/player.mjs",
         "apps/web/music/build.mjs",
-        "apps/web/src/worker.ts"
+        "apps/web/src/worker.ts",
+        "apps/web/music/musicbox/environment-lane.mjs",
+        "apps/web/music/musicbox/effect-rack.mjs",
+        "apps/web/music/musicbox/roll.mjs"
       ]
     },
     "discover-vapor-routing": {
