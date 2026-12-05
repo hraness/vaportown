@@ -37,10 +37,12 @@
         </header>
         <section id="agents">
           <h2>For AI agents</h2>
-          <p>Give an agent the skill below and ask it for a song. It answers with a link. The skill is the whole language and a compact guide to composing well in it, small enough for a small model.</p>
+          <p>Give an agent the skill and ask it for a song. It answers with a link. The skill is the whole language and a compact guide to composing well in it, small enough for a small model.</p>
+          <p>The shortest way, with any agent that can read a web page:</p>
+          <pre><code>Read https://vapor.town/music/skill.md and write me a song about the last warm day of autumn.</code></pre>
           <p class="row">
             <button id="copy-skill" type="button" class="primary">Copy the skill</button>
-            <a id="skill-link" href="__MUSIC_BASE__/skill/SKILL.md" download="SKILL.md">Download SKILL.md</a>
+            <a id="skill-link" href="/music/skill.md" download="SKILL.md">Download SKILL.md</a>
           </p>
           <p>With Claude Code: save it as <code>~/.claude/skills/vapor-music/SKILL.md</code>. With any other agent or chat: paste it in, then say what you want to hear. To check a link from a shell: <code id="check-command">npx -y __MUSIC_PACKAGE__ check "&lt;link&gt;"</code>.</p>
         </section>

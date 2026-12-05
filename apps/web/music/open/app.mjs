@@ -1,6 +1,6 @@
 // The player. The address is the score: it is read from the URL, played, drawn,
 // and written back to the URL whenever the music grows.
-import {check, generate, surprise, evolve, styles, styleNames, formatTrack, trackMidi, render, encodeWav, describeSound, sceneChanges} from '../index.mjs';
+import {check, generate, surprise, evolve, styles, styleNames, formatTrack, trackMidi, render, encodeWav, describeSound, describeBuses, sceneChanges} from '../index.mjs';
 import {createPlayback} from '../audio/play.mjs';
 import {createRoll, cssColour} from './roll.mjs';
 import {scoreFromAddress, asLines, asScore} from './text.mjs';
@@ -48,7 +48,11 @@ function open(next, {push = false, play = false} = {}) {
   document.title = (track.title || 'Untitled') + ' · Vapor Music';
   $('title').textContent = track.title || 'Untitled';
   const first = performance_.sections[0];
+  const buses = describeBuses(track);
   $('meta').textContent = [Math.round(track.tempo) + ' bpm', first?.keyLabel, track.by && 'by ' + track.by].filter(Boolean).join(' · ');
+  // The key to the roll names this piece's own room and echo.
+  $('key-rev').textContent = 'reverb smoke: ' + (buses.space?.type ?? 'hall');
+  $('key-echo').textContent = 'echo repeats: ' + ({'4': 'quarter', '8': 'eighth', '8d': 'dotted eighth', '16': 'sixteenth', '4d': 'dotted quarter', '8t': 'eighth triplet', '4t': 'quarter triplet', '2': 'half'}[buses.echo?.time] ?? buses.echo?.time ?? 'eighth');
   drawParts(); drawTimeline(); showWarnings(result.warnings); fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length);
   if (track.auto?.some(p => p.name === 'off')) setAuto(false, false);
@@ -211,7 +215,7 @@ function frame() {
   // What is about to change, said two bars before it does.
   const next = sections[i + 1], bar = (sec.end - sec.start) / Math.max(1, sec.bars), until = sec.end - now;
   let line = '';
-  if (next && until < bar * 2 + .01 && (next.name !== sec.name || changes[i + 1]?.length)) line = 'Next: ' + next.name + (changes[i + 1]?.length ? ' — ' + changes[i + 1].slice(0, 4).join(', ') : '');
+  if (next && until < bar * 2 + .01 && (next.name !== sec.name || changes[i + 1]?.length)) line = ['Next: ' + next.name, ...(changes[i + 1] ?? []).slice(0, 4)].join(' · ');
   else if (!next && until < bar * 2) line = $('autoplay').checked ? 'Ends here. Autoplay starts a new piece' : 'Ends here';
   if ($('next').textContent !== line) $('next').textContent = line;
   $('playhead').style.left = (100 * Math.min(1, now / performance_.seconds)) + '%';

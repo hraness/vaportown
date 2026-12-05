@@ -29,13 +29,14 @@ it("resolves text scores, signed scores, the guide and history transfer to their
     ["/music/legacy", "/music/legacy/"],
     ["/music/docs", "/music/docs/"],
     ["/music/docs/", "/music/docs/"],
+    ["/music/skill.md", "/music/skill.md"],
     ["/music/transfer", "/music/transfer/"],
     ["/music/transfer/", "/music/transfer/"],
   ]) {
     const page = await worker.fetch(new Request(origin + route), env);
     assert.equal(page.status, 200);
     assert.equal(await page.text(), "document " + origin + asset);
-    assert.equal(page.headers.get("content-type"), "text/html");
+    assert.equal(page.headers.get("content-type"), route === "/music/skill.md" ? "text/markdown; charset=utf-8" : "text/html");
     if (asset === "/music/transfer/") {
       assert.equal(page.headers.get("cache-control"), "no-cache, no-transform");
       assert.equal(page.headers.get("content-security-policy"), "script-src 'self'; connect-src 'none'; form-action 'none'");
@@ -43,7 +44,11 @@ it("resolves text scores, signed scores, the guide and history transfer to their
       assert.equal(page.headers.get("cache-control"), "no-cache");
     }
     // Only the front door and its guide are indexed.
-    const indexed = ["/music?seed=2", "/music/", "/music/docs", "/music/docs/"].includes(route);
+    const indexed = ["/music?seed=2", "/music/", "/music/docs", "/music/docs/", "/music/skill.md"].includes(route);
+    if (route === "/music/skill.md") {
+      // An agent on any site may fetch the skill.
+      assert.equal(page.headers.get("access-control-allow-origin"), "*");
+    }
     assert.equal(page.headers.get("x-robots-tag"), indexed ? null : "noindex", route);
   }
   const head = await worker.fetch(new Request(origin + "/music", { method: "HEAD" }), env);
@@ -55,4 +60,14 @@ it("resolves text scores, signed scores, the guide and history transfer to their
   assert.equal((await worker.fetch(new Request(origin + "/music/docs/more"), env)).status, 404);
   assert.equal((await worker.fetch(new Request(origin + "/music", { method: "POST" }), env)).status, 405);
   assert.equal(requested.length, hits);
+});
+
+it("tells agents where the music skill is", async () => {
+  const page = await worker.fetch(new Request("https://vapor.town/llms.txt"), {});
+  assert.equal(page.status, 200);
+  const text = await page.text();
+  assert.match(text, /\n## Music\n\n- \[Vapor Music skill\]\(https:\/\/vapor\.town\/music\/skill\.md\)/);
+  assert.match(text, /https:\/\/vapor\.town\/music\/docs/);
+  const map = await (await worker.fetch(new Request("https://vapor.town/sitemap.xml"), {})).text();
+  assert.match(map, /<loc>https:\/\/vapor\.town\/music\/docs<\/loc>/);
 });

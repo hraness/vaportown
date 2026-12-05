@@ -70,6 +70,8 @@ export async function prepareMusic() {
     await writeFile(path.join(directory, 'index.html'), template.replaceAll('__MUSIC_ASSETS__', base + '/runtime').replaceAll('__MUSIC_BASE__', base)
       .replaceAll('__MUSIC_PACKAGE__', `https://github.com/hraness/vapor-music/releases/download/v${version}/vapor-music-${version}.tgz`));
   }
+  // The skill has one address that never changes, so a person can hand it to any agent.
+  await writeFile(path.join(publicRoot, 'music', 'skill.md'), files.get('skill/SKILL.md'));
   // Keep builds from accumulating stale copies when an app, dependency or model changes.
   const assets = path.join(publicRoot, 'music-assets');
   for (const old of await readdir(assets)) {

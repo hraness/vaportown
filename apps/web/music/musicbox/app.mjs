@@ -663,7 +663,7 @@ async function act(id, entryId = previousTargets?.find(t => t.id === id)?.entryI
     await capture(stage(take, take.entries.length, player.frame().bar), false);
     const next = new URLSearchParams(player.guideSelection());
     release();
-    location.assign('/music?' + next);
+    location.assign(desk + '?' + next);
   } else if (id.startsWith('entry') && library) {
     const row = library.rows[Number(id.slice(5))];
     if (row) {

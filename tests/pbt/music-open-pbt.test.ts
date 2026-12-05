@@ -61,13 +61,14 @@ test("every music path has at most one document, and the same one with or withou
     fc.property(fc.array(segment, { maxLength: 5 }), fc.boolean(), (segments, slash) => {
       const path = "/music" + segments.map(part => "/" + part).join("");
       const document = musicDocument(path + (slash ? "/" : ""));
-      assert.equal(document, musicDocument(path));
+      if (segments.at(-1) !== "skill.md") assert.equal(document, musicDocument(path));   // a file has no closing slash
       const edition = /^v(\d{1,4})(?:\.|$)/.exec(segments[0] ?? "");
       if (!segments.length) assert.equal(document, "/music/");
       else if (edition && Number(edition[1]) >= 19) assert.equal(document, "/music/");
       else if (segments.length > 1) assert.equal(document, null);
       else if (segments[0] === "docs") assert.equal(document, "/music/docs/");
       else if (segments[0] === "transfer") assert.equal(document, "/music/transfer/");
+      else if (segments[0] === "skill.md") assert.equal(document, slash ? "/music/legacy/" : "/music/skill.md");
       else assert.equal(document, "/music/legacy/");
     }),
   );

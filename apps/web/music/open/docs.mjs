@@ -92,7 +92,7 @@ $('try-play').onclick = async () => {
 read();
 
 // ---- the skill
-const skillUrl = base + '/skill/SKILL.md';
+const skillUrl = '/music/skill.md';
 $('copy-skill').onclick = async () => {
   const button = $('copy-skill');
   try { await navigator.clipboard.writeText(await (await fetch(skillUrl)).text()); button.textContent = 'Copied'; }

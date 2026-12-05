@@ -22,7 +22,7 @@ import {
   renderSitemapXml,
 } from "@vaportown/domain";
 import { DOC_PAGES, SITE_META, getDocBySlug } from "./data/docs";
-import { musicDocument } from "./music-route";
+import { musicDocument, musicLlmsSection } from "./music-route";
 import {
   createD1BillingStore,
   createInMemoryBillingStore,
@@ -286,9 +286,13 @@ export default {
         // A history file is verified and saved on this device, even on a CDN that injects analytics.
         headers.set("content-security-policy", "script-src 'self'; connect-src 'none'; form-action 'none'");
       }
-      // The front door and its guide are indexed; a score is somebody's link, not a page of the site.
+      // The front door, its guide and the skill are indexed; a score is somebody's link, not a page of the site.
       const route = pathname.replace(/\/$/, "");
-      if (route !== "/music" && route !== "/music/docs") headers.set("x-robots-tag", "noindex");
+      if (route !== "/music" && route !== "/music/docs" && documentPath !== "/music/skill.md") headers.set("x-robots-tag", "noindex");
+      if (documentPath === "/music/skill.md") {
+        headers.set("content-type", "text/markdown; charset=utf-8");
+        headers.set("access-control-allow-origin", "*");
+      }
       return new Response(method === "HEAD" ? null : page.body, { status: page.status, headers });
     }
 
@@ -325,7 +329,7 @@ export default {
 
     // 2. Machine-Readable Docs & Discovery
     if (pathname === "/llms.txt" && method === "GET") {
-      return new Response(renderLlmsTxt(DOC_PAGES, siteForOrigin), {
+      return new Response(renderLlmsTxt(DOC_PAGES, siteForOrigin) + "\n" + musicLlmsSection(siteForOrigin.url), {
         status: 200,
         headers: {
           "content-type": "text/plain; charset=utf-8",
@@ -343,6 +347,7 @@ export default {
           "/app",
           "/music",
           "/music/docs",
+          "/music/skill.md",
           "/browser",
           "/compare",
           "/download",
