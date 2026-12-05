@@ -211,6 +211,8 @@ export default {
       return new Response(
         renderSitemapXml(DOC_PAGES, siteForOrigin, [
           "/",
+          "/router",
+          "/dispatch",
           "/browser",
           "/download",
           "/updates",

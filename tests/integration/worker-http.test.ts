@@ -98,7 +98,10 @@ describe("Worker HTTP integration (D1 + docs + auth)", () => {
 
       const sitemapRes = await worker.fetch(new Request("https://vapor.town/sitemap.xml"), env);
       assert.equal(sitemapRes.status, 200);
-      assert.ok((await sitemapRes.text()).includes("<loc>https://vapor.town/docs/rex-task-dispatch</loc>"));
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/router</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/dispatch</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/docs/rex-task-dispatch</loc>"));
 
       const docMdRes = await worker.fetch(new Request("https://vapor.town/docs/rex-task-dispatch.md"), env);
       assert.equal(docMdRes.status, 200);
