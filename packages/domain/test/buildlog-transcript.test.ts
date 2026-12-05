@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { runInNewContext } from "node:vm";
 import type { BuildlogCommit, BuildlogPullRequest, BuildlogRepo } from "@vaportown/contracts";
 import {
   hasVaporBuildlogFirstRequest,
@@ -27,6 +28,23 @@ const raw = (...rows: unknown[]) => rows.map((r) => JSON.stringify(r)).join("\n"
 const parse = (...rows: unknown[]) => parseBuildlogTranscript(raw(...rows), "sample", [repo], [commit], START);
 
 describe("private transcript projection", () => {
+  it("rejects an unclosed request with a long whitespace run within a bounded scan", () => {
+    const request = { ...user(""), content: "<USER_REQUEST>" + " ".repeat(200_000) + "vapor" };
+    const verify = () => {
+      assert.equal(hasVaporBuildlogFirstRequest(raw(request)), false);
+      assert.deepEqual(parse(request), []);
+    };
+    runInNewContext("verify()", { verify }, { timeout: 2000 });
+  });
+
+  it("trims request padding while excluding adjacent metadata", () => {
+    const request = { ...user(""), content: "before<USER_REQUEST>\n  work on vapor\t\n</USER_REQUEST><ADDITIONAL_METADATA>private metadata</ADDITIONAL_METADATA>" };
+    const events = parse(request);
+    assert.equal(events.length, 1);
+    assert.equal(events[0]!.words, 3);
+    assert.equal(events[0]!.chars, "work on vapor".length);
+  });
+
   it("admits a new session only from its first explicit Vapor user request", () => {
     assert.equal(hasVaporBuildlogFirstRequest(raw(user("work on vapor.town"))), true);
     assert.equal(hasVaporBuildlogFirstRequest(raw(user("work on unrelated project"), model("vapor.town", 1))), false);

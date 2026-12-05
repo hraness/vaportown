@@ -10,6 +10,18 @@ const word = fc.stringMatching(/^[a-z]{1,12}$/);
 const parse = (rows: unknown[]) => parseBuildlogTranscript(rows.map((r) => JSON.stringify(r)).join("\n"), "s", [repo], [], epoch);
 
 describe("buildlog transcript privacy and conservation properties", () => {
+  it("extracts the same prompt with arbitrary surrounding request whitespace", () => {
+    const padding = fc.array(fc.constantFrom(" ", "\t", "\r", "\n"), { maxLength: 1000 }).map(parts => parts.join(""));
+    fc.assert(fc.property(padding, padding, fc.array(word, { maxLength: 30 }), (before, after, words) => {
+      const prompt = ["vapor", ...words].join(" ");
+      const events = parse([{ source: "USER_EXPLICIT", type: "USER_INPUT", created_at: new Date(epoch).toISOString(),
+        content: `<USER_REQUEST>${before}${prompt}${after}</USER_REQUEST><ADDITIONAL_METADATA>outside request</ADDITIONAL_METADATA>` }]);
+      assert.equal(events.length, 1);
+      assert.equal(events[0]!.words, words.length + 1);
+      assert.equal(events[0]!.chars, prompt.length);
+    }), { numRuns: 100 });
+  });
+
   it("conserves human words and actual calls while excluding arbitrary system noise", () => {
     fc.assert(fc.property(
       fc.array(word, { minLength: 1, maxLength: 30 }),
