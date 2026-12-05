@@ -17,7 +17,7 @@
 export const WEATHER_GRID_DEG = 0.25;
 
 /** How this site identifies itself to the forecast provider. */
-export const WEATHER_USER_AGENT = "vapor.town github.com/hraness/vaportown";
+export const WEATHER_USER_AGENT = "vapor.town github.com/vaportown/vaportown";
 
 const FORECAST_ENDPOINT = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
 const ATTRIBUTION = "Weather data from MET Norway, adapted (CC BY 4.0)";
@@ -198,7 +198,9 @@ export async function handleWeatherRequest(request: Request, deps: WeatherDeps):
       try {
         upstream = await deps.fetch(`${FORECAST_ENDPOINT}?lat=${cell.lat}&lon=${cell.lon}`, {
           headers: { "user-agent": WEATHER_USER_AGENT, accept: "application/json" },
-          redirect: "error",
+          // workerd supports "follow" and "manual" without extra compatibility flags;
+          // "manual" never follows redirects and returns 3xx with upstream.ok === false.
+          redirect: "manual",
           signal: AbortSignal.timeout(6000),
         });
       } catch {

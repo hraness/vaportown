@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { describe, it } from "node:test";
 import fc from "fast-check";
 import worker, { type WorkerEnv } from "../../apps/web/src/worker.ts";
@@ -134,7 +135,7 @@ describe("GET /api/weather", () => {
     assert.equal(h.upstream.length, 1);
     assert.equal(h.upstream[0]!.url, "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=12.25&lon=-56.75");
     assert.equal(h.upstream[0]!.headers.get("user-agent"), WEATHER_USER_AGENT);
-    assert.match(WEATHER_USER_AGENT, /^vapor\.town github\.com\/hraness\/vaportown$/);
+    assert.match(WEATHER_USER_AGENT, /^vapor\.town github\.com\/vaportown\/vaportown$/);
     // And only the cell is kept, until the provider's own expiry.
     assert.deepEqual([...h.stored.keys()], ["https://weather.vapor.internal/v1/12.25/-56.75"]);
     assert.equal([...h.stored.values()][0]!.headers.get("cache-control"), "public, max-age=1800");
@@ -249,5 +250,71 @@ describe("GET /api/weather", () => {
       ),
       { numRuns: 500 },
     );
+  });
+
+  it("executes inside real workerd with caches.default and manual redirect rejection", async () => {
+    const require = createRequire(import.meta.url);
+    const wrangler = createRequire(require.resolve("wrangler/package.json"));
+    const { Miniflare, convertV4MiniflareOptions } = wrangler("miniflare");
+    const { build } = wrangler("esbuild") as typeof import("esbuild");
+
+    const bundled = await build({
+      entryPoints: ["apps/web/src/worker.ts"],
+      bundle: true,
+      format: "esm",
+      platform: "browser",
+      write: false,
+      logLevel: "silent",
+    });
+
+    let upstreamCalls = 0;
+    let shouldRedirect = false;
+    const mf = new Miniflare(
+      convertV4MiniflareOptions({
+        modules: true,
+        script: bundled.outputFiles[0]!.text,
+        compatibilityDate: "2026-04-01",
+        compatibilityFlags: ["nodejs_compat"],
+        bindings: { APP_ORIGIN: "https://vapor.town", AUTH_MODE: "dev" },
+        outboundService(request: Request) {
+          upstreamCalls++;
+          assert.equal(request.headers.get("user-agent"), WEATHER_USER_AGENT);
+          if (shouldRedirect) {
+            return new Response(null, { status: 302, headers: { location: "https://evil.example/" } });
+          }
+          return new Response(JSON.stringify(PROVIDER_BODY), {
+            status: 200,
+            headers: {
+              "content-type": "application/json",
+              expires: new Date(Date.now() + 1800_000).toUTCString(),
+            },
+          });
+        },
+      }),
+    );
+
+    try {
+      const first = await mf.dispatchFetch("https://vapor.town/api/weather?lat=59.91&lon=10.75");
+      assert.equal(first.status, 200);
+      const parsed = parseLocalWeather(await first.text());
+      assert.ok(parsed);
+      assert.deepEqual(parsed.cell, { lat: 60, lon: 10.75 });
+      assert.equal(parsed.precise, true);
+      assert.equal(upstreamCalls, 1);
+
+      // Second request in the same cell hits real workerd caches.default without calling upstream.
+      const second = await mf.dispatchFetch("https://vapor.town/api/weather?lat=60.04&lon=10.71");
+      const parsedSecond = parseLocalWeather(await second.text());
+      assert.ok(parsedSecond);
+      assert.equal(upstreamCalls, 1);
+
+      // Upstream 3xx redirects are never followed and fail closed in workerd.
+      shouldRedirect = true;
+      const redirected = await mf.dispatchFetch("https://vapor.town/api/weather?lat=64.15&lon=-21.94");
+      assert.deepEqual(await redirected.json(), { status: "unavailable", reason: "upstream" });
+      assert.equal(upstreamCalls, 2);
+    } finally {
+      await mf.dispose();
+    }
   });
 });
