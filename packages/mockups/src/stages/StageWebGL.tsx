@@ -39,6 +39,7 @@ import {
   type HabitatState,
 } from "../webgl/habitat.js";
 import type { IslandLifeAssembly } from "../webgl/island-life.js";
+import { describeTown, type VillageReport } from "../webgl/village-report.js";
 import { buildDappledStudioEnvironment } from "../webgl/dappled-light.js";
 import { buildCozyDeskProps } from "../webgl/desk-props.js";
 import { buildGlassWithCaustics } from "../webgl/glass-caustics.js";
@@ -128,6 +129,10 @@ declare global {
       readonly goLive: () => void;
       /** Holds a lightning stroke (flash 0..1, bearing -1..1) for capture; null releases it. */
       readonly holdLightning: (flash: number | null, bearing?: number) => void;
+      /** Turns the closer view of Vapor Town on or off, without the transition. */
+      readonly setSpyglass: (on: boolean) => void;
+      /** What is going on in town, once it has loaded. */
+      readonly town: () => VillageReport | null;
     };
   }
 }
@@ -143,6 +148,8 @@ let visitRecordedThisLoad = false;
 let sessionHabitat: HabitatState | null = null;
 
 const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
+/** Roughly the middle of Vapor Town, until the town itself has loaded and says exactly. */
+const TOWN_VIEW_CENTRE: readonly [number, number, number] = [139, -15, -252];
 
 const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
   hero: { azimuth: 0.0, elevation: 0.14, distance: 3.88 },
@@ -291,6 +298,7 @@ interface WebGLController {
   readonly setSpeed: (multiplier: number) => void;
   readonly setSeaPreset: (sea: SeaStatePreset) => void;
   readonly setSkyPreset: (sky: SkyPreset) => void;
+  readonly setSpyglass: (on: boolean, instant?: boolean) => void;
   readonly dispose: () => void;
 }
 
@@ -352,6 +360,9 @@ export function StageWebGL({
   );
   const [journal, setJournal] = useState<HabitatJournal | null>(null);
   const [journalOpen, setJournalOpen] = useState(false);
+  // The spyglass: a closer look at Vapor Town.
+  const [spyglass, setSpyglass] = useState(false);
+  const [townLine, setTownLine] = useState("Vapor Town");
   const journalId = useId();
   const hudRef = useRef<HTMLDivElement | null>(null);
   const [hud, setHud] = useState<HudReadout>(() => {
@@ -595,6 +606,14 @@ export function StageWebGL({
           if (x > -740 && x < -350) seenNow.push(["ship", Math.floor(worldMs / SHIP_SLOT_MS)]);
         }
       }
+      const town = islandLife?.townReport();
+      if (town && state.fogAmount < 0.5) {
+        // A town day runs from the small hours, when everyone is asleep.
+        const townDay = Math.floor((worldMs - 3.5 * MS_PER_HOUR) / (24 * MS_PER_HOUR));
+        if (town.festival) seenNow.push(["festival", townDay]);
+        else if (town.marketDay && town.outdoors >= 10) seenNow.push(["market", townDay]);
+        if (town.boatsOut >= 2) seenNow.push(["fleet", townDay]);
+      }
       if (state.auroraActivity > 0.25 && state.cloudCover < 0.6) seenNow.push(["aurora", night]);
       if (ownWeather && state.stormActivity > 0.5) seenNow.push(["storm", night]);
       if (
@@ -716,6 +735,105 @@ export function StageWebGL({
     let windTree: ReturnType<typeof buildWindTree> | null = null;
 
     const glassWorldPos = new THREE.Vector3(-1.94, 0.42, -0.15);
+
+    // ---- The spyglass ---------------------------------------------------------
+    // A closer look at Vapor Town: the camera lifts a little, turns to the town
+    // and narrows its field of view. The desk's own camera is put back before
+    // the orbit controls run, so they never see the borrowed pose.
+    let spyOn = false;
+    let spyBlend = 0;
+    let spyApplied = false;
+    let spyYaw = 0;
+    let spyPitch = 0;
+    let townLineClock = 0;
+    let lastTownLine = "";
+    const heroPos = new THREE.Vector3();
+    const heroQuat = new THREE.Quaternion();
+    const spyEye = new THREE.Vector3(0.45, 2.2, 2.75);
+    const spyTarget = new THREE.Vector3();
+    const spyQuat = new THREE.Quaternion();
+    const spyMatrix = new THREE.Matrix4();
+    const HERO_FOV = 34;
+    const HERO_HALF_TAN = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2));
+    // Wide screens see the whole town; narrow ones see part of it and can drag.
+    const spyHalfTan = (): number =>
+      Math.min(Math.tan(THREE.MathUtils.degToRad(6.2)), Math.tan(THREE.MathUtils.degToRad(12.6)) / camera.aspect);
+    const spyLimits = (): { yaw: number; pitch: number; halfH: number; halfV: number } => {
+      const halfV = Math.atan(spyHalfTan());
+      const halfH = Math.atan(spyHalfTan() * camera.aspect);
+      return {
+        yaw: Math.max(0, THREE.MathUtils.degToRad(13) - halfH),
+        pitch: Math.max(0, THREE.MathUtils.degToRad(6.6) - halfV),
+        halfH,
+        halfV,
+      };
+    };
+    const restoreHeroCamera = (): void => {
+      if (!spyApplied) return;
+      camera.position.copy(heroPos);
+      camera.quaternion.copy(heroQuat);
+      spyApplied = false;
+    };
+    const applySpyglass = (dt: number): void => {
+      const want = spyOn ? 1 : 0;
+      if (spyBlend === 0 && want === 0) {
+        if (camera.fov !== HERO_FOV) {
+          camera.fov = HERO_FOV;
+          camera.updateProjectionMatrix();
+        }
+        return;
+      }
+      spyBlend = reducedMotion ? want : spyBlend + (want - spyBlend) * (1 - Math.exp(-4.6 * dt));
+      if (Math.abs(want - spyBlend) < 0.002) spyBlend = want;
+      const ease = spyBlend * spyBlend * (3 - 2 * spyBlend);
+      heroPos.copy(camera.position);
+      heroQuat.copy(camera.quaternion);
+      spyApplied = true;
+      const centre = islandLife?.townReport().centre ?? TOWN_VIEW_CENTRE;
+      camera.position.lerpVectors(heroPos, spyEye, ease);
+      const limits = spyLimits();
+      spyYaw = clamp(spyYaw, -limits.yaw, limits.yaw);
+      spyPitch = clamp(spyPitch, -limits.pitch, limits.pitch);
+      const dx = centre[0] - camera.position.x;
+      // Aimed a little below the square, so the quay clears the controls.
+      const dy = centre[1] - 1.5 - camera.position.y;
+      const dz = centre[2] - camera.position.z;
+      const yaw = Math.atan2(dx, -dz) + spyYaw;
+      const pitch = Math.atan2(dy, Math.hypot(dx, dz)) + spyPitch;
+      spyTarget.set(
+        camera.position.x + Math.sin(yaw) * Math.cos(pitch) * 100,
+        camera.position.y + Math.sin(pitch) * 100,
+        camera.position.z - Math.cos(yaw) * Math.cos(pitch) * 100,
+      );
+      spyMatrix.lookAt(camera.position, spyTarget, camera.up);
+      spyQuat.setFromRotationMatrix(spyMatrix);
+      camera.quaternion.copy(heroQuat).slerp(spyQuat, ease);
+      const halfTan = HERO_HALF_TAN + (spyHalfTan() - HERO_HALF_TAN) * ease;
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfTan));
+      camera.updateProjectionMatrix();
+    };
+    // Dragging pans the closer view across the town.
+    let spyDrag: { id: number; x: number; y: number } | null = null;
+    const onSpyPointerDown = (e: PointerEvent): void => {
+      if (!spyOn) return;
+      spyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    };
+    const onSpyPointerMove = (e: PointerEvent): void => {
+      if (!spyOn || !spyDrag || spyDrag.id !== e.pointerId) return;
+      const rect = canvas.getBoundingClientRect();
+      const limits = spyLimits();
+      spyYaw -= ((e.clientX - spyDrag.x) / Math.max(1, rect.width)) * 2 * limits.halfH;
+      spyPitch += ((e.clientY - spyDrag.y) / Math.max(1, rect.height)) * 2 * limits.halfV;
+      spyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      needsImmediateRender = true;
+    };
+    const onSpyPointerUp = (e: PointerEvent): void => {
+      if (spyDrag?.id === e.pointerId) spyDrag = null;
+    };
+    canvas.addEventListener("pointerdown", onSpyPointerDown, { passive: true });
+    window.addEventListener("pointermove", onSpyPointerMove, { passive: true });
+    window.addEventListener("pointerup", onSpyPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onSpyPointerUp, { passive: true });
 
     let presetTweenTarget: THREE.Vector3 | null = null;
     let isVisible = true;
@@ -879,6 +997,7 @@ export function StageWebGL({
         }
       }
 
+      restoreHeroCamera();
       if (presetTweenTarget !== null) {
         const alpha = 1 - Math.exp(-7.5 * dt);
         camera.position.lerp(presetTweenTarget, alpha);
@@ -889,6 +1008,16 @@ export function StageWebGL({
       }
 
       controls.update();
+      applySpyglass(dt);
+      townLineClock += dt;
+      if (spyOn && islandLife && townLineClock > 0.8) {
+        townLineClock = 0;
+        const line = describeTown(islandLife.townReport());
+        if (line !== lastTownLine) {
+          lastTownLine = line;
+          setTownLine(line);
+        }
+      }
 
       studioEnv?.update(elapsedSec, latestSeascape);
       oceanDeck?.update(elapsedSec, latestSeascape);
@@ -1001,11 +1130,13 @@ export function StageWebGL({
 
     const setSeaPresetControl = (nextSea: SeaStatePreset): void => {
       seaPresetRef.current = nextSea;
+      islandLife?.weatherChanged();
       refreshNow();
     };
 
     const setSkyPresetControl = (nextSky: SkyPreset): void => {
       skyPresetRef.current = nextSky;
+      islandLife?.weatherChanged();
       refreshNow();
     };
 
@@ -1021,6 +1152,7 @@ export function StageWebGL({
         }
         skyPresetRef.current = nextSky;
         setSkyPresetState(nextSky);
+        islandLife?.weatherChanged();
         setLive(false);
         setActiveTimePresetId(null);
         setWorldMs(REFERENCE_WORLD_DAY_MS + wrapClockHour(hour) * MS_PER_HOUR, true);
@@ -1035,6 +1167,11 @@ export function StageWebGL({
           if (multiplier !== 1) setLive(false);
           setSpeedControl(multiplier);
         },
+        setSpyglass: (on: boolean) => {
+          setSpyglass(on);
+          setSpyglassControl(on, true);
+        },
+        town: () => islandLife?.townReport() ?? null,
         holdLightning: (flash: number | null, bearing = 0) => {
           heldLightning = flash === null ? null : [Math.min(1, Math.max(0, flash)), bearing];
           needsImmediateRender = true;
@@ -1082,6 +1219,9 @@ export function StageWebGL({
           islandLife = buildIslandLife(qualityTier);
           threeScene.add(islandLife.group);
           islandLife.setGrowth(habitatGrowth(habitat));
+          islandLife.setForecast((atMs) =>
+            evaluateSeascapeAt(atMs, 0, seaPresetRef.current, skyPresetRef.current),
+          );
           islandLife.update(elapsedSec, latestSeascape);
           oceanDeck?.setSailboatPresent(true);
           needsImmediateRender = true;
@@ -1272,6 +1412,10 @@ export function StageWebGL({
       controls.removeEventListener("start", onControlsStart);
       controls.removeEventListener("end", onControlsEnd);
       controls.dispose();
+      canvas.removeEventListener("pointerdown", onSpyPointerDown);
+      window.removeEventListener("pointermove", onSpyPointerMove);
+      window.removeEventListener("pointerup", onSpyPointerUp);
+      window.removeEventListener("pointercancel", onSpyPointerUp);
 
       canvas.removeEventListener("pointerdown", onCanvasPointerDown, {
         capture: true,
@@ -1297,8 +1441,21 @@ export function StageWebGL({
       renderer.dispose();
     };
 
+    const setSpyglassControl = (on: boolean, instant = false): void => {
+      spyOn = on;
+      if (!on) {
+        spyYaw = 0;
+        spyPitch = 0;
+      }
+      if (instant) spyBlend = on ? 1 : 0;
+      controls.enabled = dragEnabledRef.current && !on;
+      townLineClock = 1;
+      needsImmediateRender = true;
+      startLoop();
+    };
+
     const setDragEnabledControl = (enabled: boolean): void => {
-      controls.enabled = enabled;
+      controls.enabled = enabled && !spyOn;
       if (!enabled) {
         activeOrbitGesture = false;
         pointerStarts.clear();
@@ -1316,6 +1473,7 @@ export function StageWebGL({
       setSpeed: setSpeedControl,
       setSeaPreset: setSeaPresetControl,
       setSkyPreset: setSkyPresetControl,
+      setSpyglass: setSpyglassControl,
       dispose,
     };
 
@@ -1340,6 +1498,16 @@ export function StageWebGL({
   useEffect(() => {
     controllerRef.current?.setDragEnabled(dragEnabled);
   }, [dragEnabled]);
+
+  useEffect(() => {
+    controllerRef.current?.setSpyglass(spyglass);
+    if (!spyglass) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setSpyglass(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [spyglass]);
 
   const handleGoLive = (): void => {
     setLive(true);
@@ -1624,6 +1792,31 @@ export function StageWebGL({
               >
                 {skyPreset === "auto" ? `Auto · ${hud.weatherLabel}` : activeSkyLabel}
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setJournalOpen(false);
+                  setSpyglass((on) => !on);
+                }}
+                aria-pressed={spyglass}
+                aria-label={spyglass ? "Back to the desk" : "Look closer at Vapor Town"}
+                title={
+                  spyglass
+                    ? "Back to the desk (Esc)"
+                    : "Look closer at Vapor Town, the village on the island"
+                }
+                style={{
+                  ...HUD_PILL,
+                  border: spyglass
+                    ? "1px solid rgba(255, 204, 136, 0.65)"
+                    : "1px solid rgba(255, 255, 255, 0.16)",
+                  backgroundColor: "rgba(22, 28, 38, 0.92)",
+                  color: spyglass ? "#ffe4ba" : "#dbeafe",
+                  padding: "3px 8px",
+                }}
+              >
+                Town
+              </button>
               {journal ? (
                 <button
                   type="button"
@@ -1648,6 +1841,29 @@ export function StageWebGL({
               ) : null}
             </>
           )}
+          {spyglass && !journalOpen ? (
+            <div
+              role="status"
+              aria-live="polite"
+              data-town-caption
+              style={{
+                position: "absolute",
+                left: 0,
+                bottom: "calc(100% + 8px)",
+                maxWidth: "min(520px, calc(100vw - 28px))",
+                padding: "5px 10px",
+                borderRadius: "999px",
+                border: "1px solid rgba(255, 255, 255, 0.20)",
+                backgroundColor: "rgba(13, 16, 23, 0.88)",
+                color: "#dbeafe",
+                fontSize: "11px",
+                lineHeight: 1.4,
+                whiteSpace: "normal",
+              }}
+            >
+              {townLine}
+            </div>
+          ) : null}
           {journal && journalOpen ? (
             <div
               id={journalId}

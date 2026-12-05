@@ -95,6 +95,22 @@ function pathPoint(path: ShorePath, s: number, out: THREE.Vector3): THREE.Vector
   );
 }
 
+/** Where the islander's cabin and campfire stand, for the town that grew up around them. */
+export function islanderLandmarks(): {
+  readonly cabin: { readonly x: number; readonly z: number };
+  readonly fire: { readonly x: number; readonly y: number; readonly z: number };
+} {
+  const path = surveyShorePath();
+  const [cx, cz] = PINE_ISLAND_CENTER;
+  const cabinAt = pathPoint(path, ISLANDER_CABIN, new THREE.Vector3());
+  const inland = new THREE.Vector2(cx - cabinAt.x, cz - cabinAt.z).normalize();
+  const fire = pathPoint(path, ISLANDER_FIRE, new THREE.Vector3());
+  return {
+    cabin: { x: cabinAt.x + inland.x * 7.5, z: cabinAt.z + inland.y * 7.5 },
+    fire: { x: fire.x, y: fire.y, z: fire.z },
+  };
+}
+
 export function buildIslander(): IslanderAssembly {
   const group = new THREE.Group();
   group.name = "Islander";
@@ -226,6 +242,7 @@ export function buildIslander(): IslanderAssembly {
     secondWindow: false,
     pennant: false,
     garden: 0,
+    town: 0,
   };
   const applyGrowth = (): void => {
     cairnStones.forEach((stone, i) => {

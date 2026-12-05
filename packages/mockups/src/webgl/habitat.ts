@@ -532,6 +532,8 @@ export interface HabitatGrowth {
   readonly pennant: boolean;
   /** The garden beside the cabin, 0 to 1, over three weeks since the first visit. */
   readonly garden: number;
+  /** How far Vapor Town has grown: a new building is finished every other day visited, up to three. */
+  readonly town: number;
 }
 
 export function habitatGrowth(state: HabitatState): HabitatGrowth {
@@ -543,6 +545,7 @@ export function habitatGrowth(state: HabitatState): HabitatGrowth {
     secondWindow: days >= 3,
     pennant: days >= 5,
     garden: clamp(ageDays / 21, 0, 1),
+    town: Math.min(3, Math.floor(days / 2)),
   };
 }
 
@@ -565,6 +568,9 @@ const SIGHTING_NAMES: Readonly<Record<string, string>> = {
   aurora: "the aurora",
   storm: "a squall with lightning",
   meteors: "a meteor shower",
+  market: "market day in the square",
+  festival: "the full-moon festival",
+  fleet: "the fishing boats putting out",
 };
 
 export interface HabitatJournal {
@@ -591,6 +597,7 @@ export function describeHabitat(state: HabitatState): HabitatJournal {
   if (growth.secondWindow) grown.push("a second lit window");
   if (growth.pennant) grown.push("a pennant on the sloop");
   if (growth.garden > 0.05) grown.push("a garden coming up by the cabin");
+  if (growth.town > 0) grown.push(`${plural(growth.town, "new house", "new houses")} in Vapor Town`);
   lines.push(grown.length > 0 ? `So far: ${grown.join(", ")}.` : "The island is as you found it.");
 
   const next =
@@ -600,9 +607,11 @@ export function describeHabitat(state: HabitatState): HabitatJournal {
         ? "a second window in the cabin"
         : !growth.pennant
           ? "a pennant on the sloop"
-          : growth.cairnStones < 9
-            ? "another stone on the cairn"
-            : null;
+          : growth.town < 3
+            ? "the house going up in Vapor Town"
+            : growth.cairnStones < 9
+              ? "another stone on the cairn"
+              : null;
   if (next) lines.push(`Come back another day: ${next} is next.`);
 
   const seen = Object.entries(state.sightings)

@@ -8,7 +8,7 @@
  *
  *   node scripts/seascape-capture.mjs --out=DIR [--shots=SPECS] [--width=1440]
  *     [--height=900] [--dpr=1] [--clip=x,y,w,h] [--wait=1200] [--software-webgl]
- *     [--habitat-days=N] [--journal] [--touch]
+ *     [--habitat-days=N] [--journal] [--touch] [--town]
  *
  * SPECS is a comma-separated list of name@hour[:sea[:sky]], for example
  *   --shots=sunset@19.68:moderate:clear,fog@7.2:calm:fog
@@ -17,7 +17,8 @@
  * Without --shots it captures the six presets plus fog and storm.
  * --habitat-days=N seeds the browser's habitat record as a visitor who has come
  * by on N earlier days, so the island's accumulated things show; --journal
- * opens the island journal before each shot; --touch emulates a phone.
+ * opens the island journal before each shot; --touch emulates a phone;
+ * --town takes the closer view of Vapor Town.
  * Serves apps/web/dist/client itself unless VAPOR_URL names a running server.
  */
 import assert from "node:assert/strict";
@@ -57,6 +58,7 @@ const dpr = Number(arg("dpr", softwareWebGL ? "0.5" : "1"));
 const waitMs = Number(arg("wait", "1200"));
 const habitatDays = Number(arg("habitat-days", "0"));
 const openJournal = process.argv.includes("--journal");
+const townView = process.argv.includes("--town");
 const touch = process.argv.includes("--touch");
 const clipArg = arg("clip", "");
 const clip = clipArg
@@ -197,6 +199,13 @@ try {
     await showcase.getByRole("button", { name: /^Island journal/ }).click();
   }
 
+  if (townView) {
+    await page.waitForFunction(() => window.__VAPOR_SEASCAPE_DEBUG__?.town?.() !== null, null, {
+      timeout: timeoutMs,
+    });
+    await page.evaluate(() => window.__VAPOR_SEASCAPE_DEBUG__.setSpyglass(true));
+  }
+
   const report = [];
   for (const shot of shots) {
     const telemetry = await page.evaluate(
@@ -219,7 +228,8 @@ try {
         for (let i = 0; i < 3; i++) {
           await new Promise((r) => requestAnimationFrame(r));
         }
-        return window.__VAPOR_SEASCAPE_TELEMETRY__ ?? null;
+        const telemetry = window.__VAPOR_SEASCAPE_TELEMETRY__ ?? null;
+        return telemetry && { ...telemetry, town: window.__VAPOR_SEASCAPE_DEBUG__.town?.() ?? null };
       },
       { cfg: shot, refMs: REFERENCE_WORLD_DAY_MS, settleMs: waitMs },
     );
@@ -251,7 +261,12 @@ try {
     const t = r.telemetry;
     console.log(
       `${r.name.padEnd(14)} ${t?.formattedClock ?? "--:--"} ${String(t?.phaseLabel ?? "").padEnd(18)} ` +
-        `frame ${t?.emaFrameMs ?? "?"}ms calls ${t?.drawCalls ?? "?"} tris ${t?.triangles ?? "?"}`,
+        `frame ${t?.emaFrameMs ?? "?"}ms calls ${t?.drawCalls ?? "?"} tris ${t?.triangles ?? "?"}` +
+        (t?.town
+          ? ` · town ${t.town.outdoors}/${t.town.villagers} out, ${t.town.boatsOut} boats, ` +
+            `${t.town.lampsLit} lamps, ${t.town.windowsLit} lit houses` +
+            `${t.town.marketDay ? ", market" : ""}${t.town.festival ? ", festival" : ""}`
+          : ""),
     );
   }
   if (warnings.length) console.log(`warnings:\n  ${warnings.slice(0, 12).join("\n  ")}`);

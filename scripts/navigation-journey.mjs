@@ -468,6 +468,25 @@ async function mockupOrbit(page) {
   await page.keyboard.press("Escape");
   await journal.waitFor({ state: "hidden", ...graphicsWait });
   assert.equal(await journalBtn.getAttribute("aria-expanded"), "false", "A closed journal must say so.");
+  // The spyglass: a closer look at Vapor Town, with a line saying what is going on there.
+  const townBtn = coastalControls.getByRole("button", { name: "Look closer at Vapor Town", exact: true });
+  await townBtn.click(graphicsWait);
+  const townCaption = coastalControls.locator("[data-town-caption]");
+  await townCaption.waitFor(graphicsWait);
+  await page.waitForFunction(
+    () => /^Vapor Town · /.test(document.querySelector("[data-town-caption]")?.textContent ?? ""),
+    undefined,
+    graphicsWait,
+  );
+  const deskBtn = coastalControls.getByRole("button", { name: "Back to the desk", exact: true });
+  assert.equal(await deskBtn.getAttribute("aria-pressed"), "true", "The closer view must say it is on.");
+  const townNow = await page.evaluate(() => window.__VAPOR_SEASCAPE_DEBUG__.town());
+  assert.ok(townNow && townNow.villagers >= 30, "Vapor Town must have its people.");
+  await inspect(page, townCaption, "desktop-town-caption");
+  // Escape is the way back to the desk.
+  await page.keyboard.press("Escape");
+  await townCaption.waitFor({ state: "hidden", ...graphicsWait });
+  assert.equal(await townBtn.getAttribute("aria-pressed"), "false", "Escape must return to the desk.");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("vapor.habitat") ?? "null"));
   assert.ok(stored && stored.v === 1 && stored.visits === 1 && stored.daysSeen === 1,
     "The visit must be recorded in the browser's habitat record.");
