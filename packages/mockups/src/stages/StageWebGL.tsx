@@ -39,6 +39,10 @@ interface PresetSpherical {
 type QualityTier = "low" | "high";
 
 const STUDIO_BG_HEX = "#e6b88e";
+// Leave touch and short viewports scrollable; roomy mouse/trackpad layouts
+// reveal the draggable scene immediately. Zoom is disabled, so wheels scroll.
+const ROOMY_DESKTOP_ORBIT =
+  "(min-width: 1100px) and (min-height: 800px) and (pointer: fine)";
 
 const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
 
@@ -131,11 +135,30 @@ export function StageWebGL({
 
   const [shouldInit, setShouldInit] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [dragEnabled, setDragEnabled] = useState(!requireDragToggle);
-  const dragEnabledRef = useRef<boolean>(!requireDragToggle);
+  const orbitChoiceRef = useRef<boolean | null>(null);
+  const [dragEnabled, setDragEnabled] = useState(
+    () => !requireDragToggle ||
+      (typeof window !== "undefined" && window.matchMedia(ROOMY_DESKTOP_ORBIT).matches),
+  );
+  const dragEnabledRef = useRef<boolean>(dragEnabled);
   dragEnabledRef.current = dragEnabled;
+
+  useEffect(() => {
+    if (!requireDragToggle) {
+      setDragEnabled(true);
+      return;
+    }
+    const roomyDesktop = window.matchMedia(ROOMY_DESKTOP_ORBIT);
+    const updateDefault = () => {
+      setDragEnabled(roomyDesktop.matches && orbitChoiceRef.current !== false);
+    };
+    updateDefault();
+    roomyDesktop.addEventListener("change", updateDefault);
+    return () => roomyDesktop.removeEventListener("change", updateDefault);
+  }, [requireDragToggle]);
 
   // Viewport-proximity deferred mount: avoid blocking main thread until user scrolls near stage
   useEffect(() => {
@@ -316,6 +339,8 @@ export function StageWebGL({
     let dprEvalElapsed = 0;
     let disposed = false;
     let lastUploadedKey = "";
+    let sceneAssembled = false;
+    let completeFrameRendered = false;
 
     const stopLoop = (): void => {
       if (rafId !== null) {
@@ -387,6 +412,10 @@ export function StageWebGL({
 
       volumetricVapor?.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
+      if (sceneAssembled && !completeFrameRendered) {
+        completeFrameRendered = true;
+        setSceneReady(true);
+      }
 
       rafId = requestAnimationFrame(tick);
     };
@@ -440,6 +469,7 @@ export function StageWebGL({
       threeScene.add(windTree.group);
 
       renderer.shadowMap.needsUpdate = true;
+      sceneAssembled = true;
       startLoop();
     };
 
@@ -632,6 +662,7 @@ export function StageWebGL({
     <div
       ref={containerRef}
       className={className}
+      aria-busy={!sceneReady && !webglError}
       style={{
         position: "relative",
         width: "100%",
@@ -704,8 +735,11 @@ export function StageWebGL({
               ? "Disable 3D drag orbit to scroll page"
               : "Enable 3D drag orbit"
           }
-          title={dragEnabled ? "Lock scroll (exit 3D drag)" : "Drag to orbit 3D view"}
-          onClick={() => setDragEnabled((prev) => !prev)}
+          title={dragEnabled ? "Finish orbiting" : "Drag to orbit 3D view"}
+          onClick={() => setDragEnabled((prev) => {
+            orbitChoiceRef.current = !prev;
+            return !prev;
+          })}
           style={{
             position: "absolute",
             top: "14px",

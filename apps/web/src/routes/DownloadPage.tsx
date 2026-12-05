@@ -27,7 +27,7 @@ export function DownloadPage() {
         <div className="section-head">
           <h1 className="section-title">Install Vapor on your machine.</h1>
           <p className="section-lead">
-            No account required, zero telemetry. Prebuilt binaries ship for
+            Local tools work without a Vapor account. Prebuilt binaries ship for
             macOS ARM64, Linux x86_64, and Linux ARM64.
           </p>
         </div>

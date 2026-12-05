@@ -63,6 +63,32 @@ jobs:
         run: npm run build
       - name: Enforce performance & bundle budgets
         run: npm run budgets
+      - name: Provision pinned navigation browser
+        run: npx --no-install playwright-core install --with-deps chromium
+      - name: Verify open navigation, recovery and responsive interactions
+        env:
+          VAPOR_URL: http://127.0.0.1:4173
+          RA_WALK_DIR: ${{ runner.temp }}/navigation-journey
+        run: |
+          PORT=4173 node scripts/serve-cloud-journeys.mjs > "$RUNNER_TEMP/navigation-server.log" 2>&1 &
+          navigation_server_pid=$!
+          trap 'kill "$navigation_server_pid"; wait "$navigation_server_pid" || true' EXIT
+          node --input-type=module -e '
+            for (let attempt = 0; ; attempt += 1) {
+              try { const response = await fetch(process.env.VAPOR_URL); if (response.ok) break; } catch {}
+              if (attempt >= 50) throw new Error("Navigation fixture server did not start.");
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+          '
+          npm run test:navigation
+      - name: Keep navigation failure checkpoints
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.4.3
+        with:
+          name: navigation-journey
+          path: ${{ runner.temp }}/navigation-journey
+          if-no-files-found: ignore
+          retention-days: 7
 
   pbt:
     name: Property-based tests

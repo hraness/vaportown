@@ -5,6 +5,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  redirect,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
 import { Guides } from "./components/Guides";
@@ -19,9 +20,6 @@ const BuildlogPage = lazy(() =>
 const DocsPage = lazy(() =>
   import("./routes/DocsPage").then((m) => ({ default: m.DocsPage })),
 );
-const LabPage = lazy(() =>
-  import("./routes/LabPage").then((m) => ({ default: m.LabPage })),
-);
 const BrowserPage = lazy(() =>
   import("./routes/BrowserPage").then((m) => ({ default: m.BrowserPage })),
 );
@@ -30,15 +28,6 @@ const RouterPage = lazy(() =>
 );
 const DispatchPage = lazy(() =>
   import("./routes/DispatchPage").then((m) => ({ default: m.DispatchPage })),
-);
-const UpdatesPage = lazy(() =>
-  import("./routes/UpdatesPage").then((m) => ({ default: m.UpdatesPage })),
-);
-const VisionPage = lazy(() =>
-  import("./routes/VisionPage").then((m) => ({ default: m.VisionPage })),
-);
-const ChangelogPage = lazy(() =>
-  import("./routes/ChangelogPage").then((m) => ({ default: m.ChangelogPage })),
 );
 const DownloadPage = lazy(() =>
   import("./routes/DownloadPage").then((m) => ({ default: m.DownloadPage })),
@@ -127,12 +116,6 @@ const docsSlugRoute = createRoute({
   },
 });
 
-const labRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/lab",
-  component: LabPage,
-});
-
 const browserRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/browser",
@@ -142,7 +125,9 @@ const browserRoute = createRoute({
 const vaporBrowserRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vapor-browser",
-  component: BrowserPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/browser", replace: true });
+  },
 });
 
 const routerRoute = createRoute({
@@ -160,19 +145,25 @@ const dispatchRoute = createRoute({
 const updatesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/updates",
-  component: UpdatesPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/buildlog", replace: true });
+  },
 });
 
 const visionRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vision",
-  component: VisionPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/", replace: true });
+  },
 });
 
 const changelogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/changelog",
-  component: ChangelogPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/buildlog", replace: true });
+  },
 });
 
 const downloadRoute = createRoute({
@@ -226,7 +217,6 @@ const routeTree = rootRoute.addChildren([
   docsIndexRoute,
   docsSlugRoute,
   buildlogRoute,
-  labRoute,
   updatesRoute,
   visionRoute,
   changelogRoute,

@@ -11,7 +11,7 @@
 <h1 align="center">vapor.town</h1>
 
 <p align="center">
-  Website, documentation, updates, and deterministic mockup studio for the Vapor suite.
+  Website, documentation, and build history for the Vapor suite.
   <br />
   <a href="#about">About</a>
   ·
@@ -19,14 +19,12 @@
   ·
   <a href="https://vapor.town/docs/getting-started">Documentation</a>
   ·
-  <a href="https://vapor.town/updates">Updates</a>
-  ·
-  <a href="https://vapor.town/vision">Vision</a>
+  <a href="https://vapor.town/buildlog">Buildlog</a>
 </p>
 
 ## About
 
-`vaportown` is the public source repository for [vapor.town](https://vapor.town), serving the Vapor landing page, documentation (both HTML and machine-readable `/docs/*.md` + `/llms.txt`), editorial updates, vision, changelog, download surface, and the deterministic 2D/3D mockup studio (`/lab`).
+`vaportown` is the public source repository for [vapor.town](https://vapor.town), serving the Vapor product pages, documentation (both HTML and machine-readable `/docs/*.md` + `/llms.txt`), Buildlog, downloads, pricing, and account/device management. The landing page uses the shared deterministic 2D/3D mockup engine.
 
 It is built on React 19, TanStack Router, Vite, and Cloudflare Workers + D1, with strict workspace boundaries and a fast, multi-layer verification pyramid.
 
@@ -39,7 +37,7 @@ packages/db/          Drizzle ORM schemas, additive D1 SQL migrations, and 100-p
 packages/adapters/    Thin Cloudflare runtime adapters (D1, Email Service, WebAuthn/Passkeys)
 packages/ui/          Shared React Aria accessible UI primitives (@vaportown/ui)
 packages/mockups/     Deterministic 2D & WebGL Rex/TUI mockup engine (@vaportown/mockups)
-apps/web/             Single-Worker app (landing, /updates, /vision, /changelog, /download, /docs, /lab)
+apps/web/             Single-Worker app (products, docs, buildlog, downloads, pricing, account/device)
 specs/tla/            TLA+ protocol models checked by TLC
 specs/lean/           Lean 4 algebraic proofs (zero Mathlib) + differential JSON oracle
 ```
