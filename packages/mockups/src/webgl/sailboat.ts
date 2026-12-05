@@ -466,8 +466,8 @@ export function buildSailboat(qualityTier: "low" | "high" = "high"): SailboatAss
     const gravity: Vec3 = [-Math.sin(roll) * 9, -Math.cos(roll) * 9, 0];
     if (!settled) {
       // Fill the sails before the first frame so a still image shows them drawing.
-      mainCloth.settle(2.5, wind, gravity);
-      jibCloth.settle(2.5, wind, gravity);
+      mainCloth.settle(1.2, wind, gravity);
+      jibCloth.settle(1.2, wind, gravity);
       settled = true;
     } else if (dt > 0) {
       mainCloth.advance(dt, wind, gravity);

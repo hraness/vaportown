@@ -84,6 +84,47 @@ describe("sailcloth XPBD solver (PBT)", () => {
     );
   });
 
+  it("follows its corners when the rig moves, as it does on a boat that heels and tacks", () => {
+    fc.assert(
+      fc.property(
+        wind,
+        fc.array(
+          fc.tuple(
+            fc.double({ min: -1.2, max: 1.2, noNaN: true, noDefaultInfinity: true }),
+            fc.double({ min: -0.4, max: 0.4, noNaN: true, noDefaultInfinity: true }),
+          ),
+          { minLength: 1, maxLength: 30 },
+        ),
+        ([wx, wz], moves) => {
+          const cloth = new SailCloth(MAINSAIL);
+          let tack: Vec3 = MAINSAIL.tack;
+          let head: Vec3 = MAINSAIL.head;
+          let clew: Vec3 = MAINSAIL.clew;
+          for (const [boom, heel] of moves) {
+            // Swing the boom about the mast and lean the mast over.
+            tack = [Math.sin(heel) * 3.7, Math.cos(heel) * 3.7, 0.9];
+            head = [Math.sin(heel) * 18.9, Math.cos(heel) * 18.9, 1.0];
+            clew = [Math.sin(boom) * 6.9 + Math.sin(heel) * 3.8, Math.cos(heel) * 3.8, 0.9 - Math.cos(boom) * 6.9];
+            cloth.setCorners(tack, head, clew);
+            cloth.advance(1 / 30, [wx, 0, wz], GRAVITY);
+          }
+          for (const value of cloth.positions) assert.ok(Number.isFinite(value));
+          const across = cloth.cols + 1;
+          const at = (index: number): Vec3 => [
+            cloth.positions[index * 3]!,
+            cloth.positions[index * 3 + 1]!,
+            cloth.positions[index * 3 + 2]!,
+          ];
+          const near = (a: Vec3, b: Vec3): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-3;
+          assert.ok(near(at(0), tack));
+          assert.ok(near(at(cloth.rows * across), head));
+          assert.ok(near(at(cloth.cols), clew));
+        },
+      ),
+      { numRuns: 25 },
+    );
+  });
+
   it("takes whole substeps and never more than its cap for one call", () => {
     fc.assert(
       fc.property(fc.double({ min: 0, max: 5, noNaN: true }), (dt) => {

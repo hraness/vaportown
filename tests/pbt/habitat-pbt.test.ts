@@ -15,10 +15,15 @@ import {
   seaLifeAt,
   serializeHabitat,
   setTrait,
+  storedHabitatVersion,
   type HabitatState,
 } from "../../packages/mockups/src/webgl/habitat.ts";
 
-const worldMs = fc.double({ min: 0, max: 4e12, noNaN: true, noDefaultInfinity: true });
+// Island instants spread evenly from 1970 to 2096 (fc.double would put nearly
+// all of them in the first millisecond of 1970).
+const worldMs = fc
+  .noBias(fc.integer({ min: 0, max: 2 ** 31 - 1 }))
+  .map((n) => Math.round((n / (2 ** 31 - 1)) * 4e12));
 const DAY = 86_400_000;
 
 function assertValid(state: HabitatState): void {
@@ -100,9 +105,35 @@ describe("habitat record (PBT)", () => {
     );
   });
 
+  it("refuses a newer record's version only by telling the host, and never earns days from a clock set back", () => {
+    assert.equal(storedHabitatVersion('{"v":2,"visits":3}'), 2);
+    assert.equal(storedHabitatVersion({ v: 1 }), 1);
+    for (const raw of [null, "not json", "[]", '{"v":"2"}', '{"v":-1}', { v: Number.NaN }]) {
+      assert.equal(storedHabitatVersion(raw), 0);
+    }
+    // Day 10, then the clock goes back a day, then forward again: still two days seen at most.
+    let state = recordVisit(newHabitat(10 * DAY), 10 * DAY);
+    state = recordVisit(state, 9 * DAY);
+    state = recordVisit(state, 10 * DAY);
+    assert.equal(state.daysSeen, 1);
+    assert.equal(state.visits, 3);
+    state = recordVisit(state, 11 * DAY);
+    assert.equal(state.daysSeen, 2);
+  });
+
   it("ignores hostile keys instead of polluting the record", () => {
     const state = recordSighting(newHabitat(0), "__proto__", 5);
     assert.deepEqual(state.sightings, {});
+    for (const key of ["constructor", "toString", "hasOwnProperty", "valueOf"]) {
+      assert.deepEqual(recordSighting(newHabitat(0), key, 5).sightings, {});
+      assert.deepEqual(setTrait(newHabitat(0), key, 1).traits, {});
+    }
+    const inherited = parseHabitat('{"visits":1,"sightings":{"constructor":{"count":1},"toString":{"count":2},"whale":{"count":1}}}', 0);
+    assert.deepEqual(Object.keys(inherited.sightings), ["whale"]);
+    assert.ok(describeHabitat(inherited).lines.every((line) => !line.includes("function")));
+    // A stored record cannot make the trait table grow without bound.
+    const many = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`t${i}`, i]));
+    assert.ok(Object.keys(parseHabitat({ traits: many }, 0).traits).length <= 64);
     const parsed = parseHabitat('{"traits":{"__proto__":{"x":1},"ok":true},"sightings":{"whale":{"count":-4}}}', 0);
     assert.deepEqual(parsed.traits, { ok: true });
     assert.deepEqual(parsed.sightings, {});
@@ -117,8 +148,9 @@ describe("islander and sea life schedules (PBT)", () => {
         const a = islanderAt(t);
         const b = islanderAt(t + 1000);
         assert.ok(a.pathPosition >= 0 && a.pathPosition <= 1);
-        // One second of island time moves them at most a stride or two.
-        assert.ok(Math.abs(a.pathPosition - b.pathPosition) < 0.012);
+        // One second of island time moves them at most a brisk stride (the
+        // fastest leg of the day covers 0.0151 of the path a second).
+        assert.ok(Math.abs(a.pathPosition - b.pathPosition) < 0.017);
         for (const v of [a.fire, a.cabinLight, a.smoke]) assert.ok(v >= 0 && v <= 1);
         assert.equal(a.outside, a.activity !== "indoors");
         if (a.carriesLantern) assert.ok(a.outside);

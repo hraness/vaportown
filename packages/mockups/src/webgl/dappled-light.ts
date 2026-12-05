@@ -1849,7 +1849,7 @@ export function buildDappledStudioEnvironment(
             void main() {
               if (uGlow <= 0.005) discard;
               float r = length(vUv);
-              float falloff = exp(-r * r * 3.8) * smoothstep(1.0, 0.15, r);
+              float falloff = exp(-r * r * 3.8) * (1.0 - smoothstep(0.15, 1.0, r));
               gl_FragColor = vec4(vec3(1.0, 0.64, 0.28) * uGlow * falloff, falloff * uGlow);
             }
           `,

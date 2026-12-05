@@ -20,6 +20,14 @@ import {
 
 const SEA_PRESET_IDS: readonly SeaStatePreset[] = SEA_STATE_PRESETS.map((p) => p.id);
 
+/**
+ * A number spread evenly over a range. fc.double is spread evenly over bit
+ * patterns instead, which for a range starting at zero puts nearly every
+ * sample within a millisecond of zero: no use for "at any time of any day".
+ */
+const uniform = (min: number, max: number): fc.Arbitrary<number> =>
+  fc.noBias(fc.integer({ min: 0, max: 2 ** 31 - 1 })).map((n) => min + (n / (2 ** 31 - 1)) * (max - min));
+
 describe("seascape-sim physical invariants (PBT)", () => {
   it("preserves unit vectors, bounded radiometric weights, and finite outputs for all inputs", () => {
     fc.assert(
@@ -102,7 +110,7 @@ describe("seascape-sim physical invariants (PBT)", () => {
   it("is continuous from moment to moment across whole days, midnight included", () => {
     fc.assert(
       fc.property(
-        fc.double({ min: -72, max: 72, noNaN: true, noDefaultInfinity: true }),
+        uniform(-72, 72),
         (hoursFromReference) => {
           const t = REFERENCE_WORLD_DAY_MS + hoursFromReference * MS_PER_HOUR;
           const a = evaluateSeascapeAt(t, 10.0, "auto", "auto");
@@ -123,7 +131,7 @@ describe("seascape-sim physical invariants (PBT)", () => {
   it("keeps weather, lunar phase and sky rotation in range at any island time", () => {
     fc.assert(
       fc.property(
-        fc.double({ min: -4e11, max: 4e12, noNaN: true, noDefaultInfinity: true }),
+        uniform(-4e11, 4e12),
         fc.constantFrom("auto", "clear", "mist", "fog", "storm") as fc.Arbitrary<SkyPreset>,
         (worldMs, sky) => {
           const s = evaluateSeascapeAt(worldMs, 3.0, "auto", sky);
@@ -151,7 +159,7 @@ describe("seascape-sim physical invariants (PBT)", () => {
   it("finds each time preset at or after the asking time, with its promise kept", () => {
     fc.assert(
       fc.property(
-        fc.double({ min: 0, max: 400, noNaN: true, noDefaultInfinity: true }),
+        uniform(0, 400),
         fc.constantFrom("dawn", "noon", "sunset", "dusk") as fc.Arbitrary<TimePresetId>,
         (daysOn, id) => {
           const from = REFERENCE_WORLD_DAY_MS + daysOn * 24 * MS_PER_HOUR;

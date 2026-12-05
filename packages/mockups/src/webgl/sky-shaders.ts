@@ -67,6 +67,10 @@ ${LUNAR_RAYS.map(([, , len, b]) => `  vec2(${(len * DEG).toFixed(4)}, ${b.toFixe
 export const SKY_NOISE_GLSL = /* glsl */ `
 const float PI = 3.14159265359;
 
+float sq(float x) {
+  return x * x;
+}
+
 float hash21(vec2 p) {
   p = fract(p * vec2(234.34, 435.345));
   p += dot(p, p + 34.23);
@@ -139,9 +143,10 @@ float fbmCirrus(vec2 p) {
   return value;
 }
 
-vec2 cloudWind(vec2 windDir, float windSpeed, float time) {
-  return normalize(windDir + vec2(1e-5, 0.0)) * (0.0008 + windSpeed * 0.00075) * time;
-}
+// How far the wind has carried the cloud fields. It is summed frame by frame
+// on the CPU: multiplying the wind by the elapsed time would make every gust
+// shove the whole sky back and forth, further the longer the page stays open.
+uniform vec2 uCloudDrift;
 
 // High cirrus opacity along a view direction.
 float cirrusField(vec3 dir, vec2 wind, float cover) {
@@ -236,7 +241,7 @@ float lunarRelief(vec3 p) {
     float size = 0.20 + 0.30 * hash31(c + 11.7);
     float d = length(f - vec3(float(k), float(k), 0.0) - o) / size;
     // Raised rim at d = 1, floor below the surrounding plain inside.
-    bowl = min(bowl, smoothstep(0.0, 0.85, d) - 0.35 * exp(-pow((d - 1.0) * 5.0, 2.0)));
+    bowl = min(bowl, smoothstep(0.0, 0.85, d) - 0.35 * exp(-sq((d - 1.0) * 5.0)));
   }
   return h + (1.0 - bowl) * -0.55 + noise3D(p * 41.0) * 0.12;
 }
@@ -365,7 +370,7 @@ void main() {
   // Belt of Venus and the Earth's shadow rising opposite the sun.
   float antiSolar = 1.0 - sunAzimuth;
   float earthShadowTop = clamp(-sunDir.y * 1.65 + 0.03, 0.0, 0.24);
-  float beltBand = exp(-pow((upT - (earthShadowTop + 0.055)) / 0.055, 2.0)) * pow(antiSolar, 1.4);
+  float beltBand = exp(-sq((upT - (earthShadowTop + 0.055)) / 0.055)) * pow(antiSolar, 1.4);
   float earthShadowMask = (1.0 - smoothstep(earthShadowTop - 0.02, earthShadowTop + 0.035, upT)) * pow(antiSolar, 1.2);
   skyTwi = mix(skyTwi, vec3(0.038, 0.052, 0.115), earthShadowMask * 0.65);
   skyTwi += vec3(0.36, 0.16, 0.24) * beltBand * (uGolden * 0.45 + uTwilight * 0.95);
@@ -454,11 +459,11 @@ void main() {
     float galLat = asin(clamp(dot(cel, galPole), -1.0, 1.0));
     float galLon = atan(dot(cel, galEast), dot(cel, galCenter));
 
-    float bandProfile = exp(-pow(galLat / 0.17, 2.0));
-    float coreBulge = exp(-pow(galLon / 0.62, 2.0)) * exp(-pow(galLat / 0.24, 2.0));
+    float bandProfile = exp(-sq(galLat / 0.17));
+    float coreBulge = exp(-sq(galLon / 0.62)) * exp(-sq(galLat / 0.24));
     // The Cygnus star cloud and the brighter inner disk, fading toward the anticentre.
-    float cygnus = exp(-pow((galLon - 1.25) / 0.40, 2.0));
-    float diskFalloff = 0.40 + 0.60 * exp(-pow(galLon / 1.75, 2.0)) + 0.55 * cygnus;
+    float cygnus = exp(-sq((galLon - 1.25) / 0.40));
+    float diskFalloff = 0.40 + 0.60 * exp(-sq(galLon / 1.75)) + 0.55 * cygnus;
 
     if ((bandProfile > 0.01 || coreBulge > 0.01) && uDarkClarity > 0.02) {
       vec3 pSphere = cel * 4.2;
@@ -476,15 +481,15 @@ void main() {
 
       // The Great Rift: dust lanes splitting the band from Cygnus to the centre.
       float riftMeander = (noise3D(qMw * 2.1 + vec3(5.1, 2.7, -1.9)) - 0.5) * 0.085;
-      float riftSpine = exp(-pow((galLat - 0.012 - riftMeander) / 0.050, 2.0));
+      float riftSpine = exp(-sq((galLat - 0.012 - riftMeander) / 0.050));
       float dustFilaments = smoothstep(0.30, 0.72, noise3D(qMw * 4.4 + vec3(-3.2, 6.4, 1.8)) * 0.65 + cloudFine * 0.35);
-      float riftReach = smoothstep(1.75, 1.05, abs(galLon));
+      float riftReach = (1.0 - smoothstep(1.05, 1.75, abs(galLon)));
       float dustTrans = 1.0 - clamp(riftSpine * dustFilaments * 0.90 * riftReach, 0.0, 0.88);
 
       vec3 outerArmCol = vec3(0.090, 0.128, 0.215);
       vec3 coreWarmCol = vec3(0.30, 0.235, 0.170);
       float nebulaCluster = smoothstep(0.78, 0.93, noise3D(qMw * 6.8 + vec3(4.1, -2.3, 3.7)))
-                          * exp(-pow(galLat / 0.10, 2.0));
+                          * exp(-sq(galLat / 0.10));
 
       vec3 mwLight = mix(outerArmCol, coreWarmCol, clamp(coreBulge * 1.3, 0.0, 1.0));
       mwLight += vec3(0.13, 0.050, 0.080) * nebulaCluster * (0.3 + 0.7 * cygnus);
@@ -545,7 +550,7 @@ void main() {
         float projSun = dot(satEarthPos, sunDir);
         float perpSunSq = dot(satEarthPos, satEarthPos) - projSun * projSun;
         float inSunlight = projSun > 0.0 ? 1.0 : smoothstep(RE * RE * 0.985, RE * RE * 1.025, perpSunSq);
-        float pinpoint = smoothstep(0.0013, 0.0003, satAngDist);
+        float pinpoint = (1.0 - smoothstep(0.0003, 0.0013, satAngDist));
         sky += vec3(0.82, 0.89, 1.0) * pinpoint * inSunlight * uNight * horizonExtinction * 0.9;
       }
     }
@@ -567,15 +572,17 @@ void main() {
     float halo = exp(-moonAngle * 85.0) * 0.50 + exp(-moonAngle * 22.0) * 0.085 + exp(-moonAngle * 6.5) * 0.018;
     sky += vec3(0.62, 0.72, 0.92) * pathTint * halo * haloVis * diskHorizonClip;
 
+    // Disk coordinates for every pixel, so the edge's screen-space derivative
+    // is taken outside the branch that only the disk's pixels enter.
+    vec3 mUp = normalize(uPoleDir - moonDir * dot(uPoleDir, moonDir));
+    vec3 mRight = cross(moonDir, mUp);
+    float squash = 1.0 + 0.16 * lowMoon * lowMoon;
+    vec3 rel = dir - moonDir;
+    rel.y *= squash;
+    vec2 d = vec2(dot(rel, mRight), dot(rel, mUp)) / MOON_RADIUS;
+    float r = length(d);
+    float aa = fwidth(r) * 1.25 + 1e-4;
     if (moonAngle < MOON_RADIUS * 1.25) {
-      vec3 mUp = normalize(uPoleDir - moonDir * dot(uPoleDir, moonDir));
-      vec3 mRight = cross(moonDir, mUp);
-      float squash = 1.0 + 0.16 * lowMoon * lowMoon;
-      vec3 rel = dir - moonDir;
-      rel.y *= squash;
-      vec2 d = vec2(dot(rel, mRight), dot(rel, mUp)) / MOON_RADIUS;
-      float r = length(d);
-      float aa = fwidth(r) * 1.25 + 1e-4;
       float disk = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, r)) * diskHorizonClip * moonUpVis;
       if (disk > 0.001) {
         vec3 moonRadiance = shadeMoon(d / max(r, 1.0), mRight, mUp, moonDir, sunDir);
@@ -589,7 +596,7 @@ void main() {
 
   // --- 5. Clouds --------------------------------------------------------
   if (dir.y > 0.012) {
-    vec2 wind = cloudWind(uWindDir, uWindSpeed, uTime);
+    vec2 wind = uCloudDrift;
     float cloudNightThin = 1.0 - uDarkClarity * 0.58 * (1.0 - uCloudCover);
 
     float cirrusAlpha = cirrusField(dir, wind, uCloudCover) * cloudNightThin;
@@ -611,9 +618,9 @@ void main() {
       float litEdge = clamp((alto.x - densityLit) * 3.8 + 0.42, 0.0, 1.0);
 
       float silverLining = pow(sunCosPos, 5.0) * (1.0 - alto.y * 0.55) * 1.45;
-      float underGlow = smoothstep(0.45, 0.06, dir.y) * (0.35 + 0.65 * sunAzimuth);
+      float underGlow = (1.0 - smoothstep(0.06, 0.45, dir.y)) * (0.35 + 0.65 * sunAzimuth);
       vec3 goldCloud = mix(vec3(0.16, 0.17, 0.29), vec3(0.52, 0.31, 0.39), litEdge * 0.75 + 0.15);
-      goldCloud = mix(goldCloud, vec3(1.72, 0.76, 0.34), clamp(litEdge * underGlow * 0.95 + pow(sunAzimuth, 2.0) * 0.28, 0.0, 1.0));
+      goldCloud = mix(goldCloud, vec3(1.72, 0.76, 0.34), clamp(litEdge * underGlow * 0.95 + sq(sunAzimuth) * 0.28, 0.0, 1.0));
       goldCloud += vec3(2.65, 1.58, 0.80) * silverLining * (0.45 + 0.55 * litEdge);
 
       vec3 dayCloud = mix(vec3(0.52, 0.62, 0.76), vec3(1.12, 1.12, 1.10), litEdge * 0.82 + 0.18);
@@ -630,7 +637,7 @@ void main() {
       if (uLightning.y > 0.003) {
         float flashAz = uLightning.x * 0.62;
         vec3 cellDir = normalize(vec3(sin(flashAz), 0.08, -cos(flashAz)));
-        float nearCell = exp(-pow(length(dir - cellDir) / 0.34, 2.0));
+        float nearCell = exp(-sq(length(dir - cellDir) / 0.34));
         cloudCol += vec3(1.55, 1.70, 2.15) * uLightning.y * (nearCell * (0.60 + 1.0 * alto.x) + 0.12);
       }
       sky = mix(sky, cloudCol, cloudAlpha);
@@ -644,7 +651,7 @@ void main() {
     float slant = az + dir.y * 0.62;
     float cells = smoothstep(0.36, 0.74, noise3D(vec3(slant * 2.4 + 3.1, uTime * 0.006, 5.0)));
     float streaks = 0.50 + 0.50 * noise3D(vec3(slant * 38.0, dir.y * 2.4 - uTime * 0.35, 9.0));
-    float shaft = cells * streaks * smoothstep(0.46, 0.12, dir.y) * smoothstep(-0.01, 0.025, dir.y);
+    float shaft = cells * streaks * (1.0 - smoothstep(0.12, 0.46, dir.y)) * smoothstep(-0.01, 0.025, dir.y);
     vec3 rainCol = sky * 0.40 + vec3(0.95, 1.05, 1.30) * uLightning.y * 0.35 * cells;
     sky = mix(sky, rainCol, shaft * uStorm * 0.78);
   }
@@ -652,7 +659,7 @@ void main() {
   // --- 6. Horizon haze, shared with the sea and the islands ---------------
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.48, 0.36, 0.44), vec3(1.34, 0.65, 0.32), clamp(pow(sunAzimuth, 1.2) * 0.78 + pow(sunCosPos, 3.0) * 0.35, 0.0, 1.0));
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.014, 0.022, 0.044) + vec3(0.028, 0.042, 0.072) * pow(max(moonCos, 0.0), 3.0) * moonUpVis;
 
   vec3 hazeCol = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunEl));
@@ -662,7 +669,7 @@ void main() {
   hazeCol = mix(hazeCol, vec3(hazeLuma) * vec3(0.84, 0.89, 0.98) * (1.0 - 0.3 * uStorm), overcast * mix(0.6, 0.92, uStorm));
 
   if (elev < 0.0) {
-    sky = mix(hazeCol, hazeCol * 0.58, smoothstep(0.0, -0.22, elev));
+    sky = mix(hazeCol, hazeCol * 0.58, (1.0 - smoothstep(-0.22, 0.0, elev)));
   }
 
   // The sun and moon burn through the haze band rather than being painted over by it.
@@ -691,11 +698,9 @@ attribute vec3 aTint;
 
 uniform mat3 uCelToWorld;
 uniform vec3 uMoonDir;
-uniform vec3 uSunDir;
-uniform vec2 uWindDir;
-uniform float uWindSpeed;
 uniform float uCloudCover;
 uniform float uNight;
+uniform float uFog;
 uniform float uDarkClarity;
 uniform float uTime;
 uniform float uPixelScale;
@@ -721,11 +726,13 @@ void main() {
   // The Moon's disk and its glare hide what lies behind and beside it.
   float moonSep = acos(clamp(dot(dir, normalize(uMoonDir)), -1.0, 1.0));
   visible *= smoothstep(0.0125, 0.05, moonSep);
+  // A fog bank hides the stars, the low ones first.
+  visible *= 1.0 - uFog * mix(1.0, 0.75, smoothstep(0.05, 0.6, alt));
 
   // Clouds occlude: the same fields the dome draws, evaluated once per star.
   // (Skipped under a clear sky, where there is next to nothing to hide behind.)
   if (visible > 0.002 && alt > 0.012 && uCloudCover > 0.16) {
-    vec2 wind = cloudWind(uWindDir, uWindSpeed, uTime);
+    vec2 wind = uCloudDrift;
     float cloudNightThin = 1.0 - uDarkClarity * 0.58 * (1.0 - uCloudCover);
     float cover = cirrusField(dir, wind, uCloudCover) * cloudNightThin;
     cover = cover + (1.0 - cover) * clamp(altoField(dir, wind, uCloudCover).y * 0.9 * cloudNightThin, 0.0, 0.94);

@@ -342,7 +342,9 @@ function classifyPhase(
   if (moonElev > 3.0) {
     return { id: "moonlit", label: "Moonlit Bay" };
   }
-  return clockHour >= 3.4 && clockHour <= 5.2
+  // From when the galactic plane rises out of the sea on the left until it
+  // has crossed the view.
+  return clockHour >= 1.5 && clockHour <= 5.2
     ? { id: "midnight", label: "Milky Way Core" }
     : { id: "midnight", label: "Starlit Night" };
 }
@@ -703,7 +705,7 @@ export function evaluateSeascapeState(
     1.75,
   );
 
-  // Sheet lightning inside the offshore squall: irregular, with a double-stroke flicker.
+  // Sheet lightning inside the offshore squall: irregular, a stroke and a return stroke.
   let lightningFlash = 0;
   let lightningBearing = 0;
   if (weather.stormActivity > 0.05) {
@@ -712,7 +714,9 @@ export function evaluateSeascapeState(
     const strikes = hash1(slot * 3.17 + 9.4) < 0.42 + 0.3 * weather.stormActivity;
     const sinceStrike = safeElapsed - slot * slotSec - hash1(slot * 1.31 + 2.2) * slotSec * 0.7;
     if (strikes && sinceStrike >= 0 && sinceStrike < 0.9) {
-      const flicker = 0.62 + 0.38 * Math.sin(sinceStrike * 46.0);
+      // One stroke and one return stroke: two flashes in under a second, with
+      // no faster flicker (the general flash limit is three a second).
+      const flicker = 1;
       const restrike = sinceStrike > 0.28 ? Math.exp(-(sinceStrike - 0.28) * 7.0) * 0.7 : 0;
       lightningFlash = clamp(
         (Math.exp(-sinceStrike * 11.0) + restrike) * flicker * weather.stormActivity,

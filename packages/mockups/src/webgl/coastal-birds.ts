@@ -389,7 +389,7 @@ void main() {
     vec3 blackPrimaries = vec3(0.045, 0.050, 0.062);
 
     if (part > 0.5 && part < 1.5) {
-      albedo = isDorsal ? mix(slateMantle, snowPlumage, smoothstep(0.08, 0.0, chord) * 0.85) : snowPlumage * 0.92;
+      albedo = isDorsal ? mix(slateMantle, snowPlumage, (1.0 - smoothstep(0.0, 0.08, chord)) * 0.85) : snowPlumage * 0.92;
       // Crisp black outer primary wingtips with tiny sub-terminal white mirror
       float primaryMask = smoothstep(0.74, 0.84, span);
       float mirrorSpot = smoothstep(0.91, 0.95, span) * (1.0 - smoothstep(0.96, 0.99, span)) * smoothstep(0.35, 0.70, chord);

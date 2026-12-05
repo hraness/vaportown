@@ -92,6 +92,7 @@ const owned = await openBrowser({
 });
 const errors = [];
 const warnings = [];
+console.log(JSON.stringify({ browser: owned.receipt, softwareWebGL }));
 
 try {
   const context = await owned.browser.newContext({

@@ -410,13 +410,15 @@ async function mockupOrbit(page) {
     const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
     return t && t.keyboardBacklight === 1 && t.bioluminescence > 0.6;
   }, undefined, graphicsWait);
+  // Sea: the glassy and whitecap presets differ whatever the night's own weather is.
   const seaBtn = coastalControls.getByRole("button", { name: /^Cycle sea and wind turbulence/ });
-  const beforeTurb = await page.evaluate(() => window.__VAPOR_SEASCAPE_TELEMETRY__?.waterTurbulence ?? 0);
   await seaBtn.click(graphicsWait);
-  await page.waitForFunction(prev => {
-    const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
-    return t && Math.abs(t.waterTurbulence - prev) > 0.05;
-  }, beforeTurb, graphicsWait);
+  await coastalControls.getByRole("button", { name: /^Cycle sea and wind turbulence \(Glassy/ }).waitFor(graphicsWait);
+  await page.waitForFunction(() => (window.__VAPOR_SEASCAPE_TELEMETRY__?.waterTurbulence ?? 9) < 0.4, undefined, graphicsWait);
+  await seaBtn.click(graphicsWait);
+  await seaBtn.click(graphicsWait);
+  await coastalControls.getByRole("button", { name: /^Cycle sea and wind turbulence \(Whitecap/ }).waitFor(graphicsWait);
+  await page.waitForFunction(() => (window.__VAPOR_SEASCAPE_TELEMETRY__?.waterTurbulence ?? 0) > 1.0, undefined, graphicsWait);
   // Sky: one click leaves the island's own weather for a clear sky.
   const skyBtn = coastalControls.getByRole("button", { name: /^Cycle sky and weather/ });
   await skyBtn.click(graphicsWait);
@@ -437,16 +439,17 @@ async function mockupOrbit(page) {
   await journal.waitFor(graphicsWait);
   assert.match(await journal.innerText(), /Day 1 on the island/, "A first visit is day one.");
   await inspect(page, journal, "desktop-island-journal");
-  await journalBtn.press("Escape");
+  // Escape closes it from anywhere on the page, not only from its button.
+  await page.keyboard.press("Escape");
   await journal.waitFor({ state: "hidden", ...graphicsWait });
+  assert.equal(await journalBtn.getAttribute("aria-expanded"), "false", "A closed journal must say so.");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("vapor.habitat") ?? "null"));
   assert.ok(stored && stored.v === 1 && stored.visits === 1 && stored.daysSeen === 1,
     "The visit must be recorded in the browser's habitat record.");
   // Recovery: the clock returns to live island time at the real rate.
   const goLive = coastalControls.getByRole("button", { name: /^Return to live island time/ });
   await goLive.click(graphicsWait);
-  const liveClock = coastalControls.getByRole("button", { name: /^Island time is live/ });
-  assert.equal(await liveClock.getAttribute("aria-pressed"), "true", "Clock button must return to live island time.");
+  await coastalControls.getByRole("button", { name: /^Island time is live/ }).waitFor(graphicsWait);
   await page.waitForFunction(() => {
     const t = window.__VAPOR_SEASCAPE_TELEMETRY__;
     return t && t.live === true && t.speed === 1;

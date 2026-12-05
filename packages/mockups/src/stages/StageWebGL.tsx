@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useReducer, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -22,6 +22,7 @@ import { buildCoastalBirds } from "../webgl/coastal-birds.js";
 import {
   DOLPHIN_SLOT_MS,
   HABITAT_STORAGE_KEY,
+  HABITAT_VERSION,
   SHIP_SLOT_MS,
   WHALE_SLOT_MS,
   describeHabitat,
@@ -33,6 +34,7 @@ import {
   seaLifeAt,
   serializeHabitat,
   setTrait,
+  storedHabitatVersion,
   type HabitatJournal,
   type HabitatState,
 } from "../webgl/habitat.js";
@@ -134,6 +136,9 @@ const STUDIO_BG_HEX = "#c98b63";
 const ROOMY_DESKTOP_ORBIT =
   "(min-width: 1100px) and (min-height: 800px) and (pointer: fine)";
 const COMPACT_HUD_QUERY = "(max-width: 760px)";
+// A visit is a page load, not a mount: coming back to the home page inside the
+// app (or a development double-mount) is the same visit.
+let visitRecordedThisLoad = false;
 
 const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
 
@@ -345,6 +350,8 @@ export function StageWebGL({
   );
   const [journal, setJournal] = useState<HabitatJournal | null>(null);
   const [journalOpen, setJournalOpen] = useState(false);
+  const journalId = useId();
+  const hudRef = useRef<HTMLDivElement | null>(null);
   const [hud, setHud] = useState<HudReadout>(() => {
     const ms = typeof window === "undefined" ? REFERENCE_WORLD_DAY_MS : localWorldMs();
     return hudFromState(evaluateSeascapeAt(ms, 0, "auto", "auto"), ms);
@@ -363,6 +370,24 @@ export function StageWebGL({
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  // The journal closes on Escape from anywhere and on a press outside the controls.
+  useEffect(() => {
+    if (!journalOpen) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setJournalOpen(false);
+    };
+    const onPointerDown = (event: PointerEvent): void => {
+      if (event.target instanceof Node && hudRef.current?.contains(event.target)) return;
+      setJournalOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  }, [journalOpen]);
 
   useEffect(() => {
     const roomyDesktop = window.matchMedia(ROOMY_DESKTOP_ORBIT);
@@ -497,55 +522,103 @@ export function StageWebGL({
     // The visitor's habitat record: read once, counted as a visit, and added to
     // whenever something rare happens while they are watching. Held hours used
     // for inspection never write to it.
-    const readHabitat = (): HabitatState => {
+    let islandLife: IslandLifeAssembly | null = null;
+    // The visitor's record. Another tab may be writing it too, so every change
+    // starts from what storage holds now; a record from a newer version of this
+    // page is read but never written back, because this code would drop what it
+    // does not know.
+    let habitatWritable = true;
+    let habitat: HabitatState = newHabitat(localWorldMs());
+    const loadHabitat = (): HabitatState => {
       try {
-        return parseHabitat(window.localStorage.getItem(HABITAT_STORAGE_KEY), localWorldMs());
+        const raw = window.localStorage.getItem(HABITAT_STORAGE_KEY);
+        if (raw === null) {
+          habitatWritable = true;
+          return habitat;
+        }
+        habitatWritable = storedHabitatVersion(raw) <= HABITAT_VERSION;
+        return parseHabitat(raw, localWorldMs());
       } catch {
-        return newHabitat(localWorldMs());
+        return habitat;
       }
     };
-    const writeHabitat = (next: HabitatState): void => {
-      try {
-        window.localStorage.setItem(HABITAT_STORAGE_KEY, serializeHabitat(next));
-      } catch {
-        // Storage can be unavailable (private mode, quota): the island still runs.
-      }
+    const publishHabitat = (): void => {
+      setJournal(describeHabitat(habitat));
+      islandLife?.setGrowth(habitatGrowth(habitat));
     };
-    let habitat = readHabitat();
-    if (!isFrozen) {
-      habitat = recordVisit(habitat, localWorldMs());
-      writeHabitat(habitat);
+    const changeHabitat = (change: (current: HabitatState) => HabitatState): void => {
+      habitat = change(loadHabitat());
+      if (habitatWritable) {
+        try {
+          window.localStorage.setItem(HABITAT_STORAGE_KEY, serializeHabitat(habitat));
+        } catch {
+          // Storage can be unavailable (private mode, quota): the island still runs.
+        }
+      }
+      publishHabitat();
+    };
+    habitat = loadHabitat();
+    if (!visitRecordedThisLoad) {
+      // Once per page load, however often the stage mounts.
+      visitRecordedThisLoad = true;
+      changeHabitat((current) => recordVisit(current, localWorldMs()));
+    } else {
+      setJournal(describeHabitat(habitat));
     }
-    setJournal(describeHabitat(habitat));
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key !== HABITAT_STORAGE_KEY) return;
+      habitat = loadHabitat();
+      publishHabitat();
+    };
+    window.addEventListener("storage", onStorage);
+
     let sightingClock = 0;
     const noteSightings = (dt: number, state: SeascapeState): void => {
       sightingClock += dt;
-      if (sightingClock < 1.5 || isFrozen || document.hidden) return;
+      // Only what happened in front of the visitor counts: live time at the
+      // real rate, with the page showing. Jumping to a preset or running time
+      // fast is looking around, not being there.
+      if (sightingClock < 1.5 || !isLive || speedMultiplier !== 1 || document.hidden) return;
       sightingClock = 0;
       const light = Math.max(state.daylightFactor, state.goldenHourFactor, state.twilightFactor * 0.6);
-      const life = seaLifeAt(worldMs, light);
-      const day = Math.floor(worldMs / (24 * MS_PER_HOUR));
+      // A night runs from noon to noon, so one aurora is one sighting across midnight.
+      const night = Math.floor((worldMs - 12 * MS_PER_HOUR) / (24 * MS_PER_HOUR));
+      const ownWeather = skyPresetRef.current === "auto";
       const seenNow: Array<readonly [string, number]> = [];
-      if (life.whale) seenNow.push(["whale", Math.floor(worldMs / WHALE_SLOT_MS)]);
-      if (life.dolphins) seenNow.push(["dolphins", Math.floor(worldMs / DOLPHIN_SLOT_MS)]);
-      if (life.ship && life.ship.progress > 0.42 && life.ship.progress < 0.92) {
-        seenNow.push(["ship", Math.floor(worldMs / SHIP_SLOT_MS)]);
+      const life = seaLifeAt(worldMs, light);
+      if (islandLife) {
+        if (life.whale) seenNow.push(["whale", Math.floor(worldMs / WHALE_SLOT_MS)]);
+        if (life.dolphins) seenNow.push(["dolphins", Math.floor(worldMs / DOLPHIN_SLOT_MS)]);
+        if (life.ship && state.fogAmount < 0.5) {
+          // On the horizon in the open water left of the laptop.
+          const x = life.ship.fromX + (life.ship.toX - life.ship.fromX) * life.ship.progress;
+          if (x > -740 && x < -350) seenNow.push(["ship", Math.floor(worldMs / SHIP_SLOT_MS)]);
+        }
       }
-      if (state.auroraActivity > 0.25) seenNow.push(["aurora", day]);
-      if (state.stormActivity > 0.5) seenNow.push(["storm", day]);
-      if (life.meteorShower && state.nightFactor > 0.6) seenNow.push(["meteors", day]);
-      let changed = false;
-      for (const [kind, occurrence] of seenNow) {
-        if (habitat.traits[`seen.${kind}`] === occurrence) continue;
-        habitat = setTrait(recordSighting(habitat, kind, worldMs), `seen.${kind}`, occurrence);
-        changed = true;
+      if (state.auroraActivity > 0.25 && state.cloudCover < 0.6) seenNow.push(["aurora", night]);
+      if (ownWeather && state.stormActivity > 0.5) seenNow.push(["storm", night]);
+      if (
+        life.meteorShower &&
+        state.nightFactor > 0.6 &&
+        state.cloudCover < 0.55 &&
+        state.fogAmount < 0.4
+      ) {
+        seenNow.push(["meteors", night]);
       }
-      if (changed) {
-        writeHabitat(habitat);
-        setJournal(describeHabitat(habitat));
-      }
+      const fresh = seenNow.filter(([kind, occurrence]) => habitat.traits[`seen.${kind}`] !== occurrence);
+      if (fresh.length === 0) return;
+      changeHabitat((current) => {
+        let next = current;
+        for (const [kind, occurrence] of fresh) {
+          if (next.traits[`seen.${kind}`] === occurrence) continue;
+          next = setTrait(recordSighting(next, kind, worldMs), `seen.${kind}`, occurrence);
+        }
+        return next;
+      });
     };
 
+    const reducedMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     // Lightning lasts a few frames; a capture can hold a stroke to look at it.
     let heldLightning: readonly [flash: number, bearing: number] | null = null;
     const evaluateNow = (): SeascapeState => {
@@ -555,9 +628,11 @@ export function StageWebGL({
         seaPresetRef.current,
         skyPresetRef.current,
       );
-      return heldLightning
-        ? { ...state, lightningFlash: heldLightning[0], lightningBearing: heldLightning[1] }
-        : state;
+      if (heldLightning) {
+        return { ...state, lightningFlash: heldLightning[0], lightningBearing: heldLightning[1] };
+      }
+      // No flashing for visitors who ask for reduced motion: the squall stays dark.
+      return reducedMotion && state.lightningFlash > 0 ? { ...state, lightningFlash: 0 } : state;
     };
 
     let elapsedSec = 0;
@@ -635,7 +710,6 @@ export function StageWebGL({
     let glass: ReturnType<typeof buildGlassWithCaustics> | null = null;
     let oceanDeck: ReturnType<typeof buildOceanDeck> | null = null;
     let coastalBirds: ReturnType<typeof buildCoastalBirds> | null = null;
-    let islandLife: IslandLifeAssembly | null = null;
     let volumetricVapor: ReturnType<typeof buildVolumetricVapor> | null = null;
     let studioEnv: ReturnType<typeof buildDappledStudioEnvironment> | null =
       null;
@@ -648,6 +722,9 @@ export function StageWebGL({
     let rafId: number | null = null;
     let stageRafId: number | null = null;
     let lastTimeMs = 0;
+    let lastWorldWallMs = performance.now();
+    let contextLost = false;
+    let presetAtMs: number | null = null;
     let shadowElapsed = 0;
     let emaFrameMs = 16.6;
     let dprEvalElapsed = 0;
@@ -694,6 +771,11 @@ export function StageWebGL({
         latestThemeRef.current.accent,
       );
 
+      // A preset stays marked only while the island is still near that moment.
+      if (presetAtMs !== null && Math.abs(worldMs - presetAtMs) > 20 * 60_000) {
+        presetAtMs = null;
+        setActiveTimePresetId(null);
+      }
       const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}|${s.weatherLabel}`;
       if (forceHud || nextHudKey !== lastHudKey) {
         lastHudKey = nextHudKey;
@@ -767,10 +849,14 @@ export function StageWebGL({
       lastTimeMs = nowMs;
       elapsedSec += dt;
 
+      // Island time follows the wall clock at the chosen rate, whatever the
+      // frame rate: the animation step is clamped, the clock is not.
+      const wallDeltaMs = Math.max(0, nowMs - lastWorldWallMs);
+      lastWorldWallMs = nowMs;
       if (isLive) {
         worldMs = localWorldMs();
       } else if (!isFrozen) {
-        worldMs += dt * 1000 * speedMultiplier;
+        worldMs += wallDeltaMs * speedMultiplier;
       }
 
       latestSeascape = evaluateNow();
@@ -839,7 +925,7 @@ export function StageWebGL({
     };
 
     const startLoop = (): void => {
-      if (disposed || !isVisible) return;
+      if (disposed || contextLost || !isVisible) return;
       if (rafId === null) {
         rafId = requestAnimationFrame(tick);
       }
@@ -890,10 +976,13 @@ export function StageWebGL({
     // A preset travels to the next time its scene really occurs on the island.
     const jumpToPreset = (id: TimePresetId): void => {
       const from = isFrozen ? worldMs : isLive ? localWorldMs() : worldMs;
-      setWorldMs(findNextOccurrence(id, from), isFrozen);
+      const at = findNextOccurrence(id, from);
+      setWorldMs(at, isFrozen);
+      presetAtMs = at;
     };
 
     const goLive = (): void => {
+      presetAtMs = null;
       isLive = true;
       isFrozen = false;
       speedMultiplier = 1;
@@ -993,6 +1082,7 @@ export function StageWebGL({
           threeScene.add(islandLife.group);
           islandLife.setGrowth(habitatGrowth(habitat));
           islandLife.update(elapsedSec, latestSeascape);
+          oceanDeck?.setSailboatPresent(true);
           needsImmediateRender = true;
           startLoop();
         })
@@ -1110,6 +1200,7 @@ export function StageWebGL({
 
     const onContextLost = (e: Event): void => {
       e.preventDefault();
+      contextLost = true;
       stopLoop();
       setWebglError("WebGL context was lost.");
     };
@@ -1184,6 +1275,7 @@ export function StageWebGL({
       canvas.removeEventListener("pointerdown", onCanvasPointerDown, {
         capture: true,
       });
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("pointermove", onWindowPointerMove);
       window.removeEventListener("pointerup", onWindowPointerEnd);
       window.removeEventListener("pointercancel", onWindowPointerEnd);
@@ -1381,6 +1473,7 @@ export function StageWebGL({
       {/* Bottom-left island controls: time, rate, sea and sky. Opaque capsule, so text contrast never depends on the scene behind it. */}
       {!webglError ? (
         <div
+          ref={hudRef}
           role="group"
           aria-label="Coastal time of day and sea state"
           style={{
@@ -1407,7 +1500,6 @@ export function StageWebGL({
         >
           <button
             type="button"
-            aria-pressed={live}
             aria-label={
               live
                 ? `Island time is live (${clockReadout} ${hud.phaseLabel})`
@@ -1529,17 +1621,14 @@ export function StageWebGL({
                   padding: "3px 8px",
                 }}
               >
-                {skyPreset === "auto" ? hud.weatherLabel : activeSkyLabel}
+                {skyPreset === "auto" ? `Auto · ${hud.weatherLabel}` : activeSkyLabel}
               </button>
               {journal ? (
                 <button
                   type="button"
                   onClick={() => setJournalOpen((open) => !open)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") setJournalOpen(false);
-                  }}
                   aria-expanded={journalOpen}
-                  aria-controls="island-journal"
+                  aria-controls={journalOpen ? journalId : undefined}
                   aria-label={`Island journal (day ${journal.day}, ${journal.sightingCount} sightings)`}
                   title="What has changed on the island since you first came, and what you have seen"
                   style={{
@@ -1560,7 +1649,7 @@ export function StageWebGL({
           )}
           {journal && journalOpen ? (
             <div
-              id="island-journal"
+              id={journalId}
               role="region"
               aria-label="Island journal"
               style={{

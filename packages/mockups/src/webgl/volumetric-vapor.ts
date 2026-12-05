@@ -38,6 +38,7 @@ uniform vec3 uBoxMax;
 uniform vec3 uKeyDir;
 uniform vec2 uWindDir;
 uniform float uWindSpeed;
+uniform vec3 uDrift; // how far the wind has carried the mist, summed on the CPU
 uniform float uVaporScale;
 uniform float uFog;
 uniform float uTideOffset;
@@ -116,17 +117,14 @@ float hgPhaseNorm(float cosTheta, float g) {
   return (1.0 - g2) / pow(denom, 1.5);
 }
 
-// World-space drift of the mist, in scene units. Banks a few hundred metres off
-// cross the view over minutes, the way sea mist does, never as a visible churn.
-vec3 computeAdvection(float t) {
-  vec2 w = normalize(uWindDir + vec2(1e-5, 0.0));
-  float spd = 0.55 + uWindSpeed * 0.09;
-  return -vec3(w.x * spd, 0.035, w.y * spd) * t;
+
+float sq(float x) {
+  return x * x;
 }
 
 float collarAt(vec3 p, vec3 collar, float seaY) {
   float d = length(p.xz - collar.xy);
-  float ring = exp(-pow((d - collar.z * 0.8) / (collar.z * 0.55), 2.0));
+  float ring = exp(-sq((d - collar.z * 0.8) / (collar.z * 0.55)));
   // A low skirt of mist at the waterline; the shore above it stays clear.
   return ring * smoothstep(seaY + 0.2, seaY + 2.5, p.y) * (1.0 - smoothstep(seaY + 3.0, seaY + 10.0, p.y));
 }
@@ -199,7 +197,7 @@ void main() {
   float marchLen = min(tEnd - tStart, 260.0);
   float stepLen = marchLen / float(VAPOR_STEPS);
   float jitter = ign(gl_FragCoord.xy);
-  vec3 wind = computeAdvection(uTime);
+  vec3 wind = uDrift;
 
   vec3 keyDir = normalize(uKeyDir);
   float cosTheta = dot(rd, keyDir);
@@ -313,6 +311,7 @@ export function buildVolumetricVapor(
     uKeyDir: { value: sunDirNormalized.clone() },
     uWindDir: { value: new THREE.Vector2(0.94, 0.34) },
     uWindSpeed: { value: 5.5 },
+    uDrift: { value: new THREE.Vector3() },
     uVaporScale: { value: 1.0 },
     uFog: { value: 0.0 },
     uTideOffset: { value: 0.0 },
@@ -350,6 +349,7 @@ export function buildVolumetricVapor(
   vaporMesh.updateMatrix();
   group.add(vaporMesh);
 
+  let lastDriftSec = 0;
   const update = (elapsedSec: number, seascape?: SeascapeState): void => {
     uniforms.uTime.value = elapsedSec;
     if (!seascape) return;
@@ -360,6 +360,18 @@ export function buildVolumetricVapor(
     );
     uniforms.uWindDir.value.set(seascape.windDirXZ[0], seascape.windDirXZ[1]);
     uniforms.uWindSpeed.value = seascape.windSpeedMps;
+    // Sea mist drifts with the wind at about a unit a second and settles very
+    // slowly. Each frame adds its own step, so a gust changes how fast the
+    // banks move from now on and never where they already are.
+    const step = Math.min(1, Math.max(0, elapsedSec - lastDriftSec));
+    lastDriftSec = elapsedSec;
+    const wx = seascape.windDirXZ[0];
+    const wz = seascape.windDirXZ[1];
+    const wl = Math.hypot(wx, wz) || 1;
+    const spd = 0.55 + seascape.windSpeedMps * 0.09;
+    uniforms.uDrift.value.x -= (wx / wl) * spd * step;
+    uniforms.uDrift.value.y -= 0.035 * step;
+    uniforms.uDrift.value.z -= (wz / wl) * spd * step;
     uniforms.uVaporScale.value = seascape.vaporDensityScale;
     uniforms.uFog.value = seascape.fogAmount;
     uniforms.uTideOffset.value = seascape.tideOffsetUnits;

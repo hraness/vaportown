@@ -718,7 +718,7 @@ vec3 wood(vec2 wp, out vec2 bump, out float spec) {
   float a = atan(sa, ca);
   float el = asin(clamp(d.y, -1.0, 1.0));
 
-  float win = smoothstep(0.92, 0.84, abs(a)) * smoothstep(0.02, 0.07, el) * smoothstep(1.06, 0.98, el);
+  float win = (1.0 - smoothstep(0.84, 0.92, abs(a))) * smoothstep(0.02, 0.07, el) * (1.0 - smoothstep(0.98, 1.06, el));
   float mull = smoothstep(0.012, 0.02, abs(fract(a * 1.6 + 0.5) - 0.5)) * smoothstep(0.01, 0.018, abs(el - 0.55));
   vec3 sky = mix(uSunCol * 1.9, uSunCol * vec3(1.1, 1.35, 1.75), smoothstep(0.1, 0.9, el));
   col = mix(col, sky * mull, win);

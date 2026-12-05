@@ -267,8 +267,9 @@ export function seaLifeAt(worldMs: number, daylight = 1): SeaLife {
     const eastbound = hash1(shipSlot * 2.3 + 9) < 0.5;
     ship = {
       progress: (safe - shipSlot * SHIP_SLOT_MS) / SHIP_SLOT_MS,
-      fromX: eastbound ? -1050 : -330,
-      toX: eastbound ? -330 : -1050,
+      // From beyond the left edge of the view to behind the laptop, or back.
+      fromX: eastbound ? -1150 : 150,
+      toX: eastbound ? 150 : -1150,
       z: -1040,
     };
   }
@@ -331,6 +332,8 @@ export interface HabitatState {
   readonly extra: Readonly<Record<string, unknown>>;
 }
 
+const MAX_TRAITS = 64;
+
 const KNOWN_KEYS = new Set([
   "v",
   "createdMs",
@@ -355,8 +358,29 @@ function countOr(value: unknown, fallback: number): number {
   return Math.max(0, Math.min(1e9, Math.floor(finiteOr(value, fallback))));
 }
 
+// Keys become properties of plain objects, so anything Object.prototype already
+// answers to ("__proto__", "constructor", "toString", ...) is refused.
 function safeKey(key: string): boolean {
-  return key.length > 0 && key.length <= MAX_KEY_LENGTH && key !== "__proto__";
+  return key.length > 0 && key.length <= MAX_KEY_LENGTH && !(key in Object.prototype);
+}
+
+/**
+ * The version a stored record claims, or 0 when it claims none. A record from a
+ * newer version than this code may hold things this code would drop, so the
+ * host reads it but must not write it back.
+ */
+export function storedHabitatVersion(raw: unknown): number {
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return 0;
+    }
+  }
+  if (!isRecord(value)) return 0;
+  const v = value["v"];
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 }
 
 export function newHabitat(nowMs: number): HabitatState {
@@ -393,7 +417,7 @@ export function parseHabitat(raw: unknown, nowMs: number): HabitatState {
 
   const traits: Record<string, number | string | boolean> = {};
   if (isRecord(value["traits"])) {
-    for (const [key, item] of Object.entries(value["traits"])) {
+    for (const [key, item] of Object.entries(value["traits"]).slice(0, MAX_TRAITS)) {
       if (!safeKey(key)) continue;
       if (typeof item === "boolean" || (typeof item === "number" && Number.isFinite(item))) {
         traits[key] = item;
@@ -466,13 +490,14 @@ function withLog(state: HabitatState, t: number, kind: string): ReadonlyArray<Ha
 export function recordVisit(state: HabitatState, nowMs: number): HabitatState {
   const now = finiteOr(nowMs, state.lastSeenMs);
   const day = Math.floor(now / MS_PER_DAY);
-  const newDay = day !== state.lastDay;
+  // Only a later day counts: a clock set back and forth must not earn days.
+  const newDay = day > state.lastDay;
   return {
     ...state,
     lastSeenMs: Math.max(state.lastSeenMs, now),
     visits: state.visits + 1,
     daysSeen: state.daysSeen + (newDay ? 1 : 0),
-    lastDay: day,
+    lastDay: Math.max(state.lastDay, day),
     log: newDay ? withLog(state, now, "visit") : state.log,
   };
 }
@@ -481,7 +506,7 @@ export function recordVisit(state: HabitatState, nowMs: number): HabitatState {
 export function recordSighting(state: HabitatState, kind: string, nowMs: number): HabitatState {
   if (!safeKey(kind)) return state;
   const now = finiteOr(nowMs, state.lastSeenMs);
-  const before = state.sightings[kind];
+  const before = Object.hasOwn(state.sightings, kind) ? state.sightings[kind] : undefined;
   if (!before && Object.keys(state.sightings).length >= MAX_SIGHTING_KINDS) return state;
   return {
     ...state,
@@ -529,6 +554,7 @@ export function setTrait(
 ): HabitatState {
   if (!safeKey(key)) return state;
   if (typeof value === "number" && !Number.isFinite(value)) return state;
+  if (!Object.hasOwn(state.traits, key) && Object.keys(state.traits).length >= MAX_TRAITS) return state;
   return { ...state, traits: { ...state.traits, [key]: value } };
 }
 
@@ -583,7 +609,7 @@ export function describeHabitat(state: HabitatState): HabitatJournal {
     .filter(([, s]) => s.count > 0)
     .sort((a, b) => b[1].lastMs - a[1].lastMs)
     .slice(0, 6)
-    .map(([kind, s]) => `${SIGHTING_NAMES[kind] ?? kind}${s.count > 1 ? ` ×${s.count}` : ""}`);
+    .map(([kind, s]) => `${Object.hasOwn(SIGHTING_NAMES, kind) ? SIGHTING_NAMES[kind] : kind}${s.count > 1 ? ` ×${s.count}` : ""}`);
   lines.push(
     seen.length > 0
       ? `Seen: ${seen.join(", ")}.`

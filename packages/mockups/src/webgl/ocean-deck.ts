@@ -13,6 +13,8 @@ import { buildStarField, starColor } from "./star-catalog.js";
 export interface OceanDeckAssembly {
   readonly group: THREE.Group;
   readonly update: (elapsedSec: number, seascape?: SeascapeState) => void;
+  /** Tells the sea whether the sloop is in the scene, so it draws a wake only behind a boat. */
+  readonly setSailboatPresent: (present: boolean) => void;
   readonly dispose: () => void;
 }
 
@@ -247,6 +249,10 @@ const vec2 HERO_CENTER = vec2(${HERO_ISLAND_CENTER_X.toFixed(1)}, ${HERO_ISLAND_
 const vec2 LIGHTHOUSE_XZ = vec2(${LIGHTHOUSE_WORLD_X.toFixed(1)}, ${LIGHTHOUSE_WORLD_Z.toFixed(1)});
 const vec2 DOCK_LANTERN_XZ = vec2(-84.5, -2.0);
 
+float sq(float x) {
+  return x * x;
+}
+
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
   p += dot(p, p + 34.53);
@@ -375,7 +381,7 @@ void main() {
   vec2 windDir = normalize(uWindDir + vec2(1e-5, 0.0));
   float dist = length(cameraPosition - vWorldPos);
 
-  float detailAtten = smoothstep(760.0, 65.0, dist);
+  float detailAtten = (1.0 - smoothstep(65.0, 760.0, dist));
   float eps = mix(0.28, 2.6, smoothstep(48.0, 640.0, dist));
 
   float hC = oceanWaveHeight(vWorldPos.xz, uTime, detailAtten, windDir, uSwellScale, uTurbulence);
@@ -553,7 +559,7 @@ void main() {
     float wakeNoise = fbm2(vWorldPos.xz * 0.9 - windDir * (uTime * 0.2));
     float core = smoothstep(spread, spread * 0.35, abs(abeam))
                * exp(-max(astern, 0.0) / 26.0) * smoothstep(-6.0, -2.5, astern);
-    float arms = exp(-pow((abs(abeam) - spread * 1.4) / 0.5, 2.0))
+    float arms = exp(-sq((abs(abeam) - spread * 1.4) / 0.5))
                * exp(-max(astern, 0.0) / 38.0) * smoothstep(-4.0, 1.0, astern);
     float wake = clamp(core * (0.35 + 0.8 * wakeNoise) + arms * 0.42, 0.0, 1.0);
     color = mix(color, foamCol, wake * 0.72);
@@ -564,7 +570,7 @@ void main() {
   if (uBioLum > 0.01 && totalBioFoam > 0.02) {
     float bioSparkle = 0.65 + 0.65 * noise2D(vWorldPos.xz * 0.78 + vec2(uTime * 0.45, -uTime * 0.32));
     vec3 bioCyan = vec3(0.04, 0.62, 1.05);
-    color += bioCyan * pow(totalBioFoam, 1.6) * bioSparkle * uBioLum * smoothstep(520.0, 45.0, dist) * 0.55;
+    color += bioCyan * pow(totalBioFoam, 1.6) * bioSparkle * uBioLum * (1.0 - smoothstep(45.0, 520.0, dist)) * 0.55;
   }
 
   // --- 5) Warm Cove Dock Lantern Shimmer & Rotating Headland Lighthouse Sweep ---
@@ -598,7 +604,7 @@ void main() {
 
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.46, 0.35, 0.45), vec3(1.34, 0.65, 0.32), pow(sunAzimuth, 1.2));
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.48, 0.22, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.028, 0.042, 0.072) * pow(moonCosH, 3.0) * step(0.0, moonDir.y);
 
   vec3 horizonHaze = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunDir.y));
@@ -654,6 +660,10 @@ uniform float uBioLum;
 
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
+
+float sq(float x) {
+  return x * x;
+}
 
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -827,7 +837,7 @@ void main() {
   vec3 r2 = cross(Ngeom, dpdx);
   float det = dot(dpdx, r1);
   vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2) / max(abs(det), 1e-4);
-  float detailAtten = smoothstep(740.0, 95.0, dist);
+  float detailAtten = (1.0 - smoothstep(95.0, 740.0, dist));
   vec3 N = normalize(Ngeom - surfGrad * (0.88 * (0.35 + 0.65 * detailAtten)));
 
   // Granite, basalt, talus & coastal chaparral albedo
@@ -855,7 +865,7 @@ void main() {
   // Meadow grass with a fine grain, shaded toward moss where the ground dips,
   // drying to scrub on the open shoulders.
   vec3 mossCanopy = mix(coastalOlive, sunlitChaparral, smoothstep(0.30, 0.80, canopyMacro * 0.55 + canopyStipple * 0.45));
-  mossCanopy = mix(mossCanopy, deepPineMoss, smoothstep(0.52, 0.18, canopyStipple) * 0.42);
+  mossCanopy = mix(mossCanopy, deepPineMoss, (1.0 - smoothstep(0.18, 0.52, canopyStipple)) * 0.42);
   mossCanopy *= 0.86 + 0.28 * grassGrain;
   vec3 vegAlbedo = mix(mossCanopy, goldenScrub, smoothstep(0.52, 0.84, canopyMacro) * 0.40);
 
@@ -913,7 +923,7 @@ void main() {
 
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.40, 0.33, 0.48), vec3(1.28, 0.64, 0.35), pow(sunAzimuth, 1.25) * 0.82);
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.026, 0.040, 0.068) * pow(moonCosH, 3.0) * step(0.0, moonDir.y);
 
   vec3 hazeCol = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunDir.y));
@@ -986,6 +996,10 @@ varying float vCrownT;
 varying float vIsFoliage;
 varying float vTierShade;
 
+float sq(float x) {
+  return x * x;
+}
+
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
   p += dot(p, p + 34.53);
@@ -1051,7 +1065,7 @@ void main() {
   vec3 r2 = cross(Ngeom, dpdx);
   float det = dot(dpdx, r1);
   vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2) / max(abs(det), 1e-4);
-  float detailAtten = smoothstep(520.0, 85.0, dist);
+  float detailAtten = (1.0 - smoothstep(85.0, 520.0, dist));
   vec3 N = normalize(Ngeom - surfGrad * (0.62 * foliageMask * (0.35 + 0.65 * detailAtten)));
 
   float treeVar = hash21(floor(vWorldPos.xz * 0.22));
@@ -1100,7 +1114,7 @@ void main() {
 
   vec3 hazeDay = mix(vec3(0.50, 0.69, 0.86), vec3(0.72, 0.84, 0.95), pow(sunAzimuth, 1.2));
   vec3 hazeGold = mix(vec3(0.42, 0.34, 0.48), vec3(1.28, 0.64, 0.35), pow(sunAzimuth, 1.25) * 0.80);
-  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), pow(sunAzimuth, 2.0));
+  vec3 hazeTwi = mix(vec3(0.06, 0.08, 0.16), vec3(0.44, 0.20, 0.20), sq(sunAzimuth));
   vec3 hazeNight = vec3(0.012, 0.020, 0.042) + vec3(0.026, 0.040, 0.068) * pow(moonCosH, 3.0) * step(0.0, moonDir.y);
 
   vec3 hazeCol = mix(hazeNight, hazeTwi, smoothstep(-0.24, -0.06, sunDir.y));
@@ -1797,6 +1811,9 @@ export function buildOceanDeck(
   };
 
   const oceanFlashUniform = { value: 0 };
+  const cloudDriftUniform = { value: new THREE.Vector2() };
+  let lastCloudDriftSec = 0;
+  let sailboatPresent = false;
 
   // 1. 360° Full-Diurnal Sky Dome
   const skyGeo = reg.trackGeo(new THREE.SphereGeometry(1400, 48, 32));
@@ -1809,6 +1826,7 @@ export function buildOceanDeck(
         uMoonDir: shared.uMoonDir,
         uWindDir: shared.uWindDir,
         uWindSpeed: shared.uWindSpeed,
+        uCloudDrift: cloudDriftUniform,
         uCelToWorld: shared.uCelToWorld,
         uPoleDir: { value: new THREE.Vector3(0, 1, 0) },
         uNorthXZ: { value: new THREE.Vector2(NORTH_HORIZON_XZ[0], NORTH_HORIZON_XZ[1]) },
@@ -1875,13 +1893,10 @@ export function buildOceanDeck(
       uniforms: {
         uCelToWorld: shared.uCelToWorld,
         uMoonDir: shared.uMoonDir,
-        uSunDir: shared.uSunDir,
-        uWindDir: shared.uWindDir,
-        uWindSpeed: shared.uWindSpeed,
+        uCloudDrift: cloudDriftUniform,
         uCloudCover: shared.uCloudCover,
         uNight: shared.uNight,
         uFog: shared.uFog,
-        uMoonLight: shared.uMoonLight,
         uDarkClarity: shared.uDarkClarity,
         uTime: shared.uTime,
         uPixelScale: starPixelScale,
@@ -1989,6 +2004,13 @@ export function buildOceanDeck(
 
     shared.uWindDir.value.set(seascape.windDirXZ[0], seascape.windDirXZ[1]);
     shared.uWindSpeed.value = seascape.windSpeedMps;
+    // Clouds are carried a little further each frame; see uCloudDrift in the sky shader.
+    const driftStep = Math.min(1, Math.max(0, elapsedSec - lastCloudDriftSec));
+    lastCloudDriftSec = elapsedSec;
+    const windLength = Math.hypot(seascape.windDirXZ[0], seascape.windDirXZ[1]) || 1;
+    const cloudSpeed = (0.0008 + seascape.windSpeedMps * 0.00075) * driftStep;
+    cloudDriftUniform.value.x += (seascape.windDirXZ[0] / windLength) * cloudSpeed;
+    cloudDriftUniform.value.y += (seascape.windDirXZ[1] / windLength) * cloudSpeed;
     shared.uGust.value = seascape.gustStrength;
     shared.uTideOffset.value = seascape.tideOffsetUnits;
     shared.uDaylight.value = seascape.daylightFactor;
@@ -2018,8 +2040,13 @@ export function buildOceanDeck(
     // The sky offers a meteor every 23 s slot; shower nights fill most of them.
     skyMeteorUniform.value = Math.min(0.95, (seaLifeAt(seascape.worldMs).meteorRate * 23) / 60);
     starPoints.visible = seascape.nightFactor > 0.01;
-    sailboatPose(elapsedSec, boatPose);
-    boatUniform.set(boatPose.x, boatPose.z, boatPose.headingX, boatPose.headingZ);
+    if (sailboatPresent) {
+      sailboatPose(elapsedSec, boatPose);
+      boatUniform.set(boatPose.x, boatPose.z, boatPose.headingX, boatPose.headingZ);
+    } else {
+      // No sloop in the scene (not loaded yet, or it failed to load): no wake.
+      boatUniform.set(1e6, 1e6, 1, 0);
+    }
     uTurbulence.value = seascape.waterTurbulence;
     uSwellScale.value = seascape.swellAmplitudeScale;
     uWhitecap.value = seascape.whitecapCoverage;
@@ -2041,6 +2068,9 @@ export function buildOceanDeck(
   return {
     group,
     update,
+    setSailboatPresent: (present: boolean): void => {
+      sailboatPresent = present;
+    },
     dispose,
   };
 }
