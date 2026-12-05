@@ -20,12 +20,18 @@ it("resolves signed scores and history transfer to their own documents", async (
     ["/music/v15.payload.digest", "/music/"],
     ["/music/invalid", "/music/"],
     ["/music/transfer", "/music/transfer/"],
+    ["/music/transfer/", "/music/transfer/"],
   ]) {
     const page = await worker.fetch(new Request(origin + route), env);
     assert.equal(page.status, 200);
     assert.equal(await page.text(), "document " + origin + asset);
     assert.equal(page.headers.get("content-type"), "text/html");
-    assert.equal(page.headers.get("cache-control"), "no-cache");
+    if (asset === "/music/transfer/") {
+      assert.equal(page.headers.get("cache-control"), "no-cache, no-transform");
+      assert.equal(page.headers.get("content-security-policy"), "script-src 'self'; connect-src 'none'; form-action 'none'");
+    } else {
+      assert.equal(page.headers.get("cache-control"), "no-cache");
+    }
   }
   const head = await worker.fetch(new Request(origin + "/music", { method: "HEAD" }), env);
   assert.equal(head.status, 200);

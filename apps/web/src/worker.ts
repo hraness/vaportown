@@ -176,10 +176,15 @@ export default {
       const route = pathname.replace(/\/$/, "");
       if (route !== "/music" && !/^\/music\/[^/]+$/.test(route)) return new Response("Not found", { status: 404 });
       if (!env.ASSETS) return new Response("Music assets unavailable", { status: 503 });
-      const documentPath = route === "/music/transfer" ? "/music/transfer/" : "/music/";
+      const transfer = route === "/music/transfer";
+      const documentPath = transfer ? "/music/transfer/" : "/music/";
       const page = await env.ASSETS.fetch(new URL(documentPath, url.origin));
       const headers = new Headers(page.headers);
-      headers.set("cache-control", "no-cache");
+      headers.set("cache-control", transfer ? "no-cache, no-transform" : "no-cache");
+      if (transfer) {
+        // A history file is verified and saved on this device, even on a CDN that injects analytics.
+        headers.set("content-security-policy", "script-src 'self'; connect-src 'none'; form-action 'none'");
+      }
       if (route !== "/music") headers.set("x-robots-tag", "noindex");
       return new Response(method === "HEAD" ? null : page.body, { status: page.status, headers });
     }
