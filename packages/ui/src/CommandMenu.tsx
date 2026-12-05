@@ -140,7 +140,8 @@ export function CommandMenu({
           <div className="ui-command-list" role="listbox" aria-label="Results">
             {filtered.length === 0 ? (
               <div className="ui-command-empty">
-                <NerdGlyph name="search" /> No commands match &ldquo;{query}&rdquo;
+                <NerdGlyph name="search" />
+                <span>No commands match &ldquo;{query}&rdquo;</span>
               </div>
             ) : (
               grouped.map(([groupName, groupItems]) => (

@@ -38,7 +38,7 @@
     "spec:relay": "node specs/protocols/relay-admission.mjs"
   },
   "devDependencies": {
-    "@hraness/ra": "https://github.com/hraness/ra/releases/download/v0.4.1/hraness-ra-0.4.1.tgz",
+    "@hraness/ra": "https://github.com/hraness/ra/releases/download/v0.5.0/hraness-ra-0.5.0.tgz",
     "@types/node": "24.10.1",
     "fast-check": "4.5.3",
     "playwright-core": "1.65.1",

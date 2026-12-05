@@ -81,7 +81,12 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
         {toasts.map((toast) => {
           const tone = toast.tone ?? "info";
           return (
-            <div key={toast.id} className="ui-toast" data-tone={tone}>
+            <div
+              key={toast.id}
+              className="ui-toast"
+              data-tone={tone}
+              data-multiline={toast.description ? "true" : undefined}
+            >
               <NerdGlyph name={glyphForTone(tone)} size="lg" className="ui-toast-glyph" />
               <div className="ui-toast-body">
                 <div className="ui-toast-title">{toast.title}</div>

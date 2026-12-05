@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { inspectPage } from "@hraness/ra";
+import { assertVerticalAlignment } from "./navigation-assertions.mjs";
 
 // Crawl each document family and every guide linked by the real documentation index.
 // Canvas and WebGL lettering is checked at its source in site-typography.test.ts.
@@ -6,8 +8,8 @@ export async function verifySiteTypography(page, origin) {
   const routes = new Map([
     ["/docs", ".docs-nav-list"], ["/", ".hero-claim"], ["/router", ".hero-claim"],
     ["/dispatch", ".hero-claim"], ["/browser", ".hero-claim"], ["/download", "h1"],
-    ["/buildlog", "#volume-title"], ["/pricing", "h1"], ["/account", "h1"],
-    ["/device", "h1"], ["/auth", "h1"], ["/auth/verify", "h1"],
+    ["/buildlog", "#volume-title"], ["/pricing", "h1"], ["/pricing?checkout=canceled", ".status-banner"],
+    ["/account", "h1"], ["/device", "h1"], ["/auth", "h1"], ["/auth/verify", "h1"],
     ["/music", "#field"], ["/music/transfer", "#file"],
     ["/docs/no-such-guide", ".docs-title"], ["/no-such-route", ".docs-title"],
   ]);
@@ -41,7 +43,66 @@ export async function verifySiteTypography(page, origin) {
     });
     assert.ok(result.loaded && result.elements > 0, `${path} must render text with its local OpenMono face.`);
     assert.deepEqual(result.violations, [], path);
+    await assertVerticalAlignment(page);
     readings.push({ path, elements: result.elements });
+  }
+
+  // Verify signed-in Account & Cloud Relay banners (active Pro + empty devices) and negative control.
+  const mockSignedIn = async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/api/auth/session") {
+      return route.fulfill({
+        json: {
+          authenticated: true,
+          authMode: "live",
+          user: { id: "u-fixture", email: "pro@vapor.town" },
+          session: null,
+          passkeys: [],
+        },
+      });
+    }
+    if (pathname === "/api/billing/status") {
+      return route.fulfill({
+        json: {
+          plan: "pro",
+          status: "active",
+          active: true,
+          currentPeriodEndMs: null,
+          cancelAtPeriodEnd: false,
+          priceMonthlyUsd: 10,
+          configured: true,
+        },
+      });
+    }
+    if (pathname === "/api/devices") {
+      return route.fulfill({ json: { devices: [] } });
+    }
+    return route.fallback();
+  };
+  await page.route("**/api/**", mockSignedIn);
+  try {
+    await page.goto(`${origin}/account?checkout=success`);
+    await page.getByText("No paired Macs or iOS devices yet.", { exact: true }).waitFor();
+    await assertVerticalAlignment(page);
+    const brokenStyle = await page.addStyleTag({
+      content: ".status-banner-icon { display: block !important; } .nf-glyph { vertical-align: baseline !important; }",
+    });
+    try {
+      const sentinel = await page.evaluate(inspectPage, {
+        scope: null,
+        touch: false,
+        tapTarget: 24,
+        scroll: false,
+      });
+      const offCenter = sentinel.findings.filter(f => f.kind === "off-center");
+      assert.ok(offCenter.length >= 2, "ra off-center check must reject baseline-drifted status-banner icons.");
+    } finally {
+      await brokenStyle.evaluate(el => el.remove());
+    }
+    await assertVerticalAlignment(page);
+    readings.push({ path: "/account?checkout=success", elements: 2, negativeControlRejected: true });
+  } finally {
+    await page.unroute("**/api/**", mockSignedIn);
   }
   return readings;
 }

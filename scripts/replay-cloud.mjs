@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
-const { openBrowser } = await import(pathToFileURL(join(dirname(require.resolve('@hraness/ra/package.json')), 'dist/browser.js')));
+const { openBrowser, inspectPage } = await import(pathToFileURL(join(dirname(require.resolve('@hraness/ra/package.json')), 'dist/index.js')));
 const goal = process.argv[2];
 const base = process.env.VAPOR_JOURNEY_URL;
 assert.ok(base && /^http:\/\/127\.0\.0\.1:\d+$/.test(base), 'Start scripts/serve-cloud-journeys.mjs and pass its VAPOR_JOURNEY_URL; keep the server outside the browser lane.');
@@ -45,7 +45,13 @@ try {
       default: return respond({ ok: false, error: { code: 'UNMOCKED_ENDPOINT' } }, 404);
     }
   });
-  const shot = async (name) => { await page.screenshot({ path: join(output, name), fullPage: true }); };
+  const shot = async (name) => {
+    await page.evaluate(() => document.fonts.ready);
+    const inspection = await page.evaluate(inspectPage, { scope: null, touch: true, tapTarget: 24, scroll: false });
+    const offCenter = inspection.findings.filter((f) => f.kind === 'off-center');
+    assert.deepEqual(offCenter, [], `Vertical alignment findings at ${name}`);
+    await page.screenshot({ path: join(output, name), fullPage: true });
+  };
   const cta = () => page.getByRole('button', { name: 'Start Vapor Pro — $10/mo' });
   if (goal === 'billing-signin') {
     await page.goto(`${base}/pricing`);

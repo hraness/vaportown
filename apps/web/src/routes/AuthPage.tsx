@@ -296,10 +296,12 @@ export function AuthPage() {
                 </div>
               </div>
             ) : (
-              <div className="status-banner">
-                <NerdGlyph name="info" className="glyph-accent" /> No active
-                session cookie. Request a magic link or verify a registered
-                passkey below to mint a sandbox session.
+              <div className="status-banner status-banner-icon">
+                <NerdGlyph name="info" className="glyph-accent" />
+                <span>
+                  No active session cookie. Request a magic link or verify a
+                  registered passkey below to mint a sandbox session.
+                </span>
               </div>
             )}
           </div>

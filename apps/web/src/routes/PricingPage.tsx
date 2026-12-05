@@ -238,9 +238,9 @@ export function PricingPage() {
         </div>
 
         {canceledNotice && (
-          <div className="status-banner" style={{ marginBottom: 20 }}>
-            <NerdGlyph name="info" className="glyph-accent" /> Checkout was
-            canceled. No charge was made.
+          <div className="status-banner status-banner-icon" style={{ marginBottom: 20 }}>
+            <NerdGlyph name="info" className="glyph-accent" />
+            <span>Checkout was canceled. No charge was made.</span>
           </div>
         )}
 
@@ -266,9 +266,11 @@ export function PricingPage() {
 
             {billing?.active ? (
               <div className="cta-row">
-                <span className="status-banner status-ok" style={{ margin: 0 }}>
-                  <NerdGlyph name="pass" /> Vapor Pro is active on{" "}
-                  {session?.user?.email}
+                <span className="status-banner status-banner-icon status-ok" style={{ margin: 0 }}>
+                  <NerdGlyph name="pass" />
+                  <span>
+                    Vapor Pro is active on {session?.user?.email}
+                  </span>
                 </span>
                 <Link to="/account" className="btn btn-primary">
                   <span>Manage Billing &amp; Devices</span>
