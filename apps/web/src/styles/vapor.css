@@ -833,6 +833,27 @@ samp {
   white-space: nowrap;
 }
 
+.term-title > .nf-glyph,
+.code-title > .nf-glyph,
+.term-title > svg,
+.code-title > svg {
+  flex-shrink: 0;
+}
+
+.term-title > span:not(.nf-glyph),
+.code-title > span:not(.nf-glyph) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ensure Shiki vesper comments meet WCAG AA 4.5:1 on #171717 dark code surfaces */
+.code-frame .shiki span[style*="color:#5B5B5B" i],
+.code-frame .shiki span[style*="color:#6B6B6B" i] {
+  color: #9e9e98 !important;
+}
+
 .code-lang-badge {
   padding: 2px 6px;
   border-radius: 4px;

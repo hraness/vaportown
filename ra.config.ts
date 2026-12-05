@@ -14,6 +14,7 @@ export default {
   },
   views: ["desktop", "phone", "phone.dark", "narrow"],
   world: {
+    block: ["static.cloudflareinsights.com", "us.i.posthog.com"],
     replies: {
       "GET /api/health": {
         json: { status: "ok", service: "vaportown", timestamp: "2026-12-04T00:00:00.000Z" },
