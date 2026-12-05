@@ -433,7 +433,7 @@ async function strategyFlow(page, feed, checkpoint = false) {
   if (checkpoint) await screenshot(page, '01c-prompting-patterns.png', '#patterns');
   const example = analysisOf(feed).linkedOutcomes.find(outcome => outcome.words === 17 && outcome.changedLines === 14806 &&
     [60, 62].every(pr => outcome.deliveries.some(d => d.pullRequest.repo === 'vaportown' && d.pullRequest.number === pr)));
-  const replay = page.getByRole('link', { name: 'Replay the two merges', exact: true });
+  const replay = page.getByRole('link', { name: /^Replay the two merges/ });
   if (example) {
     await replay.focus();
     await replay.press('Enter');
