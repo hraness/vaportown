@@ -90,7 +90,7 @@
   .be-volume-detail { align-self: stretch; border-top: 0; border-left: 3px solid var(--be-ink); }
 }
 @media (max-width: 480px) {
-  .be-volume { --volume-columns: 5ch minmax(0, 1fr) 6ch 6ch; }
+  .be-volume { --volume-columns: 5ch minmax(0, 1fr) 6ch 7.5ch; }
   .be-volume-filters { width: 100%; }
   .be-volume-filters label { flex: 1 1 130px; }
   .be-volume-filters select { max-width: 100%; }

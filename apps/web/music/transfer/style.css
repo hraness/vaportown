@@ -60,6 +60,10 @@ input::file-selector-button, button {
   cursor: pointer;
 }
 input::file-selector-button { margin-inline-end: .65rem; }
+@media (max-width: 360px) {
+  input[type=file] { font-size: 14px; }
+  input::file-selector-button { padding-inline: .6rem; }
+}
 fieldset {
   border: 0;
   border-top: 1px solid var(--rule);
