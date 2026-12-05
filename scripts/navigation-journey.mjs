@@ -279,7 +279,7 @@ async function searchAndShortcuts(page, size) {
   await page.keyboard.press("Escape");
   await focusIs(trigger, "Search dismissal must restore its trigger.");
   await trigger.click();
-  const routerOption = dialog.getByRole("option", { name: /^Vapor Router/ });
+  const routerOption = dialog.getByRole("option", { name: /^Vapor CLI/ });
   await routerOption.focus();
   await page.keyboard.press("Enter");
   await page.waitForURL("**/router");
@@ -343,7 +343,7 @@ async function mobileDrawer(page, size) {
   await page.waitForURL("**/download");
   assert.equal(await dialog.count(), 0, "Download must close mobile navigation.");
   await trigger.click();
-  await dialog.getByRole("button", { name: "Router", exact: true }).click();
+  await dialog.getByRole("button", { name: "CLI", exact: true }).click();
   await page.waitForURL("**/router");
   assert.equal(await dialog.count(), 0, "Navigation must close the drawer.");
 }
@@ -363,6 +363,22 @@ async function recovery(page) {
   await page.getByRole("heading", { name: "Nothing at this coordinate.", exact: true }).waitFor();
   await page.getByRole("link", { name: "Back to Index", exact: true }).click();
   await page.waitForURL(`${origin}/`);
+}
+
+async function revealShowcase(showcase, graphicsWait) {
+  await showcase.waitFor({ state: "attached", ...graphicsWait });
+  // Sections above load lazily and can move the stage after the first scroll.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await showcase.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    const settled = await showcase.evaluate(async element => {
+      const before = element.getBoundingClientRect().top;
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const after = element.getBoundingClientRect();
+      return Math.abs(after.top - before) < 1 && after.top < innerHeight && after.bottom > 0;
+    });
+    if (settled) return;
+  }
+  assert.fail("The 3D showcase never settled inside the viewport.");
 }
 
 async function dragShowcase(page, canvas, graphicsWait) {
@@ -390,8 +406,10 @@ async function mockupOrbit(page) {
   const graphicsWait = { timeout: canvasReadyBudget };
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(origin);
-  await canvasReady(page, "fine-pointer-canvas-ready");
   const showcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
+  // The stage sits below the product tour and only starts WebGL near the viewport.
+  await revealShowcase(showcase, graphicsWait);
+  await canvasReady(page, "fine-pointer-canvas-ready");
   await showcase.waitFor(graphicsWait);
   const lock = showcase.getByRole("button", { name: "Lock 3D drag orbit", exact: true });
   const orbit = showcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
@@ -427,6 +445,7 @@ async function mockupOrbit(page) {
     const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
     return element && getComputedStyle(element).cursor === "grab";
   }, undefined, graphicsWait);
+  await revealShowcase(showcase, graphicsWait);
   const initialBounds = await canvas.boundingBox();
   assert.ok(initialBounds, "Orbit needs the real rendered canvas.");
   await page.mouse.click(initialBounds.x + initialBounds.width / 2, initialBounds.y + initialBounds.height / 2);
@@ -444,6 +463,7 @@ async function mockupOrbit(page) {
   assert.equal(await lock.count(), 0, "Lock must switch to Orbit after locking.");
   assert.equal((await orbit.textContent())?.trim(), "Orbit");
   await page.setViewportSize({ width: 1280, height: 900 });
+  await revealShowcase(showcase, graphicsWait);
   await focusIs(orbit, "Resize must preserve explicit Lock mode.");
   await orbit.click(graphicsWait);
   assert.equal(await orbitButtons.count(), 0,
@@ -461,6 +481,7 @@ async function mockupOrbit(page) {
   }, undefined, graphicsWait);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
+  await revealShowcase(showcase, graphicsWait);
   await orbit.waitFor(graphicsWait);
   assert.equal((await orbit.textContent())?.trim(), "Orbit", "Phone must start with drag locked.");
 }
@@ -498,6 +519,7 @@ try {
       const coarseShowcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
       const orbit = coarseShowcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
       const coarseOrbitButtons = coarseShowcase.locator('button[aria-label$="3D drag orbit"]');
+      await revealShowcase(coarseShowcase, graphicsWait);
       await canvasReady(page, "coarse-pointer-canvas-ready");
       await orbit.waitFor(graphicsWait);
       assert.equal((await orbit.textContent(graphicsWait))?.trim(), "Orbit", "Roomy touch screens must start locked.");

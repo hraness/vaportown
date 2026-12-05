@@ -175,14 +175,14 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "go-router",
         keys: "g r",
-        label: "Go to Vapor Router",
+        label: "Go to the CLI",
         group: "Navigation",
         onTrigger: () => go("/router"),
       },
       {
         id: "go-dispatch",
         keys: "g p",
-        label: "Go to Vapor Dispatch",
+        label: "Go to the Mac app",
         group: "Navigation",
         onTrigger: () => go("/dispatch"),
       },
@@ -254,20 +254,20 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       },
       {
         id: "cmd-router",
-        label: "Vapor Router (/router)",
-        description: "Subscription & device router for any terminal or headless Linux",
+        label: "Vapor CLI (/router)",
+        description: "vapor claude, vapor codex and account commands for any terminal",
         group: "Pages",
         shortcut: "g r",
-        keywords: ["router", "subscriptions", "devices", "pty", "fleet", "vapord"],
+        keywords: ["cli", "router", "subscriptions", "accounts", "limit", "terminal", "linux", "vapord"],
         onSelect: () => go("/router"),
       },
       {
         id: "cmd-dispatch",
-        label: "Vapor Dispatch (/dispatch)",
-        description: "Floating calm dispatch, self-organizing Rex panes, and ambient monitoring",
+        label: "Vapor for Mac (/dispatch)",
+        description: "The menu bar app: send tasks, watch subscriptions and tasks",
         group: "Pages",
         shortcut: "g p",
-        keywords: ["dispatch", "rex", "floating calm", "routing.toml", "monitoring", "vapor.app"],
+        keywords: ["mac", "menu bar", "app", "dispatch", "rex", "routing.toml", "vapor.app"],
         onSelect: () => go("/dispatch"),
       },
       {
@@ -281,11 +281,19 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-browser",
         label: "Vapor Browser (/browser)",
-        description: "The browser for agents — persistent macOS WKWebView & MCP",
+        description: "A browser your agents share, kept apart from your own",
         group: "Pages",
         shortcut: "g w",
-        keywords: ["browser", "webkit", "mcp", "profiles", "vapor-browser"],
+        keywords: ["browser", "webkit", "mcp", "profiles", "chrome", "handoff", "vapor-browser"],
         onSelect: () => go("/browser"),
+      },
+      {
+        id: "cmd-compare",
+        label: "Compare (/compare)",
+        description: "Vapor next to account switchers, agent apps and agent browsers",
+        group: "Pages",
+        keywords: ["compare", "alternatives", "versus", "claude-swap", "conductor", "codexbar"],
+        onSelect: () => go("/compare"),
       },
       {
         id: "cmd-buildlog",
@@ -299,7 +307,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-pricing",
         label: "Pricing (/pricing)",
-        description: "Local tools and optional Vapor Pro",
+        description: "Free on one machine; Vapor Pro for several",
         group: "Pages",
         keywords: ["pricing", "subscription", "pro"],
         onSelect: () => go("/pricing"),
@@ -315,7 +323,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-download",
         label: "Download (/download)",
-        description: "Install Vapor.app, vapor CLI, vapord, and vapor-browser",
+        description: "Install the Mac app, the CLI or Vapor Browser",
         group: "Pages",
         shortcut: "g i",
         keywords: ["download", "install", "dmg", "cargo"],
@@ -377,28 +385,28 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         onBrandClick={() => go("/")}
         links={[
           {
-            id: "nav-pricing",
-            label: "Pricing",
-            href: "/pricing",
-            active: pathname === "/pricing",
+            id: "nav-dispatch",
+            label: "Mac app",
+            href: "/dispatch",
+            active: pathname === "/dispatch",
           },
           {
             id: "nav-router",
-            label: "Router",
+            label: "CLI",
             href: "/router",
             active: pathname === "/router",
-          },
-          {
-            id: "nav-dispatch",
-            label: "Dispatch",
-            href: "/dispatch",
-            active: pathname === "/dispatch",
           },
           {
             id: "nav-browser",
             label: "Browser",
             href: "/browser",
             active: pathname === "/browser",
+          },
+          {
+            id: "nav-pricing",
+            label: "Pricing",
+            href: "/pricing",
+            active: pathname === "/pricing",
           },
           {
             id: "nav-music",
@@ -431,6 +439,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           <nav className="sl-footer-links" aria-label="Footer navigation">
             {([
               ["Docs", "/docs/getting-started"],
+              ["Compare", "/compare"],
               ["Buildlog", "/buildlog"],
               ["Pricing", "/pricing"],
               ["Account", "/account"],
