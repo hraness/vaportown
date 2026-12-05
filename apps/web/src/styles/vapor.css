@@ -86,6 +86,7 @@ a {
   font-weight: 400;
   font-size: 22px;
   line-height: 1;
+  vertical-align: -0.16em;
   flex-shrink: 0;
   user-select: none;
 }
@@ -243,6 +244,12 @@ a {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .meta strong {
@@ -433,6 +440,7 @@ a {
 .cta-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
@@ -602,6 +610,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .col-card:not(:first-child) {
@@ -950,6 +959,9 @@ a {
   font-size: 12px;
   color: var(--err);
   white-space: pre-wrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* ==========================================================================
@@ -1107,11 +1119,26 @@ a {
 .md-task-item {
   list-style: none;
   margin-left: -18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .md-task-box {
-  margin-right: 8px;
+  display: inline-flex;
+  align-items: center;
+  height: 1.72em;
+  flex-shrink: 0;
   color: var(--accent);
+}
+
+.md-task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.md-task-body > p:last-child {
+  margin-bottom: 0;
 }
 
 /* ==========================================================================
@@ -1308,6 +1335,10 @@ a {
   align-items: flex-start;
 }
 
+.doc-callout > .nf-glyph {
+  margin-top: -2px;
+}
+
 .docs-pager {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1473,12 +1504,22 @@ a {
 }
 
 .status-banner {
-  padding: 12px 14px;
+  padding: 11px 14px;
   border-radius: 8px;
   border: 1px solid var(--rule);
   font-size: 12px;
   line-height: 1.55;
   word-break: break-word;
+}
+
+.status-banner-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+span.status-banner-icon {
+  display: inline-flex;
 }
 
 .status-ok {

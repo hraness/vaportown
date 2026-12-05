@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { inspectPage } from "@hraness/ra";
 
 // This runs in the browser. Measure every visible text node, including text whose
 // ink is indistinguishable from its background; painted-delta checks can miss it.
@@ -81,8 +82,30 @@ export async function assertReadableOverlay(locator) {
   return result;
 }
 
+export async function assertVerticalAlignment(page, scope = null) {
+  await page.evaluate(() => document.fonts.ready);
+  const inspection = await page.evaluate(inspectPage, {
+    scope,
+    touch: false,
+    tapTarget: 24,
+    scroll: false,
+  });
+  const offCenter = inspection.findings.filter(finding => finding.kind === "off-center");
+  assert.deepEqual(offCenter, [], "Elements are vertically misaligned.");
+  return offCenter;
+}
+
 export async function assertViewport(page, locator) {
   await page.evaluate(() => document.fonts.ready);
+  const selector = await locator.evaluate((el, attr) => {
+    el.setAttribute(attr, "1");
+    return `[${attr}="1"]`;
+  }, "data-ra-viewport-scope");
+  try {
+    await assertVerticalAlignment(page, selector);
+  } finally {
+    await locator.evaluate((el, attr) => el.removeAttribute(attr), "data-ra-viewport-scope").catch(() => {});
+  }
   const problems = await locator.evaluate(root => {
     const box = root.getBoundingClientRect();
     const issues = [];

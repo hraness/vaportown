@@ -254,11 +254,13 @@ export function AccountPage() {
         </div>
 
         {checkoutSuccess && (
-          <div className="status-banner status-ok" style={{ marginBottom: 18 }}>
-            <NerdGlyph name="pass" /> Welcome to Vapor Pro.{" "}
-            {billing?.active ? "Your Cloud Relay is active." : "Your subscription is activating."}{" "}
-            Pair a Mac with{" "}
-            <code>vapor login</code> below.
+          <div className="status-banner status-banner-icon status-ok" style={{ marginBottom: 18 }}>
+            <NerdGlyph name="pass" />
+            <span>
+              Welcome to Vapor Pro.{" "}
+              {billing?.active ? "Your Cloud Relay is active." : "Your subscription is activating."}{" "}
+              Pair a Mac with <code>vapor login</code> below.
+            </span>
           </div>
         )}
 
@@ -399,9 +401,9 @@ export function AccountPage() {
               </div>
 
               {devices.length === 0 ? (
-                <div className="status-banner">
-                  <NerdGlyph name="info" className="glyph-accent" /> No paired
-                  Macs or iOS devices yet.
+                <div className="status-banner status-banner-icon">
+                  <NerdGlyph name="info" className="glyph-accent" />
+                  <span>No paired Macs or iOS devices yet.</span>
                 </div>
               ) : (
                 <div style={{ display: "grid", gap: 10 }}>

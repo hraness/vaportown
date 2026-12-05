@@ -39,8 +39,42 @@ export default defineConfig({
   states: {
     home: "/",
     pricing: "/pricing",
+    "pricing-canceled": "/pricing?checkout=canceled",
     account: "/account",
+    "account-active": {
+      url: "/account?checkout=success",
+      ready: ".status-banner-icon",
+      world: {
+        replies: {
+          "GET /api/auth/session": {
+            json: {
+              authenticated: true,
+              authMode: "live",
+              user: { id: "u1", email: "pro@vapor.town" },
+              session: null,
+              passkeys: [],
+            },
+          },
+          "GET /api/billing/status": {
+            json: {
+              plan: "pro",
+              status: "active",
+              active: true,
+              currentPeriodEndMs: null,
+              cancelAtPeriodEnd: false,
+              priceMonthlyUsd: 10,
+              configured: true,
+            },
+          },
+          "GET /api/devices": {
+            json: { devices: [] },
+          },
+        },
+      },
+    },
     device: "/device?code=ABCD-EFGH",
+    download: "/download",
+    browser: "/browser",
     router: "/router",
     dispatch: "/dispatch",
     buildlog: "/buildlog",

@@ -166,10 +166,13 @@ export function DevicePage() {
           <div className="auth-col-6">
             {approvedDevice ? (
               <div style={{ display: "grid", gap: 16 }}>
-                <div className="status-banner status-ok">
-                  <NerdGlyph name="pass" /> Approved{" "}
-                  <strong>{approvedDevice.name}</strong> ({approvedDevice.kind}
-                  ). You can return to your Mac or iPhone now.
+                <div className="status-banner status-banner-icon status-ok">
+                  <NerdGlyph name="pass" />
+                  <span>
+                    Approved <strong>{approvedDevice.name}</strong> (
+                    {approvedDevice.kind}). You can return to your Mac or iPhone
+                    now.
+                  </span>
                 </div>
                 <div className="cta-row">
                   <Link to="/account" className="btn btn-primary">

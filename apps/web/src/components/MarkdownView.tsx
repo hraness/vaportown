@@ -135,9 +135,9 @@ function renderBlocks(tokens: readonly Token[], keyPrefix: string): ReactNode {
             return (
               <li key={itemKey} className="md-task-item">
                 <span className="md-task-box" aria-hidden="true">
-                  <NerdGlyph name={item.checked ? "pass" : "symbolEnum"} />
+                  <NerdGlyph name={item.checked ? "pass" : "symbolEnum"} size="sm" />
                 </span>
-                <span>{content}</span>
+                <div className="md-task-body">{content}</div>
               </li>
             );
           }

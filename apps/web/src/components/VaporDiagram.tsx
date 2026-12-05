@@ -141,7 +141,8 @@ export function VaporDiagram({
         </div>
       ) : !resolved.ok ? (
         <div className="diagram-error">
-          <NerdGlyph name="error" /> {resolved.error}
+          <NerdGlyph name="error" />
+          <span>{resolved.error}</span>
         </div>
       ) : (
         <div
