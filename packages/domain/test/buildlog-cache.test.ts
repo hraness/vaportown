@@ -1,6 +1,7 @@
+import { copyBuildlogCli } from "./buildlog-cli-fixture.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,10 +28,7 @@ it("keeps rejected-session fingerprints private through migration, cache hits an
   const initialRequest = row("work on vapor private-body-marker");
   try {
     writeJson(join(fixture, "package.json"), { type: "module" });
-    for (const relative of ["scripts/buildlog.mjs", "packages/domain/src/buildlog.ts", "packages/domain/src/buildlog-transcript.ts", "packages/domain/src/buildlog-providers.ts"]) {
-      mkdirSync(dirname(join(fixture, relative)), { recursive: true });
-      copyFileSync(join(root, relative), join(fixture, relative));
-    }
+    copyBuildlogCli(root, fixture);
     for (const [path, text] of [[admittedPath, initialRequest], [rejectedPath, row("unrelated private-body-marker")]]) {
       mkdirSync(dirname(path!), { recursive: true });
       writeFileSync(path!, text!);

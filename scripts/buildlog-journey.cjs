@@ -465,9 +465,10 @@ async function deliveryCycle(page, feed, checkpoint) {
     assert.ok((await cycle.locator('a[href]').evaluateAll(nodes => nodes.map(node => node.href))).includes(row.url));
   }
 
+  await selector.selectOption(options[0]);
   await selector.focus();
-  await selector.press('Home');
   await selector.press('ArrowDown');
+  await selector.press('Enter');
   const keyboardKey = await selector.inputValue();
   assert.equal(keyboardKey, options[Math.min(1, options.length - 1)], 'Keyboard input selects a different delivery.');
   await checkSelected(keyboardKey);

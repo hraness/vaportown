@@ -1,7 +1,8 @@
+import { copyBuildlogCli } from "./buildlog-cli-fixture.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,10 +34,7 @@ it("binds token usage to exact frozen events, preserves captures, and keeps warm
     "--brain-dir", brain, "--codex-dir", native];
   try {
     json("package.json", { type: "module" });
-    for (const relative of ["scripts/buildlog.mjs", "scripts/buildlog-tokens.mjs", "packages/domain/src/buildlog.ts",
-      "packages/domain/src/buildlog-transcript.ts", "packages/domain/src/buildlog-providers.ts", "packages/domain/src/buildlog-tokens.ts"]) {
-      mkdirSync(dirname(join(fixture, relative)), { recursive: true }); copyFileSync(join(root, relative), join(fixture, relative));
-    }
+    copyBuildlogCli(root, fixture);
     json("buildlog/repos.json", { repos: [] }); json("buildlog/commits.cache.json", { schemaVersion: 1, commits: [], watermarks: {}, updatedAt: at(40) });
     json("buildlog/chapters.json", { schemaVersion: 1, meta: { title: "Capture", subtitle: "", thesis: "", editorialVoice: "", updatedAt: at(40) }, chapters: [] });
     json("buildlog/prompts.cache.json", { schemaVersion: 1, events, watermarks: {}, updatedAt: at(40) });
