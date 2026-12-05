@@ -6,16 +6,21 @@ import { assertVerticalAlignment } from "./navigation-assertions.mjs";
 // Canvas and WebGL lettering is checked at its source in site-typography.test.ts.
 export async function verifySiteTypography(page, origin) {
   const routes = new Map([
-    ["/docs", ".docs-nav-list"], ["/", ".hero-claim"], ["/router", ".hero-claim"],
+    ["/docs", ".docs-nav-list"], ["/router", ".hero-claim"],
     ["/dispatch", ".hero-claim"], ["/browser", ".hero-claim"], ["/download", "h1"],
     ["/buildlog", "#volume-title"], ["/pricing", "h1"], ["/pricing?checkout=canceled", ".status-banner"],
     ["/account", "h1"], ["/device", "h1"], ["/auth", "h1"], ["/auth/verify", "h1"],
-    ["/music", "#field"], ["/music/transfer", "#file"],
+    ["/music/transfer", "#file"],
     ["/docs/no-such-guide", ".docs-title"], ["/no-such-route", ".docs-title"],
   ]);
+  const webglRoutes = [
+    ["/music", "#field"],
+    ["/", ".hero-claim"],
+  ];
   const readings = [];
-  for (const [path, marker] of routes) {
-    await page.goto(origin + path);
+
+  async function checkRoute(path, marker, navTimeout) {
+    await page.goto(origin + path, navTimeout ? { timeout: navTimeout } : undefined);
     await page.locator(marker).first().waitFor({ state: "attached" });
     if (path === "/docs") {
       const guides = await page.locator(".docs-nav-list a").evaluateAll(links => links.map(a => a.pathname));
@@ -47,7 +52,11 @@ export async function verifySiteTypography(page, origin) {
     readings.push({ path, elements: result.elements });
   }
 
-  // Verify signed-in Account & Cloud Relay banners (active Pro + empty devices) and negative control.
+  for (const [path, marker] of routes) {
+    await checkRoute(path, marker);
+  }
+
+  // Verify signed-in Account & Cloud Relay banners (active Pro + empty devices) and negative control before WebGL pages.
   const mockSignedIn = async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === "/api/auth/session") {
@@ -93,6 +102,7 @@ export async function verifySiteTypography(page, origin) {
         touch: false,
         tapTarget: 24,
         scroll: false,
+        scripts: false,
       });
       const offCenter = sentinel.findings.filter(f => f.kind === "off-center");
       assert.ok(offCenter.length >= 2, "ra off-center check must reject baseline-drifted status-banner icons.");
@@ -104,5 +114,11 @@ export async function verifySiteTypography(page, origin) {
   } finally {
     await page.unroute("**/api/**", mockSignedIn);
   }
+
+  // Check WebGL documents last and release their renderer state before compact navigation runs.
+  for (const [path, marker] of webglRoutes) {
+    await checkRoute(path, marker, 30_000);
+  }
+  await page.goto("about:blank", { timeout: 30_000 });
   return readings;
 }

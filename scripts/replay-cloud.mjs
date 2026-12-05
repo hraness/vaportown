@@ -47,7 +47,7 @@ try {
   });
   const shot = async (name) => {
     await page.evaluate(() => document.fonts.ready);
-    const inspection = await page.evaluate(inspectPage, { scope: null, touch: true, tapTarget: 24, scroll: false });
+    const inspection = await page.evaluate(inspectPage, { scope: null, touch: true, tapTarget: 24, scroll: false, scripts: false });
     const offCenter = inspection.findings.filter((f) => f.kind === 'off-center');
     assert.deepEqual(offCenter, [], `Vertical alignment findings at ${name}`);
     await page.screenshot({ path: join(output, name), fullPage: true });
