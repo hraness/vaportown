@@ -255,8 +255,9 @@ export function AccountPage() {
 
         {checkoutSuccess && (
           <div className="status-banner status-ok" style={{ marginBottom: 18 }}>
-            <NerdGlyph name="pass" /> Welcome to Vapor Pro. Your Cloud Relay
-            subscription is activating — pair a Mac with{" "}
+            <NerdGlyph name="pass" /> Welcome to Vapor Pro.{" "}
+            {billing?.active ? "Your Cloud Relay is active." : "Your subscription is activating."}{" "}
+            Pair a Mac with{" "}
             <code>vapor login</code> below.
           </div>
         )}
@@ -412,10 +413,11 @@ export function AccountPage() {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        flexWrap: "wrap",
                         gap: 12,
                       }}
                     >
-                      <div>
+                      <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                         <div className="kv-val" style={{ fontWeight: 700 }}>
                           {dev.name}{" "}
                           <span
@@ -423,6 +425,7 @@ export function AccountPage() {
                               fontSize: "0.75rem",
                               textTransform: "uppercase",
                               opacity: 0.72,
+                              whiteSpace: "nowrap",
                             }}
                           >
                             [{dev.kind}]
@@ -431,7 +434,7 @@ export function AccountPage() {
                         <div className="kv-key">
                           Last seen: {formatTimestamp(dev.lastSeenAtMs)}
                           {dev.hasPushToken
-                            ? ` · APNs (${dev.apnsEnvironment ?? "production"})`
+                            ? " · Notifications on"
                             : ""}
                         </div>
                       </div>
