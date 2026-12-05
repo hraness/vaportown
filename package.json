@@ -26,6 +26,7 @@
     "brand:export": "node --import tsx scripts/export-brand-icons.mjs",
     "buildlog:sync": "node --import tsx scripts/buildlog.mjs sync",
     "buildlog:sync-prompts": "node --import tsx scripts/buildlog.mjs sync-prompts",
+    "buildlog:sync-tokens": "node --import tsx scripts/buildlog.mjs sync-tokens",
     "buildlog:sync-pulls": "node --import tsx scripts/buildlog.mjs sync-pulls",
     "buildlog:status": "node --import tsx scripts/buildlog.mjs status",
     "buildlog:build": "node --import tsx scripts/buildlog.mjs build",

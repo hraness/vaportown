@@ -16,6 +16,7 @@ const captures = new WeakMap();
 const exceptions = [];
 const providerNames = { antigravity: 'Antigravity', codex: 'Codex', claude: 'Claude' };
 const formatNumber = value => value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+const normalizedText = value => value.replace(/\s+/g, ' ').trim();
 
 function duration(minutes) {
   if (minutes === null) return '—';
@@ -25,6 +26,15 @@ function duration(minutes) {
   return m === 60 ? `${h + 1}h` : m ? `${h}h ${m}m` : `${h}h`;
 }
 function clock(ms, offset) { return new Date(ms + offset * 60000).toISOString().slice(11, 16); }
+function reportedNumber(label, value, message) {
+  if (value === null || value === undefined) return assert.equal(label, '—', message);
+  const match = /^(\d+(?:\.\d+)?)\s*([kKmMbBtT])?$/.exec(label.replaceAll(',', ''));
+  assert.ok(match, `${message}: ${label}`);
+  const multiplier = { k: 1000, m: 1000000, b: 1000000000, t: 1000000000000 }[match[2]?.toLowerCase()] ?? 1;
+  const decimalPlaces = match[1].split('.')[1]?.length ?? 0;
+  const tolerance = multiplier === 1 ? 0 : multiplier / 10 ** decimalPlaces / 2;
+  assert.ok(Math.abs(Number(match[1]) * multiplier - value) <= tolerance, message);
+}
 function analysisOf(feed) {
   assert.ok(feed.operator?.attribution && Array.isArray(feed.operator.events), 'Compiled telemetry is required.');
   return createBuildlogEssayAnalysis(feed.operator.events, feed.operator.attribution);
@@ -87,7 +97,7 @@ async function context(browser, options, source = {}) {
 }
 async function ready(page) {
   try {
-    await page.locator('.be-readings').waitFor();
+    await page.locator('.be-topline').waitFor();
     await page.evaluate(() => document.fonts.ready);
   } catch (error) {
     await screenshot(page, '00-failed-essay.png');
@@ -100,6 +110,11 @@ async function open(page) {
   await page.goto(`${base}/buildlog`);
   await page.getByRole('heading', { level: 1 }).waitFor();
   await ready(page);
+}
+async function exploreMetrics(page) {
+  const analysis = page.locator('details.be-analysis');
+  if (await analysis.getAttribute('open') === null) await analysis.locator('summary').click();
+  await page.locator('.be-readings').waitFor();
 }
 async function noOverflow(page) {
   const dimensions = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
@@ -116,6 +131,203 @@ function privacy(feed) {
   for (const event of feed.operator.events) {
     for (const field of ['text', 'content', 'prompt', 'raw', 'transcript', 'path']) assert.equal(field in event, false);
   }
+}
+async function chooseWave(page, chapter, keyboard = false) {
+  const button = page.getByRole('group', { name: 'Choose a strategic wave', exact: true })
+    .locator(`button[data-chapter-id="${chapter.id}"]`);
+  if (keyboard) { await button.focus(); await button.press('Enter'); }
+  else await button.click();
+  await page.locator(`#chronicle-detail[data-chapter-id="${chapter.id}"]`).waitFor();
+  assert.equal(await button.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.be-wave-picker button[aria-pressed="true"]').count(), 1);
+}
+async function waveEvidence(page, chapter) {
+  const detail = page.locator('#chronicle-detail');
+  const copy = normalizedText(await detail.innerText());
+  assert.ok(copy.includes(normalizedText(chapter.title)), `${chapter.id}: selected title`);
+  assert.ok(copy.includes(normalizedText(chapter.strategy)), `${chapter.id}: selected strategy`);
+  for (const paragraph of chapter.narrative) assert.ok(copy.includes(normalizedText(paragraph)), `${chapter.id}: selected narrative`);
+  for (const highlight of chapter.highlights.slice(0, 3)) {
+    const receipt = chapter.commits.find(commit => commit.repo === highlight.repo && commit.sha === highlight.sha);
+    assert.ok(receipt, 'A displayed strategic highlight has an indexed commit receipt.');
+    const link = detail.locator('a').filter({ hasText: highlight.label });
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.getAttribute('href'), receipt.prUrl ?? receipt.commitUrl);
+  }
+  const quotes = chapter.prompts ?? [];
+  const checkCitation = async quote => {
+    const citation = await detail.locator('blockquote cite').innerText();
+    assert.ok(citation.includes(quote.sourceKind === 'conversation' ? 'curated conversation excerpt' : `${quote.words}-word prompt`), `${chapter.id}: quote provenance`);
+  };
+  if (quotes.length) assert.equal(await detail.locator('blockquote p').textContent(), `“${quotes[0].quote}”`,
+    `${chapter.id}: literal curated prompt excerpt`);
+  if (quotes.length) await checkCitation(quotes[0]);
+  if (quotes.length > 1) {
+    const choices = detail.getByRole('group', { name: 'Prompts in this wave', exact: true }).getByRole('button');
+    assert.equal(await choices.count(), quotes.length);
+    await choices.last().click();
+    await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote p')?.textContent === `“${quote}”`, quotes.at(-1).quote);
+    assert.equal(await detail.locator('blockquote p').textContent(), `“${quotes.at(-1).quote}”`, `${chapter.id}: selected literal excerpt`);
+    await checkCitation(quotes.at(-1));
+    assert.equal(await choices.last().getAttribute('aria-pressed'), 'true');
+    await choices.first().click();
+    await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote p')?.textContent === `“${quote}”`, quotes[0].quote);
+  }
+}
+async function patternFilterRecovery(page, feed, link) {
+  const targetId = await link.getAttribute('data-chapter-id');
+  assert.ok(feed.chapters.some(chapter => chapter.id === targetId), 'Pattern navigation targets an indexed wave.');
+  const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
+  const other = feed.chapters.find(chapter => chapter.id !== targetId);
+  const restored = async () => {
+    await page.waitForFunction(({ targetId, count }) => {
+      const search = document.querySelector('.be-chronicle-controls input[type="search"]');
+      const selected = document.querySelector('#chronicle-detail');
+      return search?.value === '' && selected?.getAttribute('data-chapter-id') === targetId &&
+        document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === count;
+    }, { targetId, count: feed.chapters.length });
+    assert.equal(await search.inputValue(), '', `${targetId}: pattern navigation clears the chronicle search`);
+    assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
+  };
+  if (other) {
+    await search.fill(other.title);
+    await page.locator(`#chronicle-detail[data-chapter-id="${other.id}"]`).waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === 1);
+    assert.equal(await page.locator(`.be-wave-picker button[data-chapter-id="${targetId}"]`).count(), 0,
+      `${targetId}: a restrictive search first hides the target wave`);
+    await link.click();
+    await restored();
+  }
+  const repository = page.getByRole('combobox', { name: 'Code volume repository', exact: true });
+  await repository.selectOption(feed.repos.find(source => source.commitCount > 0).repo.id);
+  await search.fill('zz__no_pattern_navigation_match__');
+  await page.getByRole('status').filter({ hasText: 'No waves or commits match' }).waitFor();
+  assert.equal(await page.locator('#chronicle-detail').count(), 0, 'The empty chronicle first has no target panel.');
+  await link.click();
+  await restored();
+  assert.equal(await repository.inputValue(), '', `${targetId}: pattern navigation also clears the repository filter`);
+}
+async function tokenLedger(page, feed, checkpoint) {
+  const ledger = page.locator('details.be-token-ledger');
+  if (await ledger.getAttribute('open') === null) await ledger.locator('summary').click();
+  try {
+    const analysis = analysisOf(feed);
+    assert.equal(await ledger.locator('tbody tr').count(), 3);
+    for (const source of analysis.providers) {
+      const usage = feed.operator.tokenUsage?.find(row => row.provider === source.provider);
+      const row = ledger.locator(`tbody tr[data-provider="${source.provider}"]`);
+      assert.equal(await row.locator('th').innerText(), providerNames[source.provider]);
+      const cells = (await row.locator('td').allTextContents()).map(value => value.trim());
+      for (const [index, key] of ['inputTokens', 'cachedInputTokens', 'outputTokens'].entries()) {
+        reportedNumber(cells[index], usage?.[key] ?? null, `${source.provider} ${key} follows reported coverage`);
+      }
+      assert.equal(cells[3], `${usage?.coveredPrompts ?? 0}/${source.prompts}`);
+    }
+    const sessions = (feed.operator.tokenUsage ?? []).reduce((sum, row) => sum + row.coveredSessions, 0);
+    assert.ok((await ledger.locator('summary').innerText()).includes(`${sessions}/${analysis.totals.sessions} parent sessions`));
+    if (checkpoint) await screenshot(page, '09-token-ledger.png', '.be-token-ledger');
+    await noOverflow(page);
+  } finally {
+    if (await ledger.getAttribute('open') !== null) await ledger.locator('summary').click();
+  }
+}
+async function strategyFlow(page, feed, checkpoint = false) {
+  const order = await page.evaluate(() => {
+    const ids = ['chronicle', 'patterns', 'ratchet', 'rhythm', 'sources'];
+    return ids.map(id => ({ id, element: document.getElementById(id) })).filter(item => item.element)
+      .sort((a, b) => a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1).map(item => item.id);
+  });
+  assert.deepEqual(order.filter(id => id !== 'ratchet'), ['chronicle', 'patterns', 'rhythm', 'sources']);
+  if (order.includes('ratchet')) assert.deepEqual(order, ['chronicle', 'patterns', 'ratchet', 'rhythm', 'sources']);
+  assert.notEqual(await page.locator('#chronicle').evaluate(element => element.tagName), 'DETAILS', 'The strategic chronicle is immediately available.');
+  assert.equal(await page.locator('details.be-analysis').getAttribute('open'), null, 'Detailed analytics support the story through progressive disclosure.');
+  assert.equal(await page.locator('.be-source-switch').isVisible(), false);
+  const topline = page.locator('.be-topline');
+  const metric = key => topline.locator(`[data-metric="${key}"] dd`);
+  assert.equal(await metric('commits').innerText(), formatNumber(feed.stats.totalCommits));
+  assert.equal(await metric('prompts').innerText(), formatNumber(feed.operator.events.length));
+  assert.equal(await metric('commit-span').innerText(), duration(feed.stats.spanMinutes));
+  assert.equal(await metric('delivery').innerText(), duration(analysisOf(feed).totals.latencyMinutes.median));
+  const changed = feed.stats.totalInsertions + feed.stats.totalDeletions;
+  const compactChanged = changed >= 1000 ? `${Number((changed / 1000).toFixed(1))}k` : formatNumber(changed);
+  assert.equal(await metric('changed-lines').innerText(), compactChanged);
+  const outputTokens = feed.operator.tokenUsage?.map(source => source.outputTokens).filter(Number.isFinite) ?? [];
+  if (!outputTokens.length) {
+    assert.equal(await metric('tokens').innerText(), '—', 'Unavailable token counts are not inferred from words or calls.');
+  } else {
+    reportedNumber(await metric('tokens').innerText(), outputTokens.reduce((sum, value) => sum + value, 0),
+      'The headline uses reported output tokens with only display rounding');
+  }
+  assert.doesNotMatch(await topline.innerText(), /NaN|Infinity|undefined/);
+  const picker = page.getByRole('group', { name: 'Choose a strategic wave', exact: true });
+  assert.equal(await picker.getByRole('button').count(), feed.chapters.length);
+  assert.equal(await page.locator('.be-chapter').count(), 1, 'One selected wave keeps the chronicle compact.');
+  const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
+  await search.fill(feed.chapters[0].title);
+  await page.waitForFunction(() => document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === 1);
+  assert.equal(await picker.getByRole('button').count(), 1);
+  await page.locator(`#chronicle-detail[data-chapter-id="${feed.chapters[0].id}"]`).waitFor();
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
+  await page.waitForFunction(count => document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === count, feed.chapters.length);
+  assert.equal(await search.inputValue(), '');
+  assert.equal(await picker.getByRole('button').count(), feed.chapters.length);
+  for (const chapter of feed.chapters) {
+    await chooseWave(page, chapter);
+    await waveEvidence(page, chapter);
+  }
+  await chooseWave(page, feed.chapters[0], true);
+  const next = page.getByRole('button', { name: 'Next strategic wave', exact: true });
+  const previous = page.getByRole('button', { name: 'Previous strategic wave', exact: true });
+  if (feed.chapters.length > 1) {
+    await next.click();
+    await page.locator(`#chronicle-detail[data-chapter-id="${feed.chapters[1].id}"]`).waitFor();
+    await previous.click();
+    await page.locator(`#chronicle-detail[data-chapter-id="${feed.chapters[0].id}"]`).waitFor();
+  }
+  if (checkpoint) await screenshot(page, '01b-strategic-chronicle.png', '#chronicle');
+  const patterns = page.locator('.be-pattern');
+  assert.equal(await patterns.count(), feed.operator.habits.length);
+  for (let index = 0; index < feed.operator.habits.length; index++) {
+    const pattern = patterns.nth(index), habit = feed.operator.habits[index];
+    const text = normalizedText(await pattern.innerText());
+    assert.ok(text.includes(normalizedText(habit.title)), `${habit.id}: pattern title`);
+    assert.ok(text.includes(normalizedText(habit.summary)), `${habit.id}: pattern explanation`);
+    if (habit.quotes.length) assert.equal(await pattern.locator('blockquote').textContent(), `“${habit.quotes[0]}”`, `${habit.id}: literal curated instruction`);
+    const link = pattern.locator('a[href="#chronicle-detail"][data-chapter-id]');
+    const chapterId = await link.getAttribute('data-chapter-id');
+    assert.ok(feed.chapters.some(chapter => chapter.id === chapterId));
+    await link.click();
+    await page.locator(`#chronicle-detail[data-chapter-id="${chapterId}"]`).waitFor();
+    const promptId = await link.getAttribute('data-prompt-id');
+    if (promptId) {
+      const prompt = feed.chapters.find(chapter => chapter.id === chapterId).prompts.find(prompt => prompt.id === promptId);
+      assert.ok(prompt, 'A pattern opens its curated instruction as well as its wave.');
+      await page.waitForFunction(quote => document.querySelector('#chronicle-detail blockquote p')?.textContent === `“${quote}”`, prompt.quote);
+    }
+  }
+  if (feed.operator.habits.length) await patternFilterRecovery(page, feed,
+    patterns.first().locator('a[href="#chronicle-detail"][data-chapter-id]'));
+  if (checkpoint) await screenshot(page, '01c-prompting-patterns.png', '#patterns');
+  const indexedCommits = feed.chapters.flatMap(chapter => chapter.commits);
+  const expectedRatchets = [
+    ['client-js', '9e02c8386fc65c572bc89906fae38d82db955fff', '350 kB', '130 kB', '112.74 kB', 'https://github.com/hraness/vaportown/pull/45'],
+    ['browser-tests', '8283ba141cfe80db5538fa92c42b488200029de8', '15 s', '6 s', '3.34 s', 'https://github.com/hraness/vapor-browser/pull/20'],
+    ['reducer-latency', '1b10790ceb0bdf63e191780f8d6431e2d6561bfe', '250 µs', '50 µs', '≈10 µs', 'https://github.com/hraness/vapor-mac/pull/12'],
+  ].filter(([, sha]) => indexedCommits.some(commit => commit.sha === sha));
+  const ratchets = page.locator('.be-ratchet-table');
+  if (expectedRatchets.length) {
+    assert.equal(await ratchets.locator('tbody tr').count(), expectedRatchets.length);
+    for (const [id, , before, after, measured, receipt] of expectedRatchets) {
+      const row = ratchets.locator(`tbody tr[data-ratchet="${id}"]`);
+      const columns = (await row.locator('td').allTextContents()).map(value => value.trim());
+      assert.deepEqual(columns.slice(0, 3), [before, after, measured]);
+      assert.ok((await row.locator('a').evaluateAll(links => links.map(link => link.href))).includes(receipt));
+    }
+    assert.match(await page.locator('#ratchet').innerText(), /ceiling/i);
+    if (checkpoint) await screenshot(page, '01d-ratchets.png', '#ratchet');
+  } else assert.equal(await ratchets.count(), 0, 'Synthetic captures do not borrow real improvement evidence.');
+  await tokenLedger(page, feed, checkpoint);
+  await noOverflow(page);
 }
 async function sourceMetrics(page, analysis, provider) {
   const selection = selectBuildlogEssayProvider(analysis, provider), summary = selection.summary;
@@ -146,6 +358,8 @@ async function chooseSource(page, analysis, provider) {
 }
 async function providerCoverage(page, feed, checkpoint = false) {
   const analysis = analysisOf(feed);
+  const methods = page.locator('details.be-methods');
+  if (await methods.getAttribute('open') === null) await methods.locator('summary').click();
   await sourceMetrics(page, analysis, null);
   const axes = await page.locator('.be-distribution-plot .be-axis').allTextContents();
   for (const provider of ['antigravity', 'codex', 'claude']) {
@@ -317,8 +531,9 @@ async function promptControls(page, analysis, feed) {
   await chooseSource(page, analysis, null);
 }
 async function recoverChronicle(page, feed, quote) {
-  const story = page.locator('#waves');
-  if (await story.getAttribute('open') === null) await story.locator('summary').click();
+  await exploreMetrics(page);
+  const repo = feed.repos.find(source => source.commitCount > 0).repo.id;
+  await page.getByRole('combobox', { name: 'Code volume repository', exact: true }).selectOption(repo);
   const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
   await search.fill('zz__no_buildlog_match__');
   await page.getByRole('status').filter({ hasText: 'No waves or commits match' }).waitFor();
@@ -326,16 +541,17 @@ async function recoverChronicle(page, feed, quote) {
   await page.getByRole('button', { name: 'Show all work', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.be-chronicle-controls input[type="search"]')?.value === '');
   assert.equal(await page.getByRole('combobox', { name: 'Code volume repository', exact: true }).inputValue(), '');
-  assert.equal(await page.locator('.be-chapter').count(), feed.chapters.length);
-  const first = page.locator('.be-chapter').first();
+  assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
+  await chooseWave(page, feed.chapters[0]);
+  const first = page.locator('#chronicle-detail');
   const ledger = first.getByRole('button', { name: / commits in Wave / });
-  await ledger.click();
+  if (await ledger.getAttribute('aria-expanded') !== 'true') await ledger.click();
   const region = first.getByRole('region', { name: /^Commits in Wave / });
   await region.waitFor();
   assert.equal(await ledger.getAttribute('aria-expanded'), 'true');
   const links = await region.locator('a.be-commit-link').evaluateAll(items => items.map(item => item.href));
   assert.deepEqual(links, feed.chapters[0].commits.map(commit => commit.commitUrl));
-  if (quote) assert.ok((await first.locator('blockquote').innerText()).includes(quote));
+  if (quote) assert.ok((await first.locator('blockquote p').textContent()).includes(quote), `${feed.chapters[0].id}: recovered literal excerpt`);
 }
 
 async function run() {
@@ -361,6 +577,8 @@ async function run() {
     await open(page);
     await noOverflow(page);
     await screenshot(page, '01-desktop-essay.png');
+    await strategyFlow(page, feed, true);
+    await exploreMetrics(page);
     const analysis = await providerCoverage(page, feed, true);
     const repo = await volumeControls(page, feed);
     await promptControls(page, analysis, feed);
@@ -373,6 +591,11 @@ async function run() {
     const mobile = await phone.newPage();
     await open(mobile);
     await noOverflow(mobile);
+    await screenshot(mobile, '06a-phone-opening.png');
+    await strategyFlow(mobile, feed);
+    await chooseWave(mobile, feed.chapters[0], true);
+    await screenshot(mobile, '06b-phone-chronicle.png', '#chronicle-detail');
+    await exploreMetrics(mobile);
     await providerCoverage(mobile, feed);
     await mobile.getByRole('combobox', { name: 'Code volume repository', exact: true }).selectOption(repo);
     await mobile.getByRole('combobox', { name: 'Code volume measure', exact: true }).selectOption('deletions');
@@ -393,6 +616,8 @@ async function run() {
     await fixturePage.getByRole('button', { name: 'Try the capture again', exact: true }).click();
     await ready(fixturePage);
     assert.equal(captures.get(synthetic).attempts, 2);
+    await strategyFlow(fixturePage, fixture.dataset);
+    await exploreMetrics(fixturePage);
     const syntheticAnalysis = await providerCoverage(fixturePage, fixture.dataset);
     assert.equal(syntheticAnalysis.providers.find(source => source.provider === 'claude').prompts, 2);
     await chooseSource(fixturePage, syntheticAnalysis, 'claude');
@@ -409,7 +634,9 @@ async function run() {
     await noOverflow(fixturePage);
     assert.equal(captures.get(synthetic).attempts, 2, 'Recovered fixture remains cached across all interactions.');
     assert.deepEqual(exceptions, []);
-    console.log(JSON.stringify({ metrics: 6, sources: analysis.providers.map(source => ({ provider: source.provider, prompts: source.prompts })),
+    console.log(JSON.stringify({ strategicWaves: feed.chapters.length, promptingPatterns: feed.operator.habits.length,
+      strategy: 'visible chronicle, chapter/quote selection, public receipts, measured ratchets',
+      metrics: 6, sources: analysis.providers.map(source => ({ provider: source.provider, prompts: source.prompts })),
       linkedDeliveries: analysis.deliveries.length, granularities: ['5m', '1h', '1d'], focus: 'busy hour, pointer brush, keyboard handles',
       trace: 'prompt/merge/report/observed end', syntheticClaude: 2, recovery: 'capture retry and empty chronicle filter',
       phone: '320x568', reducedMotion: true, pageErrors: exceptions.length }));

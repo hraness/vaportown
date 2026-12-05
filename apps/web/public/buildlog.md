@@ -1,69 +1,63 @@
-# The shape of a day’s work
+# One person. Six repositories. One working day.
 
-> A visual field note from 146 commits and 108 captured human prompts across the Vapor suite.
+> A chronicle of 146 commits and 108 human prompts: setting boundaries, directing parallel work, and preserving each improvement.
 
-Vapor develops across a router, native Mac tools, shared diagrams, and a public web surface. These waves preserve the decisions beneath the measurements: which constraint each change addressed, how a reusable boundary emerged, and how feedback changed what shipped.
+One person steers the Vapor suite across six repositories. The chronicle follows the method beneath the pace: define interfaces, delegate bounded work, inspect what returns, and turn useful changes into reusable components and checked constraints.
 
 - **Canonical URL**: https://vapor.town/buildlog
 - **JSON Feed**: https://vapor.town/buildlog.json
 - **Commits**: 146 across 6 repositories (15.4 commits/hr)
 - **Chapters**: 9 strategic waves (146/146 commits covered)
 - **Diff Volume**: +184,642 / -36,591 across 1,127 file changes
-- **Updated**: 2026-12-04T22:23:25-04:00
+- **Updated**: 2026-12-05T03:25:59Z
 
-## Delivery & Prompt Metrics
+## How the work is steered
 
-- **Prompt to merged PR, median**: 8.27 min (middle 50% 5.25 min–13.36 min; p90 16.84 min)
-- **Attribution coverage**: 95/133 verified merged PRs linked to one human turn; 4 ambiguous; 34 unlinked
-- **Lines changed per linked prompt, median**: 2,025 across 44 linked prompts; additions plus deletions, summed once per prompt
-- **Prompt length**: 70.3 words on average; 56.5 median; 108 human prompts across 10 scoped parent sessions
-- **Observed session span, average**: 161.4 min; includes idle gaps and CI waits
-- **Observed turn span, median**: 5.01 min across 108 observed turns
+### Set boundaries before delegating
 
-Delivery times use GitHub mergedAt and an exact indexed merge commit, with a delivery report in the same observed human turn. Ambiguous or historical mentions are excluded. Session and turn spans are elapsed observations, including waits. Diff volume includes generated and vendored text. Percentiles use linear interpolation.
+Specify the behavior that must hold, the interfaces that must stay stable, and how changes will be checked. That groundwork lets later requests focus on a bounded job.
 
-### Captured Sources
+> assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity
 
-| Source | Human prompts | Sessions | Capture state |
-| :--- | ---: | ---: | :--- |
-| Antigravity | 105 | 8 | Captured |
-| Codex | 3 | 2 | Captured |
-| Claude | 0 | 0 | Prepared; no captured activity |
+### Audit, choose, implement, repeat
 
-Empty sources have no estimated delivery or change-size measurements. Source populations differ in task mix and capture coverage. Native user-event mirrors, forked histories, system input, and tool results are excluded from human prompt counts.
+Ask for a ranked audit, choose a batch, and authorize implementation. Then ask what remains. Short follow-ups work because the conversation retains the plan and the checks.
 
-### Reading the Capture
+> let's do all 5 of these, do all of them and then audit again and propose mroe
 
-The median linked return reaches a merged PR in 8.27 min. The middle half spans 5.25 min to 13.36 min, and the 90th percentile reaches 16.84 min. The distribution preserves those differences alongside its sample size.
+### Use the waiting
 
-The visual edition keeps the whole capture in view while a smaller time window is explored. Its provider plots share their axes. A selected prompt connects its changed lines and word count to a scrubbable clock containing the recorded request, merge, report, and last observation. Generated text remains part of the diff and can account for much of an individual return.
+While one repository waits for checks, direct another bounded task. The prompt sequence shows the operator revisiting active threads as results arrive.
 
-A prompt may begin a project, redirect an existing conversation, or authorize the next step. The measured turn can include work begun earlier. Open the linked PRs to understand that context. Raw conversations stay local; only timing, counts, and public delivery evidence enter the static capture.
+> while we wait can we audit ci and make sure it's as efficient as possible
 
-## Repositories
+### Make taste actionable
 
-- [**hraness/vapor**](https://github.com/hraness/vapor) — Self-organizing Rex task dispatcher, in-place PTY subscription router, and vapord pool daemon (Rust) (34 commits, +42187/-2176)
-- [**hraness/vaportown**](https://github.com/hraness/vaportown) — vapor.town website, documentation, @vaportown/ui React Aria design system, and 2D/WebGL mockup studio (52 commits, +108450/-29456)
-- [**hraness/vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset) — Isolated macOS WebKit lifecycle plugin for redeeming earned Claude quota resets (Swift) (16 commits, +4525/-728)
-- [**hraness/vapor-browser**](https://github.com/hraness/vapor-browser) — Standalone macOS WKWebView browser daemon, CLI, and MCP server for coding agents (Swift) (19 commits, +12116/-1375)
-- [**hraness/vapor-diagrams**](https://github.com/hraness/vapor-diagrams) — Zero-dependency TypeScript inline SVG diagram engine with OpenMono Nerd glyphs (9 commits, +3482/-348)
-- [**hraness/vapor-mac**](https://github.com/hraness/vapor-mac) — Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift) (16 commits, +13882/-2508)
+Point to a concrete mismatch, choose a reference, and say what to preserve. Shared marks, components, and visual rules carry that decision into the next change.
 
-## 01. Contracts before surfaces
+> lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place
 
-**Strategy:** Freeze contracts and build a fast, tiered verification pyramid first—so parallel agents can ship at full speed without architectural drift.
+### Ask for running evidence
+
+Ask how the product behaves during use and how failures can be diagnosed. Doctor commands, scenario drivers, and visual journeys make the next review more concrete.
+
+> ok make sure you dogfood super thoroughly so i don't run into any bugs you should catch all of them ahead of me
+
+A short follow-up carries earlier context. The useful instruction identifies the next decision and keeps the result available to later work.
+
+## 01. Define the boundaries first
+
+**Strategy:** Give parallel work stable interfaces and checks proportionate to the risk.
 
 _Window: 2026-12-04T12:28:40-04:00 → 2026-12-04T14:07:59-04:00 · 12 commits across vapor, vaportown, vapor-plugin-claude-reset_
 
-The first wave establishes the parts that later work can depend on: provider contracts, a terminal state machine, a daemon, and an in-place router. The Rust workspace pairs those boundaries with model checks and deterministic fault tests. This gives subsequent interface work a concrete system to observe and exercise.
-
-Two repository boundaries follow. The website adopts a pure-domain pattern of its own, while provider-specific lifecycle automation moves into a separate plugin. The useful decision is where change is allowed to happen: a provider workflow can evolve without becoming part of the router’s core responsibilities.
+The router begins with frozen provider contracts, a terminal state machine, and an in-place subscription swap. Model checks and fault tests cover the shared core; the web adopts a pure-domain boundary. Moving provider lifecycle automation into a plugin keeps it independently changeable. These interfaces give later agents concrete responsibilities and a system their work can be checked against.
 
 ### Operator Prompts
 
-> "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor" — _12:11 (87w · Steel Thread)_
+> "ok yeah let's build vapor. i like the idea of relying on rex for multi-machine pooling... 1. in-place swap is what i want. 2. new public repo at hraness/vapor" — _12:11 (77w prompt excerpt · Define the task)_
 
-> "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity" — _13:30 (114w · Principles First)_
+> "assess what our general principles should be for this kind of thing like where to use each tool... goal is to maintain velocity" — _13:30 (104w prompt excerpt · Choose the checks)_
 
 ### Key Inflection Points
 
@@ -87,21 +81,19 @@ Two repository boundaries follow. The website adopts a pure-domain pattern of it
 - `2026-12-04T14:00:25-04:00` **vaportown** [`f8f9a56`](https://github.com/hraness/vaportown/commit/f8f9a563fc817aa19c2b9c0046e6840c833b8099) — chore: encode 5% verification policy in AGENTS.md and add boundary PBT + Worker HTTP integration tests (#2) ([PR #2](https://github.com/hraness/vaportown/pull/2))
 - `2026-12-04T14:07:59-04:00` **vapor** [`1495d76`](https://github.com/hraness/vapor/commit/1495d768469c04f8b70c10454158737bd79db1c5) — Add native Claude/Codex probers, Codex auto-reset claiming, and lifecycle plugin seam (#1) ([PR #1](https://github.com/hraness/vapor/pull/1))
 
-## 02. The borders become tools
+## 02. Extract what repeats
 
-**Strategy:** Extract cross-cutting infrastructure into single-purpose repos, then run a synchronized design-clarity sweep across the entire fleet.
+**Strategy:** Build shared tools once, with explicit jobs and independent maintenance.
 
 _Window: 2026-12-04T14:12:44-04:00 → 2026-12-04T15:56:44-04:00 · 22 commits across vapor-plugin-claude-reset, vapor-browser, vaportown, vapor, vapor-diagrams_
 
-Agents need somewhere to browse, and people need a way to see what the system is doing. A native WebKit daemon supplies the browser boundary; architecture diagrams supply a shared explanation. Both become independently maintained tools with their own verification.
-
-The diagrams begin as repeated work across repositories. Extracting them into a small SVG library turns each later correction into a reusable change. The accompanying writing pass narrows the public explanation around the jobs a person can perform. This is a recurring pattern in the capture: first solve a concrete need, then make the repeated part portable.
+A standalone browser gives agents a shared way to inspect pages. Repeated diagram work becomes a small SVG library; the website gains shared interface components. Each extraction starts from a concrete need. Keeping these tools in separate repositories lets later improvements serve several surfaces without requiring the router to absorb every concern.
 
 ### Operator Prompts
 
-> "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)" — _14:16 (123w · Clean Extraction)_
+> "yes... i like vapor-browser, as it's a standalone product that works with any agent (just happens to also work with vapor as a plugin)" — _14:16 (113w prompt excerpt · Keep it standalone)_
 
-> "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)" — _15:30 (129w · Taste Steering)_
+> "lets revisit our diagram style, which relates to our general use of icons, which is kind of all over the place (like tons of icons everywhere)" — _15:30 (119w prompt excerpt · Simplify the visuals)_
 
 ### Key Inflection Points
 
@@ -135,21 +127,19 @@ The diagrams begin as repeated work across repositories. Extracting them into a 
 - `2026-12-04T15:47:10-04:00` **vaportown** [`8bb4c34`](https://github.com/hraness/vaportown/commit/8bb4c34e009e28f77f01889192244ba44f0658b7) — feat(design): Alexander/Tufte clarity pass, optical NerdGlyph scale, sparse semantic icons, and cleaner vapor-diagrams (#8) ([PR #8](https://github.com/hraness/vaportown/pull/8))
 - `2026-12-04T15:56:44-04:00` **vaportown** [`22eb6db`](https://github.com/hraness/vaportown/commit/22eb6dbedce08bebafcc395a84ab7955b827b662) — feat(web): product-first primary diagram, plain-English language pass, and homepage cleanup (#9) ([PR #9](https://github.com/hraness/vaportown/pull/9))
 
-## 03. An identity, and a path to the Mac
+## 03. Make it installable
 
-**Strategy:** Graduate from developer binaries to signed, notarized, auto-updating macOS apps—while forging a mathematical brand mark and 3D mockup studio in parallel.
+**Strategy:** Treat distribution and shared visual references as part of the product.
 
 _Window: 2026-12-04T16:08:03-04:00 → 2026-12-04T17:14:33-04:00 · 29 commits across vapor-browser, vaportown, vapor-plugin-claude-reset, vapor, vapor-mac, vapor-diagrams_
 
-Native distribution becomes part of the product. App packaging, notarized releases, installers, and update support create a route from a source checkout to a Mac someone can keep using. A menu-bar companion gives the underlying pool and task state a persistent place on the desktop.
-
-At the same time, the website becomes a workshop for the visual system. Procedural mark studies converge on the Euler Spiral; deterministic terminal and window mockups make interfaces reproducible. The shared mark and shared mockups let the public site, documentation, and native surfaces develop from the same visual references.
+Packaging, signing, notarization, installers, and updates turn the native tools into software someone can keep using. The menu-bar companion brings pool and task state onto the desktop. In parallel, the operator chooses the Euler Spiral from visual studies. Shared marks and deterministic mockups give subsequent web, native, and documentation work a common reference.
 
 ### Operator Prompts
 
-> "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos" — _16:28 (41w · 10s Context Switch)_
+> "while we wait can we audit ci and make sure it's as efficient as possible really need to keep an eye on ci speed across all vapor repos" — _16:28 (41w prompt excerpt · Audit while waiting)_
 
-> "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos" — _16:58 (69w · Fleet Sweep)_
+> "ok lets use the euler spiral one, use this in the header and favicon and also incorporate into the readmes of the various respos" — _16:58 (69w prompt excerpt · Choose the mark)_
 
 ### Key Inflection Points
 
@@ -190,21 +180,19 @@ At the same time, the website becomes a workshop for the visual system. Procedur
 - `2026-12-04T17:12:28-04:00` **vapor-mac** [`eb57a43`](https://github.com/hraness/vapor-mac/commit/eb57a437e4147086f5a395d3c7942d263c5f9b4a) — feat: initial Vapor for macOS v0.1.0 app, bundler, installer, and Linux-first CI (#1) ([PR #1](https://github.com/hraness/vapor-mac/pull/1))
 - `2026-12-04T17:14:33-04:00` **vapor-browser** [`c7f2500`](https://github.com/hraness/vapor-browser/commit/c7f250008f9bb4d3630583e9682eb26d126ec427) — feat: add Sparkle 2 auto-updates and migrate to shared macOS release workflow (#10) ([PR #10](https://github.com/hraness/vapor-browser/pull/10))
 
-## 04. Dispatch joins routing
+## 04. Clarify what the product does
 
-**Strategy:** Elevate Vapor from a passive quota router into a self-organizing Rex task dispatcher—and strip internal engineering machinery off the public product surface.
+**Strategy:** Separate dispatch from routing, then explain the distinction on every surface.
 
 _Window: 2026-12-04T17:22:34-04:00 → 2026-12-04T18:04:45-04:00 · 13 commits across vapor-mac, vaportown, vapor, vapor-diagrams_
 
-The product description becomes more precise. Dispatch decides where a task should go; the in-place router keeps an interactive session moving across subscriptions. The CLI, native companion, diagrams, and website begin describing those responsibilities together.
-
-This shift also changes the public surface. Internal verification material moves out of the main product story, and the icon and watermark rules become more restrained. The engineering evidence remains in the repositories while the interface gives more space to what a person is trying to do.
+Dispatch chooses where a task runs; routing keeps an interactive session moving across subscriptions. Making that distinction explicit brings the CLI, native companion, diagrams, and website into alignment. The public pages then shed internal verification detail and decorative clutter. Technical evidence stays in the repositories, while the product explains the work a person can do.
 
 ### Operator Prompts
 
-> "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks" — _17:24 (220w · Product Pivot)_
+> "ok so the thing i would like to plan out and figure out how to do in vapor-mac app is like a design where i can use the mac app to dispatch tasks" — _17:24 (220w prompt excerpt · Design the task flow)_
 
-> "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively" — _17:37 (45w · Visual Restraint)_
+> "hmm we should never have the vapors appear right next to each other like this... also i wonder whether we can use like a single plume decoratively" — _17:37 (45w prompt excerpt · Use fewer marks)_
 
 ### Key Inflection Points
 
@@ -229,21 +217,19 @@ This shift also changes the public surface. Internal verification material moves
 - `2026-12-04T18:03:56-04:00` **vapor-mac** [`38b8ddb`](https://github.com/hraness/vapor-mac/commit/38b8ddbce717b94b57baca822ccd70bfe8154220) — feat: v0.2.0 self-organizing task dispatch UI, Cmd+Shift+V hotkey, and TaskReducer (#4) ([PR #4](https://github.com/hraness/vapor-mac/pull/4))
 - `2026-12-04T18:04:45-04:00` **vaportown** [`db9cba7`](https://github.com/hraness/vaportown/commit/db9cba749059a046d594c647a8e46e9b0c3943ec) — feat(mockups): open coastal sunset pavilion, clear solar disk, detailed islands, 7-tree grove, left sunset glass & prominent vapor (#28) ([PR #28](https://github.com/hraness/vaportown/pull/28))
 
-## 05. Turn an improvement into a constraint
+## 05. Make each gain harder to lose
 
-**Strategy:** Make performance, bundle size, compiler strictness, and supply-chain hygiene permanent machine-enforced ratchets across every single repository.
+**Strategy:** Pair an optimization with a measured ceiling and a check that enforces it.
 
 _Window: 2026-12-04T18:10:45-04:00 → 2026-12-04T18:44:56-04:00 · 21 commits across vaportown, vapor, vapor-mac, vapor-browser, vapor-plugin-claude-reset, vapor-diagrams_
 
-A performance improvement is easiest to lose when it exists only in a conversation. This wave gives it a durable boundary: measured budgets, dependency checks, pinned CI actions, and repeatable checks across the suite. The thresholds make a later regression visible at the point of integration.
-
-The following optimizations work within those boundaries. The website splits routes, syntax grammars, navigation metadata, and modals; native and core repositories reduce unnecessary CI work and improve their caches. A successful change can now leave behind both a smaller cost and a check that remembers it.
+A broad audit leads to budgets, dependency checks, and pinned CI actions across the suite. The next pass splits web routes and syntax grammars, removes redundant CI work, and adds runtime limits. Measured headroom then becomes a tighter ceiling. The improvement leaves behind an executable constraint, so later changes are checked against the new baseline.
 
 ### Operator Prompts
 
-> "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies" — _18:07 (29w · Fleet Ratchet)_
+> "yes lets do it, let's also consider security concerns and dependabot and stuff like this and whether we can really reduce any unnecessary dependencies" — _18:07 (29w prompt excerpt · Audit dependencies)_
 
-> "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2" — _18:25 (23w · 2-Word Ratchet)_
+> "let's do all 5 of these, do all of them and then audit again and propose mroe — yes do all of wave 2" — _18:25 (curated conversation excerpt · Approve the next wave)_
 
 ### Key Inflection Points
 
@@ -276,21 +262,19 @@ The following optimizations work within those boundaries. The website splits rou
 - `2026-12-04T18:44:24-04:00` **vaportown** [`a031c23`](https://github.com/hraness/vaportown/commit/a031c231ddc186eba51a68b4f3106bf747c58302) — feat(mockups): strip clutter, triplanar rocks, fine foliage, organic grass, half-res volumetric vapor & GPU frame budgeting (#42) ([PR #42](https://github.com/hraness/vaportown/pull/42))
 - `2026-12-04T18:44:56-04:00` **vapor** [`966e292`](https://github.com/hraness/vapor/commit/966e2924c9dfae3e4cd11b05315c5eca3661d2b2) — fix(ci): pre-compile before timing workspace_test_ms and deflake debug dst_100_seeds_fast (#26) ([PR #26](https://github.com/hraness/vapor/pull/26))
 
-## 06. Make the running system inspectable
+## 06. Inspect the system in use
 
-**Strategy:** Close the loop with full-stack self-diagnostics and tighten every remaining security, binary-size, and hygiene invariant until additions and deletions reach equilibrium.
+**Strategy:** Make problems reproducible and visible before asking for the next improvement.
 
 _Window: 2026-12-04T18:55:09-04:00 → 2026-12-04T19:18:56-04:00 · 14 commits across vapor-mac, vapor, vapor-browser, vaportown, vapor-diagrams_
 
-The work turns toward observation. The core doctor command brings daemon, pool, and plugin diagnostics into one place. Native scenario drivers and desktop harnesses make selected interface states reproducible. Dependency pruning and release-size checks address costs that are easy to miss while concentrating on a feature.
-
-The changes are smaller and more corrective than the initial construction. SVG safety checks, more selective loading, and release hygiene each address a specific boundary. They provide evidence for those boundaries; the next question is how the assembled system behaves during ordinary use.
+The operator asks whether the products have been exercised thoroughly enough. A doctor command makes daemon, pool, and plugin state inspectable; native scenario drivers and a dogfood harness make selected states reproducible. SVG safety checks, dependency pruning, and release-size gates address specific failure modes. The next review can use running evidence alongside source and test results.
 
 ### Operator Prompts
 
-> "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast" — _18:52 (88w · Zero-Bug Dogfooding)_
+> "are you sure we have dogfooded sufficiently, also make sure we have amazing observability so that improving the running app while i use it is extremely fast" — _18:52 (88w prompt excerpt · Make failures visible)_
 
-> "propose more ... yes let's do it all of it" — _19:12 (9w · 2-Word Ratchet)_
+> "propose more ... yes let's do it all of it" — _19:12 (curated conversation excerpt · Ask what remains)_
 
 ### Key Inflection Points
 
@@ -316,21 +300,19 @@ The changes are smaller and more corrective than the initial construction. SVG s
 - `2026-12-04T19:18:51-04:00` **vapor-mac** [`2fc8467`](https://github.com/hraness/vapor-mac/commit/2fc846769d7a69f321737716b8e20523f93ccafa) — feat(ci): add verify-repo hygiene/purity gate, pin release checkout, and ratchet budgets (#14) ([PR #14](https://github.com/hraness/vapor-mac/pull/14))
 - `2026-12-04T19:18:56-04:00` **vapor-browser** [`153a582`](https://github.com/hraness/vapor-browser/commit/153a5824bdd4b3bdf715361243f6ef78999f8c73) — feat(ci): add verify-repo workflow pinning/hygiene gate and pin release checkout (#17) ([PR #17](https://github.com/hraness/vapor-browser/pull/17))
 
-## 07. Taste becomes a feedback loop
+## 07. Keep the useful parts of a correction
 
-**Strategy:** Push visual craft, zero-dependency UI speed, and automated visual verification across every surface—while building this very /buildlog to make the process itself legible.
+**Strategy:** State what to keep as clearly as what to change.
 
 _Window: 2026-12-04T19:29:31-04:00 → 2026-12-04T19:53:54-04:00 · 15 commits across vaportown, vapor, vapor-mac, vapor-browser, vapor-diagrams, vapor-plugin-claude-reset_
 
-The visual direction remains open to revision. The website experiments with an editorial treatment, then returns to the established Vapor palette after a concrete piece of operator feedback. Accessible primitives, the new surfaces, and the useful parts of the mockup work survive the change of direction.
-
-The native companion continues its interface iterations while the web project adds visual journeys and this buildlog. The feedback is useful because it names what to retain as well as what to change. The resulting commits preserve that decision in the interface, the shared rules, and a replayable check.
+Visual feedback asks for a return to Vapor’s established palette while retaining useful experiments. The website keeps shared surfaces, replaces a large interface dependency with smaller accessible primitives, and adds visual journeys. The buildlog starts recording decisions beside commits. Taste becomes a specific correction that later work can inspect, reuse, and replay.
 
 ### Operator Prompts
 
-> "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline" — _19:22 (160w · Meta-Observability)_
+> "i want to create a /buildlog on vapor.town/buildlog which documents chronologically the work and links to the commits across different related repos... use your own editorial voice to paint a narrative throughline" — _19:22 (160w prompt excerpt · Document the work)_
 
-> "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here" — _19:37 (23w · Taste Steering)_
+> "also i kinda miss the old style let's return to that in a lot of ways while preserving some of the learnings here" — _19:37 (23w prompt excerpt · Preserve what worked)_
 
 ### Key Inflection Points
 
@@ -357,19 +339,17 @@ The native companion continues its interface iterations while the web project ad
 - `2026-12-04T19:48:33-04:00` **vaportown** [`5e77767`](https://github.com/hraness/vaportown/commit/5e7776798521144bb1423eca17410eadec632f84) — feat(qa): add ra visual/journey config for vapor.town surfaces (#50) ([PR #50](https://github.com/hraness/vaportown/pull/50))
 - `2026-12-04T19:53:54-04:00` **vapor-mac** [`9f8bc3b`](https://github.com/hraness/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e) — feat: v0.5.0 Rex-native matte charcoal UI and bundled OpenMono Nerd font (#17) ([PR #17](https://github.com/hraness/vapor-mac/pull/17))
 
-## 08. Explain the suite where people enter it
+## 08. Explain the growing suite
 
-**Strategy:** Explain the distinct products on the public site, keep improving measured performance, and turn the build process itself into usable feedback.
+**Strategy:** Give each product a clear entrance, then measure the work behind it.
 
 _Window: 2026-12-04T19:59:05-04:00 → 2026-12-04T20:59:59-04:00 · 11 commits across vapor-browser, vaportown, vapor, vapor-plugin-claude-reset_
 
-Dedicated Browser, Router, and Dispatch pages make the product boundaries visible on the public site. The homepage connects them, a larger 3D scene gives the interface a setting, and Vapor Music adds a separate playable surface. The native browser gains a clearer icon and human handoff footer.
-
-Operational work continues beside those surfaces: tighter performance ceilings, active-project ordering, narrow-screen corrections, and comment contrast. Prompt telemetry also arrives in the buildlog. The operator then asks for the measurements that would make the page more useful: delivery time, change sizes, and the rhythm of the conversations.
+Browser, Router, and Dispatch gain dedicated pages, linked from the homepage. Music adds a playable surface. Alongside the new features, the work tightens performance ceilings, brings active projects forward, and repairs narrow layouts and comment contrast. Prompt telemetry enters the buildlog, followed by a more useful question: how quickly do requests return as merged work?
 
 ### Operator Prompts
 
-> "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity" — _20:31 (109w · Ask for actionable measurements)_
+> "time from  prompt-to-merged-pr probably indicates like agent velocity and dev velocity" — _20:31 (109w prompt excerpt · Measure the pace)_
 
 ### Key Inflection Points
 
@@ -392,15 +372,13 @@ Operational work continues beside those surfaces: tighter performance ceilings, 
 - `2026-12-04T20:27:09-04:00` **vaportown** [`d44d22f`](https://github.com/hraness/vaportown/commit/d44d22f0f3881f5b4542ba8ee0cd97265b50cab3) — feat(web): mount full-width 3D hero above Meet Vapor with mobile-safe top-right orbit toggle (#55) ([PR #55](https://github.com/hraness/vaportown/pull/55))
 - `2026-12-04T20:59:59-04:00` **vaportown** [`bf31406`](https://github.com/hraness/vaportown/commit/bf314061deef4ed95fafd799ee93d1d427d04c5d) — Launch Vapor Music at /music (#57) ([PR #57](https://github.com/hraness/vaportown/pull/57))
 
-## 09. Observation becomes another working surface
+## 09. Apply the same scrutiny to the tools
 
-**Strategy:** Bring the recorded conversations and public delivery receipts into view, then keep the native operating state visible during real work.
+**Strategy:** Review the measuring tools and operating feedback as part of the product.
 
 _Window: 2026-12-04T21:11:17-04:00 → 2026-12-04T21:56:53-04:00 · 9 commits across vaportown, vapor-mac, vapor_
 
-The buildlog begins measuring reported returns against actual GitHub merge times. It exposes ambiguous and missing links alongside the useful ones. A security analysis then finds an expensive pattern in the transcript reader; a focused correction replaces it with a bounded marker scan. The measuring tool goes through the same feedback loop as the products it describes.
-
-The native tools also become easier to operate under load. Home combines dispatch with account usage, quotas remain visible during active work, and native Codex usage connections are initialized explicitly. Declarative routing and capability hooks extend the core boundary, while release qualification and the expanded Music surface continue in their own tracks.
+Delivery metrics pair observed requests with public merge receipts and expose missing or ambiguous links. Security analysis then catches an expensive extraction pattern in the transcript reader; a bounded scan replaces it. Native quotas and usage connections also become more visible. The tools used to observe the work are themselves subject to focused repair and verification.
 
 ### Key Inflection Points
 
@@ -420,3 +398,51 @@ The native tools also become easier to operate under load. Home combines dispatc
 - `2026-12-04T21:42:48-04:00` **vapor-mac** [`1d9051c`](https://github.com/hraness/vapor-mac/commit/1d9051ca894428a8f6b23048ab03bec9b4514d25) — fix: keep account quotas visible during active work (v0.6.1) (#19) ([PR #19](https://github.com/hraness/vapor-mac/pull/19))
 - `2026-12-04T21:46:08-04:00` **vapor** [`3cf1e45`](https://github.com/hraness/vapor/commit/3cf1e459b91eff255030f49ad18ca90d6faddb75) — fix(release): qualify native archives and publish v0.1.1 (#38) ([PR #38](https://github.com/hraness/vapor/pull/38))
 - `2026-12-04T21:56:53-04:00` **vaportown** [`69d8b97`](https://github.com/hraness/vaportown/commit/69d8b97ad31d618afa6ae4d75e335a67ea218203) — Play the expanded Vapor Music edition and show its texture changes (#63) ([PR #63](https://github.com/hraness/vaportown/pull/63))
+
+## Repositories
+
+- [**hraness/vapor**](https://github.com/hraness/vapor) — Self-organizing Rex task dispatcher, in-place PTY subscription router, and vapord pool daemon (Rust) (34 commits, +42187/-2176)
+- [**hraness/vaportown**](https://github.com/hraness/vaportown) — vapor.town website, documentation, accessible UI primitives, and 2D/WebGL mockup studio (52 commits, +108450/-29456)
+- [**hraness/vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset) — Isolated macOS WebKit lifecycle plugin for redeeming earned Claude quota resets (Swift) (16 commits, +4525/-728)
+- [**hraness/vapor-browser**](https://github.com/hraness/vapor-browser) — Standalone macOS WKWebView browser daemon, CLI, and MCP server for coding agents (Swift) (19 commits, +12116/-1375)
+- [**hraness/vapor-diagrams**](https://github.com/hraness/vapor-diagrams) — Zero-dependency TypeScript inline SVG diagram engine with OpenMono Nerd glyphs (9 commits, +3482/-348)
+- [**hraness/vapor-mac**](https://github.com/hraness/vapor-mac) — Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift) (16 commits, +13882/-2508)
+
+## Delivery & Prompt Metrics
+
+- **Prompt to merged PR, median**: 8.27 min (middle 50% 5.25 min–13.36 min; p90 16.84 min)
+- **Attribution coverage**: 95/133 verified merged PRs linked to one human turn; 4 ambiguous; 34 unlinked
+- **Lines changed per linked prompt, median**: 2,025 across 44 linked prompts; additions plus deletions, summed once per prompt
+- **Prompt length**: 70.3 words on average; 56.5 median; 108 human prompts across 10 scoped parent sessions
+- **Observed session span, average**: 161.4 min; includes idle gaps and CI waits
+- **Observed turn span, median**: 5.01 min across 108 observed turns
+
+Delivery times use GitHub mergedAt and an exact indexed merge commit, with a delivery report in the same observed human turn. Ambiguous or historical mentions are excluded. Session and turn spans are elapsed observations, including waits. Diff volume includes generated and vendored text. Percentiles use linear interpolation.
+
+### Captured Sources
+
+| Source | Human prompts | Sessions | Capture state |
+| :--- | ---: | ---: | :--- |
+| Antigravity | 105 | 8 | Captured |
+| Codex | 3 | 2 | Captured |
+| Claude | 0 | 0 | Prepared; no captured activity |
+
+Empty sources have no estimated delivery or change-size measurements. Source populations differ in task mix and capture coverage. Native user-event mirrors, forked histories, system input, and tool results are excluded from human prompt counts.
+
+### Reported Agent Token Usage
+
+| Source | Input (including cache) | Cached input subset | Reported output | Measured prompts | Parent sessions |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Antigravity | 349,997,492 | 335,068,937 | 1,246,618 | 105 | 8 |
+| Codex | 26,099,257 | 25,851,776 | 126,095 | 2 | 1 |
+| Claude | unavailable | unavailable | unavailable | 0 | 0 |
+
+Usage is bounded to the already captured parent-turn observations. Cached input is part of input and counts repeated context processing, not unique text. Output follows each provider's reported counter; Codex reasoning is already included. Delegated-worker usage and Antigravity system compaction records are outside this ledger. Missing usage remains unavailable. These counts do not estimate cost.
+
+### Reading the Capture
+
+The median linked return reaches a merged PR in 8.27 min. The middle half spans 5.25 min to 13.36 min, and the 90th percentile reaches 16.84 min. The distribution preserves those differences alongside its sample size.
+
+The visual edition keeps the whole capture in view while a smaller time window is explored. Its provider plots share their axes. A selected prompt connects its changed lines and word count to a scrubbable clock containing the recorded request, merge, report, and last observation. Generated text remains part of the diff and can account for much of an individual return.
+
+A prompt may begin a project, redirect an existing conversation, or authorize the next step. The measured turn can include work begun earlier. Open the linked PRs to understand that context. Raw conversations stay local; only timing, counts, and public delivery evidence enter the static capture.

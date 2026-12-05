@@ -44,23 +44,43 @@ function createBuildlogEssayFixture() {
       turnDurationSec: (lastMerge + 1.5 - plan.start) * 60, reportedPullRequests: reports });
   });
   const quote = 'keep the observed clock visible';
+  const secondQuote = 'keep the current ceiling';
+  const firstWave = commits.slice(0, 3), secondWave = commits.slice(3);
+  const highlight = commit => ({ label: `Inspect ${commit.repo} receipt`,
+    detail: 'A deterministic public-shaped receipt used only by this browser fixture.',
+    repo: commit.repo, sha: commit.sha, prNumber: commit.prNumber });
   const chaptersFile = {
     schemaVersion: 1,
     meta: { title: 'Synthetic field notes', subtitle: 'A deterministic browser fixture',
       thesis: 'Keep observations next to the decisions they describe.', editorialVoice: 'Precise and measured', updatedAt: localAt(535) },
-    chapters: [{ id: 'synthetic-wave', index: '01', title: 'A synthetic return from each source',
-      strategy: 'Exercise the same public view with reproducible observations.',
-      narrative: ['This browser fixture supplies known timing and size observations for all three providers.'],
-      highlights: [], tags: ['synthetic'], commits: commits.map(({ repo, sha }) => ({ repo, sha })),
+    habits: [
+      { id: 'principles-before-ceremony', title: 'Name the observation', metric: 'Synthetic boundary',
+        summary: 'Make the intended observation explicit before delegating the change.', quotes: [quote] },
+      { id: 'two-word-ratchet', title: 'Keep the measured ceiling', metric: 'Synthetic ratchet',
+        summary: 'Retain the current limit while checking another known return.', quotes: [secondQuote] },
+    ],
+    chapters: [{ id: 'synthetic-wave', index: '01', title: 'Set a reproducible boundary',
+      strategy: 'Exercise the same public view with known observations.',
+      narrative: ['The first synthetic wave pairs two instructions with three public-shaped receipts. It supports chapter, quote, and ledger selection through the real view.'],
+      highlights: [highlight(firstWave[0])], tags: ['synthetic', 'boundary'],
+      commits: firstWave.map(({ repo, sha }) => ({ repo, sha })),
       prompts: [{ id: 'synthetic-quote', timestamp: localAt(0), sessionKey: events[0].sessionKey,
-        quote, words: events[0].words, outcome: 'A trace that can be inspected.', habit: 'Name the observation' }],
-      editor: 'Journey fixture', editedAt: localAt(535) }],
+        quote, words: events[0].words, outcome: 'A trace that can be inspected.', habit: 'Name the observation' },
+      { id: 'synthetic-second-quote', timestamp: localAt(30), sessionKey: events[1].sessionKey,
+        quote: secondQuote, words: events[1].words, outcome: 'A limit retained during another return.', habit: 'Retain the limit' }],
+      editor: 'Journey fixture', editedAt: localAt(535) },
+    { id: 'synthetic-next-wave', index: '02', title: 'Inspect another provider return',
+      strategy: 'Keep the same evidence controls when the source changes.',
+      narrative: ['The second synthetic wave includes Codex and future Claude observations. Its receipts stay separate from the first wave while provider comparisons use their shared scales.'],
+      highlights: [highlight(secondWave[0])], tags: ['synthetic', 'provider'],
+      commits: secondWave.map(({ repo, sha }) => ({ repo, sha })),
+      prompts: [], editor: 'Journey fixture', editedAt: localAt(535) }],
   };
   const sources = ['antigravity', 'codex', 'claude'].map(provider => ({ provider, status: 'recorded',
     promptCount: events.filter(event => event.provider === provider).length, sessionCount: 1 }));
   const result = compileBuildlogDataset(repos, commits, chaptersFile, 30, events, pullRequests, sources);
   if (result.errors.length || result.unsummarized.length) throw new Error('Invalid synthetic buildlog fixture.');
-  return { dataset: result.dataset, quote };
+  return { dataset: result.dataset, quote, secondQuote };
 }
 
 module.exports = { createBuildlogEssayFixture };
