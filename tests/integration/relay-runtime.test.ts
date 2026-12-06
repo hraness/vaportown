@@ -72,6 +72,16 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     const image = await loadingIcon;
     assert.equal(image.headers.get("content-type"),"image/png");
     assert.deepEqual(new Uint8Array(await image.arrayBuffer()), bytes);
+    let forwardedAfterDowngrade = false;
+    agent.addEventListener("message", (event: MessageEvent) => {
+      if (JSON.parse(String(event.data)).type === "rpc_request") forwardedAfterDowngrade = true;
+    });
+    await db.prepare("UPDATE subscriptions SET status='canceled' WHERE account_id='user'").run();
+    const downgraded = await request(`/api/relay/v1/blobs/${digest}?host_id=mac1`);
+    assert.equal(downgraded.status, 402);
+    assert.equal((await downgraded.json()).error.code, "SUBSCRIPTION_REQUIRED");
+    assert.equal(forwardedAfterDowngrade, false);
+    await db.prepare("UPDATE subscriptions SET status='active' WHERE account_id='user'").run();
     const closed = new Promise<void>((resolve) => phone!.addEventListener("close", () => resolve(), { once: true }));
     assert.equal((await request("/api/device/current", "phone-token", { method: "DELETE" })).status, 200);
     await closed;

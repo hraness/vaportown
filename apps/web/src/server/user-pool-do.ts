@@ -1334,29 +1334,6 @@ export class UserPoolDO {
       return jsonResponse(this.buildMergedProjects());
     }
 
-    // A host-targeted icon is available while its daemon is online, including before a sync.
-    const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
-    const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
-    if (method === "GET" && selectedHost && iconMatch) {
-      const host = this.hosts.get(selectedHost);
-      if (!host) return jsonResponse({ error: "Selected host is offline" }, 503);
-      const reply = await this.dispatchRpcToHost(host, "GET", `/v1/blobs/${iconMatch[1]}`, null);
-      if (!reply.ok) return reply;
-      const payload = asObj(await reply.json());
-      const encoded = payload?.["png_base64"];
-      if (typeof encoded !== "string" || encoded.length > 174_764) {
-        return jsonResponse({ error: "Invalid icon response" }, 502);
-      }
-      try {
-        const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-        const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2,"0")).join("");
-        if (digest !== iconMatch[1]) return jsonResponse({ error: "Icon digest mismatch" }, 502);
-        return new Response(bytes, { headers: { "content-type":"image/png", "cache-control":"private, no-store", "x-content-type-options":"nosniff" } });
-      } catch {
-        return jsonResponse({ error: "Invalid icon encoding" }, 502);
-      }
-    }
-
     // 3b. Per-User Isolated D1 Sync & R2 Content-Addressed Blob Routes
     if (
       pathname.startsWith("/api/relay/v1/sync/") ||
@@ -1372,6 +1349,32 @@ export class UserPoolDO {
       if (!await this.syncAuthorized(accountId)) {
         return jsonResponse({ ok: false, error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
       }
+      // A host-targeted icon is available while its daemon is online, including before a sync.
+      const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
+      const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+      if (method === "GET" && selectedHost && iconMatch) {
+        const host = this.hosts.get(selectedHost);
+        const device = host && await this.resolveStore()?.getDeviceById(host.deviceId);
+        if (!host || !device || device.accountId !== accountId || device.hostId !== selectedHost || device.revokedAtMs !== null) {
+          return jsonResponse({ error: "Selected host is offline" }, 503);
+        }
+        const reply = await this.dispatchRpcToHost(host, "GET", `/v1/blobs/${iconMatch[1]}`, null);
+        if (!reply.ok) return reply;
+        const payload = asObj(await reply.json());
+        const encoded = payload?.["png_base64"];
+        if (typeof encoded !== "string" || encoded.length > 174_764) {
+          return jsonResponse({ error: "Invalid icon response" }, 502);
+        }
+        try {
+          const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+          const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2,"0")).join("");
+          if (digest !== iconMatch[1]) return jsonResponse({ error: "Icon digest mismatch" }, 502);
+          return new Response(bytes, { headers: { "content-type":"image/png", "cache-control":"private, no-store", "x-content-type-options":"nosniff" } });
+        } catch {
+          return jsonResponse({ error: "Invalid icon encoding" }, 502);
+        }
+      }
+
       if (!this.syncAvailable()) {
         return jsonResponse({ ok: false, error: { code: "SYNC_UNAVAILABLE" } }, 503);
       }
