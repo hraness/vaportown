@@ -2649,6 +2649,7 @@ export function renderSceneToCanvas(
   scene: EvaluatedScene,
   theme: TerminalTheme,
   hardwareBezel = false,
+  overlayPainter?: (ctx: CanvasRenderingContext2D) => void,
 ): void {
   if (canvas.width !== CANVAS_WIDTH) {
     canvas.width = CANVAS_WIDTH;
@@ -2748,7 +2749,9 @@ export function renderSceneToCanvas(
     drawVaporMenubarPopover(ctx, scene.menubar, vaporTrayX);
   }
 
-  if (step) {
+  if (overlayPainter) {
+    overlayPainter(ctx);
+  } else if (step) {
     if (browserInFront) {
       const beat = Math.min(3, Math.floor((scene.timeMs - step.start) / 900));
       drawCoastalBrowser(ctx, step.id, beat);

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { IPHONE } from "@vaportown/phonemock";
+import { drawIPhone, IPHONE } from "@vaportown/phonemock";
 import type { CoastalStep } from "../coastal-story.js";
 import { paintCoastalPhone, PHONE_HEIGHT, PHONE_WIDTH } from "./coastal-phone.js";
 
@@ -62,17 +62,43 @@ export function buildDeskIPhone() {
   group.add(stand);
 
   let lastStep: CoastalStep | undefined;
+  let lastOverlayKey = "";
   let releasePaint: (() => void) | undefined;
   return {
     group,
     update(step: CoastalStep | undefined) {
       group.visible = step !== undefined;
-      if (lastStep === step) return;
+      if (lastStep === step && lastOverlayKey === "") return;
       releasePaint?.();
       lastStep = step;
+      lastOverlayKey = "";
       releasePaint = step && paintCoastalPhone(canvas, step, 0, () => {
         texture.needsUpdate = true;
       });
+    },
+    paintOverlay(
+      key: string,
+      painter: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
+    ) {
+      group.visible = true;
+      if (lastOverlayKey === key) return;
+      releasePaint?.();
+      releasePaint = undefined;
+      lastStep = undefined;
+      lastOverlayKey = key;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.save();
+      ctx.setTransform(canvas.width / PHONE_WIDTH, 0, 0, canvas.height / PHONE_HEIGHT, 0, 0);
+      ctx.clearRect(0, 0, PHONE_WIDTH, PHONE_HEIGHT);
+      drawIPhone(ctx, {
+        homePage: 0,
+        drawApp(appCtx) {
+          painter(appCtx, IPHONE.width, IPHONE.height);
+        },
+      });
+      ctx.restore();
+      texture.needsUpdate = true;
     },
     dispose() {
       releasePaint?.();
