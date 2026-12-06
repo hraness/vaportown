@@ -144,11 +144,14 @@ function calendarWidget(c: Ctx) {
   c.restore();
 }
 
+const HOME_SCREEN_WIDTH = 402;
+const HOME_SCREEN_HEIGHT = 874;
+const HOME_SCREEN_CACHE_SCALE = 2;
+const homePageCache = new Map<number, HTMLCanvasElement>();
+
 function appLabel(c: Ctx, text: string, x: number, y: number) {
   c.save();
-  c.shadowColor = "#071324cf";
-  c.shadowBlur = 3;
-  c.shadowOffsetY = 1;
+  lettering(c, text, x, y + 1, "500 12px", "#071324b8", 85);
   lettering(c, text, x, y, "500 12px", "#fff", 85);
   c.restore();
 }
@@ -181,38 +184,67 @@ function dock(c: Ctx, page: number) {
   HOME_SCREEN_DOCK.forEach((id, index) => drawAppIcon(c, id, 30 + index * 94, 775, 64));
 }
 
+function paintStockHomeScreenPage(c: Ctx, page: number): void {
+  c.save();
+  c.textAlign = "left";
+  c.textBaseline = "alphabetic";
+  wallpaper(c);
+  if (page === 0) {
+    weatherWidget(c);
+    calendarWidget(c);
+    appLabel(c, "Weather", 107, 266);
+    appLabel(c, "Calendar", 295, 266);
+  }
+  HOME_SCREEN_PAGES[page]!.forEach((id, i) =>
+    catalogTile(c, id, i % 4, Math.floor(i / 4), page === 0 ? 301 : 86)
+  );
+  dock(c, page);
+  c.restore();
+}
+
+function getCachedStockHomeScreenPage(page: number): HTMLCanvasElement | undefined {
+  if (typeof document === "undefined") return undefined;
+  let cached = homePageCache.get(page);
+  if (cached) return cached;
+  const offscreen = document.createElement("canvas");
+  offscreen.width = HOME_SCREEN_WIDTH * HOME_SCREEN_CACHE_SCALE;
+  offscreen.height = HOME_SCREEN_HEIGHT * HOME_SCREEN_CACHE_SCALE;
+  const offCtx = offscreen.getContext("2d");
+  if (!offCtx) return undefined;
+  offCtx.setTransform(HOME_SCREEN_CACHE_SCALE, 0, 0, HOME_SCREEN_CACHE_SCALE, 0, 0);
+  paintStockHomeScreenPage(offCtx, page);
+  homePageCache.set(page, offscreen);
+  return offscreen;
+}
+
 export function drawHomeScreen(
   c: Ctx,
   apps?: readonly (HomeScreenApp | CatalogHomeScreenApp)[],
   homePage = 0,
 ): void {
+  const requestedPage = Number.isFinite(homePage) ? Math.trunc(homePage) : 0;
+  const page = Math.max(0, Math.min(requestedPage, HOME_SCREEN_PAGES.length - 1));
+  if (!apps) {
+    const cached = typeof c.drawImage === "function" ? getCachedStockHomeScreenPage(page) : undefined;
+    if (cached) {
+      c.drawImage(cached, 0, 0, HOME_SCREEN_WIDTH, HOME_SCREEN_HEIGHT);
+      return;
+    }
+    paintStockHomeScreenPage(c, page);
+    return;
+  }
   c.save();
   c.textAlign = "left";
   c.textBaseline = "alphabetic";
   wallpaper(c);
-  const requestedPage = Number.isFinite(homePage) ? Math.trunc(homePage) : 0;
-  const page = Math.max(0, Math.min(requestedPage, HOME_SCREEN_PAGES.length - 1));
-  if (apps) {
-    apps.slice(0, 24).forEach((app, index) => {
-      const x = 30 + (index % 4) * 94, y = 86 + Math.floor(index / 4) * 108;
-      if ("icon" in app) drawAppIcon(c, app.icon, x, y, 64);
-      else {
-        rect(c, x, y, 64, 64, 15, app.color);
-        lettering(c, app.symbol, x + 32, y + 43, "600 28px", "#fff", 54);
-      }
-      appLabel(c, app.name, x + 32, y + 81);
-    });
-  } else {
-    if (page === 0) {
-      weatherWidget(c);
-      calendarWidget(c);
-      appLabel(c, "Weather", 107, 266);
-      appLabel(c, "Calendar", 295, 266);
+  apps.slice(0, 24).forEach((app, index) => {
+    const x = 30 + (index % 4) * 94, y = 86 + Math.floor(index / 4) * 108;
+    if ("icon" in app) drawAppIcon(c, app.icon, x, y, 64);
+    else {
+      rect(c, x, y, 64, 64, 15, app.color);
+      lettering(c, app.symbol, x + 32, y + 43, "600 28px", "#fff", 54);
     }
-    HOME_SCREEN_PAGES[page]!.forEach((id, i) =>
-      catalogTile(c, id, i % 4, Math.floor(i / 4), page === 0 ? 301 : 86)
-    );
-    dock(c, page);
-  }
+    appLabel(c, app.name, x + 32, y + 81);
+  });
   c.restore();
 }

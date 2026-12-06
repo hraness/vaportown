@@ -119,9 +119,12 @@ export function MockupStage({
   );
 
   const lastFrameRef = useRef<number | null>(null);
+  const timeMsRef = useRef<number>(clampedTime);
+  const lastCommittedTimeRef = useRef<number>(clampedTime);
+  const lastRevRef = useRef<string>(scene.revisionKey);
 
   useEffect(() => {
-    if (!playing || !visible || durationMs <= 0) {
+    if (variant === "hero" || !playing || !visible || durationMs <= 0) {
       lastFrameRef.current = null;
       return;
     }
@@ -134,10 +137,20 @@ export function MockupStage({
 
       if (prev !== null) {
         const delta = Math.min(Math.max(now - prev, 0), 100);
-        setTimeMs((current) => {
-          const next = current + delta * speed;
-          return next >= durationMs ? next % durationMs : next;
-        });
+        const rawNext = timeMsRef.current + delta * speed;
+        const nextTime = rawNext >= durationMs ? rawNext % durationMs : rawNext;
+        timeMsRef.current = nextTime;
+
+        const nextScene = scenario.evaluate(nextTime);
+        if (
+          nextScene.revisionKey !== lastRevRef.current ||
+          Math.floor(nextTime / 100) !==
+            Math.floor(lastCommittedTimeRef.current / 100)
+        ) {
+          lastRevRef.current = nextScene.revisionKey;
+          lastCommittedTimeRef.current = nextTime;
+          setTimeMs(nextTime);
+        }
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -149,9 +162,13 @@ export function MockupStage({
       window.cancelAnimationFrame(rafId);
       lastFrameRef.current = null;
     };
-  }, [playing, visible, speed, durationMs]);
+  }, [variant, playing, visible, speed, durationMs, scenario]);
 
   const handleSelectScenario = useCallback((nextId: string) => {
+    const nextScenario = getScenarioById(nextId);
+    timeMsRef.current = 0;
+    lastCommittedTimeRef.current = 0;
+    lastRevRef.current = nextScenario.evaluate(0).revisionKey;
     setScenarioId(nextId);
     setTimeMs(0);
   }, []);
@@ -161,8 +178,11 @@ export function MockupStage({
   }, [playing]);
 
   const handleRestart = useCallback(() => {
+    timeMsRef.current = 0;
+    lastCommittedTimeRef.current = 0;
+    lastRevRef.current = scenario.evaluate(0).revisionKey;
     setTimeMs(0);
-  }, []);
+  }, [scenario]);
 
   const handleCycleSpeed = useCallback(() => {
     setSpeed((current) => {
@@ -354,6 +374,7 @@ export function MockupStage({
     <div
       ref={stageRef}
       className="vt-mockup-stage"
+      data-playing={playing && visible ? "true" : "false"}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       style={rootStyle}
@@ -562,7 +583,13 @@ export function MockupStage({
           max={durationMs}
           step={50}
           value={clampedTime}
-          onChange={(e) => setTimeMs(Number(e.target.value))}
+          onChange={(e) => {
+            const next = clampTime(Number(e.target.value), durationMs);
+            timeMsRef.current = next;
+            lastCommittedTimeRef.current = next;
+            lastRevRef.current = scenario.evaluate(next).revisionKey;
+            setTimeMs(next);
+          }}
           style={{
             flex: 1,
             minWidth: "80px",

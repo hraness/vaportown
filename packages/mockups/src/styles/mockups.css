@@ -783,7 +783,6 @@
   vertical-align: -2px;
   border-radius: 0;
   background: var(--mk-cursor, var(--mk-fg, #e6edf7));
-  animation: mk-blink 1.05s steps(1, end) infinite;
 }
 
 /* --------------------------------------------------------------------------
@@ -1961,6 +1960,11 @@
   50% {
     opacity: 0.42;
   }
+}
+
+[data-playing="false"] .mk-osc-dot[data-osc="working"],
+[data-playing="false"] .mk-agy-marker[data-status="active"] {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

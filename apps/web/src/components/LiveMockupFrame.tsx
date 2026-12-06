@@ -4,6 +4,9 @@ import {
   RexWindow,
   getScenarioById,
   getThemeById,
+  useReducedMotion,
+  useStageVisibility,
+  type EvaluatedScene,
 } from "@vaportown/mockups/2d";
 
 export interface LiveMockupFrameProps {
@@ -28,60 +31,66 @@ export function LiveMockupFrame({
   const scenario = useMemo(() => getScenarioById(scenarioId), [scenarioId]);
   const [themeId, setThemeId] = useState(initialThemeId);
   const [playing, setPlaying] = useState(true);
-  const [timeMs, setTimeMs] = useState(startMs);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const visibleRef = useRef(true);
+  const visible = useStageVisibility(containerRef);
+  const reducedMotion = useReducedMotion();
+
+  const initialTimeMs = reducedMotion
+    ? Math.round(scenario.durationMs * 0.58)
+    : startMs;
+  const timeMsRef = useRef(initialTimeMs);
+  const [scene, setScene] = useState<EvaluatedScene>(() =>
+    scenario.evaluate(initialTimeMs),
+  );
+  const sceneRevRef = useRef(scene.revisionKey);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        visibleRef.current = entry ? entry.isIntersecting : true;
-      },
-      { threshold: 0.08 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    const targetTimeMs = reducedMotion
+      ? Math.round(scenario.durationMs * 0.58)
+      : startMs;
+    timeMsRef.current = targetTimeMs;
+    const nextScene = scenario.evaluate(targetTimeMs);
+    if (nextScene.revisionKey !== sceneRevRef.current) {
+      sceneRevRef.current = nextScene.revisionKey;
+      setScene(nextScene);
+    }
+  }, [scenario, startMs, reducedMotion]);
 
   useEffect(() => {
-    if (!playing) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setTimeMs(Math.round(scenario.durationMs * 0.58));
+    if (!playing || !visible || reducedMotion || scenario.durationMs <= 0) {
       return;
     }
 
     let rafId = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(now - last, 100);
+      const dt = Math.min(Math.max(now - last, 0), 100);
       last = now;
-      if (visibleRef.current) {
-        setTimeMs((prev) => (prev + dt) % scenario.durationMs);
+      timeMsRef.current = (timeMsRef.current + dt) % scenario.durationMs;
+      const nextScene = scenario.evaluate(timeMsRef.current);
+      if (nextScene.revisionKey !== sceneRevRef.current) {
+        sceneRevRef.current = nextScene.revisionKey;
+        setScene(nextScene);
       }
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [playing, scenario.durationMs]);
+  }, [playing, visible, reducedMotion, scenario]);
 
   const theme = useMemo(() => getThemeById(themeId), [themeId]);
-  const scene = useMemo(
-    () => scenario.evaluate(timeMs),
-    [scenario, timeMs],
-  );
 
   const windowNode = (
-    <div className="sl-window-wrap">
+    <div
+      className="sl-window-wrap"
+      data-playing={playing && visible ? "true" : "false"}
+    >
       <RexWindow scene={scene} theme={theme} />
-      <div className="sl-screen-overlay" aria-hidden="true">
-        <span className="sl-screen-band" />
-      </div>
+      {playing && visible && !reducedMotion ? (
+        <div className="sl-screen-overlay" aria-hidden="true">
+          <span className="sl-screen-band" />
+        </div>
+      ) : null}
     </div>
   );
 

@@ -183,6 +183,68 @@ function drawAppBadge(
   ctx.restore();
 }
 
+function drawLayeredShadow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  peakAlpha: number,
+): void {
+  fillRoundRect(
+    ctx,
+    x - 6,
+    y + 3,
+    w + 12,
+    h + 13,
+    radius + 6,
+    `rgba(0, 0, 0, ${(peakAlpha * 0.34).toFixed(3)})`,
+  );
+  fillRoundRect(
+    ctx,
+    x - 3,
+    y + 2,
+    w + 6,
+    h + 8,
+    radius + 3,
+    `rgba(0, 0, 0, ${(peakAlpha * 0.58).toFixed(3)})`,
+  );
+  fillRoundRect(
+    ctx,
+    x - 1,
+    y + 1,
+    w + 2,
+    h + 4,
+    radius + 1,
+    `rgba(0, 0, 0, ${peakAlpha.toFixed(3)})`,
+  );
+}
+
+function drawPillGlow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+): void {
+  fillRoundRect(ctx, x - 4, y - 4, w + 8, h + 8, radius + 4, "rgba(246, 196, 106, 0.16)");
+  fillRoundRect(ctx, x - 2, y - 2, w + 4, h + 4, radius + 2, "rgba(246, 196, 106, 0.28)");
+}
+
+function traceCursorArrow(ctx: CanvasRenderingContext2D, ox: number, oy: number): void {
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  ctx.lineTo(ox, oy + 17);
+  ctx.lineTo(ox + 4.2, oy + 13.2);
+  ctx.lineTo(ox + 7.4, oy + 19.2);
+  ctx.lineTo(ox + 10.0, oy + 17.9);
+  ctx.lineTo(ox + 6.9, oy + 11.9);
+  ctx.lineTo(ox + 12.2, oy + 11.9);
+  ctx.closePath();
+}
+
 function drawMacPointerCursor(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.save();
   ctx.translate(x, y);
@@ -192,23 +254,18 @@ function drawMacPointerCursor(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, 17);
-  ctx.lineTo(4.2, 13.2);
-  ctx.lineTo(7.4, 19.2);
-  ctx.lineTo(10.0, 17.9);
-  ctx.lineTo(6.9, 11.9);
-  ctx.lineTo(12.2, 11.9);
-  ctx.closePath();
+  traceCursorArrow(ctx, 0, 2.2);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+  ctx.fill();
 
-  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 1.5;
+  traceCursorArrow(ctx, 0, 1.2);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+  ctx.fill();
+
+  traceCursorArrow(ctx, 0, 0);
   ctx.fillStyle = "#0b0f18";
   ctx.fill();
 
-  ctx.shadowColor = "transparent";
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 1.6;
   ctx.lineJoin = "round";
@@ -243,16 +300,11 @@ export function paintMacBookSingularityOverlay(
 
   ctx.globalAlpha = clamp(slide * 1.25, 0, 1);
 
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.54)";
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 8;
+  drawLayeredShadow(ctx, cardX, cardY, cardW, cardH, 16, 0.36);
   const glassGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
   glassGrad.addColorStop(0, "rgba(32, 37, 50, 0.96)");
   glassGrad.addColorStop(1, "rgba(21, 25, 35, 0.96)");
   fillRoundRect(ctx, cardX, cardY, cardW, cardH, 16, glassGrad);
-  ctx.restore();
 
   strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 16, "rgba(255, 255, 255, 0.22)", 1);
 
@@ -267,11 +319,8 @@ export function paintMacBookSingularityOverlay(
   const pillY = cardY + Math.round((cardH - pillH) / 2);
 
   if (view.dismissHighlight) {
-    ctx.save();
-    ctx.shadowColor = "rgba(246, 196, 106, 0.55)";
-    ctx.shadowBlur = 12;
+    drawPillGlow(ctx, pillX, pillY, pillW, pillH, 9);
     fillRoundRect(ctx, pillX, pillY, pillW, pillH, 9, "#f6c46a");
-    ctx.restore();
     strokeRoundRect(ctx, pillX, pillY, pillW, pillH, 9, "#fef3c7", 1.2);
     ctx.fillStyle = "#0f172a";
   } else {
@@ -363,14 +412,11 @@ export function paintPhoneSingularityOverlay(
 
   const clockSize = Math.round(width * 0.21);
   const clockY = dateY + clockSize * 0.96;
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 4;
   ctx.font = uiFont(clockSize, 700);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+  ctx.fillText("4:37", width / 2, clockY + 1.5);
   ctx.fillStyle = "#f8fafc";
   ctx.fillText("4:37", width / 2, clockY);
-  ctx.restore();
 
   const focusLabel = "🌴 Focus: Locked In";
   ctx.font = uiFont(Math.round(width * 0.036), 600);
@@ -389,12 +435,8 @@ export function paintPhoneSingularityOverlay(
   const widgetY = focusY + focusH + 22;
   const widgetH = 112;
 
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  drawLayeredShadow(ctx, padX, widgetY, contentW, widgetH, 22, 0.22);
   fillRoundRect(ctx, padX, widgetY, contentW, widgetH, 22, "rgba(17, 28, 44, 0.84)");
-  ctx.restore();
   strokeRoundRect(ctx, padX, widgetY, contentW, widgetH, 22, "rgba(255, 255, 255, 0.14)", 1);
 
   const telemetry = view.beat.telemetry;
@@ -462,15 +504,11 @@ export function paintPhoneSingularityOverlay(
       "rgba(20, 31, 48, 0.56)",
     );
 
-    ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 8;
+    drawLayeredShadow(ctx, cardX, cardTop, contentW, cardH, 22, 0.28);
     const cardGrad = ctx.createLinearGradient(cardX, cardTop, cardX, cardTop + cardH);
     cardGrad.addColorStop(0, "rgba(31, 43, 62, 0.94)");
     cardGrad.addColorStop(1, "rgba(21, 31, 47, 0.94)");
     fillRoundRect(ctx, cardX, cardTop, contentW, cardH, 22, cardGrad);
-    ctx.restore();
     strokeRoundRect(ctx, cardX, cardTop, contentW, cardH, 22, "rgba(255, 255, 255, 0.18)", 1);
 
     const badgeStyle = getAppBadgeStyle(notif.app, true);
@@ -503,11 +541,8 @@ export function paintPhoneSingularityOverlay(
     const pillY = cardTop + cardH - pillH - 14;
 
     if (view.dismissHighlight) {
-      ctx.save();
-      ctx.shadowColor = "rgba(246, 196, 106, 0.55)";
-      ctx.shadowBlur = 14;
+      drawPillGlow(ctx, pillX, pillY, pillW, pillH, 15);
       fillRoundRect(ctx, pillX, pillY, pillW, pillH, 15, "#f6c46a");
-      ctx.restore();
       strokeRoundRect(ctx, pillX, pillY, pillW, pillH, 15, "#fef3c7", 1.2);
       ctx.fillStyle = "#0f172a";
     } else {

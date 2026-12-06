@@ -21,9 +21,14 @@ export function DesktopCanvas({ scene, theme }: {
   }, [scene, theme]);
 
   useEffect(() => {
+    const fontSpec = `500 11px ${VAPOR_FONT_FAMILY}`;
+    if (!document.fonts || document.fonts.check(fontSpec)) return;
     let active = true;
-    void document.fonts.load(`500 11px ${VAPOR_FONT_FAMILY}`).then(() => {
-      if (active && canvas.current) renderSceneToCanvas(canvas.current, latestScene.current, theme);
+    void document.fonts.load(fontSpec).then(() => {
+      if (active && canvas.current) {
+        renderSceneToCanvas(canvas.current, latestScene.current, theme);
+        lastDraw.current = latestScene.current.revisionKey + ":" + theme.id;
+      }
     }).catch(() => {});
     return () => { active = false; };
   }, [theme]);

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { memo, useState, type CSSProperties } from "react";
 import type {
   EvaluatedScene,
   Osc7501State,
@@ -322,7 +322,7 @@ function RexLayoutBody({ scene }: { readonly scene: EvaluatedScene }) {
   );
 }
 
-export function RexWindow({ scene, theme, className }: RexWindowProps) {
+function RexWindowInner({ scene, theme, className }: RexWindowProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const rootClass = className ? `mk-rex-window ${className}` : "mk-rex-window";
   const sidebarGroups = sidebarOpen ? buildSidebarGroups(scene) : [];
@@ -546,3 +546,11 @@ export function RexWindow({ scene, theme, className }: RexWindowProps) {
     </div>
   );
 }
+
+export const RexWindow = memo(
+  RexWindowInner,
+  (prev, next) =>
+    prev.scene.revisionKey === next.scene.revisionKey &&
+    prev.theme.id === next.theme.id &&
+    prev.className === next.className,
+);
