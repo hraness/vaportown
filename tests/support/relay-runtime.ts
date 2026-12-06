@@ -5,7 +5,7 @@ import type { D1DatabaseLike, D1PreparedStatementLike, D1ResultLike } from "@vap
 import type { WebSocketLike, WebSocketPairLike } from "../../apps/web/src/server/user-pool-do.ts";
 export function createSqliteD1Shim(): { db: DatabaseSync; d1: D1DatabaseLike } {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_init_auth.sql", "0002_billing_relay_push.sql", "0003_checkout_attempts.sql"]) {
+  for (const file of ["0001_init_auth.sql", "0002_billing_relay_push.sql", "0003_checkout_attempts.sql", "0004_user_d1_and_sync_quotas.sql"]) {
     const sql = readFileSync(
       resolve(process.cwd(), "packages/db/migrations", file),
       "utf8",

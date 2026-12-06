@@ -86,3 +86,11 @@ For the buildlog, use the pinned `ra map inspect-buildlog` and replay `ra walk i
 - Replays use the actual built React views with synthetic API responses, save every mapped checkpoint into `RA_WALK_DIR`, verify the resolved pinned Chromium executable/version, and gracefully close their owned contexts/browser. Inspect those images alongside the replay log before delivery.
 - The canonical cloud JSON fixture is `tests/fixtures/cloud-contract-v1.json`, asserted against real HTTP handlers, SQLite, and typed Rust host messages by `tests/integration/cloud-contract.test.ts`; the Apple client consumes the same bytes. Update intentionally with `UPDATE_CLOUD_CONTRACT=1 node --import tsx --test tests/integration/cloud-contract.test.ts` and coordinate downstream copies.
 - `npm run spec:relay` exhaustively checks the bounded account-DO billing queue and atomic pairing protocol. `DST_SEED=1701 npm run test:dst` replays pairing/revocation/push faults.
+
+### Device sync
+
+Device sync uses the relay device bearer on each HTTP or WebSocket upgrade. Push up to 100 ops to `/api/relay/v1/sync/push`, pull indexed changes from `/api/relay/v1/sync/pull?sinceSeq=N`, and subscribe to `/api/relay/v1/sync/events`. Clients persist changes before advancing their cursor. A successful push acknowledges that batch. Its head sequence can include changes from other devices, so clients continue pulling from their persisted cursor. A quota rejection keeps the local outbox intact.
+
+The control database holds one immutable tenant database registration per account. The tenant database owns its schema, materialized projections, changelog, per-field clocks, cursors and quota ledger. The production job binds the private Standard R2 bucket named by `CF_R2_BUCKET_NAME` and installs the environment secret `CF_D1_API_TOKEN`. Scope the account-owned credential to D1 Edit on the deployment account. If either binding is absent, sync returns HTTP 503 and the existing relay still serves connected hosts.
+
+Replay using `node --import tsx --test tests/integration/sync-d1-r2.test.ts` for Worker, D1, R2 and hibernating sockets, or `DST_SEED=1701 node --import tsx --test tests/dst/sync-multi-device-dst.test.ts` for disconnected and replayed operations. CI partitions 250 seeds across four shards. The protocol check is `npm run spec:relay`.

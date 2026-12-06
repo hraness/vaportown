@@ -5,6 +5,7 @@ import {
   createWebCryptoAdapter,
   createWebRng,
   type CloudflareEmailBinding,
+  type R2BucketLike,
 } from "@vaportown/adapters";
 import type {
   AuthErrorCode,
@@ -53,8 +54,11 @@ export interface AssetsBinding {
 export interface WorkerEnv {
   readonly ASSETS?: AssetsBinding;
   readonly DB?: D1DatabaseLike;
+  readonly USER_BLOBS?: R2BucketLike;
   readonly SEND_EMAIL?: CloudflareEmailBinding;
   readonly USER_POOL_DO?: DurableObjectNamespaceLike;
+  readonly CF_ACCOUNT_ID?: string;
+  readonly CF_D1_API_TOKEN?: string;
   readonly APP_ORIGIN?: string;
   readonly EMAIL_FROM?: string;
   readonly AUTH_MODE?: string;
