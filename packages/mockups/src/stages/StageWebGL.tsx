@@ -76,6 +76,7 @@ import {
 } from "../webgl/seascape-sim.js";
 import { buildVolumetricVapor } from "../webgl/volumetric-vapor.js";
 import { buildWindTree } from "../webgl/wind-tree.js";
+import { isTabActive, subscribeTabActivity } from "../use-stage-visibility.js";
 
 export interface StageWebGLProps {
   readonly scene: EvaluatedScene;
@@ -188,42 +189,35 @@ const CAMERA_PRESETS: Record<CameraPreset, PresetSpherical> = {
 
 let cachedSoftwareWebGL: boolean | null = null;
 
-function isSoftwareWebGL(
+function getWebGLRendererString(
   gl: WebGLRenderingContext | WebGL2RenderingContext,
-): boolean {
+): string {
   try {
     const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-    const rendererStr = String(
+    return String(
       (dbg
         ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
         : gl.getParameter(gl.RENDERER)) ?? "",
     );
-    return /swiftshader|llvmpipe|software|basic render|mesa offscreen/i.test(
-      rendererStr,
-    );
   } catch {
-    return false;
+    return "";
   }
 }
 
-function probeSoftwareWebGLPreInit(): boolean {
-  if (cachedSoftwareWebGL !== null) return cachedSoftwareWebGL;
-  if (typeof document === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    probe.width = 1;
-    probe.height = 1;
-    const gl =
-      probe.getContext("webgl2") ??
-      probe.getContext("webgl");
-    if (!gl) return false;
-    const isSw = isSoftwareWebGL(gl);
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    cachedSoftwareWebGL = isSw;
-    return isSw;
-  } catch {
-    return false;
-  }
+function isSoftwareWebGL(
+  gl: WebGLRenderingContext | WebGL2RenderingContext,
+): boolean {
+  return /swiftshader|llvmpipe|software|basic render|mesa offscreen/i.test(
+    getWebGLRendererString(gl),
+  );
+}
+
+function isLowPowerIntegratedGpu(
+  gl: WebGLRenderingContext | WebGL2RenderingContext,
+): boolean {
+  return /intel\(r\) (uhd|hd|iris)|mali-g5|adreno \(tm\) [456]/i.test(
+    getWebGLRendererString(gl),
+  );
 }
 
 function detectQualityTier(softwareRenderer: boolean): QualityTier {
@@ -515,13 +509,13 @@ export function StageWebGL({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    const preSoftware = probeSoftwareWebGLPreInit();
+    let qualityTier = detectQualityTier(cachedSoftwareWebGL ?? false);
     let renderer: THREE.WebGLRenderer;
     let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: !preSoftware,
+        antialias: qualityTier === "high",
         alpha: false,
         powerPreference: "high-performance",
       });
@@ -537,13 +531,22 @@ export function StageWebGL({
 
     setWebglError(null);
 
-    const softwareRenderer = preSoftware || isSoftwareWebGL(gl);
+    const softwareRenderer = isSoftwareWebGL(gl);
     cachedSoftwareWebGL = softwareRenderer;
-    const qualityTier = detectQualityTier(softwareRenderer);
-    const dprCap = qualityTier === "low" ? 1.5 : 2;
+    const lowPowerGpu = !softwareRenderer && isLowPowerIntegratedGpu(gl);
+    if (softwareRenderer || lowPowerGpu) {
+      qualityTier = "low";
+    }
     const shadowMapSize = softwareRenderer ? 768 : qualityTier === "low" ? 1024 : 2048;
-    const shadowIntervalSec = softwareRenderer ? 0.35 : qualityTier === "low" ? 0.14 : 0.085;
-    const computeMaxDpr = (canvasHeight: number): number => {
+    const fastShadowIntervalSec = softwareRenderer ? 0.35 : qualityTier === "low" ? 0.14 : 0.085;
+    const computeMaxDpr = (canvasWidth: number, canvasHeight: number): number => {
+      const dprCap = lowPowerGpu
+        ? 1.35
+        : qualityTier === "low"
+          ? 1.5
+          : hideCallout && canvasWidth > 1280
+            ? 1.5
+            : 2;
       const base = Math.min(window.devicePixelRatio || 1, dprCap);
       // Keep SwiftShader's CPU pixel budget bounded when vertical bleed tallies the canvas.
       if (softwareRenderer && canvasHeight > 680) {
@@ -551,7 +554,8 @@ export function StageWebGL({
       }
       return base;
     };
-    let maxDpr = computeMaxDpr(container.getBoundingClientRect().height);
+    const initialRect = container.getBoundingClientRect();
+    let maxDpr = computeMaxDpr(initialRect.width, initialRect.height);
     let currentDpr = maxDpr;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -564,10 +568,6 @@ export function StageWebGL({
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.setPixelRatio(currentDpr);
-
-    const maxAnisotropy = softwareRenderer
-      ? 1
-      : Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
     const threeScene = new THREE.Scene();
     threeScene.background = null;
@@ -873,12 +873,9 @@ export function StageWebGL({
 
     const canvasTexture = new THREE.CanvasTexture(offscreenCanvas);
     canvasTexture.colorSpace = THREE.SRGBColorSpace;
-    canvasTexture.minFilter = softwareRenderer
-      ? THREE.LinearFilter
-      : THREE.LinearMipmapLinearFilter;
+    canvasTexture.generateMipmaps = false;
+    canvasTexture.minFilter = THREE.LinearFilter;
     canvasTexture.magFilter = THREE.LinearFilter;
-    canvasTexture.generateMipmaps = !softwareRenderer;
-    canvasTexture.anisotropy = maxAnisotropy;
 
     // Stage 0: Desk + centered MacBook Air 13.6" (with underlit keyboard & screen spill)
     const deskProps = buildCozyDeskProps();
@@ -1053,6 +1050,7 @@ export function StageWebGL({
 
     let presetTweenTarget: THREE.Vector3 | null = null;
     let isVisible = true;
+    let tabActive = isTabActive();
     let rafId: number | null = null;
     let stageRafId: number | null = null;
     let lastTimeMs = 0;
@@ -1062,64 +1060,21 @@ export function StageWebGL({
     let shadowElapsed = 0;
     let emaFrameMs = 16.6;
     let dprEvalElapsed = 0;
+    let lastDprStepDownSec = -100;
     let disposed = false;
     let lastUploadedKey = "";
     let lastTextureUploadMs = -1000;
+    let pendingTextureUpload = false;
+    let lastTelemetryPublishMs = -1000;
     let lastHudKey = "";
     let sceneAssembled = false;
     let completeFrameRendered = false;
     let needsImmediateRender = true;
     let lastSoftwareRenderMs = -1000;
 
-    const applySeascapeToLights = (s: SeascapeState, forceHud = false): void => {
-      keyDirVec.set(s.keyLightDir[0], s.keyLightDir[1], s.keyLightDir[2]);
-      sunLight.position.copy(keyDirVec).multiplyScalar(110);
-      sunLight.color.setRGB(s.keyLightColor[0], s.keyLightColor[1], s.keyLightColor[2]);
-      sunLight.intensity = s.keyLightIntensity;
-
-      if (keyDirVec.distanceToSquared(lastShadowKeyDir) > 1.2e-5) {
-        lastShadowKeyDir.copy(keyDirVec);
-        renderer.shadowMap.needsUpdate = true;
-      }
-
-      hemiLight.color.setRGB(s.hemiSkyColor[0], s.hemiSkyColor[1], s.hemiSkyColor[2]);
-      hemiLight.groundColor.setRGB(
-        s.hemiGroundColor[0],
-        s.hemiGroundColor[1],
-        s.hemiGroundColor[2],
-      );
-      hemiLight.intensity = s.hemiIntensity;
-
-      fillLight.color.setRGB(s.fillLightColor[0], s.fillLightColor[1], s.fillLightColor[2]);
-      fillLight.intensity = s.fillLightIntensity;
-
-      sceneFog.color.setRGB(s.fogColor[0], s.fogColor[1], s.fogColor[2]);
-      sceneFog.density = s.fogDensity;
-
-      renderer.toneMappingExposure = s.toneMappingExposure;
-      // Scale RoomEnvironment IBL naturally so night scenes aren't washed out by studio daylight!
-      threeScene.environmentIntensity = 0.24 + 0.82 * (1 - s.nightFactor * 0.82);
-
-      macbook.setLighting(
-        s.keyboardBacklight,
-        s.screenGlowIntensity,
-        latestThemeRef.current.accent,
-      );
-
-      // A preset stays marked only while the island is still near that moment.
-      if (presetAtMs !== null && Math.abs(worldMs - presetAtMs) > 20 * 60_000) {
-        presetAtMs = null;
-        setActiveTimePresetId(null);
-      }
-      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}|${s.weatherLabel}|${s.weatherSource}`;
-      if (forceHud || nextHudKey !== lastHudKey) {
-        lastHudKey = nextHudKey;
-        setHud(hudFromState(s, worldMs));
-      }
-    };
-
     const publishTelemetry = (s: SeascapeState): void => {
       if (typeof window === "undefined") return;
+      lastTelemetryPublishMs = performance.now();
       window.__VAPOR_SEASCAPE_TELEMETRY__ = {
         qualityTier,
         isSoftwareRenderer: softwareRenderer,
@@ -1159,6 +1114,57 @@ export function StageWebGL({
       };
     };
 
+    const applySeascapeToLights = (s: SeascapeState, forceHud = false): void => {
+      keyDirVec.set(s.keyLightDir[0], s.keyLightDir[1], s.keyLightDir[2]);
+      sunLight.position.copy(keyDirVec).multiplyScalar(110);
+      sunLight.color.setRGB(s.keyLightColor[0], s.keyLightColor[1], s.keyLightColor[2]);
+      sunLight.intensity = s.keyLightIntensity;
+
+      if (keyDirVec.distanceToSquared(lastShadowKeyDir) > 1.2e-5) {
+        lastShadowKeyDir.copy(keyDirVec);
+        shadowElapsed = 0;
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      hemiLight.color.setRGB(s.hemiSkyColor[0], s.hemiSkyColor[1], s.hemiSkyColor[2]);
+      hemiLight.groundColor.setRGB(
+        s.hemiGroundColor[0],
+        s.hemiGroundColor[1],
+        s.hemiGroundColor[2],
+      );
+      hemiLight.intensity = s.hemiIntensity;
+
+      fillLight.color.setRGB(s.fillLightColor[0], s.fillLightColor[1], s.fillLightColor[2]);
+      fillLight.intensity = s.fillLightIntensity;
+
+      sceneFog.color.setRGB(s.fogColor[0], s.fogColor[1], s.fogColor[2]);
+      sceneFog.density = s.fogDensity;
+
+      renderer.toneMappingExposure = s.toneMappingExposure;
+      // Scale RoomEnvironment IBL naturally so night scenes aren't washed out by studio daylight!
+      threeScene.environmentIntensity = 0.24 + 0.82 * (1 - s.nightFactor * 0.82);
+
+      macbook.setLighting(
+        s.keyboardBacklight,
+        s.screenGlowIntensity,
+        latestThemeRef.current.accent,
+      );
+
+      // A preset stays marked only while the island is still near that moment.
+      if (presetAtMs !== null && Math.abs(worldMs - presetAtMs) > 20 * 60_000) {
+        presetAtMs = null;
+        setActiveTimePresetId(null);
+      }
+      const nextHudKey = `${s.formattedClock}|${s.phaseLabel}|${s.tideLabel}|${s.weatherLabel}|${s.weatherSource}`;
+      if (forceHud || nextHudKey !== lastHudKey) {
+        lastHudKey = nextHudKey;
+        setHud(hudFromState(s, worldMs));
+      }
+      if (forceHud) {
+        publishTelemetry(s);
+      }
+    };
+
     const stopLoop = (): void => {
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -1169,7 +1175,7 @@ export function StageWebGL({
 
     const tick = (nowMs: number): void => {
       rafId = null;
-      if (disposed || !isVisible) return;
+      if (disposed || contextLost || !isVisible || !tabActive) return;
 
       if (
         softwareRenderer &&
@@ -1202,17 +1208,22 @@ export function StageWebGL({
       latestSeascape = evaluateNow();
       applySeascapeToLights(latestSeascape);
 
-      // Dynamic frame-time governor (adaptive DPR scaler)
+      // Dynamic frame-time governor (non-oscillating adaptive DPR scaler with 8s cooldown)
       if (hasPrev) {
         const frameMs = clamp(rawDeltaMs, 4, 100);
         emaFrameMs = emaFrameMs * 0.92 + frameMs * 0.08;
         dprEvalElapsed += dt;
-        if (dprEvalElapsed >= 1.2) {
+        if (dprEvalElapsed >= 1.5) {
           dprEvalElapsed = 0;
-          if (emaFrameMs > 23.0 && currentDpr > 1.0) {
+          if (emaFrameMs > 22.0 && currentDpr > 1.0) {
             currentDpr = Math.max(1.0, +(currentDpr - 0.25).toFixed(2));
+            lastDprStepDownSec = elapsedSec;
             renderer.setPixelRatio(currentDpr);
-          } else if (emaFrameMs < 15.5 && currentDpr < maxDpr) {
+          } else if (
+            emaFrameMs < 9.5 &&
+            currentDpr < maxDpr &&
+            elapsedSec - lastDprStepDownSec >= 8.0
+          ) {
             currentDpr = Math.min(maxDpr, +(currentDpr + 0.15).toFixed(2));
             renderer.setPixelRatio(currentDpr);
           }
@@ -1252,6 +1263,9 @@ export function StageWebGL({
           updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, false);
         }
       }
+      if (pendingTextureUpload) {
+        updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, false);
+      }
       noteSightings(dt, latestSeascape);
       windTree?.update(elapsedSec, latestSeascape);
       volumetricVapor?.update(elapsedSec, latestSeascape);
@@ -1265,17 +1279,20 @@ export function StageWebGL({
         glass.update(renderer, elapsedSec, sunTrans, latestSeascape);
       }
 
+      const activeShadowIntervalSec =
+        speedMultiplier <= 1 ? 1.5 : fastShadowIntervalSec;
       shadowElapsed += dt;
-      if (shadowElapsed >= shadowIntervalSec) {
-        shadowElapsed -= shadowIntervalSec;
-        if (shadowElapsed >= shadowIntervalSec) shadowElapsed = 0;
+      if (shadowElapsed >= activeShadowIntervalSec) {
+        shadowElapsed = 0;
         renderer.shadowMap.needsUpdate = true;
       }
 
       volumetricVapor?.renderPass(renderer, camera);
       renderer.render(threeScene, camera);
       restoreHeroCamera();
-      publishTelemetry(latestSeascape);
+      if (nowMs - lastTelemetryPublishMs >= 100) {
+        publishTelemetry(latestSeascape);
+      }
 
       if (sceneAssembled && !completeFrameRendered) {
         completeFrameRendered = true;
@@ -1286,11 +1303,22 @@ export function StageWebGL({
     };
 
     const startLoop = (): void => {
-      if (disposed || contextLost || !isVisible) return;
+      if (disposed || contextLost || !isVisible || !tabActive) return;
       if (rafId === null) {
         rafId = requestAnimationFrame(tick);
       }
     };
+
+    const unsubscribeTab = subscribeTabActivity((active: boolean) => {
+      tabActive = active;
+      if (!active) {
+        stopLoop();
+      } else {
+        lastTimeMs = 0;
+        lastWorldWallMs = performance.now();
+        startLoop();
+      }
+    });
 
     const updateTextureIfNeeded = (
       nextScene: EvaluatedScene,
@@ -1298,10 +1326,20 @@ export function StageWebGL({
       force = false,
     ): void => {
       const sRev = singularityWorld ? singularityWorld.revisionKey() : "";
-      const nextKey = `${nextScene.revisionKey}:${nextTheme.id}:${sRev}`;
-      if (!force && nextKey === lastUploadedKey) return;
+      const nextKey = singularityWorld
+        ? `sw:${nextTheme.id}:${sRev}`
+        : `${nextScene.revisionKey}:${nextTheme.id}`;
+      if (!force && nextKey === lastUploadedKey) {
+        pendingTextureUpload = false;
+        return;
+      }
       const nowMs = performance.now();
-      if (!force && softwareRenderer && nowMs - lastTextureUploadMs < 500) return;
+      const minUploadIntervalMs = softwareRenderer ? 500 : 62;
+      if (!force && nowMs - lastTextureUploadMs < minUploadIntervalMs) {
+        pendingTextureUpload = true;
+        return;
+      }
+      pendingTextureUpload = false;
       lastUploadedKey = nextKey;
       lastTextureUploadMs = nowMs;
       if (singularityWorld) {
@@ -1309,7 +1347,7 @@ export function StageWebGL({
         renderSceneToCanvas(offscreenCanvas, sw.rexScene(elapsedSec), nextTheme, true, (ctx) =>
           sw.paintMacBook(ctx, elapsedSec),
         );
-        deskPhone?.paintOverlay(sRev, (ctx, w, h) => sw.paintPhone(ctx, w, h));
+        deskPhone?.paintOverlay(sw.phoneRevisionKey(), (ctx, w, h) => sw.paintPhone(ctx, w, h));
       } else {
         renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme, true);
         deskPhone?.update(nextScene.coastalStep);
@@ -1363,6 +1401,7 @@ export function StageWebGL({
       islandLife?.weatherChanged();
       refreshNow();
       publishPlace();
+      publishTelemetry(latestSeascape);
     };
 
     // A preset travels to the next time its scene really occurs on the island.
@@ -1372,6 +1411,7 @@ export function StageWebGL({
       // Mark the new moment first: refreshing clears a preset the island has left.
       presetAtMs = at;
       setWorldMs(at, isFrozen);
+      publishTelemetry(latestSeascape);
     };
 
     const goLive = (): void => {
@@ -1386,12 +1426,14 @@ export function StageWebGL({
       // Leaving a held hour: the visitor's own sky and weather come back.
       if (!weatherAsked && placeMode !== "island") setPlaceMode(placeMode, false);
       else publishPlace();
+      publishTelemetry(latestSeascape);
     };
 
     const setSpeedControl = (multiplier: number): void => {
       speedMultiplier = Math.max(0, multiplier);
       isFrozen = false;
       if (speedMultiplier !== 1) isLive = false;
+      publishTelemetry(latestSeascape);
       needsImmediateRender = true;
       startLoop();
     };
@@ -1400,12 +1442,14 @@ export function StageWebGL({
       seaPresetRef.current = nextSea;
       islandLife?.weatherChanged();
       refreshNow();
+      publishTelemetry(latestSeascape);
     };
 
     const setSkyPresetControl = (nextSky: SkyPreset): void => {
       skyPresetRef.current = nextSky;
       islandLife?.weatherChanged();
       refreshNow();
+      publishTelemetry(latestSeascape);
     };
 
     // ---- The visitor's own sky and weather ----
@@ -1430,6 +1474,10 @@ export function StageWebGL({
       // Before the scene is assembled the first complete frame picks this up;
       // drawing a partial scene now would only delay it.
       if (sceneAssembled) refreshNow();
+      else {
+        latestSeascape = evaluateNow();
+        publishTelemetry(latestSeascape);
+      }
     };
     let weatherRequest = 0;
     let weatherAsked = false;
@@ -1825,7 +1873,7 @@ export function StageWebGL({
       }
       applyCameraProjection(framing);
       syncSpyCanPan();
-      maxDpr = computeMaxDpr(framing.canvasHeight);
+      maxDpr = computeMaxDpr(framing.canvasWidth, framing.canvasHeight);
       currentDpr = Math.min(currentDpr, maxDpr);
       renderer.setPixelRatio(currentDpr);
       renderer.setSize(framing.canvasWidth, framing.canvasHeight, false);
@@ -1864,6 +1912,7 @@ export function StageWebGL({
         stageRafId = null;
       }
       stopLoop();
+      unsubscribeTab();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
 
@@ -2170,9 +2219,7 @@ export function StageWebGL({
             // On a phone the controls wrap to two rows, which a full pill cannot hold.
             borderRadius: compactHud ? "16px" : "9999px",
             border: "1px solid rgba(255, 255, 255, 0.20)",
-            backgroundColor: "rgba(13, 16, 23, 0.90)",
-            backdropFilter: "blur(10px)",
-            WebkitBackdropFilter: "blur(10px)",
+            backgroundColor: "rgba(13, 16, 23, 0.92)",
             boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
             fontFamily: "var(--font-mono)",
             fontSize: "11px",
@@ -2427,7 +2474,7 @@ export function StageWebGL({
                 padding: "5px 10px",
                 borderRadius: "999px",
                 border: "1px solid rgba(255, 255, 255, 0.20)",
-                backgroundColor: "rgba(13, 16, 23, 0.88)",
+                backgroundColor: "rgba(13, 16, 23, 0.92)",
                 color: "#dbeafe",
                 fontSize: "11px",
                 lineHeight: 1.4,
@@ -2517,8 +2564,7 @@ export function StageWebGL({
               padding: "5px 8px",
               borderRadius: "16px",
               border: "1px solid rgba(246, 196, 106, 0.34)",
-              backgroundColor: "rgba(13, 16, 23, 0.88)",
-              backdropFilter: "blur(10px)",
+              backgroundColor: "rgba(13, 16, 23, 0.92)",
               boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
               color: "#f3ead8",
               fontSize: "11px",
@@ -2627,7 +2673,6 @@ export function StageWebGL({
                 theme.mode === "dark"
                   ? "0 10px 28px rgba(0, 0, 0, 0.45)"
                   : "0 10px 28px rgba(15, 23, 42, 0.14)",
-              backdropFilter: "blur(10px)",
             }}
           >
             <div

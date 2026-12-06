@@ -836,6 +836,7 @@ void main() {
   int s0 = nextEvent(lo, rd, M_AIR, tb);
   if (s0 == 0 || s0 == 3) discard;
 
+#ifdef GLASS_SUPERSAMPLE
   // 3x supersampling across glass & rim for crisp highlights and smooth anti-aliased edges
   vec3 drx = dFdx(rd);
   vec3 dry = dFdy(rd);
@@ -846,6 +847,9 @@ void main() {
   vec3 c2 = min(traceCam(lo, rd2), vec3(60.0));
   vec3 c3 = min(traceCam(lo, rd3), vec3(60.0));
   vec3 c = (c1 + c2 + c3) / 3.0;
+#else
+  vec3 c = min(traceCam(lo, rd), vec3(60.0));
+#endif
 
   // Exposure & ACES filmic tone mapping harmonized with Three.js ACESFilmicToneMapping + sRGB
   float expo = 0.86;
@@ -1108,6 +1112,7 @@ export function buildGlassWithCaustics(
 
   const glassRayMat = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
+    defines: isLow ? {} : { GLASS_SUPERSAMPLE: 1 },
     vertexShader: VS_GLASS,
     fragmentShader: FS_GLASS,
     uniforms: {
@@ -1150,6 +1155,7 @@ export function buildGlassWithCaustics(
 
   const prevClearColor = new THREE.Color();
   let lastPhotonTime = -1;
+  let causticsAsleep = false;
 
   const ensureRenderTargetSupport = (renderer: THREE.WebGLRenderer): void => {
     if (checkedFloatSupport) return;
@@ -1347,16 +1353,39 @@ export function buildGlassWithCaustics(
         BASE_SUN_INTENSITY * (0.35 + 0.65 * tx) * (0.28 + 0.72 * causticVis);
     }
 
-    if (
-      lightMoved ||
-      lastPhotonTime < 0 ||
-      elapsedSec - lastPhotonTime >= PHOTON_INTERVAL_SEC ||
-      elapsedSec < lastPhotonTime
-    ) {
-      lastPhotonTime = elapsedSec;
-      const photonTimeU = photonMat.uniforms["uTime"];
-      if (photonTimeU) photonTimeU.value = elapsedSec;
-      renderPhotonCaustics(renderer);
+    const isNightCaustics = Boolean(seascape && seascape.keyLightIntensity < 0.12);
+    if (isNightCaustics) {
+      if (!causticsAsleep) {
+        causticsAsleep = true;
+        const prevTarget = renderer.getRenderTarget();
+        const prevAutoClear = renderer.autoClear;
+        renderer.getClearColor(prevClearColor);
+        const prevClearAlpha = renderer.getClearAlpha();
+        renderer.autoClear = false;
+        renderer.setRenderTarget(rtA);
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear(true, false, false);
+        renderer.setRenderTarget(prevTarget);
+        renderer.autoClear = prevAutoClear;
+        renderer.setClearColor(prevClearColor, prevClearAlpha);
+      }
+      deskCausticsMesh.visible = false;
+    } else {
+      deskCausticsMesh.visible = true;
+      const wokeUp = causticsAsleep;
+      causticsAsleep = false;
+      if (
+        wokeUp ||
+        lightMoved ||
+        lastPhotonTime < 0 ||
+        elapsedSec - lastPhotonTime >= PHOTON_INTERVAL_SEC ||
+        elapsedSec < lastPhotonTime
+      ) {
+        lastPhotonTime = elapsedSec;
+        const photonTimeU = photonMat.uniforms["uTime"];
+        if (photonTimeU) photonTimeU.value = elapsedSec;
+        renderPhotonCaustics(renderer);
+      }
     }
   };
 

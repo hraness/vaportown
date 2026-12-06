@@ -4,11 +4,15 @@ export const fernhillDeployments = [
   { id: 182, target: "Staging", project: "web", branch: "fix/sync", sha: "c80be52", age: "1 hr ago", duration: "42s" },
 ] as const;
 
-// The auth page's editorial illustration uses engraved mountain ridges. All
-// artwork stays in logical points so the same scene survives the 2x desk texture.
-export function drawFernhillLandscape(ctx: CanvasRenderingContext2D): void {
-  const w = 300;
-  const bottom = 357;
+const LANDSCAPE_WIDTH = 300;
+const LANDSCAPE_HEIGHT = 357;
+const LANDSCAPE_SCALE = 2;
+
+let cachedFernhillCanvas: HTMLCanvasElement | null = null;
+
+function paintFernhillLandscape(ctx: CanvasRenderingContext2D): void {
+  const w = LANDSCAPE_WIDTH;
+  const bottom = LANDSCAPE_HEIGHT;
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, w, bottom);
@@ -55,4 +59,27 @@ export function drawFernhillLandscape(ctx: CanvasRenderingContext2D): void {
     }
   }
   ctx.restore();
+}
+
+// The auth page's editorial illustration uses engraved mountain ridges. All
+// artwork stays in logical points so the same scene survives the 2x desk texture.
+export function drawFernhillLandscape(ctx: CanvasRenderingContext2D): void {
+  if (typeof document !== "undefined" && typeof ctx.drawImage === "function") {
+    if (!cachedFernhillCanvas) {
+      const offscreen = document.createElement("canvas");
+      offscreen.width = LANDSCAPE_WIDTH * LANDSCAPE_SCALE;
+      offscreen.height = LANDSCAPE_HEIGHT * LANDSCAPE_SCALE;
+      const offCtx = offscreen.getContext("2d");
+      if (offCtx) {
+        offCtx.setTransform(LANDSCAPE_SCALE, 0, 0, LANDSCAPE_SCALE, 0, 0);
+        paintFernhillLandscape(offCtx);
+        cachedFernhillCanvas = offscreen;
+      }
+    }
+    if (cachedFernhillCanvas) {
+      ctx.drawImage(cachedFernhillCanvas, 0, 0, LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT);
+      return;
+    }
+  }
+  paintFernhillLandscape(ctx);
 }

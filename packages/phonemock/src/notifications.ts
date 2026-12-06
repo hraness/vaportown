@@ -45,11 +45,10 @@ export function drawNotification(
   const body = textLines(ctx, message.body, textWidth);
   const height = Math.max(76, 31 + (titles.length + body.length) * 17 + 10);
 
-  ctx.shadowColor = "#050d1959";
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 4;
+  rect(ctx, -4.5, 2, w + 9, height + 9, 24.5, "#050d191c");
+  rect(ctx, -2.5, 1.5, w + 5, height + 5.5, 22.5, "#050d192b");
+  rect(ctx, -1, 1, w + 2, height + 2.5, 21, "#050d193d");
   rect(ctx, 0, 0, w, height, 20, gradient(ctx, ["#364452f7", "#22303ff7"], 0, 0, w, height));
-  ctx.shadowColor = "transparent";
   ctx.beginPath();
   ctx.roundRect(0.5, 0.5, w - 1, height - 1, 19.5);
   ctx.strokeStyle = "#d4e5f244";

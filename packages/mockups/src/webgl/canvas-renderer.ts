@@ -45,6 +45,79 @@ interface Rect {
   readonly h: number;
 }
 
+const WIN_RECT: Rect = {
+  x: WIN_MARGIN_X,
+  y: MENU_BAR_H + WIN_MARGIN_TOP,
+  w: LOGICAL_WIDTH - WIN_MARGIN_X * 2,
+  h: LOGICAL_HEIGHT - (MENU_BAR_H + WIN_MARGIN_TOP) - WIN_MARGIN_BOTTOM,
+};
+
+const FONT_CHECK_SPEC = `500 11px ${VAPOR_FONT_FAMILY}`;
+const MAX_FONT_CACHE_ENTRIES = 64;
+const asciiCharWidthCache = new Map<string, number>();
+const ellipsisWidthCache = new Map<string, number>();
+let cachedFontsReady = false;
+
+function areVaporFontsReady(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    Boolean(document.fonts?.check(FONT_CHECK_SPEC))
+  );
+}
+
+function syncFontMetricCaches(): void {
+  const ready = areVaporFontsReady();
+  if (ready !== cachedFontsReady) {
+    cachedFontsReady = ready;
+    asciiCharWidthCache.clear();
+    ellipsisWidthCache.clear();
+  }
+}
+
+function isPrintableAscii(str: string): boolean {
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (code < 0x20 || code > 0x7e) return false;
+  }
+  return true;
+}
+
+function getMonoAsciiCharWidth(ctx: CanvasRenderingContext2D): number {
+  syncFontMetricCaches();
+  const font = ctx.font;
+  let width = asciiCharWidthCache.get(font);
+  if (width === undefined) {
+    if (asciiCharWidthCache.size >= MAX_FONT_CACHE_ENTRIES) {
+      asciiCharWidthCache.clear();
+    }
+    width = ctx.measureText("M").width;
+    asciiCharWidthCache.set(font, width);
+  }
+  return width;
+}
+
+function getEllipsisWidth(ctx: CanvasRenderingContext2D): number {
+  syncFontMetricCaches();
+  const font = ctx.font;
+  let width = ellipsisWidthCache.get(font);
+  if (width === undefined) {
+    if (ellipsisWidthCache.size >= MAX_FONT_CACHE_ENTRIES) {
+      ellipsisWidthCache.clear();
+    }
+    width = ctx.measureText("…").width;
+    ellipsisWidthCache.set(font, width);
+  }
+  return width;
+}
+
+function measureMonoText(ctx: CanvasRenderingContext2D, text: string): number {
+  if (text.length === 0) return 0;
+  if (isPrintableAscii(text)) {
+    return text.length * getMonoAsciiCharWidth(ctx);
+  }
+  return ctx.measureText(text).width;
+}
+
 function monoFont(size: number, weight: 400 | 500 | 600 | 700 = 400): string {
   return `${weight} ${size}px ${VAPOR_FONT_FAMILY}`;
 }
@@ -129,9 +202,17 @@ function truncateText(
   maxWidth: number,
 ): string {
   if (maxWidth <= 4 || text.length === 0) return "";
+  if (isPrintableAscii(text)) {
+    const charW = getMonoAsciiCharWidth(ctx);
+    if (text.length * charW <= maxWidth) return text;
+    const ellipsisWidth = getEllipsisWidth(ctx);
+    if (ellipsisWidth >= maxWidth) return "";
+    const keep = Math.floor((maxWidth - ellipsisWidth) / charW);
+    return keep > 0 ? text.slice(0, keep) + "…" : "";
+  }
   if (ctx.measureText(text).width <= maxWidth) return text;
   const ellipsis = "…";
-  const ellipsisWidth = ctx.measureText(ellipsis).width;
+  const ellipsisWidth = getEllipsisWidth(ctx);
   if (ellipsisWidth >= maxWidth) return "";
 
   let lo = 0;
@@ -169,7 +250,7 @@ function wrapText(
     let current = "";
     for (const word of words) {
       const next = current.length === 0 ? word : `${current} ${word}`;
-      if (ctx.measureText(next).width <= maxWidth) {
+      if (measureMonoText(ctx, next) <= maxWidth) {
         current = next;
       } else {
         if (current.length > 0) {
@@ -936,7 +1017,7 @@ function drawVaporMenubarPopover(
   const displayPrompt = hasDraft ? menubar.promptDraft : menubar.promptPlaceholder;
   const promptFont = monoFont(10.5, 500);
   ctx.font = promptFont;
-  const promptLines = wrapPrompt(displayPrompt, innerW - 36, (line) => ctx.measureText(line).width);
+  const promptLines = wrapPrompt(displayPrompt, innerW - 36, (line) => measureMonoText(ctx, line));
   const visibleLines = promptLines.slice(-6);
   const lineHeight = 15;
   const growth = (visibleLines.length - 1) * lineHeight;
@@ -986,7 +1067,7 @@ function drawVaporMenubarPopover(
 
   if (menubar.cursorVisible) {
     const lastLine = hasDraft ? visibleLines.at(-1) ?? "" : "";
-    const cursorX = innerX + 23 + ctx.measureText(lastLine).width + 1.5;
+    const cursorX = innerX + 23 + measureMonoText(ctx, lastLine) + 1.5;
     ctx.fillStyle = "#f3f4f6";
     ctx.fillRect(cursorX, y + 10 + growth, 1.5, 14);
   }
@@ -2744,6 +2825,298 @@ function drawPane(
 }
 
 /* ============================================================================
+ * 5. Offscreen Wallpaper + Rex Window Layer Caches
+ * ========================================================================== */
+
+const MAX_WALLPAPER_CACHE_SLOTS = 4;
+const MAX_REX_CACHE_SLOTS = 4;
+
+interface LayerCacheSlot {
+  key: string;
+  readonly canvas: HTMLCanvasElement;
+}
+
+const wallpaperCacheSlots: LayerCacheSlot[] = [];
+const rexCacheSlots: LayerCacheSlot[] = [];
+
+function drawWinDropShadow(
+  ctx: CanvasRenderingContext2D,
+  win: Rect,
+  isDark: boolean,
+): void {
+  // Concentric translucent round-rect shadow rings (kept strictly at y >= MENU_BAR_H
+  // so the 26px top menu bar strip always composites over pure wallpaper).
+  if (isDark) {
+    fillRoundRect(
+      ctx,
+      win.x - 5,
+      win.y + 1,
+      win.w + 10,
+      win.h + 12,
+      WIN_RADIUS + 5,
+      "rgba(0, 0, 0, 0.14)",
+    );
+    fillRoundRect(
+      ctx,
+      win.x - 3,
+      win.y + 1.5,
+      win.w + 6,
+      win.h + 8,
+      WIN_RADIUS + 3,
+      "rgba(0, 0, 0, 0.22)",
+    );
+    fillRoundRect(
+      ctx,
+      win.x - 1,
+      win.y + 1,
+      win.w + 2,
+      win.h + 4.5,
+      WIN_RADIUS + 1,
+      "rgba(0, 0, 0, 0.34)",
+    );
+  } else {
+    fillRoundRect(
+      ctx,
+      win.x - 5,
+      win.y + 1,
+      win.w + 10,
+      win.h + 12,
+      WIN_RADIUS + 5,
+      "rgba(15, 23, 42, 0.06)",
+    );
+    fillRoundRect(
+      ctx,
+      win.x - 3,
+      win.y + 1.5,
+      win.w + 6,
+      win.h + 8,
+      WIN_RADIUS + 3,
+      "rgba(15, 23, 42, 0.10)",
+    );
+    fillRoundRect(
+      ctx,
+      win.x - 1,
+      win.y + 1,
+      win.w + 2,
+      win.h + 4.5,
+      WIN_RADIUS + 1,
+      "rgba(15, 23, 42, 0.14)",
+    );
+  }
+}
+
+function renderRexWindowBody(
+  ctx: CanvasRenderingContext2D,
+  scene: EvaluatedScene,
+  theme: TerminalTheme,
+  active: boolean,
+): void {
+  fillRoundRect(
+    ctx,
+    WIN_RECT.x,
+    WIN_RECT.y,
+    WIN_RECT.w,
+    WIN_RECT.h,
+    WIN_RADIUS,
+    theme.bg,
+  );
+
+  // Clip entire Rex window interior to crisp 14px rounded corners
+  ctx.save();
+  roundRectPath(ctx, WIN_RECT.x, WIN_RECT.y, WIN_RECT.w, WIN_RECT.h, WIN_RADIUS);
+  ctx.clip();
+
+  // Real Rex Titlebar (no open sidebar by default)
+  drawRexTitlebar(ctx, WIN_RECT, scene, theme, active);
+
+  // Unified terminal workspace with 1px hairline dividers between split panes
+  const contentRect: Rect = {
+    x: WIN_RECT.x,
+    y: WIN_RECT.y + TITLEBAR_H,
+    w: WIN_RECT.w,
+    h: Math.max(0, WIN_RECT.h - TITLEBAR_H),
+  };
+
+  ctx.fillStyle = dividerColor(theme);
+  ctx.fillRect(contentRect.x, contentRect.y, contentRect.w, contentRect.h);
+
+  const paneRects = computePaneRects(scene, contentRect);
+  for (let i = 0; i < paneRects.length; i += 1) {
+    const pane = scene.panes[i];
+    const rect = paneRects[i];
+    if (!pane || !rect) continue;
+    drawPane(ctx, pane, rect, theme);
+  }
+
+  ctx.restore();
+
+  // Subtle crisp 1px outer window rim
+  drawWindowRim(ctx, WIN_RECT, theme);
+}
+
+export function rexLayerKey(
+  scene: EvaluatedScene,
+  theme: TerminalTheme,
+  browserInFront: boolean,
+  hardwareBezel = false,
+  fontsReady = areVaporFontsReady(),
+): string {
+  let key = `${theme.id}\x1f${hardwareBezel ? 1 : 0}\x1f${browserInFront ? 1 : 0}\x1f${fontsReady ? 1 : 0}\x1f${scene.layout}\x1f${scene.hostLabel}`;
+  for (let i = 0; i < scene.tabs.length; i += 1) {
+    const tab = scene.tabs[i];
+    if (!tab) continue;
+    key += `\x1e${tab.label}\x1f${tab.active ? 1 : 0}\x1f${tab.osc7501}`;
+  }
+  for (let i = 0; i < scene.panes.length; i += 1) {
+    const pane = scene.panes[i];
+    if (!pane) continue;
+    key += `\x1d${pane.title}\x1f${pane.focused ? 1 : 0}\x1f${pane.osc7501}\x1f${pane.tui.kind}`;
+    const tui = pane.tui;
+    switch (tui.kind) {
+      case "claude": {
+        key += `\x1f${tui.account}\x1f${tui.model}\x1f${tui.branch}\x1f${tui.costUsd}\x1f${Math.round(tui.contextPct)}\x1f${tui.inputDraft}\x1f${tui.cursorVisible ? 1 : 0}`;
+        if (tui.statusBanner) {
+          key += `\x1f${tui.statusBanner.tone}:${tui.statusBanner.text}`;
+        }
+        for (let j = 0; j < tui.messages.length; j += 1) {
+          const msg = tui.messages[j];
+          if (!msg) continue;
+          key += `\x1c${msg.role}\x1f${msg.label ?? ""}\x1f${msg.tone ?? ""}\x1f${msg.text}`;
+        }
+        break;
+      }
+      case "codex": {
+        key += `\x1f${tui.account}\x1f${tui.model}\x1f${tui.turnLabel}\x1f${Math.round(tui.quota5hPct)}\x1f${tui.resetCreditAvailable ? 1 : 0}\x1f${tui.filePath}\x1f${tui.prompt}`;
+        if (tui.resetBanner) {
+          key += `\x1f${tui.resetBanner.tone}:${tui.resetBanner.text}`;
+        }
+        for (let j = 0; j < tui.diff.length; j += 1) {
+          const d = tui.diff[j];
+          if (!d) continue;
+          key += `\x1c${d.kind}\x1f${d.text}`;
+        }
+        break;
+      }
+      case "agy": {
+        key += `\x1f${tui.account}\x1f${tui.model}\x1f${tui.activeTool}`;
+        for (let j = 0; j < tui.steps.length; j += 1) {
+          const s = tui.steps[j];
+          if (!s) continue;
+          key += `\x1c${s.status}\x1f${s.title}`;
+        }
+        for (let j = 0; j < tui.logLines.length; j += 1) {
+          key += `\x1c${tui.logLines[j] ?? ""}`;
+        }
+        break;
+      }
+      case "vapor": {
+        key += `\x1f${tui.daemonAddr}\x1f${Math.round(tui.pooledUsedPct)}\x1f${tui.activeSessions}\x1f${tui.readyAccounts}\x1f${tui.totalAccounts}\x1f${tui.swapEpoch}\x1f${tui.lastEvent}`;
+        for (let j = 0; j < tui.rows.length; j += 1) {
+          const r = tui.rows[j];
+          if (!r) continue;
+          key += `\x1c${r.accountId}\x1f${r.provider}\x1f${r.readiness}\x1f${Math.round(r.used5hPct)}\x1f${Math.round(r.used7dPct)}\x1f${r.lease}\x1f${r.selected ? 1 : 0}`;
+        }
+        break;
+      }
+    }
+  }
+  return key;
+}
+
+function acquireCacheSlot(
+  slots: LayerCacheSlot[],
+  maxSlots: number,
+  key: string,
+): { readonly hit: boolean; readonly slot: LayerCacheSlot } | undefined {
+  for (let i = 0; i < slots.length; i += 1) {
+    const existing = slots[i];
+    if (existing && existing.key === key) {
+      if (i !== slots.length - 1) {
+        slots.splice(i, 1);
+        slots.push(existing);
+      }
+      return { hit: true, slot: existing };
+    }
+  }
+  if (typeof document === "undefined") return undefined;
+  let slot: LayerCacheSlot;
+  if (slots.length >= maxSlots) {
+    slot = slots.shift()!;
+    slot.key = key;
+  } else {
+    const canvas = document.createElement("canvas");
+    canvas.width = CANVAS_WIDTH;
+    canvas.height = CANVAS_HEIGHT;
+    slot = { key, canvas };
+  }
+  slots.push(slot);
+  return { hit: false, slot };
+}
+
+function getCachedWallpaper(
+  theme: TerminalTheme,
+  hardwareBezel: boolean,
+): HTMLCanvasElement | undefined {
+  const key = `${theme.id}:${hardwareBezel ? 1 : 0}`;
+  const acquired = acquireCacheSlot(
+    wallpaperCacheSlots,
+    MAX_WALLPAPER_CACHE_SLOTS,
+    key,
+  );
+  if (!acquired) return undefined;
+  if (acquired.hit) return acquired.slot.canvas;
+
+  const offCtx = acquired.slot.canvas.getContext("2d");
+  if (!offCtx) return undefined;
+
+  offCtx.save();
+  offCtx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
+  offCtx.imageSmoothingEnabled = true;
+  offCtx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  if (hardwareBezel) {
+    offCtx.fillStyle = "#050608";
+    offCtx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+  asymmetricRoundRectPath(offCtx, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 14, 9);
+  offCtx.clip();
+  drawMacWallpaper(offCtx, theme);
+  drawWinDropShadow(offCtx, WIN_RECT, theme.mode === "dark");
+  offCtx.restore();
+
+  return acquired.slot.canvas;
+}
+
+function getCachedRexLayer(
+  scene: EvaluatedScene,
+  theme: TerminalTheme,
+  hardwareBezel: boolean,
+  browserInFront: boolean,
+): HTMLCanvasElement | undefined {
+  const key = rexLayerKey(scene, theme, browserInFront, hardwareBezel);
+  const acquired = acquireCacheSlot(rexCacheSlots, MAX_REX_CACHE_SLOTS, key);
+  if (!acquired) return undefined;
+  if (acquired.hit) return acquired.slot.canvas;
+
+  const wallpaperCanvas = getCachedWallpaper(theme, hardwareBezel);
+  const offCtx = acquired.slot.canvas.getContext("2d");
+  if (!wallpaperCanvas || !offCtx) return undefined;
+
+  offCtx.save();
+  offCtx.setTransform(1, 0, 0, 1, 0, 0);
+  offCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  offCtx.drawImage(wallpaperCanvas, 0, 0);
+
+  offCtx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
+  offCtx.imageSmoothingEnabled = true;
+  asymmetricRoundRectPath(offCtx, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 14, 9);
+  offCtx.clip();
+  renderRexWindowBody(offCtx, scene, theme, !browserInFront);
+  offCtx.restore();
+
+  return acquired.slot.canvas;
+}
+
+/* ============================================================================
  * Public Entrypoint
  * ========================================================================== */
 
@@ -2769,26 +3142,40 @@ export function renderSceneToCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  ctx.save();
-  ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-
-  // Only the physical MacBook needs a dark bezel behind the display mask.
-  ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  if (hardwareBezel) {
-    ctx.fillStyle = "#050608";
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
-
-  // Clip entire macOS desktop/Rex render inside rounded MacBook Air screen corners
-  // (14px top / 9px bottom in 960x580 logical space = 28px / 18px on 1920x1160 canvas)
-  asymmetricRoundRectPath(ctx, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 14, 9);
-  ctx.clip();
-
-  // 1. Real macOS Desktop Backdrop + Translucent Menu Bar (26px) + Camera Notch
-  drawMacWallpaper(ctx, theme);
   const step = scene.coastalStep;
   const browserInFront = step && step.id !== "dispatch" && step.id !== "done";
+  const cachedRexLayer =
+    typeof ctx.drawImage === "function"
+      ? getCachedRexLayer(scene, theme, hardwareBezel, Boolean(browserInFront))
+      : undefined;
+
+  ctx.save();
+  if (cachedRexLayer) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(cachedRexLayer, 0, 0);
+    ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    asymmetricRoundRectPath(ctx, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 14, 9);
+    ctx.clip();
+  } else {
+    ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    // Only the physical MacBook needs a dark bezel behind the display mask.
+    ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    if (hardwareBezel) {
+      ctx.fillStyle = "#050608";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
+    // Clip entire macOS desktop/Rex render inside rounded MacBook Air screen corners
+    // (14px top / 9px bottom in 960x580 logical space = 28px / 18px on 1920x1160 canvas)
+    asymmetricRoundRectPath(ctx, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 14, 9);
+    ctx.clip();
+    drawMacWallpaper(ctx, theme);
+    drawWinDropShadow(ctx, WIN_RECT, theme.mode === "dark");
+    renderRexWindowBody(ctx, scene, theme, !browserInFront);
+  }
+
   const vaporTrayX = drawMacMenuBarAndNotch(
     ctx,
     theme,
@@ -2797,67 +3184,6 @@ export function renderSceneToCanvas(
     scene.menubarUsageBars,
     scene.menubarPoolBadge,
   );
-
-  // 2. Full-width Rex Window cleanly filling below the menu bar (14px rounded corners)
-  const winRect: Rect = {
-    x: WIN_MARGIN_X,
-    y: MENU_BAR_H + WIN_MARGIN_TOP,
-    w: LOGICAL_WIDTH - WIN_MARGIN_X * 2,
-    h: LOGICAL_HEIGHT - (MENU_BAR_H + WIN_MARGIN_TOP) - WIN_MARGIN_BOTTOM,
-  };
-
-  const isDark = theme.mode === "dark";
-
-  // Clean subtle window drop shadow
-  ctx.save();
-  ctx.shadowColor = isDark
-    ? "rgba(0, 0, 0, 0.58)"
-    : "rgba(15, 23, 42, 0.22)";
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 10;
-  fillRoundRect(
-    ctx,
-    winRect.x,
-    winRect.y,
-    winRect.w,
-    winRect.h,
-    WIN_RADIUS,
-    theme.bg,
-  );
-  ctx.restore();
-
-  // Clip entire Rex window interior to crisp 14px rounded corners
-  ctx.save();
-  roundRectPath(ctx, winRect.x, winRect.y, winRect.w, winRect.h, WIN_RADIUS);
-  ctx.clip();
-
-  // Real Rex Titlebar (no open sidebar by default)
-  drawRexTitlebar(ctx, winRect, scene, theme, !browserInFront);
-
-  // Unified terminal workspace with 1px hairline dividers between split panes
-  const contentRect: Rect = {
-    x: winRect.x,
-    y: winRect.y + TITLEBAR_H,
-    w: winRect.w,
-    h: Math.max(0, winRect.h - TITLEBAR_H),
-  };
-
-  ctx.fillStyle = dividerColor(theme);
-  ctx.fillRect(contentRect.x, contentRect.y, contentRect.w, contentRect.h);
-
-  const paneRects = computePaneRects(scene, contentRect);
-  for (let i = 0; i < paneRects.length; i += 1) {
-    const pane = scene.panes[i];
-    const rect = paneRects[i];
-    if (!pane || !rect) continue;
-    drawPane(ctx, pane, rect, theme);
-  }
-
-  ctx.restore();
-
-  // Subtle crisp 1px outer window rim
-  drawWindowRim(ctx, winRect, theme);
 
   // 3. Open Vapor macOS Menubar Popover hovering over Rex when present
   if (scene.menubar) {

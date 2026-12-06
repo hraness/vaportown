@@ -100,6 +100,8 @@ function authPage(ctx: Context, verify: boolean, beat: number): void {
   ctx.textAlign = "left";
 }
 
+let pointerArrow: Path2D | null = null;
+
 function pointer(ctx: Context, x: number, y: number): void {
   ctx.save();
   ctx.translate(x, y);
@@ -107,9 +109,9 @@ function pointer(ctx: Context, x: number, y: number): void {
   ctx.lineWidth = 2.3;
   ctx.fillStyle = "#17201c";
   ctx.strokeStyle = "#fff";
-  const arrow = new Path2D("M0 0 L1 21 L6.7 16.2 L10.9 25 L15.3 22.6 L11 14.7 L19.5 13.8 Z");
-  ctx.stroke(arrow);
-  ctx.fill(arrow);
+  pointerArrow ??= new Path2D("M0 0 L1 21 L6.7 16.2 L10.9 25 L15.3 22.6 L11 14.7 L19.5 13.8 Z");
+  ctx.stroke(pointerArrow);
+  ctx.fill(pointerArrow);
   ctx.restore();
 }
 
@@ -201,12 +203,10 @@ function footer(ctx: Context, stage: BrowserStep): void {
 export function drawCoastalBrowser(ctx: Context, stage: BrowserStep, beat: number): void {
   ctx.save();
   ctx.translate(LEFT, TOP);
-  ctx.shadowColor = "#070c14aa";
-  ctx.shadowBlur = 25;
-  ctx.shadowOffsetY = 10;
+  box(ctx, -8, 3, WIDTH + 16, HEIGHT + 16, 18, "#070c1426");
+  box(ctx, -4, 2, WIDTH + 8, HEIGHT + 10, 14, "#070c143d");
+  box(ctx, -1.5, 1, WIDTH + 3, HEIGHT + 5, 12, "#070c1459");
   box(ctx, 0, 0, WIDTH, HEIGHT, 11, "#242526");
-  ctx.shadowColor = "transparent";
-  ctx.shadowOffsetY = 0;
   ctx.clip();
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";

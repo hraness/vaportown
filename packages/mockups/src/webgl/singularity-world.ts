@@ -58,6 +58,7 @@ export interface SingularityWorldAssembly {
   paintMacBook(ctx: CanvasRenderingContext2D, elapsedSec: number): void;
   paintPhone(ctx: CanvasRenderingContext2D, width: number, height: number): void;
   revisionKey(): string;
+  phoneRevisionKey(): string;
   hudSnapshot(): SingularityHudSnapshot;
   state(): SingularityState;
   togglePause(): SingularityHudSnapshot;
@@ -121,22 +122,31 @@ export function buildSingularityWorld(
 
   let currentState = readStoredState();
   let currentView = evaluateSingularityView(currentState);
-  let saveCooldownSec = 0;
   let lastSavedBeat = currentState.beatIndex;
   let lastSavedDismissed = currentState.dismissedCount;
   let lastSavedCompleted = currentState.completed;
+  let hasUnsavedChanges = false;
   let dirty = true;
+
+  const persistState = (): void => {
+    writeStoredState(currentState);
+    lastSavedBeat = currentState.beatIndex;
+    lastSavedDismissed = currentState.dismissedCount;
+    lastSavedCompleted = currentState.completed;
+    hasUnsavedChanges = false;
+  };
 
   const commitState = (next: SingularityState, persistImmediately: boolean): void => {
     currentState = next;
     currentView = evaluateSingularityView(currentState);
     dirty = true;
     if (persistImmediately) {
-      writeStoredState(currentState);
+      persistState();
+    } else {
       lastSavedBeat = currentState.beatIndex;
       lastSavedDismissed = currentState.dismissedCount;
       lastSavedCompleted = currentState.completed;
-      saveCooldownSec = 0;
+      hasUnsavedChanges = false;
     }
   };
 
@@ -145,13 +155,29 @@ export function buildSingularityWorld(
     commitState(parseSingularityState(event.newValue), false);
   };
 
+  const onVisibilityChange = (): void => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden" && hasUnsavedChanges) {
+      persistState();
+    }
+  };
+
+  const onPageHide = (): void => {
+    if (hasUnsavedChanges) {
+      persistState();
+    }
+  };
+
   if (typeof window !== "undefined") {
     window.addEventListener("storage", onStorage);
+    window.addEventListener("pagehide", onPageHide);
+  }
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
   }
 
   let lastElapsedSec = 0;
   let lastNightFactor = 0;
-  let lastBarTick = -1;
+  let barTick = 0;
 
   // Apply initial build weights so the very first frame after load reflects saved progress.
   architecture.update(0, currentView.buildWeights, 0);
@@ -167,29 +193,31 @@ export function buildSingularityWorld(
       if (nextState !== currentState) {
         currentState = nextState;
         currentView = evaluateSingularityView(currentState);
+        hasUnsavedChanges = true;
       }
 
-      saveCooldownSec += Math.max(0, Math.min(dtSec, 0.25));
       const milestoneChanged =
         currentState.beatIndex !== lastSavedBeat ||
         currentState.dismissedCount !== lastSavedDismissed ||
         currentState.completed !== lastSavedCompleted;
-      if (milestoneChanged || saveCooldownSec >= 2.0) {
-        writeStoredState(currentState);
-        lastSavedBeat = currentState.beatIndex;
-        lastSavedDismissed = currentState.dismissedCount;
-        lastSavedCompleted = currentState.completed;
-        saveCooldownSec = 0;
+      if (milestoneChanged) {
+        persistState();
       }
 
       updatePropLight(lightUniforms, elapsedSec, seascape);
       architecture.update(elapsedSec, currentView.buildWeights, seascape.nightFactor);
       traffic.update(elapsedSec, currentView.buildWeights, seascape.nightFactor);
 
-      // Tick ~3 Hz so live-draining subscription quota bars in the menu bar stay smooth.
-      const barTick = Math.floor(elapsedSec * 3);
-      const barTicked = barTick !== lastBarTick;
-      lastBarTick = barTick;
+      // Tick ~3 Hz while unpaused so live-draining subscription quota bars stay smooth;
+      // freeze while paused so paused mode performs 0 texture uploads/sec.
+      let barTicked = false;
+      if (!currentState.paused) {
+        const nextBarTick = Math.floor(elapsedSec * 3);
+        if (nextBarTick !== barTick) {
+          barTick = nextBarTick;
+          barTicked = true;
+        }
+      }
 
       const changed = dirty || barTicked || currentView.revisionKey !== prevRev;
       dirty = false;
@@ -209,7 +237,15 @@ export function buildSingularityWorld(
     },
 
     revisionKey(): string {
-      return `${currentView.revisionKey}:b${Math.floor(lastElapsedSec * 3)}`;
+      return `${currentView.revisionKey}:b${barTick}`;
+    },
+
+    phoneRevisionKey(): string {
+      return `${currentView.beatIndex}:${currentView.state.dismissedCount}:${
+        currentView.beat.notification?.device === "iphone"
+          ? `${currentView.notificationPhase}:${Math.round(currentView.notificationSlide * 8)}:${currentView.dismissHighlight ? 1 : 0}`
+          : "idle"
+      }`;
     },
 
     hudSnapshot(): SingularityHudSnapshot {
@@ -251,6 +287,10 @@ export function buildSingularityWorld(
     dispose(): void {
       if (typeof window !== "undefined") {
         window.removeEventListener("storage", onStorage);
+        window.removeEventListener("pagehide", onPageHide);
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
       }
       architecture.dispose();
       traffic.dispose();

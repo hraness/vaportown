@@ -101,6 +101,13 @@ float noise3D(vec3 p) {
   return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
 }
 
+float fbm2(vec3 p) {
+  float v = 0.65 * noise3D(p);
+  p = vec3(p.x * 1.62 - p.z * 1.21, p.y * 2.03 + 11.7, p.x * 1.21 + p.z * 1.62);
+  v += 0.35 * noise3D(p);
+  return v;
+}
+
 float fbm3(vec3 p) {
   float v = 0.0;
   v += 0.54 * noise3D(p);
@@ -140,28 +147,30 @@ float sampleBayDensity(vec3 p, vec3 wind, float seaY) {
   float boxEnv = edgeX * edgeZ * edgeY;
   if (boxEnv < 0.002) return 0.0;
 
+  float bayStrata = smoothstep(seaY + 0.2, seaY + 3.2, p.y) * (1.0 - smoothstep(-11.0, -3.2, p.y));
+  float collarRaw = collarAt(p, PINE_ISLAND_COLLAR, seaY) + collarAt(p, WEST_ISLET_COLLAR, seaY);
+  float upperMistBand = smoothstep(-14.0, -4.0, p.y) * (1.0 - smoothstep(2.0, 11.0, p.y));
+  if (bayStrata + collarRaw + upperMistBand < 0.001) return 0.0;
+
   vec3 q = p + wind;
-  vec3 wp1 = q * 0.019;
+  vec3 wp1 = q * 0.032;
   vec3 warp1 = vec3(
-    noise3D(wp1 + vec3(0.0, 11.3, 4.7)) - 0.5,
-    noise3D(wp1 + vec3(17.1, 0.0, 9.2)) - 0.5,
-    noise3D(wp1 + vec3(6.4, 23.8, 0.0)) - 0.5
-  );
+    sin(wp1.z * 1.35 + wp1.y * 0.92 + 1.7) * cos(wp1.x * 0.88 - wp1.z * 0.64),
+    sin(wp1.x * 1.18 - wp1.z * 1.06 + 3.1) * cos(wp1.y * 1.12 + wp1.x * 0.57),
+    cos(wp1.x * 1.27 + wp1.y * 0.84 + 0.9) * sin(wp1.z * 0.95 - wp1.y * 0.71)
+  ) * 0.42;
 
   vec3 curlOffset = warp1 * vec3(1.85, 1.35, 1.85);
   // The fine detail drifts a little faster than the banks, so they shear slowly.
   float macroNoise = fbm3(q * 0.028 + curlOffset);
-  float fineNoise = fbm3((q + wind * 0.35) * 0.068 + warp1 * 0.95);
+  float fineNoise = fbm2((q + wind * 0.35) * 0.068 + warp1 * 0.95);
 
-  float bayStrata = smoothstep(seaY + 0.2, seaY + 3.2, p.y) * (1.0 - smoothstep(-11.0, -3.2, p.y));
   float bankShape = smoothstep(0.30, 0.75, macroNoise);
   float bankDetail = mix(0.60, 1.20, smoothstep(0.28, 0.78, fineNoise));
   float bayBanks = bankShape * bankDetail * bayStrata;
 
-  float islandCollar = (collarAt(p, PINE_ISLAND_COLLAR, seaY) + collarAt(p, WEST_ISLET_COLLAR, seaY))
-    * smoothstep(0.26, 0.74, macroNoise * 0.65 + fineNoise * 0.35);
+  float islandCollar = collarRaw * smoothstep(0.26, 0.74, macroNoise * 0.65 + fineNoise * 0.35);
 
-  float upperMistBand = smoothstep(-14.0, -4.0, p.y) * (1.0 - smoothstep(2.0, 11.0, p.y));
   float upperWisps = upperMistBand * smoothstep(0.42, 0.82, macroNoise * 0.52 + fineNoise * 0.48) * 0.36;
 
   // Fog weather fills the whole layer; fair weather leaves only banks and collars.
@@ -179,6 +188,8 @@ float sampleBayMacroShadow(vec3 p, vec3 wind) {
 void main() {
   vec3 ro = cameraPosition;
   vec3 rd = normalize(vWorldPos - cameraPosition);
+
+  if (ro.y > 0.0 && rd.y > 0.08) discard;
 
   vec2 hit = intersectBox(ro, rd, uBoxMin, uBoxMax);
   float tStart = max(0.0, hit.x);
@@ -238,9 +249,8 @@ void main() {
 
     float density = sampleBayDensity(p, wind, seaY);
     if (density > 0.00008) {
-      float occNear = sampleBayMacroShadow(p + keyDir * 8.0, wind);
-      float occFar = sampleBayMacroShadow(p + keyDir * 24.0, wind);
-      float optDepth = occNear * 12.0 + occFar * 18.0;
+      float occNear = sampleBayMacroShadow(p + keyDir * 10.0, wind);
+      float optDepth = occNear * 28.0;
 
       float directTrans = exp(-optDepth);
       float multiTrans = exp(-optDepth * 0.28);
