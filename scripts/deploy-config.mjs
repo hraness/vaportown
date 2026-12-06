@@ -25,6 +25,9 @@ export function buildDeployWranglerConfig(baseConfig, env, sourceSha) {
   }
 
   config.r2_buckets = (config.r2_buckets ?? []).filter(binding => binding.binding !== 'USER_BLOBS');
+  if (env.r2BucketName === 'vaportown-public-plugin-registry') {
+    throw new Error('The public plugin registry cannot be used for private device blobs');
+  }
   if (env.r2BucketName) config.r2_buckets.push({ binding: 'USER_BLOBS', bucket_name: env.r2BucketName });
 
   if (typeof env.emailFrom !== 'string' || !env.emailFrom.trim()) {

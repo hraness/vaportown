@@ -72,6 +72,24 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     const image = await loadingIcon;
     assert.equal(image.headers.get("content-type"),"image/png");
     assert.deepEqual(new Uint8Array(await image.arrayBuffer()), bytes);
+    const registry = "/api/relay/v1/registry";
+    assert.equal((await request(registry)).status, 400);
+    assert.equal((await request(registry + "?host_id=offline")).status, 503);
+    const selection = { id: "@vapor/forum", version: "0.6.0", sha256: digest };
+    const rpcBody = (value: unknown) => ({ method: "POST", body: JSON.stringify(value) });
+    assert.equal((await request(registry + "/preview?host_id=mac1", "phone-token", rpcBody({ ...selection, host_id: "mac2" }))).status, 400);
+    assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(selection))).status, 400);
+    const approved = { ...selection, approve_permissions: true, approval_token: "reviewed-preview" };
+    const stages = [["", null], ["/preview", selection], ["/install", approved]] as const;
+    for (const [stage, payload] of stages) {
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const loading = request(registry + stage + "?host_id=mac1", "phone-token", payload ? rpcBody(payload) : {});
+      const rpc = await incoming;
+      assert.equal(rpc.path, "/v1/registry" + stage);
+      if (payload) assert.deepEqual(rpc.body, payload);
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: { ok: true } }));
+      assert.equal((await loading).status, 200);
+    }
     let forwardedAfterDowngrade = false;
     agent.addEventListener("message", (event: MessageEvent) => {
       if (JSON.parse(String(event.data)).type === "rpc_request") forwardedAfterDowngrade = true;
@@ -80,6 +98,7 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     const downgraded = await request(`/api/relay/v1/blobs/${digest}?host_id=mac1`);
     assert.equal(downgraded.status, 402);
     assert.equal((await downgraded.json()).error.code, "SUBSCRIPTION_REQUIRED");
+    assert.equal((await request(registry + "?host_id=mac1")).status, 402);
     assert.equal(forwardedAfterDowngrade, false);
     await db.prepare("UPDATE subscriptions SET status='active' WHERE account_id='user'").run();
     const closed = new Promise<void>((resolve) => phone!.addEventListener("close", () => resolve(), { once: true }));
