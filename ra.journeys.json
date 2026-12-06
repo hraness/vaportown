@@ -213,6 +213,11 @@
           "image": "01-playing.png"
         },
         {
+          "action": "Open a guide example while the archived score is playing, then pause the score and audition the example.",
+          "expect": "Each tab explains when the other has the audio output. The guide can play as soon as the signed score releases it.",
+          "image": "01b-guide-audio-owner.png"
+        },
+        {
           "action": "Pause, export MIDI, open History and follow Import history.",
           "expect": "The downloaded notes match the signed score. The import page opens and the prior audio context, workers and renderer shut down.",
           "image": "02-history.png"
@@ -545,6 +550,43 @@
         "packages/mockups/src/webgl/coastal-phone.ts",
         "packages/mockups/src/webgl/coastal-browser.ts",
         "packages/phonemock/src/home-screen.ts"
+      ]
+    },
+    "mix-a-dj-set": {
+      "title": "Submit the next score to a live DJ set",
+      "start": "Run npm run build, then serve the app on a loopback origin with npm --workspace @vaportown/web run preview, outside any browser lease. Set VAPOR_URL to that origin. The project's pinned Playwright Chromium with WebGL 2 is required; output is muted and the audio is measured at the master.",
+      "steps": [
+        {
+          "action": "Start a track, copy its DJ brief, compose a compatible score and submit it with the CLI.",
+          "expect": "The set shows a musically aligned cue while the outgoing track is still audible.",
+          "image": "01-on-deck.png"
+        },
+        {
+          "action": "Open and reload the same handoff link in a second tab.",
+          "expect": "The receipt identifies the queued track. The same request is queued once and the receipt tab creates no audio renderer.",
+          "image": "02-receipt.png"
+        },
+        {
+          "action": "Let the scheduled mix run.",
+          "expect": "The measured master stays audible, the URL and clock switch to the incoming score, and the live set shows the new title.",
+          "image": "03-mixed.png"
+        },
+        {
+          "action": "Request a track from a preview tab, cancel it, pause the owner and retry the old link.",
+          "expect": "The preview stays silent while the owner plays. The stale receipt explains recovery. The next deliberate Play acquires a new session.",
+          "image": "04-ended-session.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/music-dj-journey.cjs"
+      ],
+      "sources": [
+        "apps/web/music/open/dj-desk.mjs",
+        "apps/web/music/open/dj-session.mjs",
+        "apps/web/music/open/app.mjs",
+        "apps/web/music/player.html",
+        "scripts/music-dj-journey.cjs"
       ]
     }
   }

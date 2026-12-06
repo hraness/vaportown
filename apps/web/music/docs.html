@@ -35,6 +35,7 @@
               <a id="try-open" href="/music">Open in the player</a>
               <select id="try-example" aria-label="Load an example"><option value="" selected disabled hidden>Choose an example</option></select>
             </p>
+            <p id="try-status" role="status" hidden></p>
           </div>
         </header>
         <section id="agents">
@@ -48,6 +49,19 @@
           </p>
           <p>With Claude Code: save it as <code>~/.claude/skills/vapor-music/SKILL.md</code>. With any other agent or chat: paste it in, then say what you want to hear. To check a link from a shell: <code id="check-command">npx -y __MUSIC_PACKAGE__ check "&lt;link&gt;"</code>.</p>
           <p>Inspect an editor buffer with <code>npx -y __MUSIC_PACKAGE__ inspect - &lt; piece.txt</code>. The JSON includes syntax tokens, scene and part declarations, and diagnostic ranges in the original text. The browser uses the same ranges to underline errors and select them when you click a warning.</p>
+        </section>
+        <section id="dj">
+          <h2>Write the next track for a live DJ set</h2>
+          <p>Play a score, open <strong>DJ set</strong>, and choose <strong>Copy agent brief</strong>. Give the JSON to your coding agent as <code>brief.json</code>. It describes the score, the current scene and chord, tempo, key and meter, and identifies this listening session.</p>
+          <p>Use the brief to write a score, or generate one and prepare a handoff link with the released CLI.</p>
+          <pre><code>npx -y __MUSIC_PACKAGE__ new --context brief.json --style club --seed 7 &gt; next.txt
+npx -y __MUSIC_PACKAGE__ submit - --context brief.json --id take-7 &lt; next.txt</code></pre>
+          <p>Open the printed link in the same browser profile as the playing tab. It returns a receipt. The playing tab cues both tracks on one audio clock. Reopening the link retries the same request. A paused or closed set needs a fresh brief.</p>
+          <p>An agent with browser access can use the player directly. Read the current context with <code>await vaporMusic.context()</code>. In that browser, submit a new score with a stable request ID.</p>
+          <pre><code>const {context} = await vaporMusic.context()
+await vaporMusic.submit({version: 1, sessionId: context.sessionId,
+  requestId: "take-7", score: nextScore})</code></pre>
+          <p><a href="__MUSIC_BASE__/docs/dj.md">Protocol reference</a> · <a href="__MUSIC_BASE__/track/dj-v1.schema.json">DJ request and context schema</a></p>
         </section>
         <div id="pages"><p role="status">Loading the guide…</p></div>
       </article>

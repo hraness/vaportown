@@ -28,7 +28,7 @@ export function musicLlmsSection(origin: string): string {
     "## Music",
     "",
     `- [Vapor Music skill](${site}/music/skill.md): Write a piece of music as a link. The whole score language, every instrument and effect, and a compact guide to composing in any style. Read it, then answer with a ${site}/music/v19.… link that plays in the browser.`,
-    `- [Vapor Music guide](${site}/music/docs): The same language for people, with a score to edit and play.`,
+    `- [Vapor Music guide](${site}/music/docs): Edit and play a score, or use the DJ set guide to submit the next track to an active browser session.`,
     "",
   ].join("\n");
 }

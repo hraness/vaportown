@@ -1,3 +1,4 @@
+import {createDjSession} from '../../open/dj-session.mjs';
 import {Score, fallbackPlan} from '../../score.mjs';
 import {performEntry, pitchName} from './score-edits.mjs';
 import {barEffects} from './effect-moves.mjs';
@@ -299,21 +300,35 @@ export class Player {
   }
   async play() {
     if (this.disposed) return;
+    this.audioError = '';
+    this.audioSession ??= createDjSession();
     if (!this.ctx) {
       const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
       this.ctx = new Context({latencyHint: 'playback'});
-      this.instrument = makeInstrument(this.ctx);
+      this.output = this.ctx.createGain();
+      this.output.gain.value = 0;
+      this.output.connect(this.ctx.destination);
+      this.instrument = makeInstrument(this.ctx, this.output);
       this.instrument.volume(this.volume);
     }
     const ctx = this.ctx;
+    // Unlock on the gesture with the output muted. A resumed graph can still hold signed bars from before a pause.
     try {
-      await ctx.resume();
-    } catch (error) {
+      const [access] = await Promise.all([this.audioSession.claim(), ctx.resume()]);
       if (this.disposed) return;
+      if (access.status !== 'owner') {
+        this.audioError = access.status === 'busy' ? 'Pause the music in your other tab to play this score.'
+          : 'This browser could not reserve audio for this score.';
+        throw Error(this.audioError);
+      }
+      if (ctx.state !== 'running') throw Error('Tap Play to enable audio.');
+    } catch (error) {
+      this.audioSession.release();
+      if (this.disposed) return;
+      if (ctx.state === 'running') await ctx.suspend();
       throw error;
     }
-    if (this.disposed) return;
-    if (ctx.state !== 'running') throw Error('Tap Play to enable audio.');
+    this.output.gain.value = 1;
     this.playing = true;
     this.refillFailed = false;
     this.audioError = '';
@@ -329,6 +344,10 @@ export class Player {
         if (ctx.state === 'running') await ctx.suspend();
       } finally {
         this.playing = !this.disposed && ctx.state === 'running';
+        if (!this.playing) {
+          if (this.output) this.output.gain.value = 0;
+          this.audioSession.release();
+        }
       }
       throw error;
     } finally {
@@ -388,6 +407,8 @@ export class Player {
     try {
       await this.ctx.suspend();
       if (this.disposed) return;
+      this.output.gain.value = 0;
+      this.audioSession.release();
       this.heard();
       // A pair already handed to the synthesis worker owns a position in the
       // score. Commit it on the stopped clock before displaying the paused view.
@@ -414,6 +435,9 @@ export class Player {
       this.worker.terminate();
       this.worker = null;
     }
+    this.output?.disconnect();
+    this.output = null;
+    this.audioSession?.close();
     this.instrument?.close();
     this.instrument = null;
     const ctx = this.ctx;

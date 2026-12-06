@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
+const {resolvePinnedBrowserPath, pinnedChromiumLaunchOptions} = require('./buildlog-browser.cjs');
 const pw = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-core');
 const engine = process.env.VAPOR_BROWSER || 'chromium';
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
@@ -280,10 +281,18 @@ async function walkPop(desktop) {
 }
 
 async function run() {
-  const browser = await pw[engine].launch(engine === 'chromium' ? {
-    executablePath: process.env.VAPOR_CHROMIUM || pw.chromium.executablePath(),
-    args: ['--mute-audio', '--use-gl=angle', '--use-angle=metal'],
-  } : {});
+  assert.ok(['chromium', 'webkit'].includes(engine));
+  let options = {};
+  if (engine === 'chromium') {
+    const metadata = JSON.parse(await fs.readFile(path.join(path.dirname(require.resolve('playwright-core/package.json')), 'browsers.json')));
+    const chromium = metadata.browsers.find(browser => browser.name === 'chromium');
+    const executablePath = await resolvePinnedBrowserPath(pw.chromium.executablePath(), [chromium.revision, ...Object.values(chromium.revisionOverrides || {})]);
+    const launch = pinnedChromiumLaunchOptions();
+    options = {...launch, executablePath, args: [...launch.args, ...(process.platform === 'linux'
+      ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--use-angle=metal'])]};
+  }
+  const browser = await pw[engine].launch(options);
+  console.log(JSON.stringify({engine, version: browser.version(), executable: options.executablePath ?? pw[engine].executablePath()}));
   try {
     const context = await browser.newContext({viewport: {width: 1280, height: 800}, acceptDownloads: true});
     await observe(context);
@@ -298,8 +307,8 @@ async function run() {
     });
     const page = await context.newPage();
     page.on('pageerror', e => { exceptions.push(e.message); console.error(e.message); });
-    await page.goto(base);
-    await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).waitFor();
+    await page.goto(base + '/studio');
+    await page.getByRole('link', {name: /Open Music desk/}).waitFor();
     assert.equal(urls.filter(u => u.pathname.startsWith('/music-assets/')).length, 0);
     // The site's Music link opens the text-score player. The desk that signed scores were made on starts here.
     await page.goto(base + '/music/legacy');
@@ -330,8 +339,26 @@ async function run() {
     const peak = await play(page);
     await page.waitForSelector('#field[data-worker-zones]:not([data-worker-zones="0"])');
     await image(page, '01-playing.png');
-    await tap(page, 'play');
-    await page.waitForSelector('#field[data-playing="false"]');
+    const guide = await context.newPage();
+    try {
+      await guide.goto(base + '/music/docs');
+      await guide.locator('#try-play').click();
+      await guide.getByRole('status').getByText('Pause the music in your other tab to play this example.').waitFor();
+      assert.equal(await page.locator('#field').getAttribute('data-playing'), 'true', 'The signed desk keeps playing when its tab loses focus.');
+      await image(guide, '01b-guide-audio-owner.png');
+      await tap(page, 'play');
+      await page.waitForSelector('#field[data-playing="false"]');
+      await guide.locator('#try-play').click();
+      await guide.waitForFunction(() => {
+        if (!window.musicAnalyser) return false;
+        const pcm = new Float32Array(window.musicAnalyser.fftSize);
+        window.musicAnalyser.getFloatTimeDomainData(pcm);
+        return pcm.some(value => Math.abs(value) > .001);
+      });
+      await tap(page, 'play');
+      await page.locator('#status').getByText('Pause the music in your other tab to play this score.').waitFor();
+      assert.equal(await page.locator('#field').getAttribute('data-playing'), 'false');
+    } finally { await guide.close(); }
     await tap(page, 'legend');
     await page.waitForFunction(() => !document.getElementById('midi').hidden);
     const signed = new URL(page.url()).pathname;
@@ -408,6 +435,9 @@ async function run() {
     assert.deepEqual(exceptions, []);
     assert.ok(urls.some(u => u.pathname.endsWith('/three.mjs')));
     console.log(JSON.stringify({engine, field, peak, offlinePeak, midiBytes: midi.length, disposed, model: 'online/offline/recovered', phone: '320x568'}));
-  } finally { await browser.close(); }
+  } finally {
+    try { await Promise.all(browser.contexts().map(context => context.close())); }
+    finally { await browser.close(); }
+  }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
