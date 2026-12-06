@@ -181,6 +181,15 @@ async function desktopDocs(page, size) {
   if (legacy) {
     // #45 changed non-native menu rows into buttons but left these UA defaults.
     // This diagnostic recreates that omission without changing the built app.
+    await menu.locator("a.ui-menu-item").evaluateAll(links => {
+      for (const link of links) {
+        const button = document.createElement("button");
+        button.className = link.className;
+        button.setAttribute("role", "menuitem");
+        button.append(...link.childNodes);
+        link.replaceWith(button);
+      }
+    });
     await page.addStyleTag({ content: ".ui-menu-item { background: revert !important; border: revert; appearance: auto; transition: none !important; }" });
     await page.waitForFunction(() => {
       const item = document.querySelectorAll(".ui-menu-item")[1];
@@ -210,6 +219,17 @@ async function desktopDocs(page, size) {
   if (contrastOnly) return;
   const items = menu.getByRole("menuitem");
   assert.ok(await items.count() > 1, "Docs must offer direct guide selection.");
+  const filter = popover.getByRole("searchbox", { name: "Filter Docs", exact: true });
+  await filter.fill("zz-no-guide");
+  await popover.getByRole("status").getByText("No matches").waitFor();
+  assert.equal(await items.count(), 0);
+  await filter.fill("gttngstrtd");
+  await items.first().waitFor();
+  assert.match(await items.first().innerText(), /Getting Started/i);
+  await checkpoint(popover, "01b-filter-docs.png");
+  await filter.fill("");
+  await filter.press("ArrowDown");
+  await focusIs(items.first(), "ArrowDown leaves the filter for the first guide.");
   const final = items.last();
   await final.hover();
   await inspect(page, popover, `docs-hover-${size.width}`);
@@ -224,7 +244,7 @@ async function desktopDocs(page, size) {
   await commandShortcut(page);
   const search = page.getByRole("dialog", { name: "Command Palette", exact: true });
   await search.waitFor();
-  await focusIs(search.getByRole("textbox", { name: "Search commands" }), "Search over Docs must receive focus.");
+  await focusIs(search.getByRole("combobox", { name: "Search commands" }), "Search over Docs must receive focus.");
   await page.keyboard.press("Escape");
   assert.equal(await search.count(), 0, "First Escape must dismiss Search above Docs.");
   await menu.waitFor();
@@ -259,9 +279,22 @@ async function searchAndShortcuts(page, size) {
   const trigger = page.getByRole("button", { name: "Open command palette", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Command Palette", exact: true });
-  const input = dialog.getByRole("textbox", { name: "Search commands" });
+  const input = dialog.getByRole("combobox", { name: "Search commands" });
   await input.waitFor();
   await focusIs(input, "Search must focus its input.");
+  const results = dialog.getByRole("listbox", { name: "Results" });
+  assert.equal(await input.getAttribute("aria-controls"), await results.getAttribute("id"));
+  const options = results.getByRole("option");
+  await input.press("ArrowUp");
+  await focusIs(input, "Navigation retains the text caret.");
+  const last = options.last();
+  assert.equal(await input.getAttribute("aria-activedescendant"), await last.getAttribute("id"));
+  assert.equal(await last.getAttribute("aria-selected"), "true");
+  assert.ok(await last.evaluate(element => {
+    const bounds = element.closest('[role="listbox"]').getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
+  }), "The announced result must be visible even at the far end of an unfiltered list.");
   const beforeClose = page.url();
   await dialog.getByRole("button", { name: "Close command palette", exact: true }).focus();
   await page.keyboard.press("Enter");
@@ -273,12 +306,14 @@ async function searchAndShortcuts(page, size) {
   await scanScroll(page, page.locator(".ui-command-list"), `search-${size.width}`);
   await inspect(page, page.locator(".ui-command-modal"), `search-shell-${size.width}`);
   await input.fill("no-such-navigation-coordinate");
-  await dialog.getByText(/No commands match/).waitFor();
+  await dialog.getByRole("status").getByText(/No commands match/).waitFor();
+  assert.equal(await input.getAttribute("aria-activedescendant"), null);
   await inspect(page, page.locator(".ui-command-modal"), `search-empty-${size.width}`);
   await checkpoint(page.locator(".ui-command-modal"), "03-search-recovery.png");
-  await input.fill("Getting Started");
+  await input.fill("gttngstrtd");
   await dialog.getByRole("option").first().waitFor();
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await page.waitForURL("**/docs/getting-started");
   assert.equal(await dialog.count(), 0, "Selecting a result must close Search.");
@@ -330,14 +365,14 @@ async function mobileDrawer(page, size) {
   await checkpoint(page.locator(".ui-drawer"), size.width === 390 ? "04-phone-navigation.png" : "05-narrow-navigation.png");
   await close.focus();
   await page.keyboard.press("Shift+Tab");
-  const final = dialog.getByRole("button").last();
+  const final = dialog.getByRole("link").last();
   await focusIs(final, "Shift+Tab must wrap to the final mobile destination.");
   await page.keyboard.press("Tab");
   await focusIs(close, "Tab must wrap within mobile navigation.");
   await commandShortcut(page);
   const search = page.getByRole("dialog", { name: "Command Palette", exact: true });
   await search.waitFor();
-  await focusIs(search.getByRole("textbox", { name: "Search commands" }), "Search over the drawer must own focus.");
+  await focusIs(search.getByRole("combobox", { name: "Search commands" }), "Search over the drawer must own focus.");
   await assertCovered(page.locator(".ui-drawer-dialog"));
   await page.keyboard.press("Escape");
   assert.equal(await search.count(), 0, "First Escape must leave the underlying drawer open.");
@@ -347,11 +382,16 @@ async function mobileDrawer(page, size) {
   assert.equal(await dialog.count(), 0, "Escape must dismiss mobile navigation.");
   await focusIs(trigger, "Mobile dismissal must restore its opener.");
   await trigger.click();
-  await dialog.getByRole("button", { name: "Download", exact: true }).click();
+  const filter = dialog.getByRole("searchbox", { name: "Filter navigation", exact: true });
+  await filter.fill("zz-no-destination");
+  await dialog.getByRole("status").getByText("No matches").waitFor();
+  await filter.fill("dwnld");
+  await checkpoint(page.locator(".ui-drawer"), "04b-filter-phone.png");
+  await dialog.getByRole("link", { name: "Download", exact: true }).tap();
   await page.waitForURL("**/download");
   assert.equal(await dialog.count(), 0, "Download must close mobile navigation.");
   await trigger.click();
-  await dialog.getByRole("button", { name: "CLI", exact: true }).click();
+  await dialog.getByRole("link", { name: "CLI", exact: true }).click();
   await page.waitForURL("**/harness");
   assert.equal(await dialog.count(), 0, "Navigation must close the drawer.");
 }
@@ -424,7 +464,7 @@ async function coastalDemo(page) {
   await commandShortcut(page);
   const search = page.getByRole("dialog", {name: "Command Palette"});
   await search.waitFor();
-  await focusIs(search.getByRole("textbox", {name: "Search commands"}), "Search above the device must own focus.");
+  await focusIs(search.getByRole("combobox", {name: "Search commands"}), "Search above the device must own focus.");
   await assertCovered(page.locator(".ps-inspector-content"));
   await page.keyboard.press("Escape");
   await focusIs(detail.getByRole("button", {name: "Home screen page 2"}), "Closing Search restores the home page control.");

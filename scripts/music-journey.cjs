@@ -63,6 +63,25 @@ async function tap(page, id) {
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
+async function pick(page, id, query, label, touch = false) {
+  const trigger = page.locator('[data-select-for="' + id + '"]');
+  if (touch) await trigger.tap(); else await trigger.click();
+  const input = page.getByRole('combobox');
+  await input.fill(query);
+  const option = page.getByRole('option', {name: label, exact: true});
+  await option.waitFor();
+  if (touch) await option.tap(); else await input.press('Enter');
+  await input.waitFor({state: 'hidden'});
+}
+async function editorAtTitle(page) {
+  await page.waitForFunction(() => {
+    const scroller = document.querySelector('.cm-scroller'), first = document.querySelector('.cm-line');
+    if (!first || !scroller) return false;
+    const box = first.getBoundingClientRect(), frame = scroller.getBoundingClientRect();
+    return scroller.scrollTop === 0 && scroller.scrollLeft === 0 && first.textContent.startsWith('v19.') &&
+      box.y >= frame.y && box.y < frame.y + 24 && scroller.scrollWidth <= scroller.clientWidth + 1;
+  });
+}
 async function image(page, name) {
   if (!output) return;
   await fs.mkdir(output, {recursive: true});
@@ -163,6 +182,10 @@ async function run() {
     await page.waitForFunction(before => document.querySelector('.live-meter').textContent !== before, meter);
     await page.locator('.live-sounding .live-heard').first().waitFor();
     assert.ok(await page.locator('.live-code mark').count() > 0);
+    for (const centers of await page.locator('.live-line').evaluateAll(rows => rows.map(row =>
+      [...row.children].map(el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; })))) {
+      assert.ok(Math.max(...centers) - Math.min(...centers) < 1, 'Pattern, part and sounding note share a center');
+    }
     const colours = await drawn(page);
     // Every part that is sounding says so, and names the effects on it.
     assert.ok(await page.locator('#parts button:not(.resting)').count() >= 1);
@@ -182,8 +205,16 @@ async function run() {
     assert.equal(await page.locator('.live-meter').innerText(), pausedMeter, 'The notation holds with the music');
 
     // Change the recipe on the desk, audition a generation and keep it under a new name.
-    await page.locator('#style').selectOption('lofi');
-    await page.locator('#cross').selectOption('citypop');
+    const rhythm = page.locator('[data-select-for="style"]');
+    await rhythm.focus();
+    await rhythm.press('Enter');
+    const filter = page.getByRole('combobox', {name:'Rhythm & tempo'});
+    await filter.fill('zzzzzz');
+    await page.getByText('No matching options', {exact:true}).waitFor();
+    await filter.press('Escape');
+    assert.equal(await rhythm.evaluate(el => el === document.activeElement), true);
+    await pick(page, 'style', 'lfi', 'Lo-fi');
+    await pick(page, 'cross', 'ctyp', 'City pop');
     assert.equal(await score(page), first, 'Choosing the next recipe leaves the current score in place');
     await tap(page, 'newscore');
     await page.waitForSelector('#field[data-playing="true"]');
@@ -217,8 +248,8 @@ async function run() {
     await page.waitForURL(url => decodeURI(url.pathname).endsWith(first));
     await page.waitForSelector('#field[data-playing="true"]');
     // Random rhythm still honors an explicit harmony source.
-    await page.locator('#style').selectOption('');
-    await page.locator('#cross').selectOption('citypop');
+    await pick(page, 'style', 'rnd', 'Random');
+    await pick(page, 'cross', 'ctyp', 'City pop');
     await tap(page, 'newscore');
     await page.waitForURL(url => url.searchParams.get('mix')?.endsWith('.citypop') && !decodeURI(url.pathname).endsWith(first));
     assert.equal(await page.locator('#style').inputValue(), '');
@@ -323,12 +354,32 @@ async function run() {
     const text = page.locator('#text'), original = await text.inputValue();
     assert.match(original, /^v19\.Short-Walk\ntempo=120\n/);
     assert.match(original, /\nA=chords:C,Am,F,G;\n {2}keys:x---;\n/, 'A scene is spread over lines, one part to a line');
-    await text.fill(original.replace('keys:epiano', 'keys:epianoo'));
+    const source = page.getByRole('textbox', {name: 'Score text, one line per part or scene'});
+    await page.locator('.cm-content .score-title').waitFor();
+    await editorAtTitle(page);
+    await source.fill('v19.Short-Walk\nkeys:epia');
+    await source.press('Control+Space');
+    await page.getByRole('option', {name: /epiano/}).first().waitFor();
+    await source.press('Enter');
+    assert.match(await text.inputValue(), /keys:epiano$/);
+    await source.fill(original.replace('keys:epiano', 'keys:epianoo'));
     await page.waitForFunction(() => /epianoo/.test(document.getElementById('warnings').textContent));
+    await page.getByRole('button', {name: /Line 3 .*epianoo/}).click();
+    assert.equal(await page.evaluate(() => getSelection().toString()), 'epianoo');
     await image(page, '04-editor.png');
-    await text.fill(original.replace('tempo=120', 'tempo=96').replace('keys:epiano', 'keys:vibes'));
+    const draft = await text.inputValue();
+    await tap(page, 'close');
+    await tap(page, 'edit');
+    await editorAtTitle(page);
+    assert.equal(await text.inputValue(), draft, 'Reopening retains unapplied edits');
+    const pasted = base + short.replace('keys:epiano', 'keys:epianoo') + '?mix=lofi.citypop';
+    await source.fill(pasted);
+    await source.press('ControlOrMeta+Enter');
+    await page.waitForURL(url => url.pathname === short.replace('keys:epiano', 'keys:epianoo'));
+    await page.getByRole('button', {name: /Line 3 .*epianoo/}).waitFor();
+    await source.fill(original.replace('tempo=120', 'tempo=96').replace('keys:epiano', 'keys:vibes'));
     await page.waitForFunction(() => !document.getElementById('warnings').children.length);
-    await tap(page, 'apply');
+    await source.press('ControlOrMeta+Enter');
     await page.waitForURL(url => url.pathname.includes('/tempo=96/') && url.pathname.includes('/keys:vibes/'));
     await page.waitForSelector('#field[data-playing="true"]');
     assert.match(await page.locator('#meta').textContent(), /96 bpm/);
@@ -342,6 +393,8 @@ async function run() {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.evaluate(() => location.href));
     await tap(page, 'close');
     // Back returns to the link as it was before the edit.
+    await page.goBack();
+    await page.waitForURL(url => url.pathname === short.replace('keys:epiano', 'keys:epianoo'));
     await page.goBack();
     await page.waitForFunction(expected => decodeURI(location.pathname) === expected, short);
     await page.waitForFunction(() => /120 bpm/.test(document.getElementById('meta').textContent));
@@ -363,10 +416,19 @@ async function run() {
     const skill = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(skill, /^---\nname: vapor-music\n/);
     assert.match(skill, /v19\./);
+    await page.locator('.cm-content').fill(pasted);
+    assert.equal(await page.locator('#try-open').getAttribute('href'), short.replace('keys:epiano', 'keys:epianoo'));
+    await page.locator('#try-warnings button').filter({hasText: 'epianoo'}).waitFor();
+    await page.locator('#try-play').click();
+    await page.waitForFunction(() => document.querySelector('#try-play').textContent === 'Stop');
+    await page.locator('#try-play').click();
+    await pick(page, 'try-example', 'glss', 'Glass Hours');
+    assert.match(await page.locator('#try-open').getAttribute('href'), /Glass-Hours/);
+    await page.locator('.cm-content .score-title').filter({hasText:'Glass-Hours'}).waitFor();
     await image(page, '05-docs.png');
     await page.locator('#try-open').click();
     await ready(page);
-    assert.match(await score(page), /^v19\.First-Light\//);
+    assert.match(await score(page), /^v19\.Glass-Hours\//);
 
     // 6. Recovery, on a phone: a link with no music in it is shown as text with what is wrong, and New still works.
     const phone = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 2});
@@ -382,13 +444,13 @@ async function run() {
     assert.match(await mobile.locator('#warnings').textContent(), /no scenes/);
     assert.match(await mobile.locator('#text').inputValue(), /keys:piano/);
     await image(mobile, '06-recovery.png');
-    await mobile.locator('#text').fill('v19.Lost-Song\ntempo=100\nkeys:piano\nA=chords:C,F;\n  keys:x---');
+    await mobile.locator('.cm-content').fill('v19.Lost-Song\ntempo=100\nkeys:piano\nA=chords:C,F;\n  keys:x---');
     await tap(mobile, 'apply');
     await mobile.waitForSelector('#field[data-silent="false"][data-playing="true"]');
     await sounding(mobile);
     await tap(mobile, 'close');
-    await mobile.locator('#style').selectOption('ambient');
-    await mobile.locator('#cross').selectOption('');
+    await pick(mobile, 'style', 'ambnt', 'Ambient', true);
+    await pick(mobile, 'cross', 'sam', 'Same', true);
     await tap(mobile, 'newscore');
     await mobile.waitForURL(url => url.pathname.startsWith('/music/v19.') && !url.pathname.includes('Lost-Song'));
     await mobile.waitForSelector('#field[data-playing="true"]');
@@ -407,6 +469,27 @@ async function run() {
     assert.ok(await mobile.locator('#heard-tracks li').count() >= 2);
     await tap(mobile, 'close-history');
     await image(mobile, '10-narrow.png');
+    await tap(mobile, 'edit');
+    const mobileSource = mobile.locator('.cm-content');
+    await mobileSource.waitFor();
+    const stretched = 'v19.Long-Patterns\n' + 'A=chords:C;keys:' + 'x---'.repeat(64) + ';\n  keys:x---'.repeat(25);
+    await mobileSource.fill(stretched);
+    await tap(mobile, 'close');
+    await tap(mobile, 'edit');
+    await editorAtTitle(mobile);
+    assert.equal(await mobile.locator('#text').inputValue(), stretched);
+    await image(mobile, '11-editor-narrow.png');
+    await tap(mobile, 'close');
+    // An unavailable editing bundle still leaves an editable, playable score.
+    if (await mobile.locator('#autoplay').isChecked()) await mobile.locator('.switch').first().click();
+    await phone.route('**/open/editor-view.mjs', route => route.abort());
+    await mobile.reload();
+    await ready(mobile);
+    await tap(mobile, 'edit');
+    await mobile.locator('#text').fill(short.slice('/music/'.length));
+    await tap(mobile, 'apply');
+    await mobile.waitForURL(url => decodeURI(url.pathname) === short);
+    await phone.unroute('**/open/editor-view.mjs');
     // The player itself fails to arrive: say so and offer to reload the same link.
     const kept = new URL(mobile.url()).pathname;
     await phone.route('**/open/app.mjs', route => route.abort());

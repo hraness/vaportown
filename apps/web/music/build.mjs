@@ -35,6 +35,12 @@ export async function prepareMusic() {
   for (const name of ['index.mjs', 'check.mjs', 'examples/tracks.mjs', 'skill/SKILL.md', 'docs/language.md', 'docs/composing.md', 'docs/reference.md'])
     files.set(name, await readFile(path.join(root, name)));
   await addTree(files, path.join(source, 'open'), 'open');
+  const selector = await build({
+    entryPoints: [require.resolve('@vaportown/ui/search-select')], platform: 'browser', format: 'esm',
+    bundle: true, write: false, minify: true,
+  });
+  files.set('open/search-select.mjs', selector.outputFiles[0].contents);
+  files.set('open/search-select.css', await readFile(require.resolve('@vaportown/ui/search-select.css')));
   await addTree(files, path.join(source, 'musicbox'), 'runtime/musicbox');
   await addTree(files, path.join(source, 'vendor'), 'runtime');
   await addTree(files, path.join(source, 'transfer'), 'runtime/transfer');
@@ -51,6 +57,22 @@ export async function prepareMusic() {
   files.set('runtime/three.mjs', three.outputFiles[0].contents);
   const threeRoot = path.resolve(path.dirname(require.resolve('three')), '..');
   files.set('runtime/licenses/three.txt', await readFile(path.join(threeRoot, 'LICENSE')));
+
+  const scoreEditor = await build({
+    entryPoints: [path.join(source, 'editor/view.mjs')], platform: 'browser', format: 'esm',
+    external: ['../track/language.mjs'], bundle: true, write: false, minify: true, metafile: true,
+    banner: {js: '/*! CodeMirror and dependencies · licenses in editor-licenses.txt */'}, legalComments: 'eof',
+  });
+  files.set('open/editor-view.mjs', scoreEditor.outputFiles[0].contents);
+  const dependencies = new Set(Object.keys(scoreEditor.metafile.inputs).flatMap(input => {
+    const match = /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(input);
+    return match ? [path.resolve(input.slice(0, match.index), 'node_modules', match[1])] : [];
+  }));
+  const licenses = await Promise.all([...dependencies].sort().map(async directory => {
+    const {name} = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
+    return name + '\n' + await readFile(path.join(directory, 'LICENSE'), 'utf8');
+  }));
+  files.set('open/editor-licenses.txt', licenses.join('\n'));
 
   // The complete module graph, including both worker entry points, shares one immutable URL.
   const fingerprint = createHash('sha256');

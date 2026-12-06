@@ -1,3 +1,4 @@
+import { SearchSelect } from "@vaportown/ui/SearchSelect";
 import { useMemo, useState } from "react";
 import type { BuildlogEssayAnalysis, BuildlogEssayProvider, BuildlogPromptOutcome, BuildlogTracePhase } from "@vaportown/domain";
 import { buildBuildlogDeliveryTrace, scrubBuildlogDeliveryTrace } from "@vaportown/domain";
@@ -43,8 +44,8 @@ function ObservedTrace({ outcome, offset }: { outcome: BuildlogPromptOutcome; of
   };
   return <div className="be-trace" data-phase={phase}>
     <div className="be-trace-heading"><span className="be-kicker">REPLAY THE OBSERVED CLOCK</span><a href={delivery.pullRequest.url} target="_blank" rel="noreferrer">{delivery.pullRequest.repo}#{delivery.pullRequest.number} ↗</a></div>
-    {outcome.deliveries.length > 1 && <label className="be-trace-select">This prompt links to {outcome.deliveries.length} PRs<select aria-label="Delivery to replay" value={Math.min(prIndex, outcome.deliveries.length - 1)}
-      onChange={e => { setPrIndex(Number(e.target.value)); setProgress(1); setLandmark(null); }}>{outcome.deliveries.map((d, i) => <option key={`${d.pullRequest.repo}#${d.pullRequest.number}`} value={i}>{d.pullRequest.repo}#{d.pullRequest.number}</option>)}</select></label>}
+    {outcome.deliveries.length > 1 && <label className="be-trace-select">This prompt links to {outcome.deliveries.length} PRs<SearchSelect aria-label="Delivery to replay" value={Math.min(prIndex, outcome.deliveries.length - 1)}
+      onChange={e => { setPrIndex(Number(e.target.value)); setProgress(1); setLandmark(null); }}>{outcome.deliveries.map((d, i) => <option key={`${d.pullRequest.repo}#${d.pullRequest.number}`} value={i}>{d.pullRequest.repo}#{d.pullRequest.number}</option>)}</SearchSelect></label>}
     <div className="be-trace-clock"><strong>{clock(frame.timestampMs, offset)}</strong><span>+{duration(frame.elapsedMinutes)} from the prompt</span></div>
     <div className="be-trace-rail" aria-hidden="true"><div style={{ width: `${frame.progress * 100}%` }} />
       {trace.stages.map(stage => <span key={stage.phase} className={frame.reached.includes(stage.phase) ? "is-reached" : ""} style={{ left: `${stage.position * 100}%` }} />)}</div>
@@ -94,8 +95,8 @@ export function EssayPrompt({ analysis, activeProvider, selectedPromptId, onSele
       <figcaption>One mark is a linked prompt. The vertical axis is log₁₀(1 + changed lines), so large and small returns remain visible together. Generated text contributes to these sizes. Tap a mark or choose an example.</figcaption>
     </figure>
     <div className="be-prompt-inspector">
-      {selected ? <><label>Inspect a linked prompt<select aria-label="Prompt to inspect" value={selected.promptId} onChange={e => onSelectPrompt(e.target.value)}>
-        {visible.map(p => <option value={p.promptId} key={p.promptId}>{clock(p.timestampMs, offset)} · {PROVIDERS[p.provider].label} · {p.words} words · {number(p.changedLines!)} lines</option>)}</select></label>
+      {selected ? <><label>Inspect a linked prompt<SearchSelect aria-label="Prompt to inspect" value={selected.promptId} onChange={e => onSelectPrompt(e.target.value)}>
+        {visible.map(p => <option value={p.promptId} key={p.promptId}>{clock(p.timestampMs, offset)} · {PROVIDERS[p.provider].label} · {p.words} words · {number(p.changedLines!)} lines</option>)}</SearchSelect></label>
         <div className="be-inspector-facts"><div><span>Words</span><strong>{selected.words}</strong></div><div><span>Changed lines</span><strong>{measured(selected.changedLines)}</strong></div>
           <div><span>Linked PRs</span><strong>{selected.deliveries.length}</strong></div></div>
         <ObservedTrace key={selected.promptId} outcome={selected} offset={offset} />

@@ -2,7 +2,9 @@
 // and written back to the URL whenever the music grows.
 import {check, generate, surprise, evolve, styles, styleNames, formatTrack, trackMidi, render, encodeWav, describeSound, describeBuses, sceneChanges} from '../index.mjs';
 import {createPlayback} from '../audio/play.mjs';
+import {enhanceSelect} from './search-select.mjs';
 import {createRoll, cssColour} from './roll.mjs';
+import {scoreEditor} from './editor.mjs';
 import {createLibrary} from './library.mjs';
 import {createLiveScore} from './live.mjs';
 import {scoreFromAddress, asLines, asScore} from './text.mjs';
@@ -22,6 +24,7 @@ function say(message, onScore = false) {
   say.timer = setTimeout(() => { status.textContent = ''; }, 4200);
 }
 
+let sourceEditor;
 let shownSection = -1, lastTime = 0, mix = '', live, library, restartTimer;
 let roll, playback, text = '', track = null, performance_ = null, sound = [], changes = [], sounding = [], focus = null, growing = null, grownAt = Infinity, disposed = false, silent = false, raf = 0;
 
@@ -43,6 +46,7 @@ function readMix(value) {
 }
 const mixLabel = value => value ? value.split('.').map(name => styles[name].name).join(' × ') : '';
 const mixFromLabel = label => readMix((label || '').split(' × ').map(part => styleNames.find(name => styles[name].name === part)).join('.'));
+const recipePickers = [];
 function previewRecipe() {
   const rhythm = styles[$('style').value], colour = styles[$('cross').value] || rhythm;
   const rhythmLine = rhythm ? rhythm.name + ' rhythm · ' + rhythm.tempo.join('–') + ' bpm' : 'Random rhythm & tempo';
@@ -77,7 +81,7 @@ function showTitle() {
 }
 
 /** Load a score: read it, draw it, hand it to the audio. Returns false (and says why) if it is not a score. */
-function open(next, {push = false, play = false, recipe = '', syncControls = true} = {}) {
+function open(next, {push = false, play = false, recipe = '', syncControls = true, editing = false} = {}) {
   let result;
   try { result = check(next); } catch (error) { say(error.message); return false; }
   // A clean score is kept in its plainest spelling. One with something wrong is kept as it was written, so nothing typed is lost.
@@ -94,6 +98,7 @@ function open(next, {push = false, play = false, recipe = '', syncControls = tru
   if (syncControls) {
     const [style = '', cross = ''] = mix.split('.');
     $('style').value = style; $('cross').value = cross;
+    for (const picker of recipePickers) picker.sync();
   }
   previewRecipe();
   address(text, push);
@@ -106,8 +111,9 @@ function open(next, {push = false, play = false, recipe = '', syncControls = tru
   // The key to the roll names this piece's own room and echo.
   $('key-rev').textContent = 'reverb smoke: ' + (buses.space?.type ?? 'hall');
   $('key-echo').textContent = 'echo repeats: ' + ({'4': 'quarter', '8': 'eighth', '8d': 'dotted eighth', '16': 'sixteenth', '4d': 'dotted quarter', '8t': 'eighth triplet', '4t': 'quarter triplet', '2': 'half'}[buses.echo?.time] ?? buses.echo?.time ?? 'eighth');
-  drawParts(); drawTimeline(); showWarnings(result.warnings);
-  if (!$('editor').hidden) $('text').value = asLines(text);
+  drawParts(); drawTimeline();
+  if (!editing || !sourceEditor.enhanced) showWarnings(result.warnings);
+  sourceEditor.setSource(asLines(text), !editing);
   fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length);
   if (track.auto?.some(p => p.name === 'off')) setAuto(false, false);
@@ -164,7 +170,12 @@ function drawTimeline() {
   const strip = $('timeline'), total = performance_.seconds || 1;
   strip.replaceChildren(...performance_.sections.map((sec, i) => {
     const cell = document.createElement('button');
-    cell.type = 'button'; cell.tabIndex = -1; cell.textContent = sec.name; cell.dataset.index = String(i);
+    cell.type = 'button'; cell.tabIndex = -1; cell.dataset.index = String(i);
+    cell.setAttribute('aria-label', sec.name);
+    const name = document.createElement('span'), abbreviation = document.createElement('span');
+    name.className = 'scene-name'; name.textContent = sec.name;
+    abbreviation.className = 'scene-short'; abbreviation.textContent = sec.name.slice(0, 2);
+    cell.append(name, abbreviation);
     cell.style.flexGrow = String((sec.end - sec.start) / total);
     if (sec.start >= grownAt) cell.classList.add('grown');
     cell.title = sec.name + ' · ' + sec.chords.map(c => c.name).filter((name, n, all) => name !== all[n - 1]).join(' ');
@@ -221,7 +232,7 @@ function take(step, seam, chosenBy, candidates) {
   live.wrote(step, chosenBy, candidates);
   library.revise(text, track, performance_);
   address(text); drawTimeline();
-  if (!$('editor').hidden && cleanEditor) $('text').value = asLines(text);
+  if (cleanEditor) sourceEditor.setSource(asLines(text));
   fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length); canvas.dataset.grown = step.scene; canvas.dataset.chosen = chosenBy;
   say((chosenBy === 'model' ? 'This browser\u2019s model chose ' : 'Autoplay wrote ') + step.scene + ': ' + step.about, true);
@@ -335,6 +346,11 @@ function fit() {
   const header = document.querySelector('.hud.top');
   const top = Math.max(...Array.from(header.children, child => child.getBoundingClientRect().bottom)) - box.top + 10;
   canvas.parentElement.style.setProperty('--live-top', Math.ceil(top) + 'px');
+  if (phone && !$('editor').hidden && window.visualViewport) {
+    const viewport = window.visualViewport, bottom = viewport.offsetTop + viewport.height;
+    $('editor').style.setProperty('--keyboard-inset', Math.max(0, box.bottom - bottom) + 'px');
+    $('editor').style.setProperty('--editor-visible', Math.min(box.bottom, bottom) - Math.max(box.top, viewport.offsetTop) + 'px');
+  }
   roll.inset({
     left: phone ? 0 : Math.round(legend.right - box.left + 14),
     right: phone || $('editor').hidden ? 0 : Math.round($('editor').getBoundingClientRect().width),
@@ -343,12 +359,22 @@ function fit() {
 }
 function editor(show) {
   $('editor').hidden = !show; $('edit').setAttribute('aria-expanded', String(show));
-  if (show) { $('text').value = asLines(text); $('text').focus(); }
+  if (show) sourceEditor.show();
   else $('edit').focus();
   fit();
 }
 
 function start() {
+  sourceEditor = scoreEditor($('text'), {
+    warnings: $('warnings'),
+    onInput: () => {
+      if (sourceEditor.enhanced) return;
+      try { showWarnings(check(asScore($('text').value)).warnings); }
+      catch (error) { showWarnings([error.message]); }
+    },
+    onWarnings: diagnostics => $('edit').classList.toggle('warned', diagnostics.length > 0),
+    onPlay: () => $('apply').click(), onClose: () => editor(false),
+  });
   roll = createRoll(canvas);
   live = createLiveScore($('live-score'));
   library = createLibrary({
@@ -357,8 +383,8 @@ function start() {
       const oldHeader = asLines(text).split('\n', 1)[0];
       text = score; track.title = title; growing = null;
       if (!silent) playback.text = score;
-      if (!$('editor').hidden && $('text').value.split('\n', 1)[0] === oldHeader) {
-        $('text').value = $('text').value.replace(/^[^\n]*/, () => score.split('/', 1)[0]);
+      if ($('text').value.split('\n', 1)[0] === oldHeader) {
+        sourceEditor.setSource($('text').value.replace(/^[^\n]*/, () => score.split('/', 1)[0]));
       }
       canvas.dataset.score = score;
       address(score, true); showTitle();
@@ -382,10 +408,14 @@ function start() {
     select.onchange = previewRecipe;
     select.append(new Option(select.id === 'style' ? 'Random' : 'Same', ''));
     for (const name of styleNames) select.append(new Option(styles[name].name ?? name, name));
+    recipePickers.push(enhanceSelect(select));
   }
   globalThis.vaporMusic = {playback, roll, get text() { return text; }};      // for the console and for tests
   setAuto(store.auto, false);
   const resize = new ResizeObserver(fit);
+  const editorViewport = () => { if (!$('editor').hidden) fit(); };
+  window.visualViewport?.addEventListener('resize', editorViewport);
+  window.visualViewport?.addEventListener('scroll', editorViewport);
   for (const element of [document.body, document.querySelector('.hud.top'), document.querySelector('.hud.bottom')]) resize.observe(element);
   const given = scoreFromAddress(location.pathname, location.hash);
   const addressMix = () => readMix(new URLSearchParams(location.search).get('mix'));
@@ -401,12 +431,11 @@ function start() {
   $('close').onclick = () => editor(false);
   $('apply').onclick = () => {
     const before = text;
-    if (open(asScore($('text').value), {push: true, play: true, recipe: mix})) {
+    if (open(asScore($('text').value), {push: true, play: true, recipe: mix, editing: true})) {
       live.edited(before, text);
       if (!silent) say('Playing your score');
     }
   };
-  $('text').oninput = () => { try { showWarnings(check(asScore($('text').value)).warnings); } catch (error) { showWarnings([error.message]); } };
   $('wav').onclick = () => { say('Rendering…'); setTimeout(() => { const mix = render(text); save(fileName() + '.wav', encodeWav(mix.left, mix.right, mix.rate), 'audio/wav'); say('Saved'); }, 30); };
   $('midi').onclick = () => save(fileName() + '.mid', trackMidi(performance_), 'audio/midi');
   $('key').onclick = () => { const box = $('keybox'); box.hidden = !box.hidden; $('key').setAttribute('aria-expanded', String(!box.hidden)); };
@@ -415,7 +444,7 @@ function start() {
     if (event.key.startsWith('Arrow') && performance_.sections[i]) { seek(performance_.sections[i].start); event.preventDefault(); }
   };
   addEventListener('keydown', event => {
-    if (document.querySelector('dialog[open]') || event.target.closest?.('textarea, input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]') || event.target.closest?.('textarea, input, select, [contenteditable=true], .cm-editor') || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === ' ' && !event.target.closest?.('button, a, summary, label')) { toggle(); event.preventDefault(); }
     else if (event.key === 'n') newPiece();
     else if (event.key === 'a') { setAuto(!$('autoplay').checked); }
@@ -429,7 +458,7 @@ function start() {
   canvas.onpointermove = event => { if (!drag) return; roll.turn((event.clientX - drag[0]) * -.004, (event.clientY - drag[1]) * .006); drag = [event.clientX, event.clientY]; };
   canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
   canvas.ondblclick = () => roll.home();
-  addEventListener('pagehide', event => { if (!event.persisted) { disposed = true; resize.disconnect(); clearTimeout(restartTimer); cancelAnimationFrame(raf); playback.dispose(); roll.dispose(); } });
+  addEventListener('pagehide', event => { if (!event.persisted) { disposed = true; window.visualViewport?.removeEventListener('resize', editorViewport); window.visualViewport?.removeEventListener('scroll', editorViewport); sourceEditor.destroy(); resize.disconnect(); clearTimeout(restartTimer); cancelAnimationFrame(raf); playback.dispose(); roll.dispose(); } });
   frame();
 }
 

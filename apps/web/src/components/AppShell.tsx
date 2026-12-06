@@ -445,6 +445,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
         dropdowns={dropdowns}
         onNavigate={go}
         onOpenCommandPalette={() => setCmdOpen(true)}
+        mobileActions={[{ id: "download", label: "Download", href: "/download" }]}
         auxContent={
           <button
             type="button"

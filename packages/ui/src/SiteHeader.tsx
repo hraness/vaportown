@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DropdownMenu, type DropdownGroup } from "./DropdownMenu.js";
+import { DropdownMenu, type DropdownGroup, type DropdownItem } from "./DropdownMenu.js";
+import { FilteredMenu } from "./FilteredMenu.js";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
 import { AnchoredPopover, ModalSheet } from "./primitives.js";
@@ -40,6 +41,7 @@ export interface SiteHeaderProps {
   readonly onNavigate: (href: string) => void;
   readonly onOpenCommandPalette: () => void;
   readonly onOpenShortcuts?: (() => void) | undefined;
+  readonly mobileActions?: readonly DropdownItem[] | undefined;
   readonly auxContent?: ReactNode | undefined;
   readonly guides?: ReactNode | undefined;
 }
@@ -57,6 +59,7 @@ export function SiteHeader({
   onOpenCommandPalette,
   onOpenShortcuts,
   auxContent,
+  mobileActions,
   guides,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -149,28 +152,9 @@ export function SiteHeader({
               offset={10}
               className="ui-popover"
             >
-              <div className="ui-menu-header">Brand &amp; Quick Copy</div>
-              <div role="menu" className="ui-menu">
-                {brandContextActions.map((action) => (
-                  <button
-                    key={action.id}
-                    type="button"
-                    role="menuitem"
-                    className="ui-menu-item"
-                    onClick={() => {
-                      setBrandMenuOpen(false);
-                      action.onAction();
-                    }}
-                  >
-                    <div className="ui-menu-item-main">
-                      {action.glyph && (
-                        <NerdGlyph name={action.glyph} className="ui-menu-glyph" />
-                      )}
-                      <span className="ui-menu-item-label">{action.label}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <FilteredMenu name="Brand actions" initialFocus="filter"
+                groups={[{ id: "brand", title: "Brand & Quick Copy", items: brandContextActions }]}
+                onClose={() => { setBrandMenuOpen(false); brandTriggerRef.current?.focus(); }} />
             </AnchoredPopover>
           )}
         </div>
@@ -266,57 +250,21 @@ export function SiteHeader({
         </div>
 
         <div className="ui-drawer-body">
-          {auxContent && (
+          {auxContent && !mobileActions && (
             <div className="ui-drawer-aux" onClick={(event) => {
               if (event.target instanceof Element && event.target.closest("button, a[href]")) {
                 setMobileOpen(false);
               }
             }}>{auxContent}</div>
           )}
-          <div className="ui-command-group-label">Navigation</div>
-          {links.map((link) => (
-            <button
-              key={link.id}
-              type="button"
-              className="ui-drawer-link"
-              data-active={link.active ?? false}
-              onClick={() => {
-                setMobileOpen(false);
-                onNavigate(link.href);
-              }}
-            >
-              {link.glyph && <NerdGlyph name={link.glyph} />}
-              <span>{link.label}</span>
-            </button>
-          ))}
-
-          {dropdowns.map((dd) => (
-            <div key={dd.id} className="ui-drawer-group">
-              <div className="ui-command-group-label">{dd.label}</div>
-              {dd.groups.flatMap((g) => g.items).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="ui-drawer-link"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    if (item.onAction) {
-                      item.onAction();
-                    } else if (item.href) {
-                      if (item.external) {
-                        window.open(item.href, "_blank", "noopener,noreferrer");
-                      } else {
-                        onNavigate(item.href);
-                      }
-                    }
-                  }}
-                >
-                  {item.glyph && <NerdGlyph name={item.glyph} />}
-                  <span>{item.label}</span>
-                </button>
-              ))}
-            </div>
-          ))}
+          <FilteredMenu name="navigation" drawer onClose={() => setMobileOpen(false)} onNavigate={onNavigate}
+            groups={[
+              { id: "navigation", title: "Navigation", items: [...(mobileActions ?? []), ...links] },
+              ...dropdowns.flatMap(dd => dd.groups.map(group => ({
+                id: `${dd.id}-${group.id}`, title: group.title ? `${dd.label} · ${group.title}` : dd.label, items: group.items,
+              }))),
+              { id: "brand", title: "Brand actions", items: brandContextActions },
+            ]} />
         </div>
       </ModalSheet>
     </header>
