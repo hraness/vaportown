@@ -1619,6 +1619,41 @@ export class UserPoolDO {
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    const rename = /^\/v1\/tasks\/([^/]+)\/rename$/.exec(relaySubPath);
+    if (rename) {
+      if (method !== "POST") return jsonResponse({ error: "Task rename requires POST" }, 405);
+      if (!this.accountId) return jsonResponse({ error: "Missing account" }, 403);
+      let id: string;
+      try { id = decodeURIComponent(rename[1]!); } catch { return jsonResponse({ error: "Invalid task ID" }, 400); }
+      const hosts = [...url.searchParams.values()];
+      const encoder = new TextEncoder();
+      if ([...url.searchParams.keys()].some(key => key !== "host_id" && key !== "hostId") || hosts.length > 1 ||
+          (hosts.length && (!hosts[0]!.trim() || encoder.encode(hosts[0]!).length > 256 || /\p{Cc}/u.test(hosts[0]!))) ||
+          encoder.encode(id).length > 2048 || /\p{Cc}/u.test(id) || id === "." || id === "..") {
+        return jsonResponse({ error: "Invalid task or host" }, 400);
+      }
+      const bytes = await readLimitedBody(request, 8192);
+      if (!bytes) return jsonResponse({ error: "Rename exceeds 8 KiB" }, 413);
+      let input: Record<string, unknown> | null;
+      try { input = asObj(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))); } catch { input = null; }
+      if (!input || Object.keys(input).some(key => key !== "title") ||
+          (input["title"] != null && typeof input["title"] !== "string")) return jsonResponse({ error: "Invalid task title" }, 400);
+      const selected = hosts[0];
+      if (selected && !this.hosts.has(selected)) return jsonResponse({ error: "Selected host is offline" }, 503);
+      const owners = [...this.hosts.values()].filter(host => (!selected || selected === host.hostId) &&
+        host.tasks.some(task => (task["id"] ?? task["task_id"]) === id && (task["host_id"] == null || task["host_id"] === host.hostId)));
+      if (owners.length > 1) return jsonResponse({ error: "Select the host that owns this task" }, 409);
+      const host = owners[0];
+      if (!host) return jsonResponse({ error: "Task is not advertised by the selected host" }, 404);
+      const response = await this.dispatchToAuthorizedHost(this.accountId, host.hostId, method,
+        "/v1/tasks/" + encodeURIComponent(id) + "/rename", { title: input["title"] ?? null });
+      if (!response.ok) return response;
+      const row = asObj(await response.json().catch(() => null));
+      if (!row || row["id"] !== id || (row["host_id"] != null && row["host_id"] !== host.hostId)) {
+        return jsonResponse({ error: "Host returned a different task" }, 502);
+      }
+      return jsonResponse(normalizeTaskWireRecord(row, { hostId: host.hostId, hostName: host.hostName }));
+    }
     if (relaySubPath === "/v1/history/tasks") {
       if (method !== "GET") return jsonResponse({ error: "Task history requires GET" }, 405);
       const target = parseTaskHistoryTarget(url.searchParams);
