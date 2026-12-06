@@ -55,7 +55,7 @@ Each check matches the failure class it prevents while keeping local tests under
 
 **Principle:** Parse at the edge and keep domain packages free of I/O.
 
-Frozen contracts and pure cores—Rust newtypes (LeaseToken, SwapEpoch, BasisPoints), @vaportown/domain, and Linux-tested VaporMacCore—sit behind injectable Clock, Rng, and Crypto ports. Freezing contracts first lets parallel agents work across adapters and UI simultaneously without merge conflicts or hidden side effects.
+Frozen contracts and pure cores (Rust newtypes LeaseToken, SwapEpoch, and BasisPoints; @vaportown/domain; and Linux-tested VaporMacCore) sit behind injectable Clock, Rng, and Crypto ports. Freezing contracts first lets parallel agents work across adapters and UI simultaneously without merge conflicts or hidden side effects.
 
 - **Tools**: tsc -b · clippy -D warnings · -warnings-as-errors · verify-repo · cargo-deny
 - **Boundary**: 100% of code; pure packages forbid fetch, filesystem, database, and UI imports
@@ -78,7 +78,7 @@ proptest (Rust) and fast-check (TypeScript) feed arbitrary byte chunking, contro
 
 **Principle:** Collapse async races and dropped frames into one integer seed.
 
-Multi-step stateful flows—in-place PTY account swaps, WebKit quota-reset claims, passkey races, and Durable Object Cloud Relay queues—run on virtual clocks under aggressive fault injection. Invariants execute on every tick; any failure replays from DST_SEED=<n>, and 100 seeds × 200 ticks finish in under 2 seconds in release.
+Multi-step stateful flows (in-place PTY account swaps, WebKit quota-reset claims, passkey races, and Durable Object Cloud Relay queues) run on virtual clocks under aggressive fault injection. Invariants execute on every tick; any failure replays from DST_SEED=<n>, and 100 seeds × 200 ticks finish in under 2 seconds in release.
 
 - **Tools**: vapor-sim FaultConfig · tests/dst · validate_trace.py (TLA+ trace check)
 - **Boundary**: Concurrent state machines, retries, webhooks, and PTY lifecycles; zero wall-clock sleeps
@@ -112,7 +112,7 @@ Heavy tools are reserved for tiny, load-bearing protocols and untrusted byte par
 1. **Expose slack or failure** — An audit pass, adversarial seed, or journey walk turns up bundle weight, latency, or a broken screen.
 2. **Land the structural fix** — Cut the dependency, isolate pure state from I/O, or add the failing seed and contrast assertion first.
 3. **Lock the tighter gate** — Commit the stricter compiler rule, journey check, or budgets.json bound (>20% headroom prints a ratchet hint).
-4. **Calibrate to real runners** — Set limits from measured CI clocks—including upward when shared Linux runners jitter—so parallel CI stays under 60s.
+4. **Calibrate to real runners** — Set limits from measured CI clocks (including upward calibration when shared Linux runners jitter) so parallel CI stays under 60s.
 
 ### Recorded CI budget ratchets
 
