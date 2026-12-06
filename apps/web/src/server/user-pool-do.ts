@@ -1641,12 +1641,32 @@ export class UserPoolDO {
       const list = method === "GET" && relaySubPath === "/v1/registry";
       const preview = method === "POST" && relaySubPath === "/v1/registry/preview";
       const install = method === "POST" && relaySubPath === "/v1/registry/install";
-      if (!list && !preview && !install) return jsonResponse({ error: "Unknown registry endpoint" }, 404);
+      const artifact = method === "GET" && /^\/v1\/registry\/blobs\/([0-9a-f]{64})\.vpkg$/.exec(relaySubPath);
+      if (!list && !preview && !install && !artifact) return jsonResponse({ error: "Unknown registry endpoint" }, 404);
       if (!this.accountId || !await this.syncAuthorized(this.accountId)) {
         return jsonResponse({ error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
       }
       const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (!hostId) return jsonResponse({ error: "Select a registry host" }, 400);
+      if (artifact) {
+        const reply = await this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, null);
+        if (!reply.ok) return reply;
+        const pkg = asObj(await reply.json());
+        const data = pkg?.["data"];
+        const size = pkg?.["bytes"];
+        const publisher = pkg?.["publisher"];
+        if (!pkg || pkg["encoding"] !== "base64" || pkg["sha256"] !== artifact[1] || typeof publisher !== "string" ||
+            !isValidSha256Hex(publisher) || typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > 524288 ||
+            typeof data !== "string" || data.length !== 4 * Math.ceil(size / 3)) return jsonResponse({ error: "Invalid package response" }, 502);
+        try {
+          const bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+          const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2, "0")).join("");
+          if (bytes.length === size && digest === artifact[1]) {
+            return jsonResponse({ sha256: digest, bytes: size, publisher, encoding: "base64", data });
+          }
+        } catch { /* An invalid encoding fails closed below. */ }
+        return jsonResponse({ error: "Invalid package bytes" }, 502);
+      }
       if (list) return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, null);
       const encoded = await readLimitedBody(request, 4096);
       if (!encoded) return jsonResponse({ error: "Registry request exceeds 4 KiB" }, 413);
