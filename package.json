@@ -26,7 +26,7 @@
     "spec:tla": "node scripts/run-tla.mjs",
     "verify:public": "node scripts/verify-public-repo.mjs",
     "budgets": "node --import tsx scripts/check-budgets.mjs",
-    "brand:export": "node --import tsx scripts/export-brand-icons.mjs",
+    "brand:export": "node --import tsx scripts/export-brand-icons.mjs && tsx --tsconfig apps/web/tsconfig.json scripts/export-studio-products.mjs",
     "buildlog:sync": "node --import tsx scripts/buildlog.mjs sync",
     "buildlog:sync-prompts": "node --import tsx scripts/buildlog.mjs sync-prompts",
     "buildlog:admit-trail": "node --import tsx scripts/buildlog.mjs admit-trail",

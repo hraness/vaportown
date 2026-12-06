@@ -318,7 +318,7 @@
         },
         {
           "action": "Open Vapor Browser. Cancel a sign-in, retry, verify the sample authenticator code and return the signed-in window. Visit Studio, Forum and the browser comparison.",
-          "expect": "The interactive handoff recovers to sign-in, retains the signed-in page on return, and can be replayed. The How section shows full-resolution native captures. Studio, Forum and the browser comparison are reachable.",
+          "expect": "The interactive handoff recovers to sign-in, retains the signed-in page on return, and can be replayed. The How section shows full-resolution native captures. Studio loads the Trail and Music marks, links to the Trail repository, and leads to Forum and the browser comparison.",
           "image": "04-browser.png"
         },
         {

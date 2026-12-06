@@ -1,10 +1,6 @@
 <p align="center">
   <a href="https://vapor.town">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./apps/web/public/brand/vapor-mark-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./apps/web/public/brand/vapor-mark-light.svg" />
-      <img alt="Vapor" src="./apps/web/public/brand/vapor-mark-dark.svg" width="80" height="80" />
-    </picture>
+    <img alt="Vapor" src="./apps/web/public/studio-icons/vapor.svg" width="80" height="80" />
   </a>
 </p>
 
