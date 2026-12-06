@@ -17,8 +17,10 @@ function messageWhere(socket: WebSocket, predicate: (value: Record<string, unkno
 }
 
 it("runs authenticated relay WebSockets, targeted RPC and live revocation in workerd with real D1", async () => {
-  const bundled = await build({ entryPoints: ["apps/web/src/worker.ts"], bundle: true, format: "esm", platform: "browser", write: false, logLevel: "silent" });
-  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundled.outputFiles[0]!.text,
+  const script = process.env.VAPOR_TEST_BUILT_WORKER === "1"
+    ? readFileSync("apps/web/dist/vaportown/worker.js", "utf8")
+    : (await build({ entryPoints: ["apps/web/src/worker.ts"], bundle: true, format: "esm", platform: "browser", write: false, logLevel: "silent" })).outputFiles[0]!.text;
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script,
     compatibilityDate: "2026-04-01", compatibilityFlags: ["nodejs_compat"],
     bindings: { APP_ORIGIN: "https://vapor.town", AUTH_MODE: "live", RELAY_REQUIRE_SUBSCRIPTION: "true" },
     d1Databases: ["DB"], durableObjects: { USER_POOL_DO: { className: "UserPoolDO", useSQLite: true } },
@@ -87,6 +89,27 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       agent.send(JSON.stringify({type:"rpc_response",request_id:rpc.request_id,status:200,body}));
       assert.deepEqual(await (await loading).json(),body);
     }
+    const history = "/api/relay/v1/history/tasks";
+    assert.equal((await request(history)).status, 400);
+    assert.equal((await request(history + "?host_id=mac1&limit=2&limit=4")).status, 400);
+    assert.equal((await request(history + "?host_id=mac1&before_id=lonely")).status, 400);
+    assert.equal((await request(history + "?host_id=offline")).status, 503);
+    assert.equal((await request(history + "?host_id=mac1", "phone-token", { method: "POST" })).status, 405);
+    const cursor = { updated_at_secs: "9223372036854775807", id: "task&one" };
+    const historical = { tasks: [{ id: "task&one", state: "completed", title: "Local history" }], next_cursor: cursor };
+    for (const [body, status] of [[historical, 200], [{ tasks: [], next_cursor: cursor }, 200],
+      [{ ...historical, preview_ids: ["task&one"] }, 200], [{ tasks: [{}], next_cursor: null }, 502],
+      [{ tasks: [{ id: "too-big", title: "é".repeat(262144) }], next_cursor: null }, 502]] as const) {
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const loading = request(history + "?host_id=mac1&limit=1&q=Gem%26ma&before_updated_at=9223372036854775807&before_id=task%26one");
+      const rpc = await incoming;
+      assert.equal(rpc.method, "GET");
+      assert.equal(rpc.path, "/v1/history/tasks?q=Gem%26ma&limit=1&before_updated_at=9223372036854775807&before_id=task%26one");
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body }));
+      const result = await loading;
+      assert.equal(result.status, status);
+      if (status === 200) assert.deepEqual(await result.json(), body);
+    }
     const registry = "/api/relay/v1/registry";
     assert.equal((await request(registry)).status, 400);
     assert.equal((await request(registry + "?host_id=offline")).status, 503);
@@ -144,11 +167,13 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     assert.equal(downgraded.status, 402);
     assert.equal((await downgraded.json()).error.code, "SUBSCRIPTION_REQUIRED");
     assert.equal((await request(registry + "?host_id=mac1")).status, 402);
+    assert.equal((await request(history + "?host_id=mac1")).status, 402);
     assert.equal(forwardedAfterDowngrade, false);
     await db.prepare("UPDATE subscriptions SET status='active' WHERE account_id='user'").run();
     // The socket is still open when the database changes. Neither a moved nor a revoked
     // host device may receive a permission approval that targets its former host identity.
     await db.prepare("UPDATE devices SET host_id='other' WHERE id='host-token'").run();
+    assert.equal((await request(history + "?host_id=mac1")).status, 503);
     assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(approved))).status, 503);
     await db.prepare("UPDATE devices SET host_id='mac1', revoked_at_ms=2 WHERE id='host-token'").run();
     assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(approved))).status, 503);
