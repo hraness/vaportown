@@ -1908,9 +1908,17 @@ export function evaluateSingularityView(state: SingularityState): SingularityVie
 
   const history = SINGULARITY_BEATS.slice(Math.max(0, beatIndex - 2), beatIndex + 1);
 
-  const slideBucket = Math.round(notificationSlide * 8);
+  const slideBucket = Math.round(notificationSlide * 24);
+  const popoverBucket =
+    beatProgress <= 0.03
+      ? Math.round((beatProgress / 0.03) * 16)
+      : beatProgress < 0.32
+        ? 17
+        : beatProgress <= 0.36
+          ? 18 + Math.round(((beatProgress - 0.32) / 0.04) * 20)
+          : 39;
   const revisionKey =
-    `${beatIndex}|${typedLength}|${agentVisible ? 1 : 0}|${wonderVisible ? 1 : 0}|` +
+    `${beatIndex}|${typedLength}|${popoverBucket}|${agentVisible ? 1 : 0}|${wonderVisible ? 1 : 0}|` +
     `${notificationPhase}|${slideBucket}|${dismissHighlight ? 1 : 0}|` +
     `${state.paused ? 1 : 0}|${state.speed}|${state.completed ? 1 : 0}`;
 

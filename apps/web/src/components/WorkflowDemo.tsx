@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fernhillDeployments as deployments } from "@vaportown/mockups/fernhill";
 import "./workflow-demo.css";
+import "./browser-handoff.css";
 
 const environments = ["All", "Staging", "Production"] as const;
 type Environment = typeof environments[number];

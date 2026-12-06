@@ -1,4 +1,10 @@
-import { COASTAL_DURATION, COASTAL_PROMPT, coastalStepAt } from "./coastal-story.js";
+import {
+  COASTAL_ACTIVE_WINDOWS,
+  COASTAL_DURATION,
+  COASTAL_PROMPT,
+  coastalStepAt,
+  isCoastalAnimatingAt,
+} from "./coastal-story.js";
 import { clampTime, lerpNumber, stepIndex, typewriterText } from "./timeline.js";
 import type {
   AgyStep,
@@ -955,6 +961,17 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
 
 const coastalDesk = evaluateMultiAgentFleet(8450);
 
+function easeOutCubic01(t: number): number {
+  const clamped = t <= 0 ? 0 : t >= 1 ? 1 : t;
+  const inv = 1 - clamped;
+  return 1 - inv * inv * inv;
+}
+
+function easeInCubic01(t: number): number {
+  const clamped = t <= 0 ? 0 : t >= 1 ? 1 : t;
+  return clamped * clamped * clamped;
+}
+
 function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
   const timeMs = clampTime(rawTimeMs, COASTAL_DURATION);
   const coastalStep = coastalStepAt(timeMs);
@@ -975,6 +992,19 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
   const running = stage === "resume" || recording || (stage === "dispatch" && !typing);
   const status = stage === "done" ? "done" : waiting ? "blocked" : running ? "working" : "idle";
   const codex = base.panes.find((pane) => pane.tui.kind === "codex");
+  const openProgress =
+    stage !== "dispatch"
+      ? undefined
+      : timeMs < 160
+        ? easeOutCubic01(timeMs / 160)
+        : timeMs > 6820
+          ? 1 - easeInCubic01((timeMs - 6820) / 180)
+          : 1;
+  const sendPressed = timeMs >= 5550 && timeMs < 5900;
+  const animating = isCoastalAnimatingAt(timeMs);
+  const holdSlot = animating
+    ? Math.floor(timeMs / 16)
+    : `hold-${COASTAL_ACTIVE_WINDOWS.findIndex(([start]) => timeMs < start)}`;
   return {
     ...base,
     scenarioId: "coastal-handoff",
@@ -1012,11 +1042,12 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
       promptDraft,
       cursorVisible,
       repo: "web",
-      sendPressed: timeMs >= 5550 && timeMs < 5900,
+      sendPressed,
+      openProgress,
       needsYou: undefined,
       working: typing ? base.menubar!.working.slice(1) : [{ ...task, justArrived: true }, ...base.menubar!.working.slice(1)],
     } : undefined,
-    revisionKey: ["coastal", stage, recording || stage === "verify" ? Math.min(3, Math.floor((timeMs - coastalStep.start) / 900)) : 0, promptDraft.length, cursorVisible, typing, timeMs >= 5550 && timeMs < 5900].join(":"),
+    revisionKey: ["coastal", stage, holdSlot, promptDraft.length, cursorVisible, typing, sendPressed].join(":"),
   };
 }
 

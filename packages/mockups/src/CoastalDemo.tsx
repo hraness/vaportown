@@ -2,7 +2,14 @@ import "./styles/coastal-demo.css";
 import { useEffect, useRef, useState } from "react";
 import { ModalSheet } from "@vaportown/ui";
 import { HOME_SCREEN_PAGES } from "@vaportown/phonemock";
-import { COASTAL_DURATION, COASTAL_PROMPT, COASTAL_STEPS, coastalStepAt, type CoastalStep } from "./coastal-story.js";
+import {
+  COASTAL_DURATION,
+  COASTAL_PROMPT,
+  COASTAL_STEPS,
+  coastalStepAt,
+  nextCoastalWakeDelayMs,
+  type CoastalStep,
+} from "./coastal-story.js";
 import { COASTAL_SCENARIO_ID, getScenarioById } from "./scenarios.js";
 import { DesktopCanvas } from "./stages/DesktopCanvas.js";
 import { getThemeById } from "./themes.js";
@@ -12,11 +19,11 @@ import { paintCoastalPhone, PHONE_HEIGHT, PHONE_WIDTH } from "./webgl/coastal-ph
 const scenario = getScenarioById(COASTAL_SCENARIO_ID);
 const theme = getThemeById("tokyo-night");
 
-function Phone({ step, page = 0 }: { step: CoastalStep; page?: number }) {
+function Phone({ step, page = 0, timeMs = step.sample }: { step: CoastalStep; page?: number; timeMs?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (canvas.current) return paintCoastalPhone(canvas.current, step, page);
-  }, [step, page]);
+    if (canvas.current) return paintCoastalPhone(canvas.current, step, page, undefined, timeMs);
+  }, [step, page, timeMs]);
   return <canvas ref={canvas} className="ps-coastal-phone" width={PHONE_WIDTH * 2} height={PHONE_HEIGHT * 2}
     role="img" aria-label={page ? `iPhone home screen, page ${page + 1}` : step.phone} />;
 }
@@ -28,26 +35,57 @@ export function CoastalDemo() {
   const [play, setPlay] = useState<boolean | null>(null);
   const playing = play ?? !reducedMotion;
   const [time, setTime] = useState(0);
+  const timeRef = useRef(0);
   const [device, setDevice] = useState<"Mac" | "iPhone" | null>(null);
   const [page, setPage] = useState(0);
   const step = coastalStepAt(time);
   const index = COASTAL_STEPS.indexOf(step);
 
-  // Static beats only need a new scene at their next visual change.
+  // Window-gated 60–120fps RAF scheduler during active motion; sleeps via setTimeout during static reading holds.
   useEffect(() => {
     if (!playing || !visible) return;
-    const end = COASTAL_STEPS[index + 1]?.start ?? COASTAL_DURATION;
-    let next = end;
-    if (step.id === "dispatch" && time < 5900) next = Math.min(5900, time + 32);
-    if (step.id === "teach" || step.id === "verify") {
-      const beat = Math.floor((time - step.start) / 900) + 1;
-      if (beat <= 3) next = step.start + beat * 900;
-    }
-    const timer = window.setTimeout(() => setTime(next % COASTAL_DURATION), next - time);
-    return () => window.clearTimeout(timer);
-  }, [time, index, step, playing, visible]);
+    let cancelled = false;
+    let rafId = 0;
+    let timerId = 0;
+    let lastNow = performance.now();
+
+    const onFrame = (now: number) => {
+      if (cancelled) return;
+      const dt = Math.min(250, Math.max(1, now - lastNow));
+      lastNow = now;
+      const next = (timeRef.current + dt) % COASTAL_DURATION;
+      timeRef.current = next;
+      setTime(next);
+      schedule();
+    };
+
+    const schedule = () => {
+      if (cancelled) return;
+      const delay = nextCoastalWakeDelayMs(timeRef.current);
+      if (delay === 0) {
+        lastNow = performance.now();
+        rafId = window.requestAnimationFrame(onFrame);
+      } else {
+        timerId = window.setTimeout(() => {
+          if (cancelled) return;
+          const next = (timeRef.current + delay) % COASTAL_DURATION;
+          timeRef.current = next;
+          setTime(next);
+          schedule();
+        }, delay);
+      }
+    };
+
+    schedule();
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [playing, visible]);
 
   function select(item: CoastalStep) {
+    timeRef.current = item.sample;
     setTime(item.sample);
     setPlay(false);
     setPage(0);
@@ -58,7 +96,8 @@ export function CoastalDemo() {
     setDevice(which);
   }
 
-  const scene = scenario.evaluate(play === null && reducedMotion ? step.sample : time);
+  const displayTime = play === null && reducedMotion ? step.sample : time;
+  const scene = scenario.evaluate(displayTime);
   return (
     <figure id="workstation-demo" ref={figure} className="ps-coastal-demo" data-shot="hero" data-step={step.id}>
       <div className="ps-coastal-devices">
@@ -67,7 +106,7 @@ export function CoastalDemo() {
           <button className="ps-zoom" aria-label="Enlarge Mac screen" onClick={() => inspect("Mac")}><span>Enlarge Mac ↗</span></button>
         </div>
         <div className="ps-coastal-handset">
-          <Phone step={step} />
+          <Phone step={step} timeMs={displayTime} />
           <button className="ps-zoom" aria-label="Enlarge iPhone screen" onClick={() => inspect("iPhone")}><span>Enlarge iPhone ↗</span></button>
         </div>
       </div>
@@ -98,7 +137,7 @@ export function CoastalDemo() {
             <button type="button" className="btn" onClick={() => setDevice(null)}>Close</button>
           </div>
           <div className="ps-inspector-stage" data-device={device}>
-            {device === "Mac" ? <DesktopCanvas scene={scene} theme={theme} /> : <Phone step={step} page={page} />}
+            {device === "Mac" ? <DesktopCanvas scene={scene} theme={theme} /> : <Phone step={step} page={page} timeMs={displayTime} />}
           </div>
           {device === "iPhone" && step.id === "dispatch" &&
             <div className="ps-inspector-pages" role="group" aria-label="iPhone home screen pages">

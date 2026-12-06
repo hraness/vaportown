@@ -62,19 +62,23 @@ export function buildDeskIPhone() {
   group.add(stand);
 
   let lastStep: CoastalStep | undefined;
+  let lastTimeBucket = -1;
   let lastOverlayKey = "";
   let releasePaint: (() => void) | undefined;
   return {
     group,
-    update(step: CoastalStep | undefined) {
+    update(step: CoastalStep | undefined, timeMs?: number) {
       group.visible = step !== undefined;
-      if (lastStep === step && lastOverlayKey === "") return;
+      const effectiveTime = step ? (timeMs ?? step.sample) : -1;
+      const timeBucket = step ? Math.floor(effectiveTime / 16) : -1;
+      if (lastStep === step && lastTimeBucket === timeBucket && lastOverlayKey === "") return;
       releasePaint?.();
       lastStep = step;
+      lastTimeBucket = timeBucket;
       lastOverlayKey = "";
       releasePaint = step && paintCoastalPhone(canvas, step, 0, () => {
         texture.needsUpdate = true;
-      });
+      }, effectiveTime);
     },
     paintOverlay(
       key: string,

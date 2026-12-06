@@ -59,6 +59,7 @@ export interface SingularityWorldAssembly {
   paintPhone(ctx: CanvasRenderingContext2D, width: number, height: number): void;
   revisionKey(): string;
   phoneRevisionKey(): string;
+  isAnimatingTransition(): boolean;
   hudSnapshot(): SingularityHudSnapshot;
   state(): SingularityState;
   togglePause(): SingularityHudSnapshot;
@@ -243,9 +244,15 @@ export function buildSingularityWorld(
     phoneRevisionKey(): string {
       return `${currentView.beatIndex}:${currentView.state.dismissedCount}:${
         currentView.beat.notification?.device === "iphone"
-          ? `${currentView.notificationPhase}:${Math.round(currentView.notificationSlide * 8)}:${currentView.dismissHighlight ? 1 : 0}`
+          ? `${currentView.notificationPhase}:${Math.round(currentView.notificationSlide * 24)}:${currentView.dismissHighlight ? 1 : 0}`
           : "idle"
       }`;
+    },
+
+    isAnimatingTransition(): boolean {
+      if (currentState.paused) return false;
+      const p = currentView.beatProgress;
+      return p < 0.36 || (p >= 0.38 && p <= 0.47) || (p >= 0.68 && p <= 0.85);
     },
 
     hudSnapshot(): SingularityHudSnapshot {
