@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +21,22 @@ export function loadBuildlogTrail(root, events) {
   return existsSync(path) ? checked(readFileSync(path, "utf8"), events) : undefined;
 }
 
-export function syncBuildlogTrail(root, events, command = "trail") {
+const require = createRequire(import.meta.url);
+export function withTrailPublicationLock(root, publish) {
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(join(root, "buildlog", ".trail-local.sqlite"));
+  try {
+    db.exec("PRAGMA busy_timeout=15000; BEGIN IMMEDIATE");
+    const result = publish();
+    db.exec("COMMIT");
+    return result;
+  } finally {
+    db.close();
+  }
+}
+
+export function syncBuildlogTrail(root, readEvents, command = "trail", replaceSha) {
+  const events = readEvents();
   const temp = mkdtempSync(join(tmpdir(), "vapor-buildlog-trail-"));
   const destination = join(root, "buildlog", fileName);
   const staging = mkdtempSync(join(root, "buildlog", ".trail-"));
@@ -35,25 +52,30 @@ export function syncBuildlogTrail(root, events, command = "trail") {
     execFileSync(command, ["export", "--format", "buildlog", "--scope", scope, "--output", output], { stdio: ["ignore", "ignore", "inherit"] });
     const capture = checked(readFileSync(output, "utf8"), events);
     if (events.length && !capture.receipts.length) throw new Error("Trail has no matching exchanges. Sync the local index before publishing.");
-    if (existsSync(destination)) {
-      const prior = JSON.parse(readFileSync(destination, "utf8"));
-      const byId = new Map(capture.receipts.map(row => [row.promptId, row]));
-      const admitted = new Set(events.map(event => event.id));
-      for (const row of prior.receipts ?? []) {
-        if (!admitted.has(row.promptId)) continue;
-        const next = byId.get(row.promptId);
-        if (!next || next.calls < row.calls || next.pricedCalls < row.pricedCalls || next.timedTools < row.timedTools) {
-          throw new Error("Trail has incomplete coverage for a previously published turn. The existing capture is intact.");
+    withTrailPublicationLock(root, () => {
+      if (capture.eventsSha256 !== buildlogEventsDigest(readEvents())) throw new Error("The reviewed scope changed during export. Refresh again.");
+      const previous = existsSync(destination) ? readFileSync(destination, "utf8") : undefined;
+      if (replaceSha !== undefined && (previous === undefined || createHash("sha256").update(previous).digest("hex") !== replaceSha)) {
+        throw new Error("Existing Trail ledger differs from the reviewed --replace-sha256.");
+      }
+      if (previous && !replaceSha) {
+        const prior = JSON.parse(previous), byId = new Map(capture.receipts.map(row => [row.promptId, row]));
+        const admitted = new Set(events.map(event => event.id));
+        for (const row of prior.receipts ?? []) {
+          if (!admitted.has(row.promptId)) continue;
+          const next = byId.get(row.promptId);
+          if (!next || next.calls < row.calls || next.pricedCalls < row.pricedCalls || next.timedTools < row.timedTools) {
+            throw new Error("Trail has incomplete coverage for a previously published turn. See the corrective refresh in buildlog/EDITORIAL.md.");
+          }
         }
       }
-    }
-    const bytes = JSON.stringify(capture, null, 2) + "\n";
-    if (!existsSync(destination) || readFileSync(destination, "utf8") !== bytes) {
-      const path = join(staging, fileName);
-      writeFileSync(path, bytes, { mode: 0o600 });
-      chmodSync(path, 0o644);
-      renameSync(path, destination);
-    }
+      const bytes = JSON.stringify(capture, null, 2) + "\n";
+      if (previous !== bytes) {
+        const path = join(staging, fileName);
+        writeFileSync(path, bytes, { mode: 0o600 });
+        chmodSync(path, 0o644); renameSync(path, destination);
+      }
+    });
     console.log(`Trail matched ${capture.receipts.length}/${events.length} admitted turns.`);
     return capture;
   } finally {
@@ -109,18 +131,20 @@ export function admitBuildlogTrail(root, project, ids, command = "trail") {
     execFileSync(command, ["export", "--format", "buildlog", "--scope", scope, "--output", output], { stdio: ["ignore", "ignore", "inherit"] });
     const rows = admissionRows(readFileSync(output, "utf8")), destination = join(directory, admissionsName);
     if (rows.length !== ids.length || new Set(rows.map(row => row.id)).size !== rows.length) throw new Error("Incomplete Trail admissions.");
-    const existing = existsSync(destination) ? admissionRows(readFileSync(destination, "utf8")) : [];
-    const merged = new Map(existing.map(row => [row.id, row]));
-    for (const row of rows) {
-      const prior = merged.get(row.id);
-      if (prior && Object.keys(prior).some(key => prior[key] !== row[key])) throw new Error("Reviewed Trail turn differs from its previous admission.");
-      merged.set(row.id, row);
-    }
-    const events = [...merged.values()].sort((a, b) => a.startMs - b.startMs || a.id.localeCompare(b.id));
-    const bytes = JSON.stringify({ schema: "vapor-trail.buildlog.admitted.v1", events }, null, 2) + "\n";
-    const working = join(staging, admissionsName);
-    writeFileSync(working, bytes, { mode: 0o644 }); renameSync(working, destination);
-    console.log(`Reviewed ${ids.length} completed exchanges for ${project}; ${events.length} Trail admissions.`);
+    withTrailPublicationLock(root, () => {
+      const existing = existsSync(destination) ? admissionRows(readFileSync(destination, "utf8")) : [];
+      const merged = new Map(existing.map(row => [row.id, row]));
+      for (const row of rows) {
+        const prior = merged.get(row.id);
+        if (prior && Object.keys(prior).some(key => prior[key] !== row[key])) throw new Error("Reviewed Trail turn differs from its previous admission.");
+        merged.set(row.id, row);
+      }
+      const events = [...merged.values()].sort((a, b) => a.startMs - b.startMs || a.id.localeCompare(b.id));
+      const bytes = JSON.stringify({ schema: "vapor-trail.buildlog.admitted.v1", events }, null, 2) + "\n";
+      const working = join(staging, admissionsName);
+      writeFileSync(working, bytes, { mode: 0o644 }); renameSync(working, destination);
+      console.log(`Reviewed ${ids.length} completed exchanges for ${project}; ${events.length} Trail admissions.`);
+    });
   } finally {
     rmSync(temp, { recursive: true, force: true }); rmSync(staging, { recursive: true, force: true });
   }

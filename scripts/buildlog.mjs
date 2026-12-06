@@ -18,7 +18,7 @@
  *  - Zero runtime Worker bloat: compiles static JSON & Markdown outputs.
  */
 
-import { admitBuildlogTrail, loadBuildlogTrail, syncBuildlogTrail, withTrailAdmissions } from "./buildlog-trail.mjs";
+import { admitBuildlogTrail, loadBuildlogTrail, syncBuildlogTrail, withTrailAdmissions, withTrailPublicationLock } from "./buildlog-trail.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
@@ -525,10 +525,13 @@ function cmdSyncPrompts(args) {
   const changed = JSON.stringify(events) !== JSON.stringify(cache.events);
   if (changed || JSON.stringify(nextWatermarks) !== JSON.stringify(cache.watermarks) || commitCacheChanged || cutoffChanged ||
       JSON.stringify(sources) !== JSON.stringify(cache.sources) || !existsSync(PROMPTS_CACHE_PATH)) {
-    writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed && !recoveryOnly ? new Date().toISOString() : cache.updatedAt,
+    withTrailPublicationLock(ROOT, () => {
+      if (JSON.stringify(loadPromptsCache().events) !== JSON.stringify(cache.events)) throw new Error("Prompt capture changed while scanning. Refresh again.");
+      writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed && !recoveryOnly ? new Date().toISOString() : cache.updatedAt,
       commitCacheUpdatedAt: commitCache.updatedAt, minimumTimestampMs,
       ...(expectedMaxProp !== undefined ? { maximumTimestampMs: expectedMaxProp } : {}),
       watermarks: nextWatermarks, events, sources });
+    });
   }
   const admittedSessions = [...admitted].sort();
   const nextLocal = { schemaVersion: 2, watermarks: localWatermarks, admissions, admittedSessions };
@@ -719,7 +722,7 @@ switch (command) {
     admitBuildlogTrail(ROOT, optionValue(rest, "--repo"), rest.flatMap((value, index) => value === "--exchange" ? [rest[index + 1]] : []), optionValue(rest, "--trail-bin"));
     break;
   case "sync-trail":
-    syncBuildlogTrail(ROOT, loadReviewedPrompts().events, optionValue(rest, "--trail-bin"));
+    syncBuildlogTrail(ROOT, () => loadReviewedPrompts().events, optionValue(rest, "--trail-bin"), optionValue(rest, "--replace-sha256"));
     break;
   case "sync-tokens":
     (await import("./buildlog-tokens.mjs")).syncBuildlogTokens(ROOT, rest);

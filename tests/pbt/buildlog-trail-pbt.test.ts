@@ -13,6 +13,16 @@ function capture(rows: readonly BuildlogTrailReceipt[]): BuildlogTrailCapture {
 const attribution = { deliveries: [], verifiedPullRequests: 0, ambiguousPullRequests: 0, unlinkedPullRequests: 0 };
 
 describe("public Trail measurement boundary", () => {
+  it("rejects overflow across otherwise valid receipts, including input plus output", () => {
+    const eventList = [event("one"), event("two")];
+    const receipt = { promptId: "one", calls: 1, pricedCalls: 0, microfuel: null, workerCalls: 0, tokenRecords: 1,
+      inputTokens: Number.MAX_SAFE_INTEGER, cachedInputTokens: 0, outputTokens: 0, toolCalls: 1, timedTools: 1, toolMs: 0 };
+    const second = { ...receipt, promptId: "two", inputTokens: 1 };
+    assert.ok(!isBuildlogTrailCapture(capture([receipt, second]), eventList, digest));
+    assert.ok(!isBuildlogTrailCapture(capture([{ ...receipt, outputTokens: 1 }]), eventList, digest));
+    assert.ok(!isBuildlogTrailCapture(capture([{ ...receipt, inputTokens: 0, toolMs: Number.MAX_SAFE_INTEGER },
+      { ...second, toolMs: 1 }]), eventList, digest));
+  });
   it("admits an ordered subset, preserves unpriced and zero prices, and counts unlinked work once", () => {
     fc.assert(fc.property(fc.array(evidence, { maxLength: 20 }), items => {
       const events = items.map((_, i) => event("turn" + i));

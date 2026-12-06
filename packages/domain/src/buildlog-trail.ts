@@ -11,7 +11,9 @@ export function isBuildlogTrailCapture(value: unknown, events: readonly Buildlog
       !/^[a-f0-9]{64}$/.test(digest) || value.eventsSha256 !== digest || !Array.isArray(value.receipts) ||
       typeof value.basis !== "string" || !/^models\.dev\/\d{4}-\d{2}-\d{2}\/standard-text-v[1-9]\d*$/.test(value.basis)) return false;
   const admitted = new Map(events.map((event, i) => [event.id, i]));
-  let previous = -1, totalFuel = 0;
+  let previous = -1;
+  const totals = makeGroup("");
+
   return value.receipts.every((row: unknown) => {
     if (!keys(row, "cachedInputTokens,calls,inputTokens,microfuel,outputTokens,pricedCalls,promptId,timedTools,tokenRecords,toolCalls,toolMs,workerCalls") ||
         !natural(row.tokenRecords) || !natural(row.inputTokens) || !natural(row.cachedInputTokens) || row.cachedInputTokens > row.inputTokens ||
@@ -23,8 +25,10 @@ export function isBuildlogTrailCapture(value: unknown, events: readonly Buildlog
     const index = admitted.get(row.promptId);
     if (index === undefined || index <= previous) return false;
     previous = index;
-    totalFuel += typeof row.microfuel === "number" ? row.microfuel : 0;
-    return Number.isSafeInteger(totalFuel);
+    const receipt = row as unknown as BuildlogTrailReceipt;
+    add(totals, receipt);
+    return [totals.calls, totals.workerCalls, totals.pricedCalls, totals.microfuel ?? 0, totals.toolCalls, totals.timedTools,
+      totals.toolMs, totals.inputTokens + totals.outputTokens].every(Number.isSafeInteger);
   });
 }
 

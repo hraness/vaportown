@@ -709,25 +709,25 @@ Worker usage follows Antigravity launch receipts, Codex response IDs, and Claude
 
 ### Fuel for captured work
 
-Trail matched 214 of 214 reviewed turns. The matched receipts contain 9382 model usage records and 4492 have a reference price. One fuel equals one cent of standard API token usage. Price basis: `models.dev/2026-12-06/standard-text-v1`.
+Trail matched 214 of 214 reviewed turns. The matched receipts contain 9382 model usage records and 8527 have a reference price. One fuel equals one cent of standard API token usage. Price basis: `models.dev/2026-12-06/standard-text-v1`.
 
 | Work | Matched turns | Priced / observed records | Reference fuel | Timed tool calls |
 | :--- | ---: | ---: | ---: | ---: |
-| All captured work | 214 | 4492 / 9382 | 46,541.28 | 5065 / 11722 |
-| Wave 01 · Start with a session that survives a swap | 2 | 0 / 36 | — | 0 / 55 |
-| Wave 02 · Give the browser its own home | 9 | 0 / 204 | — | 0 / 353 |
-| Wave 03 · Make the native tools installable | 13 | 0 / 261 | — | 0 / 368 |
-| Wave 04 · Put task dispatch on the Mac | 9 | 0 / 181 | — | 0 / 235 |
-| Wave 05 · Lower the ceilings | 6 | 0 / 176 | — | 0 / 270 |
-| Wave 06 · Make failures reproducible | 4 | 0 / 123 | — | 0 / 241 |
-| Wave 07 · Keep the palette, cut the dependency | 6 | 0 / 160 | — | 0 / 241 |
-| Wave 08 · Give each product a front door | 5 | 0 / 97 | — | 0 / 142 |
+| All captured work | 214 | 8527 / 9382 | 80,843.22 | 5065 / 11722 |
+| Wave 01 · Start with a session that survives a swap | 2 | 36 / 36 | 218.21 | 0 / 55 |
+| Wave 02 · Give the browser its own home | 9 | 204 / 204 | 1,444.45 | 0 / 353 |
+| Wave 03 · Make the native tools installable | 13 | 261 / 261 | 1,899 | 0 / 368 |
+| Wave 04 · Put task dispatch on the Mac | 9 | 181 / 181 | 936.13 | 0 / 235 |
+| Wave 05 · Lower the ceilings | 6 | 176 / 176 | 1,210.24 | 0 / 270 |
+| Wave 06 · Make failures reproducible | 4 | 123 / 123 | 762.86 | 0 / 241 |
+| Wave 07 · Keep the palette, cut the dependency | 6 | 160 / 160 | 1,048.46 | 0 / 241 |
+| Wave 08 · Give each product a front door | 5 | 97 / 97 | 1,229.56 | 0 / 142 |
 | Wave 09 · Check the measuring tools | 1 | 96 / 96 | 312.83 | 84 / 84 |
-| Wave 10 · Pair hosts through Cloud Relay and strip stock Aqua chrome | 12 | 665 / 961 | 4,172.96 | 559 / 1130 |
-| Wave 11 · Relicense under FSL-1.1-MIT and harden the local browser boundary | 5 | 0 / 394 | — | 0 / 586 |
+| Wave 10 · Pair hosts through Cloud Relay and strip stock Aqua chrome | 12 | 961 / 961 | 7,440.86 | 559 / 1130 |
+| Wave 11 · Relicense under FSL-1.1-MIT and harden the local browser boundary | 5 | 394 / 394 | 3,512.08 | 0 / 586 |
 | Wave 12 · Ship the iOS companion, raw wrapped sessions, and real product views | 4 | 1460 / 1460 | 19,942.47 | 1589 / 1589 |
-| Wave 13 · Open a main session window, text scores, and the vaportown home | 10 | 0 / 811 | — | 0 / 1347 |
-| Other captured work | 128 | 2271 / 4422 | 22,113.02 | 2833 / 5081 |
+| Wave 13 · Open a main session window, text scores, and the vaportown home | 10 | 811 / 811 | 7,993.34 | 0 / 1347 |
+| Other captured work | 128 | 3567 / 4422 | 32,892.73 | 2833 / 5081 |
 
 Each turn enters one wave when its verified deliveries belong to that wave. Other measured turns appear in Other captured work. Tool time sums paired parent tool calls and can overlap. Unpriced usage remains outside the fuel sum.
 
