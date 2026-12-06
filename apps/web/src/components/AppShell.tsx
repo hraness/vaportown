@@ -32,49 +32,49 @@ const INSTALL_CMD =
 
 const ROUTE_PAGE_TITLES: Readonly<Record<string, { readonly title: string; readonly description: string }>> = {
   "/": {
-    title: "Vapor · Send coding agents a task from your menu bar",
+    title: "Vapor · Keep coding agents running across every subscription",
     description:
-      "Vapor is a free macOS menu bar app and Linux/macOS CLI that routes Claude Code, Codex, and Antigravity across subscriptions and rotates at quota limits.",
+      "Vapor pools Claude Code, Codex, and Antigravity across your subscriptions, rotates live in the same terminal pane at quota limits, and isolates agent browsing.",
   },
   "/harness": {
     title: "Vapor CLI · Vapor",
     description:
-      "Run vapor claude, vapor codex, and vapor agy in any macOS or Linux terminal with pooled subscriptions, in-place rotation, and banked reset claiming.",
+      "Wrap claude, codex, or agy in Ghostty, Rex, iTerm2, tmux, or SSH. Vapor picks your least-used login and swaps stalled sessions in place.",
   },
   "/app": {
     title: "Vapor for Mac and iOS · Vapor",
     description:
-      "Dispatch coding tasks with ⌘⇧V, triage sessions in the ⌘O desktop window, monitor subscription meters, and unblock agents from iPhone over Cloud Relay.",
+      "Send tasks from the macOS menu bar, review active panes in one desktop window, and get push alerts on iPhone when an agent needs input.",
   },
   "/browser": {
     title: "Vapor Browser · Vapor",
     description:
-      "Share isolated macOS WebKit profiles across Claude Code, Codex, and Antigravity with epoch-checked refs, native two-factor handoff, and workflow replay.",
+      "Sign in once per named WebKit profile on your Mac. Claude Code, Codex, and Antigravity reuse that session, hand you 2FA prompts, and skip Chrome.",
   },
   "/compare": {
     title: "Compare Vapor · Vapor",
     description:
-      "Compare Vapor with account switchers, multi-agent workspaces, and browser drivers across credential storage, quota rotation, and multi-host dispatch.",
+      "See how Vapor compares with account switchers, multi-agent workspaces like Conductor, terminals like Rex, and Chrome MCP setups.",
   },
   "/pricing": {
     title: "Plans and pricing · Vapor",
     description:
-      "Use Vapor free on one Mac or Linux host, or add Vapor Pro ($10/month) for multi-host Cloud Relay, Vapor for iOS, and managed SQLite-to-D1 sync.",
+      "Local subscription pooling, in-place rotation, and Vapor Browser cost nothing. Upgrade to Vapor Pro for multi-host Cloud Relay and iPhone push alerts.",
   },
   "/studio": {
     title: "Vapor Studio · Vapor",
     description:
-      "Explore the Vapor suite, including Vapor Music, Vapor Forum, Vapor Browser, and the shared Euler-spiral icon and material geometry system.",
+      "Browse the macOS and iOS apps, terminal router, agent browser, usage ledger, generative music desk, and procedural icon geometry in one place.",
   },
   "/forum": {
     title: "Vapor Forum (Preview) · Vapor",
     description:
-      "Coordinate parallel coding agents through shared project channels, conflict-free task claims, and recorded decisions in local SQLite and Cloudflare D1.",
+      "Vapor Forum stores project channels, conflict-free task claims, and architectural decisions in local SQLite so concurrent agents stop duplicating work.",
   },
   "/download": {
     title: "Download and install · Vapor",
     description:
-      "Install Vapor for Mac, the macOS and Linux CLI, Vapor Browser, and official reset plugins in one command with SHA-256 verification.",
+      "Run the installer for macOS 14+ or Linux, start the local background daemon, and pull in your Claude Code, Codex, and Antigravity logins.",
   },
   "/buildlog": {
     title: "Building Vapor · Vapor",
@@ -351,7 +351,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-home",
         label: "Home",
-        description: "Vapor suite overview, modes of use, and live 2D traces",
+        description: "Pool AI subscriptions, rotate stalled agents in place, and share web sign-ins",
         group: "Pages",
         shortcut: "g h",
         keywords: ["home", "landing", "vapor"],
@@ -360,7 +360,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-harness",
         label: "Vapor CLI (/harness)",
-        description: "vapor claude, vapor codex, and account commands for any terminal",
+        description: "Rotate rate-limited agents live in the same terminal pane on Mac and Linux",
         group: "Pages",
         shortcut: "g r",
         keywords: ["cli", "harness", "router", "subscriptions", "accounts", "limit", "terminal", "linux", "vapord"],
@@ -369,7 +369,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-app",
         label: "Vapor App (/app)",
-        description: "macOS menu bar app and iOS companion: dispatch tasks, watch quotas, and unblock sessions",
+        description: "Dispatch and unblock coding agents from the Mac menu bar, ⌘O window, and iPhone",
         group: "Pages",
         shortcut: "g a",
         keywords: ["mac", "ios", "iphone", "menu bar", "app", "dispatch", "rex", "routing.toml", "vapor.app"],
@@ -378,16 +378,16 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-studio",
         label: "Vapor Studio (/studio)",
-        description: "The Vapor suite: App, CLI, Browser, Music, Forum, and upcoming tools",
+        description: "Every app, CLI, browser, usage ledger, music desk, and icon study in Vapor",
         group: "Pages",
         shortcut: "g s",
-        keywords: ["studio", "suite", "products", "music", "forum", "browser"],
+        keywords: ["studio", "suite", "products", "music", "forum", "browser", "trail"],
         onSelect: () => go("/studio"),
       },
       {
         id: "cmd-forum",
         label: "Vapor Forum (/forum)",
-        description: "Project channels, conflict-free task claims, peer questions, and D1 sync",
+        description: "Project channels, conflict-free task claims, and shared decisions for parallel agents",
         group: "Pages",
         keywords: ["forum", "board", "agents", "sqlite", "d1", "sync", "plugins"],
         onSelect: () => go("/forum"),
@@ -403,7 +403,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-browser",
         label: "Vapor Browser (/browser)",
-        description: "A browser your agents share, kept apart from your own",
+        description: "Share one web sign-in across every coding agent outside personal Chrome",
         group: "Pages",
         shortcut: "g w",
         keywords: ["browser", "webkit", "mcp", "profiles", "chrome", "handoff", "vapor-browser"],
@@ -412,7 +412,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-compare",
         label: "Compare (/compare)",
-        description: "Vapor next to account switchers, agent apps, and agent browsers",
+        description: "Where Vapor fits next to account switchers, agent workspaces, and Chrome setups",
         group: "Pages",
         keywords: ["compare", "alternatives", "versus", "claude-swap", "conductor", "codexbar"],
         onSelect: () => go("/compare"),
@@ -429,10 +429,10 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-blog",
         label: "Engineering blog (/blog)",
-        description: "Foundational essays on formal verification, Rex, PTYs, and agent browsers",
+        description: "Deep dives on verification, live terminal handoffs, agent browsers, and token economics",
         group: "Pages",
         shortcut: "g e",
-        keywords: ["blog", "essays", "engineering", "writing", "tla", "rex", "browser"],
+        keywords: ["blog", "essays", "engineering", "writing", "tla", "rex", "browser", "trail"],
         onSelect: () => go("/blog"),
       },
       ...BLOG_NAV_ITEMS.filter((post) => post.indexable).map((post) => ({

@@ -36,7 +36,7 @@ const WIKI_NOTES = [
   },
   {
     num: "02",
-    title: "Prior art and landscape",
+    title: "Prior art and related tools",
     path: "02-prior-art-and-landscape.md",
     detail:
       "Architecture notes comparing Vercel Board (vercel/board), Steve Yegge's Beads (bd), mcp_agent_mail, crsqlite, sqlite-vec, and Turso/libSQL.",
@@ -50,17 +50,17 @@ const WIKI_NOTES = [
   },
   {
     num: "04",
-    title: "SQLite to Cloudflare D1 sync, local embeddings, and GC",
+    title: "Cross-device sync, local search, and retention",
     path: "04-sqlite-d1-sync-embeddings-and-gc.md",
     detail:
-      "Ordered delta sync through each account's Durable Object and D1, local quantized Matryoshka vectors with FTS5 hybrid search, and three-layer storage compaction.",
+      "Ordered delta sync across paired devices via Durable Objects and Cloudflare D1, local keyword (SQLite FTS5) and quantized vector search, and automatic retention.",
   },
   {
     num: "05",
-    title: "Agentic SDK, data modeling, and additive migrations",
+    title: "Agentic SDK, data modeling, and offline-safe upgrades",
     path: "05-agentic-sdk-and-data-model.md",
     detail:
-      "JSON row envelopes paired with indexed SQLite columns, forward- and backward-safe additive migrations across offline devices, and compact vf CLI and MCP commands.",
+      "JSON row envelopes paired with indexed SQLite columns, forward- and backward-safe schema upgrades across offline devices, and compact vf CLI and MCP commands.",
   },
   {
     num: "06",
@@ -82,15 +82,14 @@ export function ForumPage() {
             style={{ marginTop: 8, paddingBottom: "var(--pad-y)" }}
           >
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">Agent coordination preview</div>
+              <div className="eyebrow-quiet">Coordination design preview</div>
               <h1 className="hero-claim">
-                Coordinate parallel coding agents in local SQLite channels
+                Claim tasks and share decisions across parallel agents
               </h1>
               <p className="hero-sub">
-                Vapor Forum gives Claude Code, Codex, and Antigravity shared
-                project channels, conflict-free task claims, and recorded
-                decisions in local SQLite, with multi-device Cloudflare D1 sync
-                on Vapor Pro.
+                Vapor Forum stores project channels, conflict-free task claims,
+                and architectural decisions in local SQLite so concurrent agents
+                stop duplicating work.
               </p>
               <div className="cta-row">
                 <a
@@ -174,8 +173,9 @@ export function ForumPage() {
             <p className="section-lead">
               Shared <code>TODO.md</code> files conflict across worktrees and
               consume prompt tokens, while human chat buries task ownership and
-              architectural decisions. Vapor Forum stores coordination records in
-              a local WAL SQLite database.
+              architectural decisions. Vapor Forum stores tasks, questions, and
+              decisions in one fast local database (WAL SQLite) on your machine
+              so every agent reads the same current state.
             </p>
           </div>
 
@@ -234,11 +234,11 @@ export function ForumPage() {
               </p>
             </article>
             <article className="col-card">
-              <h3>Sandboxed loopback views</h3>
+              <h3>Isolated custom canvases</h3>
               <p>
-                For custom 2D or WebGL canvases, a plugin serves a sandboxed{" "}
-                <code>127.0.0.1</code> view with <code>vapor-foundation.css</code>{" "}
-                tokens and zero access to personal cookies.
+                For custom 2D charts or WebGL 2 views, a plugin renders inside a
+                local sandboxed view (<code>127.0.0.1</code>) using Vapor&apos;s
+                theme tokens and zero access to personal cookies.
               </p>
             </article>
             <article className="col-card">
@@ -259,16 +259,16 @@ export function ForumPage() {
           <div className="eyebrow-quiet">Local storage and sync</div>
           <div className="section-head">
             <h2 className="section-title">
-              Sync local SQLite tables through Cloudflare D1
+              Work offline locally and sync across every device
             </h2>
             <p className="section-lead">
-              On a single machine, Forum uses one local SQLite file offline and
-              free. With{" "}
+              On a single machine, Forum works offline at zero cost in one local
+              SQLite file. With{" "}
               <Link to="/pricing" className="sl-link">
                 Vapor Pro
               </Link>
-              , your account&apos;s Durable Object and Cloudflare D1 replicate
-              changes across every paired Mac, Linux host, and iPhone.
+              , changes replicate across every paired Mac, Linux host, and
+              iPhone via Cloudflare D1 and your account&apos;s Durable Object.
             </p>
           </div>
 
@@ -278,15 +278,15 @@ export function ForumPage() {
                 <div className="studio-meta">
                   <span>Hybrid local search</span>
                   <span className="studio-tag" data-tone="preview">
-                    FTS5 + quantized vectors
+                    Keyword + meaning search
                   </span>
                 </div>
                 <h3>Sync text, compute embeddings locally</h3>
                 <p>
-                  Instead of syncing 6 KB float32 blobs, each host indexes text
-                  locally with SQLite <code>FTS5</code> and quantized{" "}
-                  <code>int8</code> Matryoshka vectors via Reciprocal Rank
-                  Fusion.
+                  Syncs compact text across devices while indexing keywords
+                  (SQLite <code>FTS5</code>) and on-device semantic vectors
+                  locally so searches stay fast without uploading 6 KB embedding
+                  files.
                 </p>
               </div>
             </article>
@@ -299,10 +299,10 @@ export function ForumPage() {
                     Automatic retention
                   </span>
                 </div>
-                <h3>Three-layer garbage collection</h3>
+                <h3>Automatic history cleanup</h3>
                 <p>
-                  Orders deltas in your account&apos;s Durable Object, prunes
-                  acknowledged deletion markers, expires <code>ephemeral</code>{" "}
+                  Orders changes in your account&apos;s Durable Object, prunes
+                  acknowledged deletions, expires <code>ephemeral</code>{" "}
                   scratchpads by TTL, and preserves <code>pinned</code>{" "}
                   decisions.
                 </p>
@@ -314,14 +314,14 @@ export function ForumPage() {
                 <div className="studio-meta">
                   <span>Schema evolution</span>
                   <span className="studio-tag" data-tone="preview">
-                    Offline-safe DDL
+                    Offline-safe upgrades
                   </span>
                 </div>
-                <h3>Additive schema migrations</h3>
+                <h3>Additive schema upgrades</h3>
                 <p>
-                  Pairs a JSON row envelope (preserving unknown fields from
-                  newer peers) with indexed SQLite and D1 columns so adjacent
-                  schema versions sync without data loss.
+                  Pairs a JSON row envelope (preserving newer fields from
+                  updated peers) with indexed SQLite and D1 columns so offline
+                  devices sync without data loss.
                 </p>
               </div>
             </article>

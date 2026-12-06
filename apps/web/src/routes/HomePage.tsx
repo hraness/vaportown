@@ -61,8 +61,8 @@ const PIECES = [
   },
   {
     name: "Vapor Studio",
-    what: "Vapor Music's live WebGL score desk, Vapor Forum's local-first coordination preview, and icon geometry.",
-    needs: "Web instruments, plugins, and architecture previews",
+    what: "Vapor Trail's usage ledger, Vapor Music's live WebGL 2 score desk, Vapor Forum's coordination preview, and icon geometry.",
+    needs: "Web instruments, CLI tools, and architecture previews",
     to: "/studio" as const,
     cta: "Open Vapor Studio",
   },
@@ -76,15 +76,14 @@ export function HomePage() {
         <div className="panel-inner">
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">Menu bar app &amp; CLI</div>
+              <div className="eyebrow-quiet">Mac app and CLI</div>
               <h1 className="hero-claim">
-                Send coding agents a task from your menu bar
+                Keep coding agents running across every subscription
               </h1>
               <p className="hero-sub">
-                Vapor launches Claude Code, Codex, or Antigravity on your
-                least-used subscription. When an account hits a quota limit, the
-                session continues in the same terminal pane on the next account
-                and claims banked Codex resets.
+                Vapor pools Claude Code, Codex, and Antigravity on Mac and
+                Linux. When one account hits a quota limit, your session
+                continues in the same terminal pane.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -249,7 +248,7 @@ export function HomePage() {
               Every row shows 5-hour and weekly usage, remaining reset
               countdowns when an account is depleted, and active session counts.
               The local <code>vapord</code> service queries Claude Code, Codex,
-              and Antigravity directly rather than estimating token usage.
+              and Antigravity directly instead of guessing from prompt length.
             </p>
             <ul>
               <li>
@@ -298,8 +297,9 @@ export function HomePage() {
               Rotate subscriptions in place without closing your pane
             </h2>
             <p className="section-lead">
-              Vapor detects 5-hour and weekly quota stops on the PTY stream and
-              swaps accounts in place.
+              When Claude Code or Codex hits a 5-hour or weekly limit, Vapor
+              catches the stop in your terminal and switches to your next ready
+              account in the same pane.
             </p>
           </div>
 
@@ -384,8 +384,8 @@ export function HomePage() {
               <p>
                 Claude&apos;s reset button lives on claude.ai. At 98% weekly
                 usage with over 24h left, Vapor shows{" "}
-                <strong>Claim Reset</strong> and clicks it in an isolated WebKit
-                store.
+                <strong>Claim Reset</strong> and clicks the button inside a
+                dedicated sign-in window kept apart from your personal browser.
               </p>
             </article>
             <article className="col-card">
@@ -493,9 +493,10 @@ export function HomePage() {
             ))}
           </div>
           <p className="ps-note">
-            Both Vapor.app and the CLI talk to <code>vapord</code> on{" "}
-            <code>127.0.0.1:7845</code>, so pool meters, task states, and
-            hot-reloaded plugins stay synchronized.{" "}
+            Vapor.app and the CLI share one local background service (
+            <code>vapord</code> on <code>127.0.0.1:7845</code>), so usage
+            meters, active sessions, and hot-reloaded plugins stay in sync
+            across both.{" "}
             <Link to="/compare" className="sl-link">
               Compare Vapor with other tools
             </Link>
@@ -510,12 +511,12 @@ export function HomePage() {
           <div className="eyebrow-quiet">Plans and credentials</div>
           <div className="section-head">
             <h2 className="section-title">
-              Use Vapor free locally or link hosts for $10/month
+              Run free locally or connect devices for $10/month
             </h2>
             <p className="section-lead">
               Local account switching, Vapor for Mac, the CLI, and Vapor Browser
-              are free with no Vapor account required. Vapor Pro adds multi-host
-              Cloud Relay and the iOS companion.
+              are free with no Vapor account required. Vapor Pro connects your
+              Macs, Linux machines, and iPhone.
             </p>
           </div>
           <div className="cols-3">
@@ -530,8 +531,8 @@ export function HomePage() {
             <article className="col-card">
               <h3>Vapor Pro · $10/month</h3>
               <p>
-                Links Macs, Linux hosts, and Vapor for iOS over outbound Cloud
-                Relay with push alerts and SQLite-to-D1 sync.{" "}
+                Links your Macs, Linux machines, and iPhone over Cloud Relay
+                with push alerts and cross-device workspace sync.{" "}
                 <Link to="/pricing" className="sl-link">
                   See pricing
                 </Link>

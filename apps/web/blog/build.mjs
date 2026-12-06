@@ -87,7 +87,7 @@ function formatRssXml(posts) {
     "  <channel>",
     "    <title>Vapor Engineering Blog</title>",
     `    <link>${CANONICAL_ORIGIN}/blog</link>`,
-    "    <description>Architecture, formal verification, terminal systems, and agent browser design notes from Vapor.</description>",
+    "    <description>Deep dives on formal verification, live terminal handoffs, isolated agent browsers, and token economics, linked to shipped Rust, Swift, and TypeScript.</description>",
     "    <language>en-us</language>",
     `    <atom:link href="${CANONICAL_ORIGIN}/blog/rss.xml" rel="self" type="application/rss+xml" />`,
     items,
@@ -210,7 +210,7 @@ export function emitStaticBlogHtmlPlugin() {
         injectHeadMetadata(baseHtml, {
           title: "Engineering Blog · Vapor",
           description:
-            "Systems architecture, formal verification, terminal monitoring, and agent browser engineering essays from Vapor.",
+            "Deep dives on formal verification, live terminal handoffs, isolated agent browsers, and token economics, linked to shipped Rust, Swift, and TypeScript.",
           canonicalUrl: `${CANONICAL_ORIGIN}/blog`,
           ogType: "website",
           noindex: false,

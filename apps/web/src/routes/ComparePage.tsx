@@ -218,15 +218,15 @@ export function ComparePage() {
     <>
       <section className="panel t-dark">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Tool comparison</div>
+          <div className="eyebrow-quiet">Stack comparison</div>
           <div className="section-head">
             <h1 className="section-title">
-              Compare Vapor with the tools you might use instead
+              Where Vapor fits in your coding agent stack
             </h1>
             <p className="section-lead">
-              Compare Vapor with account switchers and agent workspaces across
-              credential storage, quota rotation, reset claiming, and multi-host
-              dispatch.
+              See how Vapor compares with account switchers, multi-agent
+              workspaces like Conductor, terminals like Rex, and Chrome MCP
+              setups.
             </p>
           </div>
           <div className="cols-3">
@@ -251,7 +251,7 @@ export function ComparePage() {
               <p>
                 Local CLI, Vapor.app, and Vapor Browser are free under
                 FSL-1.1-MIT with no account. Vapor Pro ($10/mo) adds Cloud
-                Relay, iOS, and D1 sync.
+                Relay, iOS, and cross-device workspace sync.
               </p>
             </article>
           </div>
@@ -306,9 +306,9 @@ export function ComparePage() {
               Compare Vapor Browser with Chrome agent setups
             </h2>
             <p className="section-lead">
-              See how isolated WebKit profiles compare with attaching agents to
-              your personal Chrome session, opening CDP debugging ports, or
-              managing per-agent Chromium directories.
+              See how shared WebKit profiles compare with attaching agents to
+              your personal Chrome session, opening Chrome remote-debugging
+              ports, or managing per-agent Chromium directories.
             </p>
           </div>
           <div className="cta-row">

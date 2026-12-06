@@ -137,9 +137,10 @@ export function VaporIconLab() {
             Adjust three-wisp geometry in the live spline workbench
           </AnchorHeading>
           <p className="section-lead">
-            Six monochrome SVG constructions built from C₂ rotational symmetry,
-            Fresnel Euler spirals, Vesica Piscis arcs, golden-ratio envelopes,
-            and 120° harmonic helices, optically centered at every pixel size.
+            Tune six monochrome SVG constructions live and export sharp vectors
+            at every pixel size. Curves combine rotational symmetry, Fresnel
+            Euler spirals, Vesica Piscis arcs, golden-ratio envelopes, and 120°
+            harmonic helices.
           </p>
         </div>
 

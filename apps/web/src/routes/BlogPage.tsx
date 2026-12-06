@@ -46,11 +46,11 @@ export function BlogIndexView({ posts }: BlogIndexViewProps) {
             <VaporPlume size={14} />
             <span>Engineering</span>
           </div>
-          <h1 className="vb-title">Systems notes from the Vapor suite</h1>
+          <h1 className="vb-title">Systems engineering behind coding agents</h1>
           <p className="vb-dek">
-            Architecture, formal verification, latency budgets, and design
-            trade-offs from building Vapor across Rust, Swift, TypeScript, and
-            WebGPU. Every claim links to its source file, commit, or CI run.
+            Deep dives on formal verification, live terminal handoffs, isolated
+            agent browsers, and token economics, linked to shipped Rust, Swift,
+            and TypeScript.
           </p>
           <div className="vb-meta-bar">
             <div className="vb-meta-group">

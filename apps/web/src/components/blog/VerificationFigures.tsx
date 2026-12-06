@@ -105,7 +105,7 @@ const FUNNEL_LAYERS: readonly FunnelLayer[] = [
     targetCountLabel: "13 of 30 stateful protocol & sync targets",
     runtimeLabel: "<2s local · 19s CI",
     model:
-      "Replace wall-clock timers, OS sockets, and system randomness with virtual clocks and seeded pseudo-random generators so 20,000 multi-machine steps with 18% dropped messages and 180-second clock jumps finish in memory in under two seconds.",
+      "Replace wall-clock timers, OS sockets, and system entropy with virtual clocks and seeded PRNGs. Twenty thousand multi-machine steps with 18% dropped messages and 180s clock jumps finish in under two seconds.",
     tools:
       "vapor-sim (ChaCha8Rng + SimClock), vaportown/tests/dst (4 shards, seeded LCG & Mulberry32), Swift DST (SplitMix64)",
     bannedScope:
@@ -137,7 +137,7 @@ const FUNNEL_LAYERS: readonly FunnelLayer[] = [
     targetCountLabel: "9 of 30 storage adapter & rendered UI targets",
     runtimeLabel: "3.3s–17s",
     model:
-      "Execute real Cloudflare Workers, SQLite migrations, and shared wire fixtures (cloud-contract-v1.json), then drive rendered screens from 1440px desktops down to 320px phones to verify contrast, layout geometry, and recovery flows.",
+      "Run Cloudflare Workers, SQLite migrations, and shared wire fixtures (cloud-contract-v1.json) without mocks. Drive rendered screens from 1440px desktops down to 320px phones to check contrast, overflow, and recovery.",
     tools:
       "workerd + node:sqlite, cloud-contract-v1.json, ra check & ra walk, vapor doctor --json",
     bannedScope:
@@ -213,13 +213,11 @@ export function VerificationFunnelExplorer() {
       caption={
         <>
           <strong>Reading the funnel:</strong> Bar width shows approximate
-          source-surface share across the 30 crates, packages, and Swift targets
-          in Vapor's eight repositories, tapering from universal static gates (
+          source-surface share across the 30 targets in Vapor's eight
+          repositories. Coverage tapers from universal static gates (
           <code>100%</code>, <code>30/30</code> targets) to bounded formal
-          proofs (<code>~5%</code> of lines across <code>5/30</code> state and
-          parser kernels). Keeping TLA+, zero-Mathlib Lean 4, and Kani inside
-          those small kernels keeps every formal CI job between{" "}
-          <code>2s</code> and <code>4s</code>.
+          proofs (<code>~5%</code> of lines across <code>5/30</code> kernels),
+          keeping formal CI jobs between <code>2s</code> and <code>4s</code>.
         </>
       }
     >
@@ -495,7 +493,7 @@ const ROTATION_SCENARIOS: readonly RotationScenario[] = [
         naiveBug:
           "Naive swapper assumes Child A remains stuck and sends SIGTERM to a recovered session.",
         vaporOutcome:
-          "Admission moves to confirming_original rather than swapping_in_place, forcing a fresh probe of Child A.",
+          "Admission moves to confirming_original instead of swapping_in_place, forcing a fresh probe of Child A.",
         jsonlEvent:
           '{"step":2,"phase_before":"awaiting_admission","phase_after":"confirming_original","swap_epoch":0,"active_lease":1,"pending_lease":2,"queued_count":0,"effects":[{"effect":"check_original_before_stop"}],"input":{"action":"replacement_admitted","now_secs":102}}',
       },
@@ -1026,7 +1024,7 @@ const RATCHET_ROWS: readonly RatchetRow[] = [
   },
   {
     metric: "Router route_dispatch p99",
-    environment: "Linux x86_64 release · n = 100 Rex sessions",
+    environment: "Linux x86_64 release · n = 100 active sessions",
     kind: "ceiling",
     initialBound: "50 µs",
     enforcedBound: "<= 6 µs",

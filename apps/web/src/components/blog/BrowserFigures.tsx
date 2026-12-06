@@ -92,7 +92,7 @@ const ARCHITECTURES: readonly ArchitectureNode[] = [
     strengths:
       "Practical inside standalone Python or Node backend workers where no outer coding agent exists to plan browser actions.",
     failureMode:
-      "Two models compete for control when called by Claude Code or Codex, burning 5,000 to 25,000+ tokens and 1.5 to 5 seconds of inner-model latency per step.",
+      "Two models compete when called by Claude Code or Codex, burning 5,000 to 25,000+ tokens and 1.5 to 5 s of inner latency per step.",
     schemaTax: "0 to 1.2K tok",
     stepTokens: "5,000 to 25,000+ tok",
     actionLatency: "1,500 to 5,000 ms",
@@ -114,7 +114,7 @@ const ARCHITECTURES: readonly ArchitectureNode[] = [
     strengths:
       "Built for 100 to 1,000+ parallel headless scraping or QA sessions in serverless production backends without managing host machines.",
     failureMode:
-      "2.5 to 3.6 s cold starts plus WAN RTT, datacenter IP bot walls needing $8 to $10/GB proxies, no direct localhost:3000 without tunnels, and third-party cookie storage.",
+      "Adds 2.5 to 3.6 s cold starts plus WAN RTT and datacenter bot walls ($8 to $10/GB proxies). Misses localhost:3000 without tunnels and stores cookies off-device.",
     schemaTax: "0 to 3.5K tok",
     stepTokens: "1,200 to 25,000 tok",
     actionLatency: "1,800 to 5,200 ms",
@@ -136,7 +136,7 @@ const ARCHITECTURES: readonly ArchitectureNode[] = [
     strengths:
       "Purpose-built for Chrome DevTools CPU and heap flamecharts, browser extension debugging, and cross-browser Playwright CI test generation.",
     failureMode:
-      "3,000 to 8,000+ turn-1 schema tokens, 3,800 to 100,000+ tokens per ARIA dump on dense consoles, and Chrome profile trade-offs (personal cookie exposure vs 1-process lock).",
+      "Spends 3,000 to 8,000+ turn-1 schema tokens and up to 100,000+ ARIA tokens per page. Chrome profiles either expose personal cookies or lock to one process.",
     schemaTax: "3,000 to 8,000+ tok",
     stepTokens: "3,800 to 100,000+ tok",
     actionLatency: "180 to 450 ms",
@@ -158,7 +158,7 @@ const ARCHITECTURES: readonly ArchitectureNode[] = [
     strengths:
       "Pixel CUA loops drive canvas-only apps and OS dialogs, while Skyvern pairs Playwright DOM inspection with Set-of-Mark VLM reasoning.",
     failureMode:
-      "3 to 15 s VLM round-trips per step; pixel CUA drifts on scroll/Retina and misses HTTP 502 logs; Claude in Chrome shares personal cookies and locks to Anthropic accounts.",
+      "VLM round-trips add 3 to 15 s per step, and pixel CUA drifts on scroll while missing HTTP 502 logs. Claude in Chrome shares personal cookies and locks to Anthropic.",
     schemaTax: "1,500 to 4,000 tok",
     stepTokens: "3,000 to 12,000 tok",
     actionLatency: "3,000 to 15,000 ms",
@@ -180,7 +180,7 @@ const ARCHITECTURES: readonly ArchitectureNode[] = [
     strengths:
       "30 to 50 MB memory footprint and sub-100 ms startup for stateless text extraction pipelines on memory-constrained Linux servers.",
     failureMode:
-      "No pixel or GPU paint pipeline (no CSS layout geometry, <canvas>, or WebGL), partial Web API coverage, and cannot open a window for you to complete 2FA or SSO.",
+      "Omits the GPU paint pipeline (no CSS layout geometry, <canvas>, or WebGL) with partial Web API coverage. Cannot open a window for you to complete 2FA or SSO.",
     schemaTax: "Depends on client",
     stepTokens: "400 to 4,000 tok",
     actionLatency: "40 to 160 ms",
@@ -771,15 +771,15 @@ function linearPx(value: number, axisMax: number, trackWidth: number): number {
 }
 
 const FOCUS_DESCRIPTIONS: Readonly<Record<BenchmarkFocus, string>> = {
-  all: "Analytical 10-step staging budget: 1 SSO/2FA sign-in, 3 navigations, 3 input fills, 4 clicks (including 1 in-place 48 px banner shift and 1 concurrent snapshot epoch bump), 1 HTTP 502 log check, and 1 mid-run subscription swap from Claude Code to Codex.",
+  all: "Analytical 10-step staging budget: 1 SSO/2FA sign-in, 3 navigations, 3 input fills, and 4 clicks (1 banner shift and 1 epoch bump). Steps 9 and 10 check an HTTP 502 log and swap the session from Claude Code to Codex.",
   tokens:
     "Context tokens sum documented turn-1 MCP schemas or CLI skill text plus 10 page observations. Unpruned ARIA dumps (playwright-mcp issue #889) and nested Stagehand inner-LLM prompts consume 8x to 25x more context than compact @eN CLI snapshots.",
   latency:
-    "Tool-call wall time measures IPC from tool invocation to returned result on loopback/staging, excluding outer coding-agent thinking and network page loads. Cloud stacks add 2.5 to 3.6 s session cold starts plus inner-LLM calls; VLM loops add 3 to 15 s per step.",
+    "Tool-call wall time measures round-trip time from tool call to returned result on loopback or staging, excluding page loads and outer-model thinking. Cloud stacks add 2.5 to 3.6 s cold starts plus inner-LLM calls, and VLM loops add 3 to 15 s per step.",
   footprint:
-    "Local disk footprint measures binaries installed on the developer Mac. Vapor Browser v0.6.0 ships a 7.3 MB .app bundle (2.8 MB daemon, 1.1 MB QuickJS worker, and Sparkle; 2.7 MB notarized .zip) linking macOS system WebKit.framework rather than a 450 to 730 MB Chromium bundle.",
+    "Local disk footprint measures binaries installed on the developer Mac. Vapor Browser v0.6.0 ships a 7.3 MB .app (2.7 MB .zip) linking macOS WebKit.framework instead of bundling 450 to 730 MB of Chromium.",
   safety:
-    "vapor-browser stamps data-vapor-ref onto live DOM nodes (preventing 48 px banner shifts from hitting neighboring buttons) and checks --epoch Compare-And-Swap in BrowserSessionLedger (rejecting clicks after interleaved navigations or snapshots), while UUIDv5 stores survive vendor swaps.",
+    "vapor-browser stamps data-vapor-ref onto live DOM nodes so 48 px banner shifts do not misclick neighboring buttons. BrowserSessionLedger also checks --epoch Compare-And-Swap across snapshots, while UUIDv5 stores survive vendor swaps.",
 };
 
 export function StagingVerificationBenchmarkFigure() {
@@ -1307,7 +1307,7 @@ export function StagingVerificationBenchmarkFigure() {
       </div>
 
       <figcaption className="vb-fig-cap">
-        All bars use linear zero-origin scales (0 to 180K tokens, 0 to 15,000 ms tool-call wall time, and 0 to 730 MB local install size, with a 2 px minimum hairline for sub-2% values; dark fill marks the interval lower bound and lighter tint marks the upper bound).
+        All bars use linear zero-origin scales (0 to 180K tokens, 0 to 15,000 ms tool wall time, and 0 to 730 MB disk size). Sub-2% values render a 2 px minimum hairline; dark fill marks the lower bound and lighter tint marks the upper bound.
       </figcaption>
     </figure>
   );

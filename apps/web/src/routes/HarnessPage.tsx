@@ -85,7 +85,7 @@ const SETUPS = [
   {
     setup: "Several machines",
     where: "Laptop, desktop, and Linux build hosts",
-    how: "Link hosts over Vapor Pro Cloud Relay with vapor login, or forward 127.0.0.1:7845 over SSH for a two-host pool.",
+    how: "Link hosts over Vapor Pro Cloud Relay with vapor login, or tunnel the local pool service over SSH (port 7845) to share accounts across two machines.",
   },
 ] as const;
 
@@ -99,13 +99,12 @@ export function HarnessPage() {
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">Cross-platform CLI</div>
               <h1 className="hero-claim">
-                Run <code>vapor claude</code> in the terminal you already use
+                Rotate rate-limited agents live in the same pane
               </h1>
               <p className="hero-sub">
-                Vapor launches Claude Code, Codex, or Antigravity on your
-                least-used subscription. When a session reaches a 5-hour or
-                weekly quota, it swaps to your next ready account in the same
-                pane.
+                Wrap <code>claude</code>, <code>codex</code>, or{" "}
+                <code>agy</code> in Ghostty, Rex, iTerm2, tmux, or SSH. Vapor
+                picks your least-used login and swaps stalled sessions in place.
               </p>
               <div className="cta-row">
                 <Link
@@ -227,8 +226,8 @@ export function HarnessPage() {
             <article className="col-card">
               <h3>1. Detect the limit</h3>
               <p>
-                Inspects the PTY output stream and catches 5-hour or weekly
-                quota stops printed by Claude Code or Codex.
+                Watches live terminal output and catches 5-hour or weekly quota
+                stops the moment Claude Code or Codex prints them.
               </p>
             </article>
             <article className="col-card">
@@ -307,9 +306,10 @@ export function HarnessPage() {
               Automate every pool and task action from the shell
             </h2>
             <p className="section-lead">
-              Vapor.app and the <code>vapor</code> CLI drive the same local{" "}
-              <code>vapord</code> HTTP API, so scripts and agents can automate
-              every pool, task, and plugin operation.
+              Every action in Vapor.app is also a shell command backed by the
+              same local <code>vapord</code> service (<code>127.0.0.1:7845</code>
+              ), so scripts and agents can automate accounts, tasks, and
+              plugins.
             </p>
           </div>
           <div className="sl-cli-layout">

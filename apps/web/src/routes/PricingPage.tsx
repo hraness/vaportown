@@ -52,9 +52,9 @@ const PRO_FEATURES = [
       "Pair your iPhone with an 8-character code to view blocked sessions across every Mac, check 5-hour and weekly pools, dispatch work away from your desk, and receive push alerts.",
   },
   {
-    title: "Managed SQLite-to-D1 sync engine",
+    title: "Cross-device workspace and plugin sync",
     detail:
-      "Syncs structured device state and local-first plugin tables across paired Macs, Linux hosts, and iPhone through Cloudflare D1 and your account's Durable Object (powers Vapor Forum, currently in design preview).",
+      "Syncs session state, settings, and local-first plugin data across paired Macs, Linux hosts, and iPhone via Cloudflare D1 and your account's Durable Object (powering Vapor Forum in design preview).",
   },
   {
     title: "Vendor credentials stay on your machines",
@@ -229,12 +229,12 @@ export function PricingPage() {
 
         <div className="section-head" style={{ marginBottom: 24 }}>
           <h1 className="section-title">
-            Use Vapor free locally or link hosts for $10/month
+            Run free locally or connect devices for $10/month
           </h1>
           <p className="section-lead">
-            The Vapor CLI, Vapor for Mac, and Vapor Browser are free with
-            unlimited local subscriptions. Vapor Pro adds Cloud Relay, Vapor for
-            iOS, and managed D1 sync across all your machines.
+            Local subscription pooling, in-place rotation, and Vapor Browser
+            cost nothing. Upgrade to Vapor Pro for multi-host Cloud Relay and
+            iPhone push alerts.
           </p>
         </div>
 

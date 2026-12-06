@@ -29,7 +29,7 @@ export const DOC_PAGES: readonly DocPage[] = [
           "Continues Claude Code and Codex sessions in the same terminal pane when a 5-hour or weekly quota hits.",
           "Redeems banked Codex resets automatically and claims eligible Claude resets in one click.",
           "Dispatches tasks from anywhere on macOS via the ⌘⇧V menu bar popover or the ⌘O desktop window.",
-          "Bundles Vapor Browser so concurrent agents share isolated WebKit profiles apart from your personal browser.",
+          "Bundles Vapor Browser so concurrent agents share named web sign-ins apart from your personal Safari and Chrome.",
         ],
         callout:
           "Each subscription authenticates through its vendor CLI and keeps credentials in its own folder or Keychain. Vapor runs no proxy and needs no local account.",
@@ -121,9 +121,9 @@ vapor pool ls`,
             ["vapor & vapord", "CLI wrapper, TUI dashboard, pool commands, and plugins", "macOS (Apple silicon) or Linux (x86_64, ARM64); any terminal"],
             ["Vapor for Mac", "⌘⇧V menu bar popover and ⌘O desktop session window", "Apple silicon Mac, macOS 14+; pane dispatch uses Rex"],
             ["vapor dispatch", "Place tasks into tiled 2×2 terminal panes from the shell", "Rex terminal and local vapord"],
-            ["Vapor Browser", "Isolated WebKit profiles, 18 CLI/MCP tools, and desktop browsing", "Apple silicon Mac, macOS 14+; bundled in Vapor.app or standalone"],
+            ["Vapor Browser", "Shared web sign-ins, 18 CLI/MCP tools, and standalone desktop browsing", "Apple silicon Mac, macOS 14+; bundled in Vapor.app or standalone"],
             ["Claude reset helper", "One-click claude.ai Reset for free automation", "Apple silicon Mac, macOS 14+; optional standalone plugin"],
-            ["Vapor Pro ($10/mo)", "Multi-machine Cloud Relay, Vapor for iOS, and managed D1 sync", "Vapor account; outbound HTTPS only"],
+            ["Vapor Pro ($10/mo)", "Multi-machine Cloud Relay, Vapor for iOS, and cross-device workspace sync", "Vapor account; outbound HTTPS only"],
           ],
         },
       },
@@ -245,14 +245,14 @@ vapor pool ls`,
     eyebrow: "Agent web profiles",
     title: "Vapor Browser",
     description:
-      "Isolated WebKit profiles for your agents, human two-factor handoffs, workflow teaching, and standalone browsing.",
+      "Share one web sign-in per profile across coding agents, hand off 2FA in a native window, replay workflows, and browse standalone.",
     sections: [
       {
         id: "why",
         heading: "Why isolate agent browsing",
         paragraphs: [
           "Agents inspect staging previews, read cloud dashboards, and test UI flows. Attaching to your personal Chrome exposes mail, banking, and production cookies.",
-          "Per-agent Chromium directories force repeated sign-ins and lock to one process. Vapor Browser shares named WebKit profiles across all your agents and subscriptions.",
+          "Per-agent Chromium folders force repeat sign-ins and lock to one process. Vapor Browser shares named profiles (backed by macOS WebKit) across all your agents.",
         ],
         diagram: {
           title: "Vapor Browser",
@@ -264,7 +264,7 @@ vapor pool ls`,
         heading: "Install and launch",
         paragraphs: [
           "Vapor Browser runs on Apple silicon Macs (macOS 14+). It ships inside Vapor.app (press ⌘⇧B or choose Open VaporBrowser in the View menu) or installs standalone.",
-          "Launching Vapor Browser directly from /Applications opens a standalone desktop browser in its own isolated macOS data store.",
+          "Launching Vapor Browser from /Applications opens a standalone desktop browser in its own isolated macOS storage folder (WKWebsiteDataStore).",
         ],
         terminal: {
           title: "Apple silicon, macOS 14+",
@@ -297,7 +297,7 @@ vapor-browser profiles   # list named profiles and open tabs`,
         heading: "Connect CLI and MCP agents",
         paragraphs: [
           "Terminal agents invoke vapor-browser directly via shell commands (run vapor-browser skill for the full reference).",
-          "Editors and desktop clients connect over stdio or Streamable HTTP MCP.",
+          "Code editors and desktop apps (Cursor, Windsurf, Zed) connect in one command over MCP.",
         ],
         table: {
           headers: ["Agent", "Configuration command"],
@@ -316,7 +316,7 @@ vapor-browser profiles   # list named profiles and open tabs`,
         heading: "18 CLI commands and MCP tools",
         paragraphs: [
           "All 18 page and workflow commands are exposed identically on the CLI and over MCP.",
-          "Running snapshot lists interactive elements with short @eN references and a monotonic epoch. Every click or type requires --epoch <N> so stale actions fail cleanly.",
+          "Running snapshot lists clickable elements with short @eN labels and a page version number (--epoch). Every click or type checks --epoch <N> so actions stop safely if the page changed.",
         ],
         table: {
           headers: ["Group", "Commands / MCP tools"],
@@ -367,14 +367,14 @@ vapor-browser run tab_1 check-staging`,
       },
       {
         id: "who-can-call",
-        heading: "Loopback access and request checks",
+        heading: "How local profiles stay protected from other websites",
         paragraphs: [
           "Because driving a profile acts with that profile's cookies, the daemon accepts only local CLI and MCP requests by default.",
         ],
         bullets: [
-          "Listens on 127.0.0.1:7846 only by default.",
-          "Rejects requests carrying browser Origin or cross-site Sec-Fetch-Site headers so pages in Safari or Chrome cannot call the daemon.",
-          "Rejects non-loopback Host headers to block DNS rebinding.",
+          "Accepts commands only on your Mac at 127.0.0.1:7846 by default.",
+          "Blocks requests from open Safari or Chrome tabs by rejecting browser Origin and cross-site Sec-Fetch-Site headers.",
+          "Blocks disguised domain names pointing at 127.0.0.1 (DNS rebinding) by rejecting foreign Host headers.",
           "Refuses non-loopback --listen addresses unless paired with --auth-token-file or VAPOR_BROWSER_SERVE_TOKEN.",
         ],
       },
@@ -382,8 +382,8 @@ vapor-browser run tab_1 check-staging`,
         id: "limits",
         heading: "Engine trade-offs and limits",
         paragraphs: [
-          "Vapor Browser runs on macOS WKWebView (WebKit). Chromium-only pages, Chrome extensions, and DevTools performance traces are unsupported.",
-          "Hardware WebAuthn security keys without an OTP fallback and Google sign-ins that reject embedded web views are also unsupported.",
+          "Vapor Browser uses macOS WebKit (WKWebView). Chromium-only pages, Chrome extensions, and DevTools performance traces are unsupported.",
+          "Physical USB/NFC security keys (WebAuthn) on sites without a six-digit code fallback and Google sign-ins that reject embedded web views are also unsupported.",
         ],
         bullets: [
           "Caps concurrent tabs at 16 by default, evicting the least recently used tab first.",
@@ -408,7 +408,7 @@ vapor-browser run tab_1 check-staging`,
         id: "sequence",
         heading: "Sequence at a quota limit",
         paragraphs: [
-          "When you launch an agent with vapor claude or vapor codex, Vapor wraps the child PTY stream and watches output for quota stops.",
+          "When you run vapor claude or vapor codex, Vapor runs the agent inside your terminal pane and watches its output for 5-hour or weekly quota messages.",
         ],
         diagram: {
           title: "The CLI, vapord, and native vendor CLIs",
@@ -424,7 +424,7 @@ vapor-browser run tab_1 check-staging`,
         id: "what-carries-over",
         heading: "What carries over across accounts",
         paragraphs: [
-          "The replacement process starts a fresh vendor session from your transcript rather than mutating an active vendor session ID.",
+          "The replacement process starts a fresh vendor session from your transcript instead of mutating an active vendor session ID.",
         ],
         table: {
           headers: ["Preserved", "Reset at boundary"],
@@ -441,7 +441,7 @@ vapor-browser run tab_1 check-staging`,
         heading: "Cross-provider fallback",
         paragraphs: [
           "When every subscription for the current vendor is depleted, Vapor continues the task on another signed-in CLI such as Codex.",
-          "Because the handoff file is plain Markdown and text on disk, any supported agent can read it directly.",
+          "Because the handoff file is standard Markdown and text on disk, any supported agent can read it directly.",
         ],
       },
       {
@@ -586,9 +586,10 @@ max_panes_per_window = 1`,
       },
       {
         id: "claude",
-        heading: "Claude: one-click WebKit helper",
+        heading: "Claude: one-click reset helper",
         paragraphs: [
-          "Claude's reset lives on claude.ai rather than in the CLI. The optional vapor-plugin-claude-reset helper keeps an isolated WebKit store per account, checks that the signed-in email matches, and clicks Reset for free.",
+          "Claude's reset lives on claude.ai instead of in the CLI.",
+          "The optional vapor-plugin-claude-reset helper keeps a dedicated browser profile (WebKit) per account, checks that the signed-in email matches, and clicks Reset for free.",
           "Vapor shows Claim Reset on a Claude account when weekly usage reaches 98% with over 24 hours left. If no reset is offered, the helper clicks nothing.",
         ],
         diagram: {
@@ -637,14 +638,14 @@ vapor pool claim-reset claude:work`,
     eyebrow: "Local daemon guide",
     title: "Accounts and the local service",
     description:
-      "Manage subscriptions with vapord, inspect vendor usage probes, and tunnel pools across two hosts.",
+      "Manage subscriptions with Vapor's local background service (vapord), inspect usage probes, and share pools across two hosts.",
     sections: [
       {
         id: "pool-topology",
         heading: "The vapord background service",
         paragraphs: [
-          "vapord runs locally on 127.0.0.1:7845 to maintain your subscription pool, poll usage meters, redeem resets, supervise tasks, and watch ~/.config/vapor/plugins/.",
-          "Both Vapor.app and the vapor CLI talk to the same local daemon.",
+          "vapord is Vapor's local background service. It tracks remaining quota across your accounts, claims resets, supervises sessions, and watches ~/.config/vapor/plugins/.",
+          "Both Vapor.app and the vapor CLI talk to vapord on 127.0.0.1:7845, keeping meters and active tasks synchronized.",
         ],
         terminal: {
           title: "Daemon management",
@@ -712,7 +713,7 @@ vapor pool claim-reset claude:work`,
           ],
         },
         callout:
-          "vapord trusts callers on 127.0.0.1 and refuses non-loopback binds without --auth-token. Use an SSH tunnel or Cloud Relay rather than raw HTTP.",
+          "vapord trusts callers on 127.0.0.1 and refuses non-loopback binds without --auth-token. Use an SSH tunnel or Cloud Relay instead of raw HTTP.",
       },
       {
         id: "osc-7501",
@@ -826,7 +827,7 @@ command = ["/usr/local/bin/notify-slack"]`,
     eyebrow: "Multi-host Cloud Relay",
     title: "Multi-machine Cloud Relay and Vapor for iOS",
     description:
-      "Link Macs, Linux hosts, and iPhone over outbound Cloud Relay with managed SQLite-to-D1 sync.",
+      "Link Macs, Linux hosts, and iPhone over Cloud Relay to monitor pools, unblock sessions, and sync state across devices.",
     sections: [
       {
         id: "what-it-is",
@@ -838,7 +839,7 @@ command = ["/usr/local/bin/notify-slack"]`,
         bullets: [
           "Outbound-only WebSocket and HTTPS connections from each host with zero VPN setup.",
           "Vapor for iOS companion app with Blocked session views, live 5-hour and weekly meters, remote dispatch, and push alerts.",
-          "Managed SQLite-to-D1 and R2 sync through your account's Cloudflare Durable Object for device state and local-first plugins.",
+          "Cross-device workspace and plugin sync across paired Macs, Linux servers, and iPhone (backed by Cloudflare D1 and R2).",
           "Claude Code, Codex, and Antigravity credentials stay on each host.",
         ],
       },
@@ -878,7 +879,7 @@ vapord --relay --state ~/.config/vapor/pool.json`,
         heading: "Data transmitted over Cloud Relay",
         paragraphs: [
           "Cloud Relay carries task prompts, session states, repository names, directory labels, account nicknames, and usage percentages.",
-          "Full PTY terminal transcripts and vendor API credentials never leave the host.",
+          "Full terminal transcripts and model API credentials never leave the host.",
         ],
         terminal: {
           title: "Unpair this machine",
@@ -904,7 +905,7 @@ vapord --relay --state ~/.config/vapor/pool.json`,
         paragraphs: [
           "Single-machine Vapor is free with zero telemetry and no Vapor account.",
           "Local installs include Vapor.app (⌘⇧V menu bar and ⌘O window), the macOS/Linux CLI, Vapor Browser, hot-reloaded plugins, in-place rotation, and reset helpers.",
-          "Vapor Pro ($10/month) adds multi-machine Cloud Relay, Vapor for iOS with push alerts, and SQLite-to-D1 sync. Source is FSL-1.1-MIT (MIT after two years).",
+          "Vapor Pro ($10/month) adds multi-machine Cloud Relay, Vapor for iOS with push alerts, and cross-device workspace sync. Source is FSL-1.1-MIT (MIT after two years).",
         ],
       },
       {
