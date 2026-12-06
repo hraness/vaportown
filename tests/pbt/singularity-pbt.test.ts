@@ -86,6 +86,13 @@ const actionArb = fc.oneof(
 );
 
 describe("singularity simulation kernel (PBT)", () => {
+  it("round-trips a jump to negative zero through JSON", () => {
+    const state = jumpSingularityBeat(createInitialSingularityState(), -0, -0);
+    assert.equal(state.beatIndex, 0);
+    assert.equal(state.beatElapsedSec, 0);
+    assert.deepEqual(parseSingularityState(serializeSingularityState(state)), state);
+  });
+
   it("parseSingularityState is total and never throws on arbitrary inputs", () => {
     fc.assert(
       fc.property(fc.oneof(fc.string(), fc.json(), fc.constant(null), fc.constant(undefined)), (raw) => {
