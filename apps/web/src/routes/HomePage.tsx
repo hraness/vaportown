@@ -61,8 +61,8 @@ const PIECES = [
   },
   {
     name: "Vapor Studio",
-    what: "Vapor Trail's usage ledger, Vapor Music's live WebGL 2 score desk, Vapor Forum's coordination preview, and icon geometry.",
-    needs: "Web instruments, CLI tools, and architecture previews",
+    what: "Trace usage with Trail, play a score in Vapor Music, or find your team’s decisions in Forum.",
+    needs: "Tools for music, usage, and shared project work",
     to: "/studio" as const,
     cta: "Open Vapor Studio",
   },
@@ -82,8 +82,8 @@ export function HomePage() {
               </h1>
               <p className="hero-sub">
                 Vapor pools Claude Code, Codex, and Antigravity on Mac and
-                Linux. When one account hits a quota limit, your session
-                continues in the same terminal pane.
+                Linux. When one account reaches its limit, the next can pick up
+                the work in the same terminal pane.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -174,6 +174,20 @@ export function HomePage() {
       </section>
 
       {/* 2. Vapor for Mac */}
+      <section className="panel t-light" id="mission-introduction">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">Missions</div>
+          <div className="section-head">
+            <h2 className="section-title">Some projects need a second visit</h2>
+            <p className="section-lead">
+              A Mission keeps a brief across sessions. Give it an allowance and a reason to come back.
+              A new sound pack can change a musician’s guide. A single answer can unblock its next revision.
+            </p>
+          </div>
+          <Link to="/app" hash="missions" className="btn">Walk through a Mission →</Link>
+        </div>
+      </section>
+
       <section className="panel t-paper" id="menu">
         <div className="panel-inner">
           <div className="eyebrow-quiet">Vapor for Mac</div>

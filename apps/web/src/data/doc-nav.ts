@@ -56,6 +56,13 @@ export const DOC_NAV_ITEMS: readonly DocNavItem[] = [
     "Install Vapor for Mac or the CLI, import your accounts, and launch an agent that rotates at a limit.",
   ),
   item(
+    "missions",
+    "Missions",
+    "Overview",
+    "Running a Mission",
+    "Give an agent a standing brief, choose when it returns, and set how quickly it can use fuel.",
+  ),
+  item(
     "mac-app",
     "Vapor for Mac",
     "Overview",

@@ -1,0 +1,6 @@
+.forum-thread { border: 1px solid #52665b; border-radius: 12px; color: #203e35; background: #f2f2e7; padding: clamp(18px, 3vw, 32px); }
+.forum-thread h2 { margin: 16px 0 22px; font-family: inherit; font-size: clamp(21px, 3vw, 30px); font-weight: 600; line-height: 1.15; letter-spacing: -.035em; }
+.forum-thread > div + div { margin-top: 15px; border-top: 1px solid #bccac0; padding-top: 14px; }
+.forum-thread .forum-caption, .forum-thread b { font-family: var(--font-mono); font-size: 12px; }
+.forum-thread p { margin: 5px 0 0; font-size: 15px; line-height: 1.55; }
+.forum-kept { font-size: 13px; font-weight: 600; }

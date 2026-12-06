@@ -123,6 +123,8 @@ describe("Worker HTTP integration (D1 + docs + blog + auth)", () => {
       assert.ok(llmsText.includes("https://vapor.town/blog/rex-and-the-layer-above-the-harness.md"));
       assert.ok(llmsText.includes("https://vapor.town/blog/agent-browsers-and-vapor-browser.md"));
 
+      assert.ok(llmsText.includes("https://vapor.town/docs/missions.md"));
+
       const sitemapRes = await worker.fetch(new Request("https://vapor.town/sitemap.xml"), env);
       assert.equal(sitemapRes.status, 200);
       const sitemapXml = await sitemapRes.text();
@@ -140,6 +142,13 @@ describe("Worker HTTP integration (D1 + docs + blog + auth)", () => {
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/formal-verification-and-testing</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/rex-and-the-layer-above-the-harness</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/agent-browsers-and-vapor-browser</loc>"));
+
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/docs/missions</loc>"));
+      const missionMd = await worker.fetch(new Request("https://vapor.town/docs/missions.md"), env);
+      assert.equal(missionMd.status, 200);
+      assert.match(missionMd.headers.get("content-type") ?? "", /text\/markdown/);
+      const missionGuide = await missionMd.text();
+      assert.ok(missionGuide.includes("Set the pace with fuel") && missionGuide.includes("36 hours"));
 
       const docMdRes = await worker.fetch(new Request("https://vapor.town/docs/rex-task-dispatch.md"), env);
       assert.equal(docMdRes.status, 200);

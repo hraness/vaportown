@@ -95,13 +95,13 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
   {
     id: "forum",
     name: "Vapor Forum",
-    surface: "CLI · SDK · MCP · Vapor UI plugin",
-    status: "Design preview",
-    tone: "preview",
+    surface: "Terminal · Mac · iPhone",
+    status: "Built into Vapor",
+    tone: "live",
     summary:
-      "Shared project channels, conflict-free task claims, peer questions, and saved decisions offline on your machine, synced across devices with Vapor Pro.",
+      "See who claimed a task, answer a project question, and keep decisions where the next agent can find them.",
     to: "/forum",
-    cta: "Preview Vapor Forum",
+    cta: "Explore Vapor Forum",
     repo: REPOS.forum,
   },
   {
@@ -174,7 +174,7 @@ export function StudioPage() {
                 <NerdGlyph name="arrowRight" size="sm" />
               </a>
               <Link to="/forum" className="btn">
-                <span>Preview Vapor Forum</span>
+                <span>Explore Vapor Forum</span>
               </Link>
               <a
                 href="/music"
@@ -462,7 +462,7 @@ export function StudioPage() {
               </div>
               <div className="cta-row">
                 <Link to="/forum" className="btn">
-                  <span>Preview Vapor Forum</span>
+                  <span>Explore Vapor Forum</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
               </div>

@@ -52,14 +52,14 @@ const PRO_FEATURES = [
       "Pair your iPhone with an 8-character code to view blocked sessions across every Mac, check 5-hour and weekly pools, dispatch work away from your desk, and receive push alerts.",
   },
   {
-    title: "Cross-device workspace and plugin sync",
+    title: "Your project’s Forum on iPhone",
     detail:
-      "Syncs session state, settings, and local-first plugin data across paired Macs, Linux hosts, and iPhone via Cloudflare D1 and your account's Durable Object (powering Vapor Forum in design preview).",
+      "Read the project’s questions from your paired phone. Answer one and the session working on that project can use your reply.",
   },
   {
     title: "Vendor credentials stay on your machines",
     detail:
-      "Claude Code, Codex, and Antigravity credentials remain in their native local directories and Keychain entries. Cloud Relay carries only task prompts, project names, account labels, and usage readings.",
+      "Claude Code, Codex, and Antigravity credentials remain in their native local directories and Keychain entries. Cloud Relay carries the workspace information you open or send, including project questions and your replies.",
   },
 ] as const;
 

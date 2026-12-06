@@ -113,8 +113,67 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     const registry = "/api/relay/v1/registry";
     assert.equal((await request(registry)).status, 400);
     assert.equal((await request(registry + "?host_id=offline")).status, 503);
-    const selection = { id: "@vapor/forum", version: "0.6.0", sha256: digest };
     const rpcBody = (value: unknown) => ({ method: "POST", body: JSON.stringify(value) });
+    const missions = "/api/relay/v1/missions";
+    const wake = { mission_id: "docs", host: "mac1", request_id: "wake-once", expected_revision: 2, action: { kind: "wake" } };
+    assert.equal((await request(missions)).status, 400);
+    assert.equal((await request(missions + "?host_id=mac1&host_id=other")).status, 400);
+    assert.equal((await request(missions + "/commands?host_id=mac1", "phone-token", rpcBody({...wake, host: "other"}))).status, 400);
+    assert.equal((await request(missions + "/checkpoint?host_id=mac1", "phone-token", rpcBody(wake))).status, 404);
+    assert.equal((await request(missions + "?host_id=offline")).status, 503);
+    for (const [suffix, body] of [["", null], ["/docs", null], ["/commands", wake]] as const) {
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const loading = request(missions + suffix + "?host_id=mac1", "phone-token", body ? rpcBody(body) : {});
+      const msg = await incoming;
+      assert.equal(msg.path, "/v1/missions" + suffix);
+      if (body) assert.deepEqual(msg.body, body);
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: msg.request_id, status: 200, body: {host: "mac1"} }));
+      assert.deepEqual(await (await loading).json(), {host: "mac1"});
+    }
+    for (const number of ["9007199254740993", "1.00000000000000001", "1e309"]) {
+      const raw = JSON.stringify({...wake,action:{kind:"grant",microfuel:1}}).replace('"microfuel":1','"microfuel":'+number);
+      assert.equal((await request(missions + "/commands?host_id=mac1", "phone-token", {method:"POST",body:raw})).status,400);
+    }
+    for (const [target, payload, value] of [[missions + "/docs", null, "9007199254740993"], [missions + "/commands", wake, "-9007199254740993"],
+      ["/api/relay/v1/fuel-pools/docs", null, "9007199254740993"]] as const) {
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const pending = request(target + "?host_id=mac1", "phone-token", payload ? rpcBody(payload) : {});
+      const rpc = await incoming;
+      agent.send(JSON.stringify({type:"rpc_response",request_id:rpc.request_id,status:200,body:{balance_microfuel:1}}).replace('"balance_microfuel":1','"balance_microfuel":'+value));
+      const response = await pending;
+      assert.equal(response.status,502);
+      assert.equal((await response.json() as {error:{code:string}}).error.code,"INEXACT_MISSION_NUMBER");
+    }
+    const incomingPasses = messageWhere(agent, event => event.type === "rpc_request");
+    const passes = request(missions + "/docs/passes?host_id=mac1&limit=8&after=first");
+    const passMessage = await incomingPasses;
+    assert.equal(passMessage.path, "/v1/missions/docs/passes?after=first&limit=8");
+    agent.send(JSON.stringify({type:"rpc_response", request_id:passMessage.request_id, status:200, body:{passes:[]}}));
+    assert.deepEqual(await (await passes).json(), {passes:[]});
+    assert.equal((await request(missions + "?host_id=mac1&limit=999")).status, 400);
+    const route = { project: "docs", cwd: "/work/docs", work_class: "taste" };
+    for (const [path, query, forwarded, payload] of [
+      ["/v1/routing/preferences", "", "", null],
+      ["/v1/fuel-pools/docs", "", "", null],
+      ["/v1/fuel-pools/commands", "", "", {host:"mac1",pool_id:"docs",request_id:"once",expected_revision:0,daily_microfuel:40,weights:{guides:3,install:1}}],
+      ["/v1/routing/preview", "", "", route],
+      ["/v1/forum/questions/first", "&project=Docs%26Support", "?project=Docs%26Support", null],
+    ] as const) {
+      assert.equal((await request("/api/relay" + path, "phone-token", payload ? rpcBody(payload) : {})).status, 400);
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const pending = request("/api/relay" + path + "?host_id=mac1" + query, "phone-token", payload ? rpcBody(payload) : {});
+      const rpc = await incoming;
+      assert.equal(rpc.path, path + forwarded);
+      if (payload) assert.deepEqual(rpc.body, payload);
+      const responseBody = path.startsWith("/v1/fuel-pools/") ? {host:"mac1",weights:{authorization:2,config_dir:1},access_token:"removed"} : {host:"mac1"};
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: responseBody }));
+      const reply = await pending;
+      assert.equal(reply.status,200);
+      if (path.startsWith("/v1/fuel-pools/")) assert.deepEqual(await reply.json(),{host:"mac1",weights:{authorization:2,config_dir:1}});
+    }
+    assert.equal((await request("/api/relay/v1/routing/preview?host_id=mac1", "phone-token", rpcBody({ ...route, work_class: "cheap" }))).status, 400);
+    assert.equal((await request("/api/relay/v1/forum/questions/first?host_id=mac1")).status, 400);
+    const selection = { id: "@vapor/forum", version: "0.6.0", sha256: digest };
     assert.equal((await request(registry + "/preview?host_id=mac1", "phone-token", rpcBody({ ...selection, host_id: "mac2" }))).status, 400);
     assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(selection))).status, 400);
     const approved = { ...selection, approve_permissions: true, approval_token: "reviewed-preview" };

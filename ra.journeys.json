@@ -302,6 +302,21 @@
           "image": "00-home.png"
         },
         {
+          "action": "Follow Walk through a Mission and read the checkpoint after the synth guide’s first pass.",
+          "expect": "The example shows 500 fuel spent from 400 and names the musician’s question.",
+          "image": "00-mission-question.png"
+        },
+        {
+          "action": "Answer the question with the keyboard.",
+          "expect": "The answer is kept while the Mission waits for the 300 fuel it needs to cover its next pass.",
+          "image": "00-mission-fuel.png"
+        },
+        {
+          "action": "Advance 36 hours, then replay the example and open the guide.",
+          "expect": "The next pass reserves 200 fuel and picks up the answer. Replay restores the first checkpoint, and the guide explains the allowance.",
+          "image": "00-mission-resume.png"
+        },
+        {
           "action": "Follow The CLI; use arrow keys across its terminal examples and copy the two-machine commands.",
           "expect": "The CLI page opens at /harness, keyboard tabs reveal the account and SSH examples, and the copied commands carry no shell prompt.",
           "image": "01-cli.png"
@@ -337,6 +352,11 @@
           "image": "06-mac-app-phone.png"
         },
         {
+          "action": "Answer the musician’s question on a 320px phone.",
+          "expect": "The fuel balance, return condition, and next control remain readable. Advancing time starts the next pass.",
+          "image": "06-mission-phone.png"
+        },
+        {
           "action": "Open the homepage on the phone.",
           "expect": "The Mac animation and iPhone fit the column and the demo controls and full sample prompt remain available.",
           "image": "07-home-phone.png"
@@ -370,6 +390,9 @@
         "apps/web/src/components/AppShell.tsx",
         "apps/web/src/router.tsx",
         "apps/web/src/components/BrowserHandoffDemo.tsx",
+        "apps/web/src/components/MissionPreview.tsx",
+        "apps/web/src/components/mission-preview.css",
+        "apps/web/src/data/docs.ts",
         "apps/web/src/components/WorkflowDemo.tsx"
       ]
     },

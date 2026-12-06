@@ -69,6 +69,35 @@ try {
   await fits(page);
   await checkpoint(page, "00-home.png");
 
+  // Follow the owner’s reason to return, then wait for the allowance.
+  await page.getByRole("link", { name: "Walk through a Mission" }).click();
+  await page.waitForURL("**/app#missions");
+  const mission = page.getByRole("region", { name: "Mission example" });
+  const missionHeading = name => mission.getByRole("heading", { name, exact: true });
+  const missionAction = name => mission.getByRole("button", { name });
+  const missionCheckpoint = async (file) => {
+    if (output) await mission.screenshot({ path: join(output, file), animations: "disabled" });
+  };
+  await missionHeading("Waiting for the musician").waitFor();
+  await missionCheckpoint("00-mission-question.png");
+  await missionAction("Answer with Lantern").focus();
+  await page.keyboard.press("Enter");
+  await missionHeading("Answer received. Waiting for fuel.").waitFor();
+  assert.match(await mission.innerText(), /300 fuel short/);
+  assert.equal(await missionAction("Advance 36 hours").evaluate(button => document.activeElement === button), true);
+  await missionCheckpoint("00-mission-fuel.png");
+  await page.keyboard.press("Space");
+  await missionHeading("Back at work on the guide").waitFor();
+  assert.match(await mission.innerText(), /200 available, then 200 reserved/);
+  await missionCheckpoint("00-mission-resume.png");
+  await missionAction("Replay the example").click();
+  await missionHeading("Waiting for the musician").waitFor();
+  await page.getByRole("link", { name: "Read the Missions guide" }).click();
+  await page.waitForURL("**/docs/missions");
+  await page.getByRole("heading", { name: "Running a Mission", exact: true }).waitFor();
+  await page.getByRole("heading", { name: /^Set the pace with fuel/ }).waitFor();
+  await page.goto(origin);
+
   // The CLI page: any terminal, accounts, two machines.
   await page.getByRole("link", { name: "Explore the CLI", exact: true }).first().click();
   await page.waitForURL("**/harness");
@@ -193,9 +222,9 @@ try {
     assert.ok(await mark.evaluate(img => img.naturalWidth > 0), `Loaded ${name} mark`);
   }
   await checkpoint(page, "studio-family.png");
-  await page.getByRole("link", { name: "Preview Vapor Forum", exact: true }).first().click();
+  await page.getByRole("link", { name: "Explore Vapor Forum", exact: true }).first().click();
   await page.waitForURL("**/forum");
-  await page.getByRole("heading", { level: 1, name: "Claim tasks and share decisions across parallel agents" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Keep project decisions where agents can find them" }).waitFor();
   await fits(page);
   await page.goto(`${origin}/compare`);
   await page.getByRole("heading", { level: 1, name: "Where Vapor fits in your coding agent stack" }).waitFor();
@@ -210,7 +239,7 @@ try {
     ["/harness", "Rotate rate-limited agents live in the same pane"],
     ["/app", "Dispatch and unblock agents from Mac and iPhone"],
     ["/studio", "Every app, CLI, and instrument in Vapor"],
-    ["/forum", "Claim tasks and share decisions across parallel agents"],
+    ["/forum", "Keep project decisions where agents can find them"],
     ["/browser", "Share one web sign-in across every coding agent"],
     ["/compare", "Where Vapor fits in your coding agent stack"],
     ["/download", "Install Vapor and import your signed-in accounts"],
@@ -226,6 +255,21 @@ try {
       await checkpoint(page, "05-cli-phone.png");
     }
     if (path === "/app") {
+      await missionAction("Answer with Lantern").click();
+      await missionHeading("Answer received. Waiting for fuel.").waitFor();
+      await fits(page);
+      if (output) {
+        const headerBottom = await page.locator(".ui-sticky-header").evaluate(el => el.getBoundingClientRect().bottom);
+        const log = mission.locator(".mission-log");
+        await log.evaluate((el, inset) => scrollTo({ top: scrollY + el.getBoundingClientRect().top - inset - 6, behavior: "instant" }), headerBottom);
+        assert.ok(await missionAction("Advance 36 hours").evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight;
+        }), "The phone checkpoint must include the next action.");
+        await page.screenshot({ path: join(output, "06-mission-phone.png"), animations: "disabled" });
+      }
+      await missionAction("Advance 36 hours").click();
+      await missionHeading("Back at work on the guide").waitFor();
       await page.getByRole("tab", { name: "A routing plugin", exact: true }).click();
       await fits(page);
       await checkpoint(page, "06-mac-app-phone.png");
@@ -248,7 +292,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "Uncaught page errors.");
-  console.log("Home, CLI, Mac app, browser, compare and download passed on desktop and a 320px phone; docs and unknown-route recovery passed.");
+  console.log("Home, CLI, Mac app, browser, compare and download passed on desktop and a 320px phone; Mission question, fuel wait, return, docs and unknown-route recovery passed.");
 } finally {
   await owned.close();
 }
