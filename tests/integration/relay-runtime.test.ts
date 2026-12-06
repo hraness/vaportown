@@ -101,6 +101,13 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     assert.equal((await request(registry + "?host_id=mac1")).status, 402);
     assert.equal(forwardedAfterDowngrade, false);
     await db.prepare("UPDATE subscriptions SET status='active' WHERE account_id='user'").run();
+    // The socket is still open when the database changes. Neither a moved nor a revoked
+    // host device may receive a permission approval that targets its former host identity.
+    await db.prepare("UPDATE devices SET host_id='other' WHERE id='host-token'").run();
+    assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(approved))).status, 503);
+    await db.prepare("UPDATE devices SET host_id='mac1', revoked_at_ms=2 WHERE id='host-token'").run();
+    assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(approved))).status, 503);
+    assert.equal(forwardedAfterDowngrade, false);
     const closed = new Promise<void>((resolve) => phone!.addEventListener("close", () => resolve(), { once: true }));
     assert.equal((await request("/api/device/current", "phone-token", { method: "DELETE" })).status, 200);
     await closed;

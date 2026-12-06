@@ -28,12 +28,13 @@ test("publishes verified bytes to real R2 before advancing or replacing the spar
     const index = (buf: Buffer) => JSON.stringify({ schema: 1, packages: [{ id, version, publisher, sha256: sha(buf), bytes: buf.length }] });
     let revision = "a".repeat(40);
     let bundle = bad;
+    let withdrawn = false;
     const fromMain = (url: string) => {
       const immutable = `https://raw.githubusercontent.com/vaportown/vapor/${revision}/registry`;
       if (url === "https://api.github.com/repos/vaportown/vapor/commits?sha=main&path=registry%2Findex.json&per_page=1") {
         return new Response(JSON.stringify([{ sha: revision }]));
       }
-      if (url === immutable + "/index.json") return new Response(index(bundle));
+      if (url === immutable + "/index.json") return new Response(withdrawn ? JSON.stringify({ schema: 1, packages: [] }) : index(bundle));
       assert.equal(url, immutable + `/blobs/${sha(bundle)}.vpkg`);
       return new Response(bundle);
     };
@@ -52,8 +53,13 @@ test("publishes verified bytes to real R2 before advancing or replacing the spar
     assert.equal(await publishRegistry(bucket, fromMain, publisher), "current");
     revision = "b".repeat(40);
     assert.equal(await publishRegistry(bucket, fromMain, publisher), "published");
-    bundle = bad;
+    withdrawn = true;
     revision = "c".repeat(40);
+    await assert.rejects(publishRegistry(bucket, fromMain, publisher), /cannot be removed/);
+    assert.equal(await (await bucket.get("index.json")).text(), index(good));
+    withdrawn = false;
+    bundle = bad;
+    revision = "d".repeat(40);
     await assert.rejects(publishRegistry(bucket, fromMain, publisher), /changed digest/);
     assert.equal((await bucket.head("index.json")).customMetadata.source, "b".repeat(40));
   } finally {

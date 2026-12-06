@@ -89,7 +89,9 @@ export async function publishRegistry(bucket, fetchImpl = fetch, publisher = PUB
     for (const entry of entries) {
       const digest = prior.get(entry.id + "@" + entry.version);
       if (digest && digest !== entry.sha256) throw new Error("Published revision changed digest");
+      prior.delete(entry.id + "@" + entry.version);
     }
+    if (prior.size) throw new Error("Published revisions cannot be removed from the index");
   }
   const key = await crypto.subtle.importKey("raw", unhex(publisher), "Ed25519", false, ["verify"]);
   let staged = 0;

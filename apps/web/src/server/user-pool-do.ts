@@ -1004,6 +1004,20 @@ export class UserPoolDO {
     return first.done ? null : first.value;
   }
 
+  private async dispatchRegistryOrIcon(
+    accountId: string, hostId: string, method: string, path: string, body: unknown,
+  ): Promise<Response> {
+    const host = this.hosts.get(hostId);
+    if (!host) return jsonResponse({ error: "Selected host is offline" }, 503);
+    const [device, active] = await Promise.all([
+      this.resolveStore()?.getDeviceById(host.deviceId), this.syncAuthorized(accountId),
+    ]);
+    if (!active) return jsonResponse({ error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
+    if (!device || device.accountId !== accountId || device.hostId !== hostId || device.revokedAtMs !== null ||
+        this.hosts.get(hostId) !== host) return jsonResponse({ error: "Selected host is offline" }, 503);
+    return this.dispatchRpcToHost(host, method, path, body);
+  }
+
   private async dispatchRpcToHost(
     host: HostConnection,
     method: string,
@@ -1353,12 +1367,7 @@ export class UserPoolDO {
       const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
       const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (method === "GET" && selectedHost && iconMatch) {
-        const host = this.hosts.get(selectedHost);
-        const device = host && await this.resolveStore()?.getDeviceById(host.deviceId);
-        if (!host || !device || device.accountId !== accountId || device.hostId !== selectedHost || device.revokedAtMs !== null) {
-          return jsonResponse({ error: "Selected host is offline" }, 503);
-        }
-        const reply = await this.dispatchRpcToHost(host, "GET", `/v1/blobs/${iconMatch[1]}`, null);
+        const reply = await this.dispatchRegistryOrIcon(accountId, selectedHost, "GET", `/v1/blobs/${iconMatch[1]}`, null);
         if (!reply.ok) return reply;
         const payload = asObj(await reply.json());
         const encoded = payload?.["png_base64"];
@@ -1618,9 +1627,7 @@ export class UserPoolDO {
       }
       const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (!hostId) return jsonResponse({ error: "Select a registry host" }, 400);
-      const host = this.hosts.get(hostId);
-      if (!host) return jsonResponse({ error: "Selected host is offline" }, 503);
-      if (list) return this.dispatchRpcToHost(host, method, relaySubPath, null);
+      if (list) return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, null);
       const encoded = await readLimitedBody(request, 4096);
       if (!encoded) return jsonResponse({ error: "Registry request exceeds 4 KiB" }, 413);
       let input: Record<string, unknown> | null;
@@ -1635,7 +1642,7 @@ export class UserPoolDO {
                        !input["approval_token"].length || input["approval_token"].length > 512))) {
         return jsonResponse({ error: "Invalid registry request" }, 400);
       }
-      return this.dispatchRpcToHost(host, method, relaySubPath, input);
+      return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, input);
     }
     const rpcPath = url.searchParams.get("force") === "true" ? `${relaySubPath}?force=true` : relaySubPath;
 
