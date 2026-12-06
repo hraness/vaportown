@@ -183,6 +183,17 @@ vapor pool ls`,
         terminal: { title: "Share fuel between two existing Missions", commands: ["vapor mission share studio 120 0 guides=2 installer=1", "vapor mission pool studio"] },
       },
       {
+        id: "spare-capacity",
+        heading: "Use spare capacity before a reset",
+        paragraphs: [
+          "A Mission can wait for subscription capacity that would otherwise expire. For example, let an agent check the guide in the last hour before a reset, while keeping 30 fuel’s worth of capacity for your own work.",
+          "The Mission still needs enough fuel for its pass. Vapor checks the account’s latest verified usage, Trail’s forecast for the exact model, and the reserve you asked it to protect. If the model has no reference price or the account’s usage is too old to forecast, the Mission waits.",
+        ],
+        terminal: { title: "Protect a reserve for interactive work", commands: [
+          'vapor mission create guide-check "Check that the beginner guide still matches the presets." --every 3600 --class routine --estimate 20 --spare-reserve 30 --within-reset 3600',
+        ] },
+      },
+      {
         id: "route",
         heading: "Choose models for the work",
         paragraphs: [
