@@ -128,7 +128,7 @@ async function ahead(page) {
   }, [...shot]);
 }
 
-async function run() {
+async function launchMusicBrowser() {
   const manifest = JSON.parse(await fs.readFile(path.join(path.dirname(require.resolve('playwright-core/package.json')), 'browsers.json'), 'utf8'));
   const chromium = manifest.browsers.find(entry => entry.name === 'chromium');
   const executablePath = await resolvePinnedBrowserPath(pw.chromium.executablePath(), [chromium.revision, ...Object.values(chromium.revisionOverrides || {})]);
@@ -139,6 +139,11 @@ async function run() {
       ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--use-angle=metal'])],
   });
   console.log(JSON.stringify({browser: browser.version(), executablePath, software}));
+  return browser;
+}
+
+async function run() {
+  const browser = await launchMusicBrowser();
   const exceptions = [], foreign = [];
   const watch = async context => {
     await observe(context);
@@ -513,4 +518,5 @@ async function run() {
     await phone.close(); await context.close();
   } finally { await browser.close(); }
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = {launchMusicBrowser, observe, ready, tap, sounding, image};
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

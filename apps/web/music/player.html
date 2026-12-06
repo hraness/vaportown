@@ -84,6 +84,7 @@
         <div class="transport-caption">
           <p id="now" role="status" aria-live="polite"></p>
           <p id="next"></p>
+          <button id="dj-open" type="button" aria-haspopup="dialog" aria-controls="dj-set">DJ set<span id="dj-state"></span></button>
         </div>
         <div id="timeline" role="slider" tabindex="0" aria-label="Position in the piece" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
         <form id="reroll" aria-label="Generate a score">
@@ -96,6 +97,19 @@
           <button id="newscore" class="primary" type="submit" title="Generate and play a new score using these styles (N)">Reroll &amp; play</button>
         </form>
       </footer>
+
+      <dialog id="dj-set" class="library-dialog" aria-labelledby="dj-heading">
+        <header><h2 id="dj-heading">DJ set</h2><button id="dj-close" type="button">Close</button></header>
+        <dl class="dj-decks">
+          <div><dt>Current</dt><dd id="dj-current"></dd><dd id="dj-current-meta"></dd></div>
+          <div><dt>Up next</dt><dd id="dj-up-next"></dd><dd id="dj-plan"></dd></div>
+        </dl>
+        <div class="dj-actions"><button id="dj-make" class="primary" type="button">Generate &amp; mix</button><button id="dj-cancel" type="button" hidden>Cancel mix</button></div>
+        <p class="dj-agent">Give your coding agent the current score, key, tempo and session so it can write the next track. <a id="dj-agent-guide" href="/music/docs#dj">Agent guide</a></p>
+        <button id="dj-copy" type="button">Copy agent brief</button>
+        <textarea id="dj-brief" aria-label="DJ context for your agent" readonly hidden></textarea>
+        <p id="dj-receipt" role="status"></p>
+      </dialog>
 
       <section id="editor" class="panel" hidden aria-label="Score">
         <header>
@@ -113,6 +127,11 @@
         </footer>
       </section>
 
+      <section id="dj-handoff" hidden aria-labelledby="dj-handoff-title">
+        <h1 id="dj-handoff-title">DJ handoff</h1>
+        <p id="dj-response" role="status"></p>
+        <div><a id="dj-preview" href="/music">Preview this score</a><button id="dj-retry" type="button" hidden>Retry submission</button></div>
+      </section>
       <p id="status" role="status" aria-live="polite"></p>
       <p id="unavailable" hidden role="alert">
         Music needs WebGL 2 to draw the score. Enable hardware acceleration or open it in a browser with

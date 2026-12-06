@@ -576,9 +576,9 @@ async function act(id, entryId = previousTargets?.find(t => t.id === id)?.entryI
       do {
         if (desiredPlaying) {
           feedback = '';
-          canShare = false;
           await player.play();
           if (released) return;
+          canShare = false;
           started = true;
         } else {
           await player.pause();
@@ -596,7 +596,7 @@ async function act(id, entryId = previousTargets?.find(t => t.id === id)?.entryI
       status(error || (player.playing ? 'Playing' : 'Paused. Replay link in address bar.'));
     } catch {
       desiredPlaying = !!player.playing;
-      error = 'Audio unavailable. Press Play to retry.';
+      error = player.audioError || 'Audio unavailable. Press Play to retry.';
       status(error);
     } finally {
       busy = false;

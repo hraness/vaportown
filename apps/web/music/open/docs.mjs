@@ -2,7 +2,8 @@
 // come from the same files the player runs, so the page cannot describe a
 // language the player does not speak.
 import {scoreEditor} from './editor.mjs';
-import {check} from '../index.mjs';
+import {check, styleNames} from '../index.mjs';
+import {createDjSession} from './dj-session.mjs';
 import {createPlayback} from '../audio/play.mjs';
 import {enhanceSelect} from './search-select.mjs';
 import {tracks} from '../examples/tracks.mjs';
@@ -68,7 +69,13 @@ function markdown(source, page) {
 
 // ---- try it
 const box = $('try-text');
-let playback = null;
+let playback = null, attempt = 0, starting = false;
+const preview = createDjSession({styleNames});
+const previewStatus = message => {
+  const status = $('try-status');
+  status.hidden = !message;
+  status.textContent = message;
+};
 const sourceEditor = scoreEditor(box, {
   warnings: $('try-warnings'), onInput: () => read(), onPlay: () => $('try-play').click(),
 });
@@ -90,17 +97,50 @@ $('try-example').onchange = event => {
 };
 box.value = asLines('v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano.rev20/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs');
 sourceEditor.show(false);
-function stop() { playback?.pause(); $('try-play').textContent = 'Play'; }
+function stop() {
+  attempt++;
+  starting = false;
+  playback?.pause();
+  const context = playback?.context;
+  if (context?.state === 'running') void context.suspend().catch(() => {});
+  preview.release();
+  $('try-play').textContent = 'Play';
+}
 $('try-play').onclick = async () => {
-  if (playback?.playing) return stop();
+  previewStatus('');
+  if (playback?.playing || starting) { stop(); return; }
   const score = read();
   if (!score) return;
-  playback ??= createPlayback({worker: new Worker(new URL('../audio/worker.mjs', import.meta.url), {type: 'module'}), onEnd: stop});
-  playback.text = score; playback.load(score, 0);
-  await playback.play();
+  const current = ++attempt;
+  starting = true;
   $('try-play').textContent = 'Stop';
+  try {
+    playback ??= createPlayback({worker: new Worker(new URL('../audio/worker.mjs', import.meta.url), {type: 'module'}),
+      onEnd: stop, onError(error) { stop(); previewStatus(error.message); }});
+    // Unlock on the initiating gesture. No notes are scheduled until the lock is ours.
+    playback.volume(1);
+    const [grant] = await Promise.all([preview.claim(), playback.context.resume()]);
+    if (current !== attempt) return;
+    if (grant.status !== 'owner') {
+      stop();
+      previewStatus(grant.status === 'busy' ? 'Pause the music in your other tab to play this example.'
+        : 'This browser could not reserve audio for the example.');
+      return;
+    }
+    playback.load(score, 0);
+    await playback.play();
+  } catch {
+    if (current === attempt) { stop(); previewStatus('Audio did not start. Press Play to retry.'); }
+  } finally {
+    if (current === attempt) starting = false;
+  }
 };
-addEventListener('pagehide', event => { if (!event.persisted) { sourceEditor.destroy(); playback?.dispose(); } });
+addEventListener('pagehide', event => {
+  stop();
+  playback?.dispose();
+  playback = null;
+  if (!event.persisted) { preview.close(); sourceEditor.destroy(); }
+});
 read();
 
 // ---- the skill

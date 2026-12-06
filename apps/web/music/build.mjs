@@ -32,7 +32,7 @@ export async function prepareMusic() {
   await addTree(files, path.join(root, 'licenses'), 'licenses');
   // The open score (edition 19 on): the language, the synthesizer and the composer, with the player that draws them.
   for (const tree of ['track', 'audio', 'compose']) await addTree(files, path.join(root, tree), tree);
-  for (const name of ['index.mjs', 'check.mjs', 'examples/tracks.mjs', 'skill/SKILL.md', 'docs/language.md', 'docs/composing.md', 'docs/reference.md'])
+  for (const name of ['index.mjs', 'check.mjs', 'examples/tracks.mjs', 'skill/SKILL.md', 'docs/language.md', 'docs/composing.md', 'docs/reference.md', 'docs/dj.md'])
     files.set(name, await readFile(path.join(root, name)));
   await addTree(files, path.join(source, 'open'), 'open');
   const selector = await build({
