@@ -17,8 +17,10 @@ function messageWhere(socket: WebSocket, predicate: (value: Record<string, unkno
 }
 
 it("runs authenticated relay WebSockets, targeted RPC and live revocation in workerd with real D1", async () => {
-  const bundled = await build({ entryPoints: ["apps/web/src/worker.ts"], bundle: true, format: "esm", platform: "browser", write: false, logLevel: "silent" });
-  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundled.outputFiles[0]!.text,
+  const script = process.env.VAPOR_TEST_BUILT_WORKER === "1"
+    ? readFileSync("apps/web/dist/vaportown/worker.js", "utf8")
+    : (await build({ entryPoints: ["apps/web/src/worker.ts"], bundle: true, format: "esm", platform: "browser", write: false, logLevel: "silent" })).outputFiles[0]!.text;
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script,
     compatibilityDate: "2026-04-01", compatibilityFlags: ["nodejs_compat"],
     bindings: { APP_ORIGIN: "https://vapor.town", AUTH_MODE: "live", RELAY_REQUIRE_SUBSCRIPTION: "true" },
     d1Databases: ["DB"], durableObjects: { USER_POOL_DO: { className: "UserPoolDO", useSQLite: true } },

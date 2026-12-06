@@ -1,4 +1,5 @@
 /** A paired device pages one host's retained SQLite history without mutating its live pool. */
+const maxHistoryIdBytes = 2048;
 const maxClock = "9223372036854775807";
 const utf8 = new TextEncoder();
 const allowed = new Set(["host_id", "hostId", "q", "limit", "before_updated_at", "before_id"]);
@@ -8,9 +9,9 @@ function validClock(value: unknown): value is string {
     (value.length < maxClock.length || value <= maxClock);
 }
 
-function validId(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= 256 &&
-    !/\p{Cc}/u.test(value) && utf8.encode(value).length <= 256;
+function validId(value: unknown, maxBytes = maxHistoryIdBytes): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= maxBytes &&
+    !/\p{Cc}/u.test(value) && utf8.encode(value).length <= maxBytes;
 }
 
 export function parseTaskHistoryTarget(query: URLSearchParams): { hostId: string; path: string; limit: number } | null {
@@ -25,7 +26,7 @@ export function parseTaskHistoryTarget(query: URLSearchParams): { hostId: string
   const rawLimit = query.get("limit");
   const clock = query.get("before_updated_at");
   const id = query.get("before_id");
-  if (!validId(hostId) || (text !== null && (text.length > 256 || utf8.encode(text).length > 256)) ||
+  if (!validId(hostId, 256) || (text !== null && (text.length > 256 || utf8.encode(text).length > 256)) ||
       (rawLimit !== null && !/^(?:[1-9]|[1-4][0-9]|50)$/.test(rawLimit)) ||
       (clock === null) !== (id === null) || (clock !== null && (!validClock(clock) || !validId(id)))) return null;
   const target = new URLSearchParams();
