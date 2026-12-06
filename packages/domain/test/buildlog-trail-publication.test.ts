@@ -23,6 +23,8 @@ it("serializes concurrent admissions, rejects stale exports, and pins corrective
     writeFileSync(join(dir, "prompts.cache.json"), JSON.stringify({ events: [], sources: [] }));
     writeFileSync(trail, `#!/usr/bin/env node
 const fs=require('node:fs'), a=process.argv;
+if (a[2]==='sync') { fs.writeFileSync(process.env.INDEXED,'yes'); process.exit(0); }
+if (process.env.INDEXED && !fs.existsSync(process.env.INDEXED)) process.exit(9);
 const scope=JSON.parse(fs.readFileSync(a[a.indexOf('--scope')+1]));
 let result;
 if (scope.schema.endsWith('admission.v1')) {
@@ -56,7 +58,9 @@ fs.writeFileSync(a[a.indexOf('--output')+1],JSON.stringify(result));`);
     await admit(4);
     writeFileSync(resume, "");
     await stale;
-    await cli(["sync-trail"]);
+    const indexed = join(box, "indexed");
+    await cli(["sync", "--src-root", join(box, "empty-repos")], { INDEXED: indexed });
+    assert.equal(readFileSync(indexed, "utf8"), "yes");
     const read = () => readFileSync(join(dir, "trail.cache.json"), "utf8");
     const original = read(), sha = createHash("sha256").update(original).digest("hex");
     assert.equal(JSON.parse(original).receipts.length, 4);

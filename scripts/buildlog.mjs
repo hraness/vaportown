@@ -709,7 +709,15 @@ async function cmdCheck() {
 
 const [, , command = "status", ...rest] = process.argv;
 switch (command) {
-  case "sync":
+  case "sync": {
+    const trail = optionValue(rest, "--trail-bin") ?? "trail";
+    // Incremental indexing and publication are local. CI verifies the resulting static capture.
+    execFileSync(trail, ["sync"], { stdio: "inherit" });
+    syncBuildlogTrail(ROOT, () => loadReviewedPrompts().events, trail, optionValue(rest, "--replace-sha256"));
+    cmdSync(rest);
+    break;
+  }
+  case "sync-commits":
     cmdSync(rest);
     break;
   case "sync-prompts":
@@ -737,6 +745,6 @@ switch (command) {
     await cmdCheck();
     break;
   default:
-    console.error(`Unknown command "${command}". Expected: sync | sync-prompts | sync-pulls | sync-tokens | admit-trail | sync-trail | status | build | check`);
+    console.error(`Unknown command "${command}". Expected: sync | sync-commits | sync-prompts | sync-pulls | sync-tokens | admit-trail | sync-trail | status | build | check`);
     process.exit(1);
 }

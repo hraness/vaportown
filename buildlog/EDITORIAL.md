@@ -23,11 +23,9 @@ apps/web/public/buildlog.md           Static edge Markdown feed for humans & LLM
 
 ```sh
 npm run buildlog:sync -- --fetch
-trail sync
-npm run buildlog:sync-trail
 ```
 
-The recurring Trail refresh indexes appended transcript bytes locally, then queries SQLite for previously reviewed parent turns. A digest binds the public export to this capture. The compiler accepts only known anonymous prompt IDs and numeric measurements. Local paths, account IDs, tool names, tool arguments, conversation text and private task history never enter the export. CI and the public site build from the checked-in projection. A short SQLite write lock serializes admission updates and capture replacement. The publisher verifies the scope again under that lock. An interrupted process automatically releases it.
+The default `buildlog:sync` command runs `trail sync`, publishes from the local SQLite index, and updates the commit cache. It indexes appended transcript bytes and queries previously reviewed parent turns, including new Trail admissions. `buildlog:sync-trail` refreshes from an existing index. `buildlog:sync-commits` updates only Git metadata. CI checks the exact public export without access to the private database. A digest binds the public export to this capture. The compiler accepts only known anonymous prompt IDs and numeric measurements. Local paths, account IDs, tool names, tool arguments, conversation text and private task history never enter the export. CI and the public site build from the checked-in projection. A short SQLite write lock serializes admission updates and capture replacement. The publisher verifies the scope again under that lock. An interrupted process automatically releases it.
 
 A normal refresh preserves previously matched usage, price and tool-interval coverage. For a reviewed correction that legitimately reduces these counts, first inspect the change in an isolated worktree against the complete private index and retain the previous Git revision. Compute the SHA-256 of the previous ledger with `shasum -a 256 buildlog/trail.cache.json`, then use `npm run buildlog:sync-trail -- --replace-sha256 <exact-previous-ledger-sha256>`. The publisher rejects a different previous file. Verify the changed public values, explain the correction in the PR and rerun the build and check.
 
@@ -82,7 +80,7 @@ npm run budgets
 ## Adding a New Repository to the Suite
 
 1. Append the new repository entry to `buildlog/repos.json` with a distinct, high-contrast lane `color`.
-2. Run `npm run buildlog:sync -- --fetch` to pull its history once into `buildlog/commits.cache.json`.
+2. Run `npm run buildlog:sync-commits -- --fetch` to pull its history once into `buildlog/commits.cache.json`.
 3. Assign its commits to existing or new chapters in `buildlog/chapters.json`, then run `npm run buildlog:build && npm run buildlog:check`.
 
 ## Delivery metrics and transcript evidence
@@ -94,8 +92,6 @@ Refresh the source evidence before compiling:
 ```sh
 npm run buildlog:sync -- --fetch
 npm run buildlog:sync-pulls
-npm run buildlog:sync-prompts
-npm run buildlog:sync-tokens
 npm run buildlog:build
 npm run buildlog:check
 ```

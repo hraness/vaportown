@@ -61,6 +61,8 @@ jobs:
         run: npm run spec:relay
       - name: Unit tests
         run: npm run test:unit
+      - name: Verify published Buildlog against its scoped Trail capture
+        run: npm run buildlog:check
       - name: Build web app
         run: npm run build
       - name: Enforce performance & bundle budgets
