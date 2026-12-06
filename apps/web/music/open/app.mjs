@@ -6,6 +6,7 @@ import {enhanceSelect} from './search-select.mjs';
 import {createRoll, cssColour} from './roll.mjs';
 import {createDjDesk, receiveSubmission} from './dj-desk.mjs';
 import {generateForContext, djContext} from '../track/dj.mjs';
+import {randomSource} from '../compose/generate.mjs';
 import {scoreEditor} from './editor.mjs';
 import {createLibrary} from './library.mjs';
 import {createLiveScore} from './live.mjs';
@@ -63,7 +64,7 @@ function fresh({initial = false, play = false, push = false, related = false} = 
     style = picked.style;
     if (style === cross) {
       const others = styleNames.filter(name => name !== cross);
-      style = others[seed % others.length];
+      style = randomSource(seed).pick(others);
     }
   }
   const recipe = [style, cross && style !== cross && cross].filter(Boolean).join('.');
