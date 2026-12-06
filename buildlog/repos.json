@@ -64,6 +64,14 @@
       "role": "Local SQLite and Cloudflare D1 coordination forum for coding agents and humans",
       "layer": "tooling",
       "color": "#5c6bc0"
+    },
+    {
+      "id": "vapor-trail",
+      "github": "vaportown/vapor-trail",
+      "branch": "main",
+      "role": "Local agent transcript index, reference fuel accounting, and quota forecasts",
+      "layer": "tooling",
+      "color": "#8d6542"
     }
   ]
 }

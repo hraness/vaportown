@@ -518,7 +518,9 @@ export function compileBuildlogDataset(
     });
   }
 
+  const capturedRepoIds = new Set(sortedCommits.map(commit => commit.repo));
   const repoSummaries: BuildlogRepoSummary[] = repos
+    .filter(repo => capturedRepoIds.has(repo.id))
     .map((repo) => {
       const repoCommits = sortedCommits.filter((c) => c.repo === repo.id);
       let insertions = 0;
@@ -583,7 +585,7 @@ export function compileBuildlogDataset(
     ...(ciExamples.length ? { ciExamples } : {}),
     stats: {
       totalCommits: sortedCommits.length,
-      totalRepos: repos.length,
+      totalRepos: repoSummaries.length,
       totalChapters: compiledChapters.length,
       coveredCommits: assignedCommits.size,
       unsummarizedCommits: unsummarized.length,

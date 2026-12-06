@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import fc from "fast-check";
 import type { BuildlogPromptEvent, BuildlogTrailCapture, BuildlogTrailReceipt } from "@vaportown/contracts";
+import { compileBuildlogDataset } from "../../packages/domain/src/buildlog.js";
 import { isBuildlogTrailCapture, summarizeBuildlogTrail } from "../../packages/domain/src/buildlog-trail.js";
 
 const digest = "a".repeat(64);
@@ -13,6 +14,11 @@ function capture(rows: readonly BuildlogTrailReceipt[]): BuildlogTrailCapture {
 const attribution = { deliveries: [], verifiedPullRequests: 0, ambiguousPullRequests: 0, unlinkedPullRequests: 0 };
 
 describe("public Trail measurement boundary", () => {
+  it("eligible projects without a captured commit do not change a historical snapshot", () => {
+    const catalog = [{ id: "vapor-trail", github: "vaportown/vapor-trail", branch: "main", layer: "tooling" as const, role: "Trail", color: "#8d6542" }];
+    const chapters = { schemaVersion: 1 as const, meta: { title: "Frozen", subtitle: "", thesis: "", editorialVoice: "", updatedAt: "" }, chapters: [] };
+    assert.deepEqual(compileBuildlogDataset(catalog, [], chapters), compileBuildlogDataset([], [], chapters));
+  });
   it("rejects overflow across otherwise valid receipts, including input plus output", () => {
     const eventList = [event("one"), event("two")];
     const receipt = { promptId: "one", calls: 1, pricedCalls: 0, microfuel: null, workerCalls: 0, tokenRecords: 1,
