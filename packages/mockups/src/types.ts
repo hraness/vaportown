@@ -151,7 +151,14 @@ export interface RexTab {
   readonly active?: boolean | undefined;
 }
 
-export type RexLayout = "single" | "split-v" | "split-3";
+export type RexLayout = "single" | "split-v" | "split-3" | "grid-2x2";
+
+export interface MenubarUsageBar {
+  readonly provider: "claude" | "codex" | "agy";
+  /** Remaining quota 0..100 (drains down and snaps back on account rotation). */
+  readonly remainingPct: number;
+  readonly rotating?: boolean | undefined;
+}
 
 export interface VaporMenubarTask {
   readonly slug: string;
@@ -207,6 +214,10 @@ export interface EvaluatedScene {
   readonly coastalStep?: import("./coastal-story.js").CoastalStep | undefined;
   /** Optional open Vapor macOS menubar popover hovering over Rex */
   readonly menubar?: VaporMenubarState | undefined;
+  /** Optional live-draining subscription quota bars in the macOS menu bar */
+  readonly menubarUsageBars?: readonly MenubarUsageBar[] | undefined;
+  /** Optional exaggerated account-pool badge next to the menu bar usage bars (e.g. "×18") */
+  readonly menubarPoolBadge?: string | undefined;
   /** Optional floating annotation pill (rendered in Z-depth in 3D, overlay in 2D) */
   readonly callout?:
     | {
