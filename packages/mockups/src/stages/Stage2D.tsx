@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { EvaluatedScene, TerminalTheme } from "../types.js";
+import { DesktopCanvas } from "./DesktopCanvas.js";
 import { RexWindow } from "../surfaces/RexWindow.js";
 
 export interface Stage2DProps {
@@ -87,7 +88,11 @@ export function Stage2D({ scene, theme }: Stage2DProps) {
     <div className="vt-mockup-stage-2d" style={backdropStyle}>
       <div className="vt-mockup-stage-2d-frame" style={frameStyle}>
         <div style={innerStyle}>
-          <RexWindow scene={scene} theme={theme} />
+          {scene.menubar || scene.coastalStep ? (
+            <DesktopCanvas scene={scene} theme={theme} />
+          ) : (
+            <RexWindow scene={scene} theme={theme} />
+          )}
         </div>
 
         {callout ? (

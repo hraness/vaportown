@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "@vaportown/phonemock/frame.css";
 
 /**
  * Product pictures on this site are screenshots of the shipping UI, not drawings.
@@ -83,7 +84,7 @@ export function MenuBarPanel({
   );
 }
 
-/** Real Vapor for iOS simulator capture inside a minimal phone bezel. */
+/** Real Vapor for iOS simulator capture inside the Phonemock phone frame. */
 export function PhoneShot({
   name,
   alt,
@@ -94,16 +95,18 @@ export function PhoneShot({
   readonly eager?: boolean;
 }) {
   return (
-    <div className="ps-phone">
-      <img
-        className="ps-phone-img"
-        src={`/product/ios-${name}.webp`}
-        alt={alt}
-        width={260}
-        height={564}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-      />
+    <div className="ps-phone phonemock-frame">
+      <div className="phonemock-frame-body">
+        <img
+          className="ps-phone-img"
+          src={`/product/ios-${name}.webp`}
+          alt={alt}
+          width={260}
+          height={564}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+        />
+      </div>
     </div>
   );
 }

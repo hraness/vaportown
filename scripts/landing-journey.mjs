@@ -17,6 +17,18 @@ async function checkpoint(page, name) {
   await page.screenshot({ path: join(output, name), fullPage: true });
 }
 
+async function roundedMenuBars(page) {
+  await page.locator(".sl-desktop > .sl-menubar").first().waitFor({ state: "attached" });
+  const bars = await page.locator(".sl-desktop > .sl-menubar").evaluateAll(elements =>
+    elements.map(bar => {
+      const chrome = getComputedStyle(bar);
+      return chrome.borderTopLeftRadius === getComputedStyle(bar.parentElement).borderTopLeftRadius
+        && chrome.borderTopRightRadius === chrome.borderTopLeftRadius
+        && chrome.clipPath.startsWith("inset(");
+    }));
+  assert.ok(bars.length && bars.every(Boolean), "Every menu bar must clip its own glass to the desktop radius.");
+}
+
 async function fits(page) {
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.evaluate(() =>
@@ -51,15 +63,9 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(origin);
   await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar." }).waitFor();
-  const heroShot = page.getByRole("img", { name: /^The Vapor menu/ }).first();
-  await heroShot.waitFor();
-  // Both the Mac menu panel (2x 792px) and the iOS companion (2x 520px) must decode in the hero.
-  await page.waitForFunction(() => {
-    const panel = document.querySelector("img.ps-panel");
-    const phone = document.querySelector("img.ps-phone-img");
-    return panel && panel.complete && panel.naturalWidth === 792 &&
-      phone && phone.complete && phone.naturalWidth === 520;
-  });
+  const demo = page.locator(".ps-coastal-demo");
+  await demo.getByRole("button", { name: "Sign in", exact: true }).click();
+  await demo.getByRole("img", { name: /iPhone notification asking you to sign in/ }).waitFor();
   await fits(page);
   await checkpoint(page, "00-home.png");
 
@@ -80,12 +86,14 @@ try {
   assert.match(tunnel, /export VAPOR_DAEMON_URL=http:\/\/127\.0\.0\.1:17845/);
   assert.ok(!tunnel.includes("$ "), "Copied commands include a shell prompt.");
   await fits(page);
+  await roundedMenuBars(page);
   await checkpoint(page, "01-cli.png");
 
   // The App page: real Mac + iOS screenshots, routing rules, a routing plugin.
   await page.getByRole("link", { name: "The app", exact: true }).first().click();
   await page.waitForURL("**/app");
   await page.getByRole("heading", { level: 1, name: "Your coding agents, one keystroke from anywhere." }).waitFor();
+  await roundedMenuBars(page);
   const shots = page.locator("img.ps-panel");
   assert.ok(await shots.count() >= 8, "The Mac app tour must show every screen of the menu.");
   assert.ok(await page.locator("img.ps-phone-img").count() >= 3, "The App page must showcase both the hero and tour iOS screens.");
@@ -167,7 +175,11 @@ try {
       await fits(page);
       await checkpoint(page, "06-mac-app-phone.png");
     }
-    if (path === "/") await checkpoint(page, "07-home-phone.png");
+    if (path === "/") {
+      await demo.getByRole("button", { name: "Dispatch", exact: true }).click();
+      await fits(page);
+      await checkpoint(page, "07-home-phone.png");
+    }
     if (path === "/browser") await checkpoint(page, "08-browser-phone.png");
   }
   assert.deepEqual(errors, [], "Uncaught page errors.");

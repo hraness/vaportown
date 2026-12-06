@@ -129,18 +129,18 @@ describe("timeline helpers", () => {
 });
 
 describe("SCENARIOS", () => {
-  it("exposes all 3 scenarios and falls back to DEFAULT_SCENARIO_ID", () => {
-    assert.equal(SCENARIOS.length, 3);
+  it("exposes the four scenarios and falls back to DEFAULT_SCENARIO_ID", () => {
+    assert.equal(SCENARIOS.length, 4);
     assert.equal(DEFAULT_SCENARIO_ID, "in-place-rotation");
     assert.deepEqual(
       SCENARIOS.map((s) => s.id),
-      ["in-place-rotation", "codex-reset-claim", "multi-agent-fleet"],
+      ["in-place-rotation", "codex-reset-claim", "multi-agent-fleet", "coastal-handoff"],
     );
     assert.equal(getScenarioById("codex-reset-claim").durationMs, 10000);
     assert.equal(getScenarioById("unknown").id, DEFAULT_SCENARIO_ID);
   });
 
-  it("is 100% deterministic across sampled timestamps for all 3 scenarios", () => {
+  it("is 100% deterministic across sampled timestamps for all scenarios", () => {
     for (const scenario of SCENARIOS) {
       const timestamps = [0, 1500, 4500, 8000, scenario.durationMs];
       for (const t of timestamps) {
