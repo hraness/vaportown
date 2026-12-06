@@ -1004,7 +1004,7 @@ export class UserPoolDO {
     return first.done ? null : first.value;
   }
 
-  private async dispatchRegistryOrIcon(
+  private async dispatchToAuthorizedHost(
     accountId: string, hostId: string, method: string, path: string, body: unknown,
   ): Promise<Response> {
     const host = this.hosts.get(hostId);
@@ -1367,7 +1367,7 @@ export class UserPoolDO {
       const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
       const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (method === "GET" && selectedHost && iconMatch) {
-        const reply = await this.dispatchRegistryOrIcon(accountId, selectedHost, "GET", `/v1/blobs/${iconMatch[1]}`, null);
+        const reply = await this.dispatchToAuthorizedHost(accountId, selectedHost, "GET", `/v1/blobs/${iconMatch[1]}`, null);
         if (!reply.ok) return reply;
         const payload = asObj(await reply.json());
         const encoded = payload?.["png_base64"];
@@ -1617,17 +1617,57 @@ export class UserPoolDO {
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    if (relaySubPath === "/v1/ui/session-visuals" || relaySubPath === "/v1/ui/session-slots") {
+      if (method !== "POST") return jsonResponse({ error: "Session projections require POST" }, 405);
+      const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+      if (!this.accountId || !hostId) return jsonResponse({ error: "Select a session host" }, 400);
+      const bytes = await readLimitedBody(request, 65536);
+      if (!bytes) return jsonResponse({ error: "Session projection exceeds 64 KiB" }, 413);
+      let input: unknown;
+      try { input = JSON.parse(new TextDecoder().decode(bytes)); } catch { return jsonResponse({ error: "Invalid JSON" }, 400); }
+      const legacy = relaySubPath === "/v1/ui/session-visuals";
+      const payload = asObj(input);
+      const ids = legacy ? input : payload?.["ids"];
+      const slots = payload?.["slots"];
+      if (!Array.isArray(ids) || ids.length > 128 || !ids.every(id => typeof id === "string" && id.length > 0 && id.length <= 512) ||
+          (!legacy && (!payload || Object.keys(payload).some(k => k !== "ids" && k !== "slots") || !Array.isArray(slots) ||
+           slots.length === 0 || slots.length > 24 || !slots.every(slot => typeof slot === "string" && slot.length <= 96 &&
+             /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(slot))))) {
+        return jsonResponse({ error: "Invalid session projection" }, 400);
+      }
+      return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, input);
+    }
     if (relaySubPath === "/v1/registry" || relaySubPath.startsWith("/v1/registry/")) {
       const list = method === "GET" && relaySubPath === "/v1/registry";
       const preview = method === "POST" && relaySubPath === "/v1/registry/preview";
       const install = method === "POST" && relaySubPath === "/v1/registry/install";
-      if (!list && !preview && !install) return jsonResponse({ error: "Unknown registry endpoint" }, 404);
+      const artifact = method === "GET" && /^\/v1\/registry\/blobs\/([0-9a-f]{64})\.vpkg$/.exec(relaySubPath);
+      if (!list && !preview && !install && !artifact) return jsonResponse({ error: "Unknown registry endpoint" }, 404);
       if (!this.accountId || !await this.syncAuthorized(this.accountId)) {
         return jsonResponse({ error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
       }
       const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (!hostId) return jsonResponse({ error: "Select a registry host" }, 400);
-      if (list) return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, null);
+      if (artifact) {
+        const reply = await this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, null);
+        if (!reply.ok) return reply;
+        const pkg = asObj(await reply.json());
+        const data = pkg?.["data"];
+        const size = pkg?.["bytes"];
+        const publisher = pkg?.["publisher"];
+        if (!pkg || pkg["encoding"] !== "base64" || pkg["sha256"] !== artifact[1] || typeof publisher !== "string" ||
+            !isValidSha256Hex(publisher) || typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > 524288 ||
+            typeof data !== "string" || data.length !== 4 * Math.ceil(size / 3)) return jsonResponse({ error: "Invalid package response" }, 502);
+        try {
+          const bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+          const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2, "0")).join("");
+          if (bytes.length === size && digest === artifact[1]) {
+            return jsonResponse({ sha256: digest, bytes: size, publisher, encoding: "base64", data });
+          }
+        } catch { /* An invalid encoding fails closed below. */ }
+        return jsonResponse({ error: "Invalid package bytes" }, 502);
+      }
+      if (list) return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, null);
       const encoded = await readLimitedBody(request, 4096);
       if (!encoded) return jsonResponse({ error: "Registry request exceeds 4 KiB" }, 413);
       let input: Record<string, unknown> | null;
@@ -1635,14 +1675,14 @@ export class UserPoolDO {
       catch { input = null; }
       const allowed = install ? ["id", "version", "sha256", "approval_token", "approve_permissions"] : ["id", "version", "sha256"];
       if (!input || Object.keys(input).some(key => !allowed.includes(key)) ||
-          typeof input["id"] !== "string" || !/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(input["id"]) ||
-          typeof input["version"] !== "string" || !/^\d+\.\d+\.\d+$/.test(input["version"]) ||
+          typeof input["id"] !== "string" || !/^[!-~]{1,128}$/.test(input["id"]) ||
+          typeof input["version"] !== "string" || !/^[!-~]{1,64}$/.test(input["version"]) ||
           typeof input["sha256"] !== "string" || !/^[0-9a-f]{64}$/.test(input["sha256"]) ||
           (install && (input["approve_permissions"] !== true || typeof input["approval_token"] !== "string" ||
                        !input["approval_token"].length || input["approval_token"].length > 512))) {
         return jsonResponse({ error: "Invalid registry request" }, 400);
       }
-      return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, input);
+      return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, input);
     }
     const rpcPath = url.searchParams.get("force") === "true" ? `${relaySubPath}?force=true` : relaySubPath;
 

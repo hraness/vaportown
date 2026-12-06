@@ -80,7 +80,7 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     assert.equal((await request(registry + "/preview?host_id=mac1", "phone-token", rpcBody({ ...selection, host_id: "mac2" }))).status, 400);
     assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(selection))).status, 400);
     const approved = { ...selection, approve_permissions: true, approval_token: "reviewed-preview" };
-    const stages = [["", null], ["/preview", selection], ["/install", approved]] as const;
+    const stages = [["", null], ["/preview", selection], ["/preview", { ...selection, id: "example/page", version: "1.0.0-beta.1" }], ["/install", { ...approved, id: "example/page" }], ["/install", approved]] as const;
     for (const [stage, payload] of stages) {
       const incoming = messageWhere(agent, event => event.type === "rpc_request");
       const loading = request(registry + stage + "?host_id=mac1", "phone-token", payload ? rpcBody(payload) : {});
@@ -90,6 +90,36 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: { ok: true } }));
       assert.equal((await loading).status, 200);
     }
+    const blobRoute = registry + "/blobs/" + digest + ".vpkg";
+    assert.equal((await request(blobRoute)).status, 400);
+    assert.equal((await request(blobRoute + "?host_id=unknown")).status, 503);
+    const bundle = { sha256: digest, bytes: bytes.length, publisher: "a".repeat(64), encoding: "base64", data: Buffer.from(bytes).toString("base64") };
+    for (const [candidate, expected] of [[bundle, 200], [{ ...bundle, data: "a".repeat(bundle.data.length) }, 502], [{ ...bundle, bytes: 524289 }, 502]] as const) {
+      const arriving = messageWhere(agent, evt => evt.type === "rpc_request");
+      const loading = request(blobRoute + "?host_id=mac1");
+      const msg = await arriving;
+      assert.equal(msg.path, "/v1/registry/blobs/" + digest + ".vpkg");
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: msg.request_id, status: 200, body: candidate }));
+      const response = await loading;
+      assert.equal(response.status, expected);
+      if (expected === 200) assert.deepEqual(await response.json(), bundle);
+    }
+    for (const [route, body] of [["session-visuals", ["id"]], ["session-slots", { ids: ["id"], slots: ["session.row.title"] }]] as const) {
+      const path = "/api/relay/v1/ui/" + route;
+      assert.equal((await request(path, "phone-token", rpcBody(body))).status, 400);
+      assert.equal((await request(path + "?host_id=offline", "phone-token", rpcBody(body))).status, 503);
+      const message = messageWhere(agent, event => event.type === "rpc_request");
+      const loading = request(path + "?host_id=mac1", "phone-token", rpcBody(body));
+      const cmd = await message;
+      assert.equal(cmd.path, "/v1/ui/" + route);
+      assert.deepEqual(cmd.body, body);
+      const projection = { id: { "session.row.title": { kind: "badge_pill", label: "Work", accent_hex: "#e85d2a" } } };
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: cmd.request_id, status: 200, body: projection }));
+      assert.deepEqual(await (await loading).json(), projection);
+    }
+    const slotsPath = "/api/relay/v1/ui/session-slots?host_id=mac1";
+    assert.equal((await request(slotsPath, "phone-token", rpcBody({ ids: [], slots: ["*"] }))).status, 400);
+    assert.equal((await request(slotsPath, "phone-token", rpcBody({ ids: Array(129).fill("id"), slots: ["session.row.meta"] }))).status, 400);
     let forwardedAfterDowngrade = false;
     agent.addEventListener("message", (event: MessageEvent) => {
       if (JSON.parse(String(event.data)).type === "rpc_request") forwardedAfterDowngrade = true;
