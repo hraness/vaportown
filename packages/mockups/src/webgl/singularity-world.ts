@@ -7,9 +7,11 @@
  * first-paint bundle budgets remain completely unaffected.
  */
 import * as THREE from "three";
+import type { EvaluatedScene } from "../types.js";
 import { createPropLightUniforms, updatePropLight } from "./prop-lighting.js";
 import type { SeascapeState } from "./seascape-sim.js";
 import { buildSingularityArchitecture } from "./singularity-architecture.js";
+import { buildSingularityRexScene } from "./singularity-rex.js";
 import {
   paintMacBookSingularityOverlay,
   paintPhoneSingularityOverlay,
@@ -52,6 +54,7 @@ export interface SingularityHudSnapshot {
 export interface SingularityWorldAssembly {
   readonly group: THREE.Group;
   update(dtSec: number, elapsedSec: number, seascape: SeascapeState): boolean;
+  rexScene(elapsedSec: number): EvaluatedScene;
   paintMacBook(ctx: CanvasRenderingContext2D, elapsedSec: number): void;
   paintPhone(ctx: CanvasRenderingContext2D, width: number, height: number): void;
   revisionKey(): string;
@@ -148,6 +151,7 @@ export function buildSingularityWorld(
 
   let lastElapsedSec = 0;
   let lastNightFactor = 0;
+  let lastBarTick = -1;
 
   // Apply initial build weights so the very first frame after load reflects saved progress.
   architecture.update(0, currentView.buildWeights, 0);
@@ -182,9 +186,18 @@ export function buildSingularityWorld(
       architecture.update(elapsedSec, currentView.buildWeights, seascape.nightFactor);
       traffic.update(elapsedSec, currentView.buildWeights, seascape.nightFactor);
 
-      const changed = dirty || currentView.revisionKey !== prevRev;
+      // Tick ~3 Hz so live-draining subscription quota bars in the menu bar stay smooth.
+      const barTick = Math.floor(elapsedSec * 3);
+      const barTicked = barTick !== lastBarTick;
+      lastBarTick = barTick;
+
+      const changed = dirty || barTicked || currentView.revisionKey !== prevRev;
       dirty = false;
       return changed;
+    },
+
+    rexScene(elapsedSec: number): EvaluatedScene {
+      return buildSingularityRexScene(currentView, elapsedSec);
     },
 
     paintMacBook(ctx: CanvasRenderingContext2D, elapsedSec: number): void {
@@ -196,7 +209,7 @@ export function buildSingularityWorld(
     },
 
     revisionKey(): string {
-      return currentView.revisionKey;
+      return `${currentView.revisionKey}:b${Math.floor(lastElapsedSec * 3)}`;
     },
 
     hudSnapshot(): SingularityHudSnapshot {

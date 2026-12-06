@@ -918,7 +918,11 @@ export function StageWebGL({
         });
     };
 
-    const glassWorldPos = new THREE.Vector3(-1.94, 0.42, -0.15);
+    const glassWorldPos = new THREE.Vector3(
+      deskPhone ? -2.18 : -1.94,
+      0.42,
+      deskPhone ? 0.55 : -0.15,
+    );
 
     // ---- The spyglass ---------------------------------------------------------
     // A closer look at Vapor Town: the camera lifts a little, turns to the town
@@ -1302,7 +1306,7 @@ export function StageWebGL({
       lastTextureUploadMs = nowMs;
       if (singularityWorld) {
         const sw = singularityWorld;
-        renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme, true, (ctx) =>
+        renderSceneToCanvas(offscreenCanvas, sw.rexScene(elapsedSec), nextTheme, true, (ctx) =>
           sw.paintMacBook(ctx, elapsedSec),
         );
         deskPhone?.paintOverlay(sRev, (ctx, w, h) => sw.paintPhone(ctx, w, h));
@@ -1743,7 +1747,7 @@ export function StageWebGL({
       if (disposed) return;
 
       glass = buildGlassWithCaustics(keyDirVec, qualityTier);
-      glass.group.position.set(deskPhone ? -3.24 : -1.94, 0, -0.15);
+      glass.group.position.set(deskPhone ? -2.18 : -1.94, 0, deskPhone ? 0.55 : -0.15);
       threeScene.add(glass.group);
 
       if (!softwareRenderer) {
@@ -2505,18 +2509,20 @@ export function StageWebGL({
               top: compactHud ? "10px" : "12px",
               zIndex: 5,
               display: "flex",
+              flexWrap: "wrap",
               alignItems: "center",
-              gap: "4px",
-              maxWidth: compactHud ? "calc(100vw - 20px)" : "min(560px, calc(100vw - 28px))",
-              padding: "4px 6px",
-              borderRadius: "9999px",
+              justifyContent: "flex-end",
+              gap: "4px 6px",
+              maxWidth: compactHud ? "calc(100vw - 20px)" : "min(760px, calc(100vw - 28px))",
+              padding: "5px 8px",
+              borderRadius: "16px",
               border: "1px solid rgba(246, 196, 106, 0.34)",
               backgroundColor: "rgba(13, 16, 23, 0.88)",
               backdropFilter: "blur(10px)",
               boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
               color: "#f3ead8",
               fontSize: "11px",
-              lineHeight: 1.3,
+              lineHeight: 1.35,
               pointerEvents: "auto",
             }}
           >
@@ -2535,12 +2541,10 @@ export function StageWebGL({
               <span
                 style={{
                   color: "#dce6f5",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  maxWidth: "230px",
+                  whiteSpace: "normal",
+                  overflowWrap: "anywhere",
+                  maxWidth: "430px",
                 }}
-                title={singularityHud.humanPrompt}
               >
                 {singularityHud.completed
                   ? "Singularity complete · getting a sandwich"

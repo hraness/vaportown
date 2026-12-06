@@ -8,6 +8,7 @@ import type {
   ClaudeTuiState,
   CodexTuiState,
   EvaluatedScene,
+  MenubarUsageBar,
   PaneTuiState,
   RexPane,
   RexTab,
@@ -650,6 +651,8 @@ function drawMacMenuBarAndNotch(
   theme: TerminalTheme,
   menubarOpen: boolean,
   frontApp: string,
+  usageBars?: readonly MenubarUsageBar[],
+  poolBadge?: string,
 ): number {
   const isDark = theme.mode === "dark";
 
@@ -732,17 +735,18 @@ function drawMacMenuBarAndNotch(
   ctx.fill();
   ctx.restore();
 
-  // Right: Wi-Fi + Battery 87% + Fri Dec 4  4:37 PM
-  const timeText = "Fri Dec 4  4:37 PM";
+  // Right: Wi-Fi + Battery 87% + Clock (padded generously from rounded bezel corner)
+  const hasUsageBars = Boolean(usageBars && usageBars.length > 0);
+  const timeText = hasUsageBars ? "4:37 PM" : "Fri Dec 4  4:37 PM";
   ctx.font = monoFont(10.5, 500);
   ctx.fillStyle = textColor;
   ctx.textBaseline = "middle";
   const timeW = ctx.measureText(timeText).width;
-  const timeX = LOGICAL_WIDTH - timeW - 14;
+  const timeX = LOGICAL_WIDTH - timeW - 24;
   ctx.fillText(timeText, timeX, midY);
 
   // Battery icon + 87%
-  const batX = timeX - 33;
+  const batX = timeX - 31;
   drawBatteryIcon(
     ctx,
     batX,
@@ -759,13 +763,13 @@ function drawMacMenuBarAndNotch(
   ctx.fillText(pctText, pctX, midY);
 
   // Wi-Fi icon
-  const wifiX = pctX - 18;
+  const wifiX = pctX - 17;
   drawWifiIcon(ctx, wifiX, midY - 0.5, textColor);
 
   // Vapor menubar tray icon (highlighted when the Vapor menubar popover is open)
   const vaporPillW = 30;
   const vaporPillH = 18;
-  const vaporPillX = wifiX - vaporPillW - 14;
+  const vaporPillX = wifiX - vaporPillW - 12;
   const vaporPillY = (MENU_BAR_H - vaporPillH) / 2;
   if (menubarOpen) {
     fillRoundRect(
@@ -783,6 +787,95 @@ function drawMacMenuBarAndNotch(
   ctx.textBaseline = "middle";
   ctx.fillText("◈", vaporPillX + 6, midY);
   drawStatusDot(ctx, vaporPillX + 22, midY, 2.3, "#34d399", false);
+
+  // Live-draining subscription quota bars packed between the camera notch and Vapor tray icon
+  if (hasUsageBars && usageBars) {
+    const notchRightX = (LOGICAL_WIDTH + NOTCH_W) / 2 + 10;
+    let rightEdge = vaporPillX - 8;
+
+    if (poolBadge) {
+      ctx.font = monoFont(9, 700);
+      const badgeW = ctx.measureText(poolBadge).width + 10;
+      const badgeX = rightEdge - badgeW;
+      if (badgeX > notchRightX + 24) {
+        fillRoundRect(
+          ctx,
+          badgeX,
+          midY - 7,
+          badgeW,
+          14,
+          4,
+          isDark ? "rgba(246, 196, 106, 0.18)" : "rgba(217, 119, 6, 0.14)",
+        );
+        strokeRoundRect(
+          ctx,
+          badgeX,
+          midY - 7,
+          badgeW,
+          14,
+          4,
+          isDark ? "rgba(246, 196, 106, 0.45)" : "rgba(217, 119, 6, 0.35)",
+          0.75,
+        );
+        ctx.fillStyle = isDark ? "#fcd34d" : "#b45309";
+        ctx.fillText(poolBadge, badgeX + 5, midY + 0.5);
+        rightEdge = badgeX - 6;
+      }
+    }
+
+    const availW = Math.max(0, rightEdge - notchRightX);
+    const barGap = 4;
+    const barW = Math.min(18, Math.max(10, Math.floor((availW - barGap * (usageBars.length - 1)) / Math.max(1, usageBars.length))));
+    const barH = 10;
+    const barY = midY - barH / 2;
+    const maxVisible = Math.max(1, Math.floor((availW + barGap) / (barW + barGap)));
+    const visibleCount = Math.min(usageBars.length, maxVisible);
+    const totalBarsW = visibleCount * barW + (visibleCount - 1) * barGap;
+    let bx = rightEdge - totalBarsW;
+
+    for (let i = 0; i < visibleCount; i += 1) {
+      const bar = usageBars[i];
+      if (!bar) continue;
+      const pct = clamp(bar.remainingPct / 100, 0, 1);
+      const baseColor = providerColor(bar.provider, theme);
+      const fillColor = bar.rotating
+        ? "#fde68a"
+        : pct < 0.18
+          ? theme.err
+          : pct < 0.38
+            ? theme.warn
+            : baseColor;
+
+      // Track
+      fillRoundRect(
+        ctx,
+        bx,
+        barY,
+        barW,
+        barH,
+        2.5,
+        isDark ? "rgba(255, 255, 255, 0.11)" : "rgba(15, 23, 42, 0.12)",
+      );
+      // Remaining quota fill (drains right-to-left)
+      const innerW = Math.max(pct > 0.01 ? 1.5 : 0, (barW - 2) * pct);
+      if (innerW > 0) {
+        fillRoundRect(ctx, bx + 1, barY + 1, innerW, barH - 2, 1.8, fillColor);
+      }
+      strokeRoundRect(
+        ctx,
+        bx,
+        barY,
+        barW,
+        barH,
+        2.5,
+        bar.rotating
+          ? "rgba(253, 230, 138, 0.85)"
+          : hexToRgba(baseColor, isDark ? 0.55 : 0.45),
+        0.75,
+      );
+      bx += barW + barGap;
+    }
+  }
 
   return vaporPillX + vaporPillW / 2;
 }
@@ -1438,6 +1531,21 @@ function computePaneRects(scene: EvaluatedScene, content: Rect): Rect[] {
       rects.push({ x, y: content.y, w, h: content.h });
     }
     return rects;
+  }
+
+  if (scene.layout === "grid-2x2" && count >= 4) {
+    const leftW = Math.floor((content.w - divider) * 0.5);
+    const rightW = content.w - divider - leftW;
+    const rightX = content.x + leftW + divider;
+    const topH = Math.floor((content.h - divider) * 0.5);
+    const botH = content.h - divider - topH;
+    const botY = content.y + topH + divider;
+    return [
+      { x: content.x, y: content.y, w: leftW, h: topH },
+      { x: rightX, y: content.y, w: rightW, h: topH },
+      { x: content.x, y: botY, w: leftW, h: botH },
+      { x: rightX, y: botY, w: rightW, h: botH },
+    ];
   }
 
   // split-3: primary left pane (~54%) + stacked top-right & bottom-right panes
@@ -2681,7 +2789,14 @@ export function renderSceneToCanvas(
   drawMacWallpaper(ctx, theme);
   const step = scene.coastalStep;
   const browserInFront = step && step.id !== "dispatch" && step.id !== "done";
-  const vaporTrayX = drawMacMenuBarAndNotch(ctx, theme, Boolean(scene.menubar), browserInFront ? "Vapor Browser" : "Rex");
+  const vaporTrayX = drawMacMenuBarAndNotch(
+    ctx,
+    theme,
+    Boolean(scene.menubar),
+    browserInFront ? "Vapor Browser" : "Rex",
+    scene.menubarUsageBars,
+    scene.menubarPoolBadge,
+  );
 
   // 2. Full-width Rex Window cleanly filling below the menu bar (14px rounded corners)
   const winRect: Rect = {
