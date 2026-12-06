@@ -72,7 +72,7 @@ function fresh({initial = false, play = false, push = false, related = false} = 
     ? generateForContext(djContext(text, performance_, playback.time), options)
     : generate(options);
   if (play && playback.playing) {
-    const answer = dj.queue(score, recipe, 'Generator');
+    const answer = dj.queue(score, recipe, 'Generator', initial);
     if (answer.status !== 'queued') say(answer.reason);
     return;
   }
@@ -124,8 +124,10 @@ function open(next, {push = false, play = false, recipe = '', syncControls = tru
   $('key-rev').textContent = 'reverb smoke: ' + (buses.space?.type ?? 'hall');
   $('key-echo').textContent = 'echo repeats: ' + ({'4': 'quarter', '8': 'eighth', '8d': 'dotted eighth', '16': 'sixteenth', '4d': 'dotted quarter', '8t': 'eighth triplet', '4t': 'quarter triplet', '2': 'half'}[buses.echo?.time] ?? buses.echo?.time ?? 'eighth');
   drawParts(); drawTimeline();
-  if (!editing || !sourceEditor.enhanced) showWarnings(result.warnings);
-  if (!keepDraft) sourceEditor.setSource(asLines(text), !editing);
+  if (!keepDraft) {
+    if (!editing || !sourceEditor.enhanced) showWarnings(result.warnings);
+    sourceEditor.setSource(asLines(text), !editing);
+  }
   fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length);
   if (track.auto?.some(p => p.name === 'off')) setAuto(false, false);
@@ -475,7 +477,7 @@ function start() {
     current: () => ({score: text, title: track?.title, performance: performance_, recipe: mix, now: $('now').textContent}),
     switchTo: next => {
       library.heard();
-      open(next.score, {push: true, recipe: next.recipe, mixed: next.result});
+      open(next.score, {push: true, recipe: next.recipe, mixed: next.result, syncControls: next.syncControls});
       library.heard();
       if (next.author === 'Generator') live.generated(track, performance_, mixLabel(mix));
     },

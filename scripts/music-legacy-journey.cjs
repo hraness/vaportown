@@ -344,6 +344,13 @@ async function run() {
       await guide.goto(base + '/music/docs');
       await guide.locator('#try-play').click();
       await guide.getByRole('status').getByText('Pause the music in your other tab to play this example.').waitFor();
+      assert.ok(await guide.evaluate(() => {
+        const analyser = window.musicAnalyser;
+        if (!analyser) return true;
+        const pcm = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(pcm);
+        return pcm.every(value => Math.abs(value) < .00001);
+      }), 'The refused example has no audible samples.');
       assert.equal(await page.locator('#field').getAttribute('data-playing'), 'true', 'The signed desk keeps playing when its tab loses focus.');
       await image(guide, '01b-guide-audio-owner.png');
       await tap(page, 'play');

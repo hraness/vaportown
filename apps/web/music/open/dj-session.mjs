@@ -118,7 +118,7 @@ export function createDjSession({getContext, accept, styleNames = [], browser = 
       const pair = mix.split('.', 3);
       if (pair.length > 2 || !pair.every(style => styleNames.includes(style))) return false;
     }
-    return request && (request.version === undefined || request.version === 1) &&
+    return request.version === 1 &&
       typeof request.sessionId === 'string' && idPattern.test(request.sessionId) &&
       typeof request.requestId === 'string' && idPattern.test(request.requestId) &&
       typeof request.score === 'string' && request.score.length > 0 && request.score.length <= 16384;
@@ -185,7 +185,7 @@ export function createDjSession({getContext, accept, styleNames = [], browser = 
     async submit(request) {
       if (!validSubmission(request)) return {status: 'rejected', reason: 'invalid-request'};
       const {sessionId, requestId, score, mix} = request;
-      const reply = await ask('submit', {sessionId, requestId, score, mix});
+      const reply = await ask('submit', {version: 1, sessionId, requestId, score, mix});
       return {...reply, sessionId, requestId};
     },
     close() {

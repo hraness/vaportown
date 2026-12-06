@@ -12,6 +12,14 @@ function profile(seed: number, useStorage = false) {
   const documents = new Set<ReturnType<typeof tab>>();
   const stored = new Map<string, string>();
   let holder = '', serial = 0, dropReplies = false;
+  let now = 0, nextTimer = 0;
+  const timers = new Map<number, {at: number; run: () => void}>();
+  function advance(ms: number) {
+    now += ms;
+    for (const [id, timer] of timers) {
+      if (timer.at <= now) { timers.delete(id); timer.run(); }
+    }
+  }
 
   class Channel {
     onmessage?: (event: {data: Packet}) => void;
@@ -41,7 +49,12 @@ function profile(seed: number, useStorage = false) {
     const doc = Object.assign(events, {
       BroadcastChannel: useStorage ? undefined : Channel,
       crypto: {randomUUID: () => 'uuid-' + ++serial},
-      setTimeout, clearTimeout,
+      setTimeout(run: () => void, delay: number) {
+        const id = ++nextTimer;
+        timers.set(id, {at: now + delay, run});
+        return id;
+      },
+      clearTimeout(id: number) { timers.delete(id); },
       localStorage: {
         setItem(key: string, value: string) { stored.set(key, value); sendStorage(key, value); },
         removeItem(key: string) { stored.delete(key); sendStorage(key, null); },
@@ -62,7 +75,7 @@ function profile(seed: number, useStorage = false) {
     documents.add(doc);
     return doc;
   }
-  return {tab, stored, random, dropReplies(on: boolean) { dropReplies = on; }};
+  return {tab, stored, random, advance, dropReplies(on: boolean) { dropReplies = on; }};
 }
 
 async function simulate(seed: number, storage: boolean) {
@@ -93,7 +106,7 @@ async function simulate(seed: number, storage: boolean) {
       browsers[first].dispatchEvent(new Event('blur'));
       const discovery = await guest.context();
       assert.deepEqual(discovery.context, {score: 'source-' + first, sessionId: id});
-      const request = {sessionId: id, requestId: 'agent-1', score: 'v19.Next/tempo=120'};
+      const request = {version: 1, sessionId: id, requestId: 'agent-1', score: 'v19.Next/tempo=120'};
       const [one, duplicate] = await Promise.all([guest.submit(request), desks[order[2]].submit(request)]);
       assert.equal(one.status, 'queued');
       assert.deepEqual(duplicate, one);
@@ -132,9 +145,14 @@ test('unconfirmed submissions use the same receipt after retry, and idle pending
     const claimed = owner.claim();
     assert.equal((await cancelled).reason, 'claim-cancelled');
     const {sessionId} = await claimed;
-    const request = {sessionId, requestId: 'request', score: 'v19.Test'};
+    const request = {version: 1, sessionId, requestId: 'request', score: 'v19.Test'};
+    assert.equal((await remote.submit({...request, version: undefined})).reason, 'invalid-request');
+    assert.equal((await remote.submit({...request, version: 2})).reason, 'invalid-request');
     world.dropReplies(true);
-    assert.equal((await remote.submit(request)).reason, 'receipt-timeout');
+    const lostReceipt = remote.submit(request);
+    await tick();
+    world.advance(21);
+    assert.equal((await lostReceipt).reason, 'receipt-timeout');
     world.dropReplies(false);
     assert.equal((await remote.submit(request)).count, 1);
     assert.equal(calls, 1);
@@ -154,7 +172,7 @@ test('without a wire local locked playback works, and an unavailable lock never 
     const {sessionId} = await local.claim();
     assert.ok(sessionId);
     assert.equal((await local.context()).context.score, 'solo');
-    assert.equal((await local.submit({sessionId, requestId: 'r', score: 'x'})).reason, 'no-transition-deck');
+    assert.equal((await local.submit({version: 1, sessionId, requestId: 'r', score: 'x'})).reason, 'no-transition-deck');
   } finally { local.close(); }
   Object.assign(browser, {navigator: {}});
   const unavailable = createDjSession({browser});

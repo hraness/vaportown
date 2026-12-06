@@ -7,6 +7,12 @@ import {styleNames} from '../compose/styles.mjs';
 
 const $ = id => document.getElementById(id);
 const refusal = reason => ({status: 'rejected', reason});
+function rejection(reason) {
+  if (reason === 'request-id-conflict') return 'Use a new request ID for a different score.';
+  if (reason === 'no-transition-deck') return 'Start a set in the main music player to receive a track.';
+  if (reason === 'invalid-request') return 'Check the score and session in the agent brief.';
+  return reason || 'The playing tab declined this score.';
+}
 const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 
 export function createDjDesk({playback, current, switchTo, generate, announce}) {
@@ -19,14 +25,14 @@ export function createDjDesk({playback, current, switchTo, generate, announce}) 
       upNext: pending ? {title: pending.title, phase: pending.phase, strategy: pending.plan.strategy} : null,
       skill: new URL('/music/skill.md', location.origin).href};
   };
-  const session = createDjSession({styleNames, getContext, accept: request => queue(request.score, request.mix, 'Agent')});
+  const session = createDjSession({styleNames, getContext, accept: request => queue(request.score, request.mix, 'Submission')});
   function receipt(message) {
     lastReceipt = message;
     $('dj-receipt').textContent = message;
     announce(message);
   }
 
-  function queue(score, recipe, author) {
+  function queue(score, recipe, author, syncControls = true) {
     if (!playback.playing) return refusal('Start playback before submitting a track.');
     if (pending) return refusal('A track is already on deck. Submit a new request after it plays.');
     let result, plan;
@@ -36,7 +42,7 @@ export function createDjDesk({playback, current, switchTo, generate, announce}) 
       if (!result.performance.events.length) return refusal('The submitted score has no playable notes.');
       plan = planTransition(current().performance, result.performance, {at: playback.time});
     } catch (error) { return refusal(error.message); }
-    const next = {score, recipe, author, result, plan, phase: 'preparing', title: result.track.title || 'Untitled'};
+    const next = {score, recipe, author, syncControls, result, plan, phase: 'preparing', title: result.track.title || 'Untitled'};
     pending = next;
     lastReceipt = '';
     try {
@@ -66,7 +72,7 @@ export function createDjDesk({playback, current, switchTo, generate, announce}) 
       const next = pending;
       pending = null;
       switchTo(next);
-      receipt('Now playing ' + next.title);
+      receipt('Mixed in ' + next.title + '. ' + next.plan.reason + '.');
     } else if (phase === 'cancelled' || phase === 'failed') {
       pending = null;
       receipt(phase === 'cancelled' ? 'Queued mix cancelled.' : (event.message || event.reason || 'The next score could not be cued.'));
@@ -107,7 +113,7 @@ export function createDjDesk({playback, current, switchTo, generate, announce}) 
     const ack = await session.submit(request);
     receipt(ack.status === 'queued' ? 'Queued ' + (ack.title || 'score') + ' in the playing tab.'
       : ack.status === 'stale' ? 'That set has ended. Press Play to start this score here.'
-      : ack.status === 'rejected' ? 'Score declined. ' + (ack.reason || '')
+      : ack.status === 'rejected' ? rejection(ack.reason)
       : 'No receipt from the playing tab. Reopen the submission link to retry.');
     return ack;
   }
@@ -156,7 +162,7 @@ export function receiveSubmission(url) {
     result.dataset.status = ack.status;
     if (ack.status === 'queued') result.textContent = 'Queued ' + (ack.title || 'the score') + ' in the playing tab.';
     else if (ack.status === 'stale' || ack.status === 'idle') result.textContent = 'That listening session has ended. Copy a fresh agent brief from the playing tab.';
-    else if (ack.status === 'rejected') result.textContent = ack.reason || 'The playing tab declined this score.';
+    else if (ack.status === 'rejected') result.textContent = rejection(ack.reason);
     else { result.textContent = 'The playing tab has not confirmed this handoff.'; retry.hidden = false; }
   }
   $('dj-retry').onclick = deliver;

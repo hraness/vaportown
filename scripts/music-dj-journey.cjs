@@ -92,6 +92,10 @@ async function run() {
     await blocked.locator('#play').click();
     await blocked.locator('#status').filter({hasText:'reserve audio'}).waitFor();
     assert.equal(await blocked.evaluate(() => vaporMusic.playback.playing),false);
+    await preview.close();
+    await owner.locator('#play').click();
+    await owner.waitForSelector('#field[data-playing=true]');
+    assert.notEqual((await owner.evaluate(() => vaporMusic.context())).sessionId, newBrief.sessionId);
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({strategy:ack.plan.strategy, overlap:ack.plan.duration, meter, errors}));
   } finally {
