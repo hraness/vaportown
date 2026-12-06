@@ -34,6 +34,10 @@ import {
   type HabitatState,
 } from "../webgl/habitat.js";
 import type { IslandLifeAssembly } from "../webgl/island-life.js";
+import type {
+  SingularityHudSnapshot,
+  SingularityWorldAssembly,
+} from "../webgl/singularity-world.js";
 import { describeTown, type VillageReport } from "../webgl/village-report.js";
 import { buildDappledStudioEnvironment } from "../webgl/dappled-light.js";
 import { buildDeskIPhone } from "../webgl/desk-iphone.js";
@@ -151,6 +155,12 @@ declare global {
        * capture, even while an hour is held; null for either removes it.
        */
       readonly setSurroundings: (place: SeascapePlace | null, weather?: unknown) => void;
+    };
+    __VAPOR_SINGULARITY_DEBUG__?: {
+      readonly setBeat: (beatIndex: number, progress?: number) => SingularityHudSnapshot | null;
+      readonly next: () => SingularityHudSnapshot | null;
+      readonly reset: () => SingularityHudSnapshot | null;
+      readonly state: () => SingularityHudSnapshot | null;
     };
   }
 }
@@ -366,6 +376,10 @@ interface WebGLController {
   readonly setSkyPreset: (sky: SkyPreset) => void;
   readonly setSpyglass: (on: boolean, instant?: boolean) => void;
   readonly cyclePlaceMode: () => void;
+  readonly singularityTogglePause: () => void;
+  readonly singularityCycleSpeed: () => void;
+  readonly singularityNextBeat: () => void;
+  readonly singularityReset: () => void;
   readonly dispose: () => void;
 }
 
@@ -418,6 +432,7 @@ export function StageWebGL({
   const [spyCanPan, setSpyCanPan] = useState(false);
   const [spyDragging, setSpyDragging] = useState(false);
   const [townLine, setTownLine] = useState("Vapor Town");
+  const [singularityHud, setSingularityHud] = useState<SingularityHudSnapshot | null>(null);
   const [placeReadout, setPlaceReadout] = useState<PlaceReadout>({
     mode: LOCAL_WEATHER_DEFAULT === "off" ? "island" : "approx",
     active: false,
@@ -587,6 +602,14 @@ export function StageWebGL({
     }
 
     let islandLife: IslandLifeAssembly | null = null;
+    let singularityWorld: SingularityWorldAssembly | null = null;
+    let lastSingularityHudKey = "";
+    const syncSingularityHud = (snap: SingularityHudSnapshot): void => {
+      const key = `${snap.beatIndex}:${snap.paused ? 1 : 0}:${snap.speed}:${snap.dismissedCount}:${snap.completed ? 1 : 0}:${snap.wonderBanner ?? ""}`;
+      if (key === lastSingularityHudKey) return;
+      lastSingularityHudKey = key;
+      setSingularityHud(snap);
+    };
     // The visitor's record. Another tab may be writing it too, so every change
     // starts from what storage holds now; a record from a newer version of this
     // page is read but never written back, because this code would drop what it
@@ -1218,6 +1241,13 @@ export function StageWebGL({
       oceanDeck?.update(elapsedSec, latestSeascape);
       coastalBirds?.update(elapsedSec, latestSeascape);
       islandLife?.update(elapsedSec, latestSeascape);
+      if (singularityWorld) {
+        const sChanged = singularityWorld.update(dt, elapsedSec, latestSeascape);
+        if (sChanged) {
+          syncSingularityHud(singularityWorld.hudSnapshot());
+          updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, false);
+        }
+      }
       noteSightings(dt, latestSeascape);
       windTree?.update(elapsedSec, latestSeascape);
       volumetricVapor?.update(elapsedSec, latestSeascape);
@@ -1263,14 +1293,23 @@ export function StageWebGL({
       nextTheme: TerminalTheme,
       force = false,
     ): void => {
-      const nextKey = `${nextScene.revisionKey}:${nextTheme.id}`;
+      const sRev = singularityWorld ? singularityWorld.revisionKey() : "";
+      const nextKey = `${nextScene.revisionKey}:${nextTheme.id}:${sRev}`;
       if (!force && nextKey === lastUploadedKey) return;
       const nowMs = performance.now();
       if (!force && softwareRenderer && nowMs - lastTextureUploadMs < 500) return;
       lastUploadedKey = nextKey;
       lastTextureUploadMs = nowMs;
-      renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme, true);
-      deskPhone?.update(nextScene.coastalStep);
+      if (singularityWorld) {
+        const sw = singularityWorld;
+        renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme, true, (ctx) =>
+          sw.paintMacBook(ctx, elapsedSec),
+        );
+        deskPhone?.paintOverlay(sRev, (ctx, w, h) => sw.paintPhone(ctx, w, h));
+      } else {
+        renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme, true);
+        deskPhone?.update(nextScene.coastalStep);
+      }
       canvasTexture.needsUpdate = true;
     };
 
@@ -1615,6 +1654,58 @@ export function StageWebGL({
           console.warn("Island life did not load; the seascape continues without it.", error);
         });
 
+      if (hideCallout) {
+        void import("../webgl/singularity-world.js")
+          .then(({ buildSingularityWorld }) => {
+            if (disposed) return;
+            singularityWorld = buildSingularityWorld(qualityTier);
+            threeScene.add(singularityWorld.group);
+            singularityWorld.update(0, elapsedSec, latestSeascape);
+            syncSingularityHud(singularityWorld.hudSnapshot());
+            updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+            if (typeof window !== "undefined") {
+              window.__VAPOR_SINGULARITY_DEBUG__ = {
+                setBeat: (beatIndex: number, progress = 0.85) => {
+                  if (!singularityWorld) return null;
+                  const snap = singularityWorld.jumpBeat(beatIndex, progress);
+                  singularityWorld.update(0, elapsedSec, latestSeascape);
+                  syncSingularityHud(snap);
+                  updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+                  needsImmediateRender = true;
+                  startLoop();
+                  return snap;
+                },
+                next: () => {
+                  if (!singularityWorld) return null;
+                  const snap = singularityWorld.nextBeat();
+                  singularityWorld.update(0, elapsedSec, latestSeascape);
+                  syncSingularityHud(snap);
+                  updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+                  needsImmediateRender = true;
+                  startLoop();
+                  return snap;
+                },
+                reset: () => {
+                  if (!singularityWorld) return null;
+                  const snap = singularityWorld.reset();
+                  singularityWorld.update(0, elapsedSec, latestSeascape);
+                  syncSingularityHud(snap);
+                  updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+                  needsImmediateRender = true;
+                  startLoop();
+                  return snap;
+                },
+                state: () => singularityWorld?.hudSnapshot() ?? null,
+              };
+            }
+            needsImmediateRender = true;
+            startLoop();
+          })
+          .catch((error: unknown) => {
+            console.warn("Singularity world did not load; the seascape continues without it.", error);
+          });
+      }
+
       studioEnv.update(elapsedSec, latestSeascape);
       windTree.update(elapsedSec, latestSeascape);
       coastalBirds.update(elapsedSec, latestSeascape);
@@ -1762,6 +1853,7 @@ export function StageWebGL({
       if (typeof window !== "undefined") {
         delete window.__VAPOR_SEASCAPE_SET__;
         delete window.__VAPOR_SEASCAPE_DEBUG__;
+        delete window.__VAPOR_SINGULARITY_DEBUG__;
       }
       if (stageRafId !== null) {
         cancelAnimationFrame(stageRafId);
@@ -1789,6 +1881,7 @@ export function StageWebGL({
       oceanDeck?.dispose();
       coastalBirds?.dispose();
       islandLife?.dispose();
+      singularityWorld?.dispose();
       windTree?.dispose();
       volumetricVapor?.dispose();
       precipitation?.dispose();
@@ -1834,6 +1927,34 @@ export function StageWebGL({
       setSkyPreset: setSkyPresetControl,
       setSpyglass: setSpyglassControl,
       cyclePlaceMode,
+      singularityTogglePause: () => {
+        if (!singularityWorld) return;
+        syncSingularityHud(singularityWorld.togglePause());
+        updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+        needsImmediateRender = true;
+      },
+      singularityCycleSpeed: () => {
+        if (!singularityWorld) return;
+        syncSingularityHud(singularityWorld.cycleSpeed());
+        updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+        needsImmediateRender = true;
+      },
+      singularityNextBeat: () => {
+        if (!singularityWorld) return;
+        syncSingularityHud(singularityWorld.nextBeat());
+        singularityWorld.update(0, elapsedSec, latestSeascape);
+        updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+        needsImmediateRender = true;
+        startLoop();
+      },
+      singularityReset: () => {
+        if (!singularityWorld) return;
+        syncSingularityHud(singularityWorld.reset());
+        singularityWorld.update(0, elapsedSec, latestSeascape);
+        updateTextureIfNeeded(latestSceneRef.current, latestThemeRef.current, true);
+        needsImmediateRender = true;
+        startLoop();
+      },
       dispose,
     };
 
@@ -2371,6 +2492,118 @@ export function StageWebGL({
             </div>
           ) : null}
         </div>
+        ) : null}
+
+        {hideCallout && singularityHud && !webglError ? (
+          <div
+            role="group"
+            aria-label="Vapor Town singularity evolution"
+            data-singularity-hud
+            style={{
+              position: "absolute",
+              right: compactHud ? "10px" : "14px",
+              top: compactHud ? "10px" : "12px",
+              zIndex: 5,
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              maxWidth: compactHud ? "calc(100vw - 20px)" : "min(560px, calc(100vw - 28px))",
+              padding: "4px 6px",
+              borderRadius: "9999px",
+              border: "1px solid rgba(246, 196, 106, 0.34)",
+              backgroundColor: "rgba(13, 16, 23, 0.88)",
+              backdropFilter: "blur(10px)",
+              boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
+              color: "#f3ead8",
+              fontSize: "11px",
+              lineHeight: 1.3,
+              pointerEvents: "auto",
+            }}
+          >
+            <span
+              style={{
+                padding: "2px 6px",
+                color: "#f6c46a",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+              title={singularityHud.statusLine}
+            >
+              {`E${singularityHud.eraId} · K${singularityHud.kardashev}`}
+            </span>
+            {!compactHud ? (
+              <span
+                style={{
+                  color: "#dce6f5",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  maxWidth: "230px",
+                }}
+                title={singularityHud.humanPrompt}
+              >
+                {singularityHud.completed
+                  ? "Singularity complete · getting a sandwich"
+                  : `“${singularityHud.humanPrompt}”`}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => controllerRef.current?.singularityTogglePause()}
+              aria-label={singularityHud.paused ? "Resume island evolution" : "Pause island evolution"}
+              style={{
+                ...HUD_PILL,
+                border: "1px solid rgba(255, 255, 255, 0.22)",
+                backgroundColor: "rgba(255, 255, 255, 0.08)",
+                color: "#f1f5f9",
+              }}
+            >
+              {singularityHud.paused ? "Play" : "Pause"}
+            </button>
+            <button
+              type="button"
+              onClick={() => controllerRef.current?.singularityCycleSpeed()}
+              aria-label={`Evolution speed ${singularityHud.speed}x`}
+              style={{
+                ...HUD_PILL,
+                border: "1px solid rgba(255, 255, 255, 0.22)",
+                backgroundColor: "rgba(255, 255, 255, 0.08)",
+                color: "#f1f5f9",
+              }}
+            >
+              {`${singularityHud.speed}×`}
+            </button>
+            {!singularityHud.completed ? (
+              <button
+                type="button"
+                onClick={() => controllerRef.current?.singularityNextBeat()}
+                aria-label="Send next prompt to Vapor Town"
+                style={{
+                  ...HUD_PILL,
+                  border: "1px solid rgba(124, 224, 178, 0.42)",
+                  backgroundColor: "rgba(124, 224, 178, 0.14)",
+                  color: "#bbf7d0",
+                }}
+              >
+                Next
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => controllerRef.current?.singularityReset()}
+              aria-label="Reset island evolution to the beginning"
+              style={{
+                ...HUD_PILL,
+                border: "1px solid rgba(246, 196, 106, 0.42)",
+                backgroundColor: singularityHud.completed
+                  ? "rgba(246, 196, 106, 0.22)"
+                  : "rgba(255, 255, 255, 0.08)",
+                color: "#fde68a",
+              }}
+            >
+              {singularityHud.completed ? "Seed New Island" : "Reset"}
+            </button>
+          </div>
         ) : null}
 
         {!hideCallout && scene.callout && !webglError ? (
