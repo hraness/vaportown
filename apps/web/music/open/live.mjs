@@ -1,7 +1,7 @@
 // A view of the score that shares the roll's transport and part colours.
 import {sceneFields, instrument, expandIdiom, lane, lanes, limits, formatTrack} from '../index.mjs';
 import {asLines} from './text.mjs';
-import {clipBars, scoreEdits, writtenBar} from './live-lines.mjs';
+import {clipBars, scoreEdits, writtenBar, transitionCues} from './live-lines.mjs';
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), {className, textContent: text});
 const pitches = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -43,7 +43,10 @@ function makeRow(clip, colours) {
   const prefix = make('span', 'live-prefix'), before = make('span', ''), mark = make('mark', ''), after = make('span', '');
   const heard = make('span', 'live-heard');
   const pattern = clip.pattern ? clipBars(clip.pattern, clip.kit) : null;
-  if (clip.value.startsWith('~')) prefix.textContent = clip.value + (pattern ? ' → ' : '');
+  if (clip.value.startsWith('~')) {
+    code.classList.toggle('live-expanded', Boolean(pattern));
+    prefix.textContent = clip.value + (pattern ? ' → ' : '');
+  }
   else if (!pattern) prefix.textContent = clip.value || 'rests';
   phrase.append(before, mark, after);
   code.append(prefix, phrase);
@@ -94,13 +97,14 @@ export function createLiveScore(root) {
   const declaration = make('b', ''), harmony = make('span', 'live-harmony'), barNumber = make('span', 'live-bar');
   harmony.title = 'Written chord and sounding harmony';
   scene.append(declaration, harmony, barNumber);
-  const lines = make('div', 'live-lines');
+  const lines = make('div', 'live-lines'), cues = make('div', 'live-cues');
+  let lastCues = '';
   const receipt = make('details', 'live-write'), headline = make('summary', ''), author = make('span', ''), excerpt = make('code', '');
   headline.append(author, excerpt);
   const about = make('p', ''), choices = make('p', 'live-choices'), diff = make('div', 'live-diff');
   receipt.append(headline, about, choices, diff);
   receipt.hidden = true;
-  body.append(scene, lines, receipt);
+  body.append(scene, cues, lines, receipt);
   root.replaceChildren(toggle, body);
   toggle.onclick = () => {
     body.hidden = !body.hidden;
@@ -151,7 +155,23 @@ export function createLiveScore(root) {
       if (event.t + event.d > now) active.push(event);
     }
     active = active.filter(event => event.t + event.d > now);
-    if (!body.hidden) for (const row of rows) drawRow(row, pos, active, playing);
+    if (!body.hidden) {
+      for (const row of rows) drawRow(row, pos, active, playing);
+      const names = ids => [...ids].map(id => lanes[id]?.name ?? id).join(' · ');
+      const liveCues = transitionCues(score, index, playing ? active : []).map(cue => ({
+        code: (cue.index === index ? '' : score.sections[cue.index].name + ' · ') + 'into:' + cue.value,
+        heard: [names(cue.effects), cue.kit.size ? 'Kit · ' + names(cue.kit) : ''].filter(Boolean).join(' / ')
+      }));
+      const signature = JSON.stringify(liveCues);
+      if (signature !== lastCues) {
+        cues.replaceChildren(...liveCues.map(cue => {
+          const line = make('div', 'live-cue');
+          line.append(make('code', '', cue.code), make('span', '', cue.heard));
+          return line;
+        }));
+        lastCues = signature;
+      }
+    }
   }
   function write(title, description, edits, candidates = []) {
     if (!edits.length) return;

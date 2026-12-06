@@ -144,6 +144,7 @@ select { padding: 0 8px; border-radius: 8px; }
 #rename:hover { color: var(--ink-light); }
 .piece-meta { flex-wrap: wrap; margin-top: 3px; gap: 2px 10px; color: var(--ink-light-muted); }
 #recipe { color: var(--ink-light); }
+#recipe:not(:empty)::after { content: " ·"; color: var(--ink-light-muted); }
 #recipe:empty { display: none; }
 
 .hud.bottom { padding-top: 20px; background: linear-gradient(transparent, #121212f0 24%, var(--black) 70%); }
@@ -168,4 +169,19 @@ select { padding: 0 8px; border-radius: 8px; }
   #reroll label { font-size: 10px; }
   #reroll button { padding: 0 9px; font-size: 11px; }
   #status { top: auto; bottom: 180px; }
+}
+
+.recipe-preview { display: grid; gap: 3px; align-self: center; margin-right: auto; min-width: 0; }
+.recipe-preview strong { font-size: 14px; }
+.recipe-preview span { color: var(--ink-light-muted); font-size: 11px; }
+@media (max-width: 720px) {
+  .recipe-preview { display: none; }
+}
+
+/* The visible score already names each write. Its announcement still reaches screen readers. */
+main:has(.live-toggle[aria-expanded=true]) #status[data-on-score=true] {
+  clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; padding: 0; border: 0;
+}
+@media (max-width: 359px) {
+  #reroll .select-detail { display: none; }
 }

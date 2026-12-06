@@ -60,6 +60,28 @@ test("listening, growth and renaming keep one replayable row and one thumbnail a
   assert.equal(latest.code, first.code);
 });
 
+test("different tabs can rename, listen to and extend the same generation independently", () => {
+  const store = new Storage();
+  const a = listeningHistory(store, () => 10), b = listeningHistory(store, () => 20);
+  a.select(score, fixture.track, fixture.performance);
+  a.heard();
+  b.select(score, fixture.track, fixture.performance);
+  b.heard();
+  a.rename("After hours");
+  const extended = score.replace("form=A", "B=A;lead:4-5-/form=A.B");
+  const next = check(extended);
+  b.revise(extended, next.track, next.performance);
+  a.rename("After midnight");
+  const later = listeningHistory(store, () => 30);
+  later.select(score, fixture.track, fixture.performance);
+  later.heard();
+  const [heard] = later.rows();
+  assert.equal(heard.text, renameScore(extended, "After midnight"));
+  assert.equal(heard.seconds, next.performance.seconds);
+  assert.equal(heard.at, 30);
+  assert.equal(heard.title, "After midnight");
+});
+
 test("different generations sharing a title survive alternating tabs and the history caps its own storage", () => {
   const store = new Storage();
   store.setItem("musicbox.revision.old", "legacy");

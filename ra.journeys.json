@@ -149,8 +149,8 @@
           "image": "06-recovery.png"
         },
         {
-          "action": "Add a scene and press Play this, then New. Reload with the player temporarily unreachable and press Reload score.",
-          "expect": "The repaired text plays. New writes another piece that fits a 390 px screen. When the player cannot load the page says so, and Reload score returns to the same link.",
+          "action": "Add a scene and press Play this, then Reroll & play. Reload with the player temporarily unreachable and press Reload score.",
+          "expect": "The repaired text plays. Reroll writes another piece that fits a 390 px screen. When the player cannot load the page says so, and Reload score returns to the same link.",
           "image": "07-phone.png"
         },
         {

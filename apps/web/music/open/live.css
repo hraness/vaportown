@@ -5,7 +5,7 @@
   width: min(26rem, 42vw);
   max-width: calc(100% - 226px);
   color: var(--ink-light);
-  font: 500 12px/1.45 var(--font-mono);
+  font: 500 13px/1.45 var(--font-mono);
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
   pointer-events: none;
@@ -31,23 +31,28 @@
 .live-scene b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .live-harmony { color: var(--ink-light-muted); }
 .live-bar { font-size: 10px; color: var(--ink-light-muted); }
+.live-cue { display: flex; align-items: baseline; gap: 10px; font-size: 11px; flex-wrap: wrap; }
+.live-cue code { color: color-mix(in srgb, var(--warn) 65%, var(--ink-light)); overflow-wrap: anywhere; }
+.live-cue span { color: var(--ink-light); }
 .live-lines {
   max-height: min(18vh, 144px); overflow: auto; scrollbar-width: thin; overscroll-behavior: contain;
   pointer-events: auto;
 }
 .live-line {
-  display: grid; grid-template-columns: var(--live-name-width) minmax(0, 1fr) 8ch; align-items: baseline; gap: .45em;
+  display: grid; grid-template-columns: var(--live-name-width) minmax(0, max-content) minmax(6ch, 1fr); align-items: baseline; gap: .45em;
   min-width: 0; line-height: 1.6;
 }
 .live-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in srgb, var(--voice) 82%, var(--ink-light)); }
 .live-code { display: flex; overflow: hidden; text-overflow: ellipsis; white-space: pre; color: var(--ink-light-muted); }
-.live-prefix { flex: none; max-width: 58%; overflow: hidden; text-overflow: ellipsis; }
+.live-prefix { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.live-expanded .live-prefix { max-width: 58%; }
 .live-phrase { flex: 1; min-width: 0; position: relative; overflow: hidden; white-space: pre; }
 .live-code mark { color: var(--voice); background: none; text-decoration: underline; }
 #live-score[data-playing=true] .live-code mark {
   color: var(--black); background: var(--voice); text-shadow: none; text-decoration: none; border-radius: 2px;
 }
-.live-heard { max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 10px; color: var(--voice); }
+.live-heard { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 11px; color: var(--voice); }
+.live-heard:not(:empty)::before { content: '→ '; color: var(--ink-light-muted); }
 .live-sounding .live-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--voice); }
 .live-sounding .live-prefix { color: var(--ink-light); }
 .live-write { margin: 5px 0 0; padding: 4px 0 0; border-top: 1px solid var(--rule-on-dark); pointer-events: auto; }
@@ -64,7 +69,7 @@
 .live-removed { color: color-mix(in srgb, var(--err) 45%, var(--ink-light)); }
 .live-sign { user-select: none; }
 @media (max-width: 720px) {
-  #live-score { left: max(14px, env(safe-area-inset-left)); width: min(calc(100% - 28px), 22rem); max-width: calc(100% - 28px); font-size: 11px; }
+  #live-score { left: max(14px, env(safe-area-inset-left)); width: min(calc(100% - 28px), 22rem); max-width: calc(100% - 28px); font-size: 12px; }
   .live-body { min-width: min(14rem, 100%); }
   .live-lines { max-height: min(13vh, 90px); }
   .live-diff { max-height: 8vh; }

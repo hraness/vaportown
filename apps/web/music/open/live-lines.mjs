@@ -59,3 +59,35 @@ export function scoreEdits(before, after) {
   }
   return edits;
 }
+
+// Hidden kit events are emitted solely by the written transition. Ordinary kits also
+// perform the fill/build; label their actual hits as kit activity during that cue.
+export function transitionCues(performance, index, sounding) {
+  const cues = new Map();
+  const ensure = i => {
+    if (!cues.has(i)) cues.set(i, {index: i, value: performance.sections[i].into, effects: new Set(), kit: new Set()});
+    return cues.get(i);
+  };
+  const current = performance.sections[index];
+  if (current.into && current.into !== 'none') ensure(index);
+  for (const event of sounding) {
+    const section = performance.sections[event.section], part = performance.parts[event.part];
+    if (!event.lane || !section?.into || section.into === 'none') continue;
+    if (part.hidden) {
+      ensure(event.section).effects.add(event.lane);
+      continue;
+    }
+    if (part.kind !== 'kit') continue;
+    const beat = 60 / section.tempo;
+    const onDownbeat = event.t === section.end;
+    const during = section.into.split('.').some(word => {
+      if (onDownbeat) return /^(?:fill|build\d*|crash|drop)$/.test(word);
+      if (word === 'fill') return event.t >= section.end - 2 * beat - .003;
+      if (!/^build\d*$/.test(word)) return false;
+      const bars = Math.min(section.bars, 8, Math.max(1, Number(word.slice(5)) || 1));
+      return event.t >= section.end - bars * section.beatsPerBar * beat;
+    });
+    if (during) ensure(event.section).kit.add(event.lane);
+  }
+  return [...cues.values()];
+}

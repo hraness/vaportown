@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import fc from "fast-check";
 // @ts-expect-error The score package publishes this entry as plain JavaScript.
-import { readClip } from "vapor-music";
-import { clipBars, scoreEdits, writtenBar } from "../../apps/web/music/open/live-lines.mjs";
+import { readClip, check } from "vapor-music";
+import { clipBars, scoreEdits, writtenBar, transitionCues } from "../../apps/web/music/open/live-lines.mjs";
 
 const tokens = (kit: boolean) => kit
   ? fc.constantFrom("x", "X", ".", "-", "r", "t", "f", "o", "4", "6", "2")
@@ -54,4 +54,26 @@ test("the inline receipt retains the old and new clauses and leaves other scenes
     ]);
     assert.deepEqual(scoreEdits(before, before), []);
   }));
+});
+
+test("written transition cues include their performed hidden strokes and keep their originating scene at a downbeat", () => {
+  const { performance } = check("v19.T/tempo=120/keys:piano/A=chords:C;keys:x;into:build/B=chords:F;keys:x");
+  const activeAt = (now: number) => performance.events.filter((e: {t: number; d: number}) => e.t <= now && now < e.t + e.d);
+  const [cue] = transitionCues(performance, 0, activeAt(.05));
+  assert.equal(cue.value, "build");
+  assert.deepEqual([...cue.effects].sort(), ["rise", "s"]);
+  assert.deepEqual([...cue.kit], []);
+  const [tail] = transitionCues(performance, 1, activeAt(2.02));
+  assert.equal(tail.index, 0);
+  assert.deepEqual([...tail.effects], ["cr"]);
+});
+
+test("an inherited fill reports the real kit lanes during the fill", () => {
+  const { performance } = check("v19.T/tempo=100/drums:k909/A=chords:C;drums:~four;into:fill/B=A;chords:F");
+  const i = 1, sec = performance.sections[i];
+  const stroke = performance.events.find((e: {section: number; lane: string; t: number}) => e.section === i && e.lane !== "k" && e.t >= sec.end - 1.19 && e.t < sec.end);
+  assert.ok(stroke);
+  const [cue] = transitionCues(performance, i, [stroke]);
+  assert.equal(cue.value, "fill");
+  assert.deepEqual([...cue.kit], [stroke.lane]);
 });

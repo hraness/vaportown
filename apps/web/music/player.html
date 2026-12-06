@@ -85,8 +85,12 @@
         </div>
         <div id="timeline" role="slider" tabindex="0" aria-label="Position in the piece" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
         <form id="reroll" aria-label="Generate a score">
-          <label for="style">Rhythm &amp; tempo<select id="style" name="style"></select></label>
-          <label for="cross">Harmony &amp; voices<select id="cross" name="cross"></select></label>
+          <div class="recipe-preview">
+            <strong>Next score</strong>
+            <span id="ingredients" aria-live="polite"></span>
+          </div>
+          <label for="style"><span>Rhythm<span class="select-detail"> &amp; tempo</span></span><select id="style" name="style"></select></label>
+          <label for="cross"><span>Harmony<span class="select-detail"> &amp; voices</span></span><select id="cross" name="cross"></select></label>
           <button id="newscore" class="primary" type="submit" title="Generate and play a new score using these styles (N)">Reroll &amp; play</button>
         </form>
       </footer>

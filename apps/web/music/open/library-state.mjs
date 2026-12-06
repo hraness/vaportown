@@ -1,6 +1,8 @@
 // Each heard piece gets its own localStorage entry. A tab can update one piece
 // without writing an older copy of another tab's listening history.
 const prefix = 'vapor-music.heard.v1.';
+const titlePrefix = 'vapor-music.name.v1.';
+const timePrefix = 'vapor-music.last-play.v1.';
 export const historyLimit = 40;
 const header = /^v(?:19|[2-9]\d|\d{3,})(?:\.[^/]*)?(?=\/|$)/;
 
@@ -64,37 +66,58 @@ export function listeningHistory(store, clock = Date.now) {
   const memory = new Map();
   let current, alreadyHeard = false, saved = false, persistent = !!store;
 
-  function rows() {
-    const all = new Map();
-    try {
-      for (let i = 0; store && i < store.length; i++) {
-        const key = store.key(i);
-        if (!key?.startsWith(prefix)) continue;
-        const id = key.slice(prefix.length);
-        try {
-          const row = JSON.parse(store.getItem(key));
-          if (header.test(id) && validRow(row)) all.set(id, {...row, id});
-        } catch { /* skip damaged entries */ }
-      }
-    } catch { persistent = false; }
-    for (const [id, row] of memory) all.set(id, row);
-    return [...all.values()].sort(newest);
+  function read(key) {
+    if (memory.has(key)) return memory.get(key);
+    try { return store?.getItem(key); } catch { persistent = false; }
   }
-
-  function write() {
-    const {id, ...row} = current;
+  function write(key, value) {
     try {
-      store.setItem(prefix + id, JSON.stringify(row));
-      memory.delete(id);
-      persistent = true;
+      store.setItem(key, value);
+      memory.delete(key);
     } catch {
-      memory.set(id, {...current});
+      memory.set(key, value);
       persistent = false;
     }
-    saved = true;
+  }
+  function entry(id) {
+    try {
+      const row = JSON.parse(read(prefix + id) ?? 'null');
+      if (!validRow(row)) return null;
+      // A tab extending an old score must not undo a name or listen from another tab.
+      const title = read(titlePrefix + id), at = Number(read(timePrefix + id));
+      if (title && title === linkTitle(title)) {
+        row.title = title;
+        row.text = renameScore(row.text, title);
+      }
+      if (Number.isFinite(at) && at > row.at && at <= 8.64e15) row.at = at;
+      return {...row, id};
+    } catch { return null; }
+  }
+  function rows() {
+    const keys = new Set(memory.keys());
+    try {
+      for (let i = 0; store && i < store.length; i++) keys.add(store.key(i));
+    } catch { persistent = false; }
+    const found = [];
+    for (const key of keys) {
+      if (!key?.startsWith(prefix)) continue;
+      const id = key.slice(prefix.length);
+      const row = header.test(id) && entry(id);
+      if (row) found.push(row);
+    }
+    return found.sort(newest);
+  }
+  function writeScore() {
+    const {id, ...row} = current;
+    write(prefix + id, JSON.stringify(row));
+  }
+  function trim() {
     for (const old of rows().slice(historyLimit)) {
-      memory.delete(old.id);
-      try { store?.removeItem(prefix + old.id); } catch { /* read-only storage */ }
+      for (const namespace of [prefix, titlePrefix, timePrefix]) {
+        const key = namespace + old.id;
+        memory.delete(key);
+        try { store?.removeItem(key); } catch { /* read-only storage */ }
+      }
     }
   }
 
@@ -120,20 +143,23 @@ export function listeningHistory(store, clock = Date.now) {
       if (!current || alreadyHeard) return false;
       alreadyHeard = true;
       current.at = clock();
-      write();
+      if (entry(current.id)) write(timePrefix + current.id, String(current.at));
+      else writeScore();
+      saved = true;
+      trim();
       return true;
     },
     revise(text, track, performance) {
       current.text = text;
       current.title = track.title || 'Untitled';
       current.seconds = performance.seconds;
-      if (saved) write();
+      if (saved && entry(current.id)) writeScore();
     },
     rename(name) {
       const title = linkTitle(name);
       current.text = renameScore(current.text, title);
       current.title = title;
-      if (saved) write();
+      if (saved && entry(current.id)) write(titlePrefix + current.id, title);
       return {score: current.text, title};
     },
   };

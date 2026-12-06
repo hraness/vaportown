@@ -244,7 +244,11 @@ async function run() {
     assert.ok(road > .004, 'The new scene is on the roll: ' + road);
     assert.match(await page.locator('.live-write summary').innerText(), /Engine wrote/);
     await page.locator('.live-write summary').click();
-    assert.ok((await page.locator('.live-diff').innerText()).includes(written + '='));
+    const edit = await page.evaluate(() => ({
+      scene: document.querySelector('#field').dataset.grown,
+      source: document.querySelector('.live-diff').textContent,
+    }));
+    assert.ok(edit.source.includes(edit.scene + '='), 'The latest edit contains the latest committed scene');
     await image(page, '02-autoplay.png');
     await page.locator('.live-write summary').click();
 

@@ -14,7 +14,13 @@ const store = {
   set auto(on) { try { localStorage.setItem('vapor-music-autoplay', on ? 'on' : 'off'); } catch { /* private mode */ } }
 };
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-const say = message => { $('status').textContent = message; clearTimeout(say.timer); say.timer = setTimeout(() => { $('status').textContent = ''; }, 4200); };
+function say(message, onScore = false) {
+  const status = $('status');
+  status.textContent = message;
+  status.dataset.onScore = String(onScore);
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => { status.textContent = ''; }, 4200);
+}
 
 let shownSection = -1, lastTime = 0, mix = '', live, library, restartTimer;
 let roll, playback, text = '', track = null, performance_ = null, sound = [], changes = [], sounding = [], focus = null, growing = null, grownAt = Infinity, disposed = false, silent = false, raf = 0;
@@ -37,6 +43,12 @@ function readMix(value) {
 }
 const mixLabel = value => value ? value.split('.').map(name => styles[name].name).join(' × ') : '';
 const mixFromLabel = label => readMix((label || '').split(' × ').map(part => styleNames.find(name => styles[name].name === part)).join('.'));
+function previewRecipe() {
+  const rhythm = styles[$('style').value], colour = styles[$('cross').value] || rhythm;
+  const rhythmLine = rhythm ? rhythm.name + ' rhythm · ' + rhythm.tempo.join('–') + ' bpm' : 'Random rhythm & tempo';
+  const harmonyLine = colour ? colour.name + ' harmony · ' + colour.space + ' reverb' : 'Harmony follows the rhythm style';
+  $('ingredients').textContent = rhythmLine + ' / ' + harmonyLine;
+}
 function fresh({initial = false, play = false, push = false} = {}) {
   const seed = randomSeed(), picked = surprise(seed);
   let style = initial ? picked.style : $('style').value;
@@ -45,7 +57,7 @@ function fresh({initial = false, play = false, push = false} = {}) {
     style = picked.style;
     if (style === cross) {
       const others = styleNames.filter(name => name !== cross);
-      style = others[seed % others.length];
+      style = others[Math.floor(Math.random() * others.length)];
     }
   }
   const recipe = [style, cross && style !== cross && cross].filter(Boolean).join('.');
@@ -83,6 +95,7 @@ function open(next, {push = false, play = false, recipe = '', syncControls = tru
     const [style = '', cross = ''] = mix.split('.');
     $('style').value = style; $('cross').value = cross;
   }
+  previewRecipe();
   address(text, push);
   roll.show(performance_); roll.focus(null);
   live.load(performance_, roll.colours().map(cssColour));
@@ -211,7 +224,7 @@ function take(step, seam, chosenBy, candidates) {
   if (!$('editor').hidden && cleanEditor) $('text').value = asLines(text);
   fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length); canvas.dataset.grown = step.scene; canvas.dataset.chosen = chosenBy;
-  say((chosenBy === 'model' ? 'This browser\u2019s model chose ' : 'Autoplay wrote ') + step.scene + ': ' + step.about);
+  say((chosenBy === 'model' ? 'This browser\u2019s model chose ' : 'Autoplay wrote ') + step.scene + ': ' + step.about, true);
 }
 /** While playing: write the next scene early enough that it follows without a gap. */
 async function grow(now) {
@@ -296,13 +309,16 @@ function frame() {
 async function toggle() {
   clearTimeout(restartTimer);
   if (silent) { editor(true); say('Nothing plays yet. The notes below say why'); return; }
-  if (playback.playing) return playback.pause();
+  if (playback.playing) {
+    if (playback.time > 0) library.heard();
+    return playback.pause();
+  }
   const at = playback.ended ? 0 : playback.time;
   if (await growFrom(at)) { playback.text = text; playback.load(text, at); }
   await playback.play();
 }
 function newPiece() {
-  if (fresh({push: true, play: true})) say('Playing ' + track.title + ' · ' + mixLabel(mix));
+  if (fresh({push: true, play: true})) say('Playing ' + track.title + ' · ' + mixLabel(mix), true);
 }
 async function copy() {
   try { await navigator.clipboard.writeText(location.href); say('Link copied'); }
@@ -353,7 +369,9 @@ function start() {
   playback = createPlayback({
     worker,
     onError: error => say(error.message),
+    onLevels: () => { if (playback.playing && playback.time > 0) library.heard(); },
     onEnd: () => {
+      library.heard();
       // Autoplay never leaves silence: when a piece has ended it starts another.
       if ($('autoplay').checked) restartTimer = setTimeout(() => {
         if (!disposed && playback.ended && $('autoplay').checked) fresh({initial: true, push: true, play: true});
@@ -361,7 +379,8 @@ function start() {
     }
   });
   for (const select of [$('style'), $('cross')]) {
-    select.append(new Option(select.id === 'style' ? 'Surprise me' : 'Match rhythm', ''));
+    select.onchange = previewRecipe;
+    select.append(new Option(select.id === 'style' ? 'Random' : 'Same', ''));
     for (const name of styleNames) select.append(new Option(styles[name].name ?? name, name));
   }
   globalThis.vaporMusic = {playback, roll, get text() { return text; }};      // for the console and for tests
