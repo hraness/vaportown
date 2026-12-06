@@ -1004,7 +1004,7 @@ export class UserPoolDO {
     return first.done ? null : first.value;
   }
 
-  private async dispatchRegistryOrIcon(
+  private async dispatchToAuthorizedHost(
     accountId: string, hostId: string, method: string, path: string, body: unknown,
   ): Promise<Response> {
     const host = this.hosts.get(hostId);
@@ -1367,7 +1367,7 @@ export class UserPoolDO {
       const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
       const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (method === "GET" && selectedHost && iconMatch) {
-        const reply = await this.dispatchRegistryOrIcon(accountId, selectedHost, "GET", `/v1/blobs/${iconMatch[1]}`, null);
+        const reply = await this.dispatchToAuthorizedHost(accountId, selectedHost, "GET", `/v1/blobs/${iconMatch[1]}`, null);
         if (!reply.ok) return reply;
         const payload = asObj(await reply.json());
         const encoded = payload?.["png_base64"];
@@ -1617,6 +1617,26 @@ export class UserPoolDO {
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    if (relaySubPath === "/v1/ui/session-visuals" || relaySubPath === "/v1/ui/session-slots") {
+      if (method !== "POST") return jsonResponse({ error: "Session projections require POST" }, 405);
+      const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+      if (!this.accountId || !hostId) return jsonResponse({ error: "Select a session host" }, 400);
+      const bytes = await readLimitedBody(request, 65536);
+      if (!bytes) return jsonResponse({ error: "Session projection exceeds 64 KiB" }, 413);
+      let input: unknown;
+      try { input = JSON.parse(new TextDecoder().decode(bytes)); } catch { return jsonResponse({ error: "Invalid JSON" }, 400); }
+      const legacy = relaySubPath === "/v1/ui/session-visuals";
+      const payload = asObj(input);
+      const ids = legacy ? input : payload?.["ids"];
+      const slots = payload?.["slots"];
+      if (!Array.isArray(ids) || ids.length > 128 || !ids.every(id => typeof id === "string" && id.length > 0 && id.length <= 512) ||
+          (!legacy && (!payload || Object.keys(payload).some(k => k !== "ids" && k !== "slots") || !Array.isArray(slots) ||
+           slots.length === 0 || slots.length > 24 || !slots.every(slot => typeof slot === "string" && slot.length <= 96 &&
+             /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(slot))))) {
+        return jsonResponse({ error: "Invalid session projection" }, 400);
+      }
+      return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, input);
+    }
     if (relaySubPath === "/v1/registry" || relaySubPath.startsWith("/v1/registry/")) {
       const list = method === "GET" && relaySubPath === "/v1/registry";
       const preview = method === "POST" && relaySubPath === "/v1/registry/preview";
@@ -1627,7 +1647,7 @@ export class UserPoolDO {
       }
       const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (!hostId) return jsonResponse({ error: "Select a registry host" }, 400);
-      if (list) return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, null);
+      if (list) return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, null);
       const encoded = await readLimitedBody(request, 4096);
       if (!encoded) return jsonResponse({ error: "Registry request exceeds 4 KiB" }, 413);
       let input: Record<string, unknown> | null;
@@ -1642,7 +1662,7 @@ export class UserPoolDO {
                        !input["approval_token"].length || input["approval_token"].length > 512))) {
         return jsonResponse({ error: "Invalid registry request" }, 400);
       }
-      return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, input);
+      return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, input);
     }
     const rpcPath = url.searchParams.get("force") === "true" ? `${relaySubPath}?force=true` : relaySubPath;
 

@@ -90,6 +90,22 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: { ok: true } }));
       assert.equal((await loading).status, 200);
     }
+    for (const [route, body] of [["session-visuals", ["id"]], ["session-slots", { ids: ["id"], slots: ["session.row.title"] }]] as const) {
+      const path = "/api/relay/v1/ui/" + route;
+      assert.equal((await request(path, "phone-token", rpcBody(body))).status, 400);
+      assert.equal((await request(path + "?host_id=offline", "phone-token", rpcBody(body))).status, 503);
+      const message = messageWhere(agent, event => event.type === "rpc_request");
+      const loading = request(path + "?host_id=mac1", "phone-token", rpcBody(body));
+      const cmd = await message;
+      assert.equal(cmd.path, "/v1/ui/" + route);
+      assert.deepEqual(cmd.body, body);
+      const projection = { id: { "session.row.title": { type: "text", text: "Work" } } };
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: cmd.request_id, status: 200, body: projection }));
+      assert.deepEqual(await (await loading).json(), projection);
+    }
+    const slotsPath = "/api/relay/v1/ui/session-slots?host_id=mac1";
+    assert.equal((await request(slotsPath, "phone-token", rpcBody({ ids: [], slots: ["*"] }))).status, 400);
+    assert.equal((await request(slotsPath, "phone-token", rpcBody({ ids: Array(129).fill("id"), slots: ["session.row.meta"] }))).status, 400);
     let forwardedAfterDowngrade = false;
     agent.addEventListener("message", (event: MessageEvent) => {
       if (JSON.parse(String(event.data)).type === "rpc_request") forwardedAfterDowngrade = true;
