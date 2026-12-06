@@ -43,10 +43,19 @@ export function gradient(ctx: Ctx, colors: readonly string[], x = 0, y = 0, endX
   return paint;
 }
 
-export function lettering(ctx: Ctx, label: string, x: number, baseline: number, font: string, ink = "#fff") {
+export function lettering(
+  ctx: Ctx,
+  label: string,
+  x: number,
+  baseline: number,
+  font: string,
+  ink = "#fff",
+  maxWidth?: number,
+) {
   ctx.font = font + " -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif";
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(label, x, baseline);
+  if (maxWidth === undefined) ctx.fillText(label, x, baseline);
+  else ctx.fillText(label, x, baseline, maxWidth);
 }

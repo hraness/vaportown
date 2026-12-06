@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fernhillDeployments as deployments } from "@vaportown/mockups/fernhill";
 import "./workflow-demo.css";
 
-import { fernhillDeployments as deployments } from "@vaportown/mockups/fernhill";
 const environments = ["All", "Staging", "Production"] as const;
 type Environment = typeof environments[number];
 type Deployment = typeof deployments[number];
@@ -17,6 +17,7 @@ function label(action: Action) {
 }
 
 export default function WorkflowDemo() {
+  const demo = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("ready");
   const [steps, setSteps] = useState<Action[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -35,6 +36,14 @@ export default function WorkflowDemo() {
     complete: `Workflow completed · ${steps.length} verified ${steps.length === 1 ? "action" : "actions"}.`,
     cancelled: "Recording discarded. Start a fresh demonstration.",
   };
+
+  useEffect(() => {
+    if (mode === "ready") return;
+    let next = ".wf-actions .wf-accept:enabled";
+    if (mode === "recording") next = detail ? ".wf-checks-title" : "#fern-filter-staging";
+    if (mode === "perform") next = 'button[data-target="true"]';
+    demo.current?.querySelector<HTMLElement>(next)?.focus();
+  }, [mode, detail]);
 
   function resetPage() {
     setEnvironment("All");
@@ -63,7 +72,7 @@ export default function WorkflowDemo() {
   }
 
   return (
-    <div className="wf-demo" data-mode={mode} aria-label="Workflow recording example" role="region">
+    <div ref={demo} className="wf-demo" data-mode={mode} aria-label="Workflow recording example" role="region">
       <div className="wf-window">
         <div className="wf-titlebar">
           <span className="ps-dots" aria-hidden="true"><i /><i /><i /></span>
@@ -77,7 +86,7 @@ export default function WorkflowDemo() {
           <div className="wf-content">
             {detail ? <>
               {control({ type: "back" }, "fern-deployments")}
-              <h3>Deployment #{detail.id}</h3>
+              <h3 className="wf-checks-title" tabIndex={-1}>Deployment #{detail.id}</h3>
               <div className="wf-meta">{detail.project} / {detail.branch} · <code>{detail.sha}</code> · {detail.target}</div>
               <div className="wf-checks"><div><strong>Smoke checks</strong><span>4 of 4 passed</span></div>
                 <ul>{checks.map(check => <li key={check}><span aria-hidden="true">✓</span>{check}</li>)}</ul>

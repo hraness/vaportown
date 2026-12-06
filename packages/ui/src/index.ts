@@ -16,6 +16,7 @@ export {
   type DropdownItem,
   type DropdownMenuProps,
 } from "./DropdownMenu.js";
+export { ModalSheet } from "./primitives.js";
 export { Kbd, type KbdProps } from "./Kbd.js";
 export {
   NERD_GLYPHS,

@@ -1,5 +1,6 @@
 import "./styles/coastal-demo.css";
 import { useEffect, useRef, useState } from "react";
+import { ModalSheet } from "@vaportown/ui";
 import { HOME_SCREEN_PAGES } from "@vaportown/phonemock";
 import { COASTAL_DURATION, COASTAL_PROMPT, COASTAL_STEPS, coastalStepAt, type CoastalStep } from "./coastal-story.js";
 import { COASTAL_SCENARIO_ID, getScenarioById } from "./scenarios.js";
@@ -22,7 +23,6 @@ function Phone({ step, page = 0 }: { step: CoastalStep; page?: number }) {
 
 export function CoastalDemo() {
   const figure = useRef<HTMLElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const visible = useStageVisibility(figure);
   const reducedMotion = useReducedMotion();
   const [play, setPlay] = useState<boolean | null>(null);
@@ -56,7 +56,6 @@ export function CoastalDemo() {
   function inspect(which: "Mac" | "iPhone") {
     select(step);
     setDevice(which);
-    dialog.current?.showModal();
   }
 
   const scene = scenario.evaluate(play === null && reducedMotion ? step.sample : time);
@@ -90,12 +89,13 @@ export function CoastalDemo() {
           <a href="/browser#teach">Try recording this workflow ↗</a>
         </div>
       </figcaption>
-      <dialog ref={dialog} className="ps-inspector" aria-label={`${device ?? "Device"} screen detail`}
-        onClose={() => setDevice(null)}>
+      <ModalSheet isOpen={device !== null} onOpenChange={() => setDevice(null)}
+        ariaLabel={`${device ?? "Device"} screen detail`} overlayClassName="ps-inspector-overlay"
+        modalClassName="ps-inspector t-dark" dialogClassName="ps-inspector-content">
         {device && <>
           <div className="ps-inspector-toolbar">
             <strong>{device} · {step.label}</strong>
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>Close</button>
+            <button type="button" className="btn" onClick={() => setDevice(null)}>Close</button>
           </div>
           <div className="ps-inspector-stage" data-device={device}>
             {device === "Mac" ? <DesktopCanvas scene={scene} theme={theme} /> : <Phone step={step} page={page} />}
@@ -111,7 +111,7 @@ export function CoastalDemo() {
           </div>
           <p>{step.caption}</p>
         </>}
-      </dialog>
+      </ModalSheet>
     </figure>
   );
 }

@@ -1,4 +1,4 @@
-import { drawHomeScreen, type HomeScreenApp } from "./home-screen.js";
+import { drawHomeScreen, type CatalogHomeScreenApp, type HomeScreenApp } from "./home-screen.js";
 import { drawNotification, type MockNotification } from "./notifications.js";
 
 // Display geometry referenced against Textmock's simulator measurements, in points.
@@ -18,7 +18,7 @@ export interface PhoneScreen {
   readonly notification?: MockNotification;
   /** Zero-based page in the stock Home Screen. A custom homeApps grid takes precedence. */
   readonly homePage?: number;
-  readonly homeApps?: readonly HomeScreenApp[];
+  readonly homeApps?: readonly (HomeScreenApp | CatalogHomeScreenApp)[];
   /** Draw custom app content in the phone's coordinate system, below the status bar. */
   readonly drawApp?: (ctx: CanvasRenderingContext2D) => void;
 }

@@ -176,8 +176,10 @@ try {
     assert.equal(await action(target).isEnabled(), false);
     await action("Approve once").click();
     assert.equal(await action("Return to agent").isEnabled(), false);
-    await action(target).click();
-    await action("Return to agent").click();
+    assert.equal(await action(target).evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Enter");
+    assert.equal(await action("Return to agent").evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Enter");
   }
   assert.match(await workflow.getByRole("status").innerText(), /2 verified actions/);
   await page.goto(`${origin}/studio`);

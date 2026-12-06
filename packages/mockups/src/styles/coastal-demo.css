@@ -67,7 +67,8 @@
   background: #141a22; color: var(--ink-light); border: 1px solid var(--rule);
   border-radius: 13px; margin: auto; overflow: auto;
 }
-.ps-inspector::backdrop { background: rgba(8, 12, 17, .87); }
+.ps-inspector-overlay { position: fixed; inset: 0; display: flex; padding: 2dvh 2vw; background: rgba(8, 12, 17, .87); }
+.ps-inspector-content { outline: none; }
 .ps-inspector-toolbar, .ps-inspector-pages { display: flex; gap: 8px; align-items: center; }
 .ps-inspector-toolbar { justify-content: space-between; }
 .ps-inspector-toolbar .btn { padding: 6px 11px; }

@@ -1,12 +1,16 @@
 import { APP_ICONS, type AppIconId, drawAppIcon } from "./app-icons.js";
 import { type Ctx, fill, gradient, lettering, oval, rect } from "./icon-drawing.js";
 
-export type HomeScreenApp =
-  & { readonly name: string }
-  & (
-    | { readonly icon: AppIconId; readonly color?: string; readonly symbol?: string }
-    | { readonly icon?: undefined; readonly color: string; readonly symbol: string }
-  );
+export interface HomeScreenApp {
+  readonly name: string;
+  readonly symbol: string;
+  readonly color: string;
+}
+
+export interface CatalogHomeScreenApp {
+  readonly name: string;
+  readonly icon: AppIconId;
+}
 
 export const HOME_SCREEN_DOCK = ["phone", "safari", "messages", "music"] as const;
 export const HOME_SCREEN_PAGES = [
@@ -145,7 +149,7 @@ function appLabel(c: Ctx, text: string, x: number, y: number) {
   c.shadowColor = "#071324cf";
   c.shadowBlur = 3;
   c.shadowOffsetY = 1;
-  lettering(c, text, x, y, "500 12px");
+  lettering(c, text, x, y, "500 12px", "#fff", 85);
   c.restore();
 }
 
@@ -177,7 +181,11 @@ function dock(c: Ctx, page: number) {
   HOME_SCREEN_DOCK.forEach((id, index) => drawAppIcon(c, id, 30 + index * 94, 775, 64));
 }
 
-export function drawHomeScreen(c: Ctx, apps?: readonly HomeScreenApp[], homePage = 0): void {
+export function drawHomeScreen(
+  c: Ctx,
+  apps?: readonly (HomeScreenApp | CatalogHomeScreenApp)[],
+  homePage = 0,
+): void {
   c.save();
   c.textAlign = "left";
   c.textBaseline = "alphabetic";
@@ -187,10 +195,10 @@ export function drawHomeScreen(c: Ctx, apps?: readonly HomeScreenApp[], homePage
   if (apps) {
     apps.slice(0, 24).forEach((app, index) => {
       const x = 30 + (index % 4) * 94, y = 86 + Math.floor(index / 4) * 108;
-      if (app.icon) drawAppIcon(c, app.icon, x, y, 64);
+      if ("icon" in app) drawAppIcon(c, app.icon, x, y, 64);
       else {
         rect(c, x, y, 64, 64, 15, app.color);
-        lettering(c, app.symbol, x + 32, y + 43, "600 28px");
+        lettering(c, app.symbol, x + 32, y + 43, "600 28px", "#fff", 54);
       }
       appLabel(c, app.name, x + 32, y + 81);
     });

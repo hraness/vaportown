@@ -421,6 +421,13 @@ async function coastalDemo(page) {
   await detail.getByRole("img", { name: /page 2/ }).waitFor();
   assert.notEqual(await detail.locator("canvas").evaluate(c => c.toDataURL()), firstPage);
   await checkpoint(detail, "coastal-app-icons.png");
+  await commandShortcut(page);
+  const search = page.getByRole("dialog", {name: "Command Palette"});
+  await search.waitFor();
+  await focusIs(search.getByRole("textbox", {name: "Search commands"}), "Search above the device must own focus.");
+  await assertCovered(page.locator(".ps-inspector-content"));
+  await page.keyboard.press("Escape");
+  await focusIs(detail.getByRole("button", {name: "Home screen page 2"}), "Closing Search restores the home page control.");
   await detail.getByRole("button", { name: "Next step" }).click();
   await detail.getByRole("img", { name: /notification asking you to sign in/ }).waitFor();
   await page.keyboard.press("Escape");
