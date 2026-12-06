@@ -3,7 +3,6 @@ import {
   CANONICAL_VAPOR_ICON_PARAMS,
   renderVaporIcon,
 } from "../../lib/vapor-icon";
-import { MUSIC_FAMILY_HUES, rgbTupleToCss } from "../../lib/music-palette";
 
 interface Vec2 {
   readonly x: number;
@@ -539,52 +538,6 @@ export function VaporNoteIcon({ size = 160 }: { readonly size?: number }) {
       {/* Horizontal gray Vapor Euler wisps replacing standard notebook lines */}
       {wispLines.map((line) => (
         <path key={line.id} d={line.d} fill="#b5b6bc" opacity="0.88" />
-      ))}
-    </svg>
-  );
-}
-
-/**
- * Fallback static SVG for Vapor Music icon (used while Three.js loads or if WebGL is unavailable).
- */
-export function VaporMusicIconFallback({ size = 160 }: { readonly size?: number }) {
-  const uid = useId().replace(/:/g, "");
-  const lanes = [
-    { x: 20, y: 18, h: 52, col: rgbTupleToCss(MUSIC_FAMILY_HUES.bass), shape: "bar" },
-    { x: 35, y: 12, h: 60, col: rgbTupleToCss(MUSIC_FAMILY_HUES.keys), shape: "glow" },
-    { x: 50, y: 16, h: 56, col: rgbTupleToCss(MUSIC_FAMILY_HUES.pluck), shape: "ring" },
-    { x: 65, y: 20, h: 48, col: rgbTupleToCss(MUSIC_FAMILY_HUES.pad), shape: "hollow" },
-    { x: 80, y: 14, h: 58, col: rgbTupleToCss(MUSIC_FAMILY_HUES.lead), shape: "diamond" },
-  ] as const;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      role="img"
-      aria-label="Vapor Music 3D piano roll Euler wisp icon"
-      className="studio-icon-svg"
-    >
-      <defs>
-        <linearGradient id={`vm-bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#12141a" />
-          <stop offset="100%" stopColor="#090a0e" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="100" fill={`url(#vm-bg-${uid})`} />
-      <line x1="8" y1="78" x2="92" y2="78" stroke="#f2f2f0" strokeOpacity="0.82" strokeWidth="1.5" />
-      {lanes.map((lane) => (
-        <g key={lane.x}>
-          <path
-            d={`M ${lane.x} ${lane.y} C ${lane.x + 6} ${lane.y + lane.h * 0.35}, ${lane.x - 6} ${lane.y + lane.h * 0.65}, ${lane.x} ${lane.y + lane.h}`}
-            fill="none"
-            stroke={lane.col}
-            strokeWidth="5.2"
-            strokeLinecap="round"
-          />
-          <circle cx={lane.x} cy={lane.y + lane.h} r="3.6" fill={lane.col} />
-        </g>
       ))}
     </svg>
   );

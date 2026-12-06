@@ -5,7 +5,6 @@ import {
   VaporBrowserIcon,
   VaporCanonicalTile,
   VaporForumIcon,
-  VaporMusicIconFallback,
   VaporNoteIcon,
 } from "../components/studio/ProductIcons";
 import { REPOS } from "../data/product";
@@ -14,17 +13,15 @@ import {
   type CandidateLetter,
 } from "../lib/studio-icons";
 
-const LazyVaporMusic3DIcon = lazy(() =>
-  import("../components/studio/VaporMusic3DIcon").then((m) => ({
-    default: m.VaporMusic3DIcon,
-  })),
-);
-
 const LazyVaporIconLab = lazy(() =>
   import("../components/VaporIconLab").then((m) => ({
     default: m.VaporIconLab,
   })),
 );
+
+function PrintIcon({ name, size }: { name: "music" | "trail"; size: number }) {
+  return <img src={`/studio-icons/${name}.svg`} width={size} height={size} alt={name === "music" ? "Vapor Music" : "Vapor Trail"} />;
+}
 
 const STUDIO_ANCHORS = [
   { href: "#portfolio", label: "Portfolio Icons" },
@@ -96,6 +93,17 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
     repo: REPOS.forum,
   },
   {
+    id: "trail",
+    name: "Vapor Trail",
+    surface: "Local CLI · SQLite · JSONL",
+    status: "Open source",
+    tone: "live",
+    summary: "Measure the fuel, time and tools behind a request, then forecast how much work fits before an account resets.",
+    to: "/buildlog",
+    cta: "Read the Buildlog",
+    repo: "https://github.com/vaportown/vapor-trail",
+  },
+  {
     id: "note",
     name: "Vapor Note",
     surface: "macOS · iOS · Local SQLite + D1 sync",
@@ -160,7 +168,7 @@ export function StudioPage() {
               Vapor Studio is where we craft the VaporTown brand in geometry,
               materials and code: switchable tactile app-icon finishes for the
               flagship Vapor app, a Netscape-horizon icon for Vapor Browser, a
-              live Three.js 3D piano-roll icon for Vapor Music, a receding 3D
+              flat three-wisp mark for Vapor Music, a paired trail for agent work, a receding 3D
               wisp well for Vapor Forum, and a wisp-ruled notepad for Vapor
               Note.
             </p>
@@ -217,12 +225,18 @@ export function StudioPage() {
 
             <div className="studio-family-item">
               <div className="studio-squircle studio-squircle-md">
-                <Suspense fallback={<VaporMusicIconFallback size={112} />}>
-                  <LazyVaporMusic3DIcon size={112} />
-                </Suspense>
+                <PrintIcon name="music" size={112} />
               </div>
               <span className="studio-family-name">Vapor Music</span>
-              <span className="studio-family-sub">3D Piano Roll</span>
+              <span className="studio-family-sub">Three Wisps</span>
+            </div>
+
+            <div className="studio-family-item">
+              <div className="studio-squircle studio-squircle-md">
+                <PrintIcon name="trail" size={112} />
+              </div>
+              <span className="studio-family-name">Vapor Trail</span>
+              <span className="studio-family-sub">Twin Wisps</span>
             </div>
 
             <div className="studio-family-item">
@@ -244,7 +258,7 @@ export function StudioPage() {
         </div>
       </section>
 
-      {/* 2. Portfolio Product Icon Concepts */}
+      {/* 2. Portfolio product icons */}
       <section className="panel t-paper" id="portfolio">
         <div className="panel-inner">
           <div className="eyebrow-quiet">Portfolio Icon Concepts</div>
@@ -298,37 +312,31 @@ export function StudioPage() {
               </div>
             </article>
 
-            {/* Vapor Music 3D */}
+            {/* Vapor Music */}
             <article className="studio-card studio-icon-card">
               <div className="studio-icon-card-top">
                 <div className="studio-squircle studio-squircle-lg">
-                  <Suspense fallback={<VaporMusicIconFallback size={156} />}>
-                    <LazyVaporMusic3DIcon size={156} />
-                  </Suspense>
+                  <PrintIcon name="music" size={156} />
                 </div>
                 <div className="studio-icon-sizes" aria-hidden="true">
                   <div className="studio-squircle studio-squircle-sm">
-                    <VaporMusicIconFallback size={48} />
+                    <PrintIcon name="music" size={48} />
                   </div>
                   <div className="studio-squircle studio-squircle-xs">
-                    <VaporMusicIconFallback size={26} />
+                    <PrintIcon name="music" size={26} />
                   </div>
                 </div>
               </div>
               <div>
                 <div className="studio-meta">
-                  <span>Vapor Music · Live Three.js WebGL</span>
+                  <span>Vapor Music · SVG</span>
                   <span className="studio-tag" data-tone="live">
-                    Code-Shared Palette
+                    Flat mark
                   </span>
                 </div>
-                <h3>3D Euler Piano Roll</h3>
+                <h3>Three vertical wisps</h3>
                 <p>
-                  Built in Three.js sharing <code>MUSIC_FAMILY_HUES</code> from{" "}
-                  <code>apps/web/music/open/roll.mjs</code>. Five extruded
-                  Euler-spiral wisps descend toward the glowing strike line with
-                  distinct sculpted note-head bases (bar, orb, diamond, ring,
-                  pill) and drum pads. Move your cursor across the tile to tilt.
+                  Three gold wisps stand side by side like notes in a chord.
                 </p>
               </div>
               <div className="cta-row">
@@ -337,6 +345,20 @@ export function StudioPage() {
                   <NerdGlyph name="arrowRight" size="sm" />
                 </a>
               </div>
+            </article>
+
+            <article className="studio-card studio-icon-card" id="trail">
+              <div className="studio-icon-card-top">
+                <div className="studio-squircle studio-squircle-lg"><PrintIcon name="trail" size={156} /></div>
+                <div className="studio-icon-sizes" aria-hidden="true">
+                  <div className="studio-squircle studio-squircle-sm"><PrintIcon name="trail" size={48} /></div>
+                  <div className="studio-squircle studio-squircle-xs"><PrintIcon name="trail" size={26} /></div>
+                </div>
+              </div>
+              <div><div className="studio-meta"><span>Vapor Trail · SVG</span></div>
+                <h3>Twin wisps</h3><p>Two inward-leaning wisps trace the path from a request to its result.</p>
+              </div>
+              <div className="cta-row"><a className="btn" href="https://github.com/vaportown/vapor-trail">Explore Trail</a></div>
             </article>
 
             {/* Vapor Forum */}
