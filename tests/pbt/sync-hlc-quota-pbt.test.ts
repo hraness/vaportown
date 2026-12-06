@@ -35,6 +35,8 @@ const hlcPartsArb = fc.record({
   device: deviceHexArb,
 });
 const hlcStampArb = hlcPartsArb.map(formatHlc);
+const firstHlc = formatHlc({ ms: 0, counter: 0, device: "0000000000000000" });
+const finalHlc = formatHlc({ ms: HLC_MAX_MS, counter: HLC_MAX_COUNTER, device: "ffffffffffffffff" });
 
 it("HLC format/parse round-trips and lexicographic order matches (ms, counter, device) tuple order", () => {
   fc.assert(
@@ -96,7 +98,10 @@ it("tickHlc and observeHlc strictly advance causal order under arbitrary clock s
         }
       },
     ),
-    { numRuns: 250 },
+    { numRuns: 250, examples: [
+      [finalHlc, firstHlc, 0, "0000000000000000"],
+      [null, finalHlc, 0, "0000000000000000"],
+    ] },
   );
 });
 
@@ -178,12 +183,13 @@ it("max(fence) deterministically rejects zombie attempts regardless of HLC and p
       fc.integer({ min: 1, max: 50 }),
       hlcStampArb,
       hlcStampArb,
+      hlcStampArb,
       fc.string({ minLength: 1, maxLength: 20 }),
       fc.dictionary(fc.stringMatching(/^facet_[a-z]{1,6}$/), colValArb, {
         minKeys: 1,
         maxKeys: 3,
       }),
-      (baseFence, deltaFence, hlcClaim, hlcZombie, unknownVal, facets) => {
+      (baseFence, deltaFence, hlcClaim, hlcEdit, hlcZombie, unknownVal, facets) => {
         const highFence = baseFence + deltaFence;
         const seedOp: SyncOp = {
           localSeq: 1,
@@ -200,20 +206,20 @@ it("max(fence) deterministically rejects zombie attempts regardless of HLC and p
         assert.equal(claimed.applied, true);
         assert.equal(claimed.state.fence, highFence);
 
-        // Older client updates headline at same highFence without knowing about futureSchemaKey
-        const nextHlc = tickHlc(hlcClaim, { nowMs: () => 0 }, "0000000000000009");
+        // An older client with its own clock adds a new field under the same fence.
         const olderClientEdit = mergeEntityEnvelope(claimed.state, {
           localSeq: 2,
           namespace: "core",
           table: "tasks",
           pk: "t-fenced",
           op: "upsert",
-          hlc: nextHlc,
+          hlc: hlcEdit,
           fence: highFence,
           changedCols: { headline: "running" },
           envelope: { id: "t-fenced", state: "claimed", headline: "running" },
         });
         assert.equal(olderClientEdit.applied, true);
+        assert.equal(olderClientEdit.state.envelope["headline"], "running");
         assert.equal(olderClientEdit.state.envelope["futureSchemaKey"], unknownVal);
         assert.deepEqual(olderClientEdit.state.envelope["facets"], facets);
 
@@ -241,7 +247,10 @@ it("max(fence) deterministically rejects zombie attempts regardless of HLC and p
         assert.deepEqual(withFacets["facets"], facets);
       },
     ),
-    { numRuns: 150 },
+    { numRuns: 150, examples: [
+      [1, 1, finalHlc, firstHlc, finalHlc, "retained", { facet_a: "" }],
+      [1, 1, firstHlc, firstHlc, finalHlc, "retained", { facet_a: "" }],
+    ] },
   );
 });
 
