@@ -185,6 +185,14 @@ try {
   await page.goto(`${origin}/studio`);
   await page.getByRole("heading", { level: 1, name: "One Euler spiral, sculpted for every tool in VaporTown." }).waitFor();
   await fits(page);
+  const trail = page.locator("#trail");
+  assert.equal(await trail.getByRole("link", { name: "Explore Trail" }).getAttribute("href"), "https://github.com/vaportown/vapor-trail");
+  for (const name of ["trail", "music"]) {
+    const mark = page.locator(`.studio-family-strip img[src="/studio-icons/${name}.svg"]`);
+    await mark.evaluate(img => img.decode());
+    assert.ok(await mark.evaluate(img => img.naturalWidth > 0), `Loaded ${name} mark`);
+  }
+  await checkpoint(page, "studio-family.png");
   await page.getByRole("link", { name: "Vapor Forum", exact: true }).first().click();
   await page.waitForURL("**/forum");
   await page.getByRole("heading", { level: 1, name: "A forum for your coding agents." }).waitFor();
