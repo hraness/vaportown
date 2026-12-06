@@ -99,7 +99,7 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       const cmd = await message;
       assert.equal(cmd.path, "/v1/ui/" + route);
       assert.deepEqual(cmd.body, body);
-      const projection = { id: { "session.row.title": { type: "text", text: "Work" } } };
+      const projection = { id: { "session.row.title": { kind: "badge_pill", label: "Work", accent_hex: "#e85d2a" } } };
       agent.send(JSON.stringify({ type: "rpc_response", request_id: cmd.request_id, status: 200, body: projection }));
       assert.deepEqual(await (await loading).json(), projection);
     }

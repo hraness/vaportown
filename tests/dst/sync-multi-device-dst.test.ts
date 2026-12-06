@@ -1,6 +1,5 @@
 import { parseSeeds } from "../support/dst-seeds.ts";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { it } from "node:test";
 import { createCloudflareD1ProvisionerAdapter } from "../../packages/adapters/src/index.ts";
@@ -439,9 +438,7 @@ async function simulateSeed(seed: number): Promise<string> {
     assert.equal(replicas.linux.sinceSeq, replicas.mac.sinceSeq);
     assert.equal(replicas.iphone.sinceSeq, replicas.mac.sinceSeq);
 
-    return createHash("sha256")
-      .update(JSON.stringify({ macState, headSeq: replicas.mac.sinceSeq, highestWatermark }))
-      .digest("hex");
+    return JSON.stringify({ macState, headSeq: replicas.mac.sinceSeq, highestWatermark });
   } finally {
     for (const udb of userDbs) udb.close();
     controlRaw.close();
