@@ -1701,6 +1701,108 @@ export class UserPoolDO {
       }
       return this.dispatchToAuthorizedHost(this.accountId, hostId, method, relaySubPath, input);
     }
+    if (relaySubPath.startsWith("/v1/fuel-pools/")) {
+      const id = relaySubPath.slice("/v1/fuel-pools/".length);
+      const setting = method === "POST" && id === "commands";
+      if (!setting && !(method === "GET" && id !== "commands" && /^[A-Za-z0-9_-]{1,128}$/.test(id))) {
+        return jsonResponse({ error: "Unknown fuel pool endpoint" }, 404);
+      }
+      const hosts = url.searchParams.getAll("host_id");
+      const host = hosts[0];
+      if (!this.accountId || hosts.length !== 1 || !host || host.length > 256 || [...url.searchParams.keys()].some(key => key !== "host_id")) {
+        return jsonResponse({ error: "Select one fuel pool host" }, 400);
+      }
+      let payload: Record<string,unknown> | null = null;
+      if (setting) {
+        const bytes = await readLimitedBody(request, 65536);
+        if (!bytes) return jsonResponse({ error: "Fuel pool request exceeds 64 KiB" }, 413);
+        try { payload = asObj(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))); }
+        catch { return jsonResponse({error:"Invalid fuel pool command"},400); }
+        const weights = asObj(payload?.["weights"]);
+        if (!payload || payload["host"] !== host || !weights || Object.keys(weights).length > 128 ||
+            !Number.isSafeInteger(payload["daily_microfuel"]) || !Number.isSafeInteger(payload["expected_revision"]) ||
+            typeof payload["request_id"] !== "string" || typeof payload["pool_id"] !== "string" ||
+            Object.keys(payload).some(key => !["request_id","pool_id","host","expected_revision","daily_microfuel","weights"].includes(key)) ||
+            Object.entries(weights).some(([name,value])=> !/^[A-Za-z0-9_-]{1,128}$/.test(name) || !Number.isSafeInteger(value) || Number(value) <= 0)) {
+          return jsonResponse({error:"Invalid fuel pool or selected host"},400);
+        }
+      }
+      return this.dispatchToAuthorizedHost(this.accountId,host,method,relaySubPath,payload);
+    }
+    if (relaySubPath.startsWith("/v1/routing/") || /^\/v1\/forum\/questions\/[A-Za-z0-9_-]{1,128}$/.test(relaySubPath)) {
+      const question = relaySubPath.startsWith("/v1/forum/");
+      const preview = relaySubPath === "/v1/routing/preview";
+      if (!(method === "GET" && (question || relaySubPath === "/v1/routing/preferences")) && !(method === "POST" && preview)) {
+        return jsonResponse({ error: "Unknown workspace endpoint" }, 404);
+      }
+      const hosts = url.searchParams.getAll("host_id");
+      const selected = hosts[0];
+      if (!this.accountId || hosts.length !== 1 || !selected || selected.length > 256 ||
+          [...url.searchParams.keys()].some(key => key !== "host_id" && !(question && key === "project"))) {
+        return jsonResponse({ error: "Select one workspace host" }, 400);
+      }
+      let target = relaySubPath;
+      let payload: Record<string, unknown> | null = null;
+      if (question) {
+        const projects = url.searchParams.getAll("project");
+        if (projects.length !== 1 || !projects[0] || projects[0].length > 256) {
+          return jsonResponse({ error: "Select the project that owns this question" }, 400);
+        }
+        target += "?" + new URLSearchParams({ project: projects[0] });
+      }
+      if (preview) {
+        const bytes = await readLimitedBody(request, 8192);
+        if (!bytes) return jsonResponse({ error: "Route preview exceeds 8 KiB" }, 413);
+        try { payload = asObj(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))); }
+        catch { return jsonResponse({ error: "Invalid route preview" }, 400); }
+        if (!payload || Object.keys(payload).some(key => !["project", "cwd", "work_class"].includes(key)) ||
+            typeof payload["project"] !== "string" || !payload["project"] || typeof payload["cwd"] !== "string" ||
+            !payload["cwd"].startsWith("/") || !["taste", "complex", "routine"].includes(String(payload["work_class"]))) {
+          return jsonResponse({ error: "Choose a project, directory, and work class" }, 400);
+        }
+      }
+      return this.dispatchToAuthorizedHost(this.accountId, selected, method, target, payload);
+    }
+    if (relaySubPath === "/v1/missions" || relaySubPath.startsWith("/v1/missions/")) {
+      const list = relaySubPath === "/v1/missions";
+      const command = relaySubPath === "/v1/missions/commands";
+      const detail = /^\/v1\/missions\/[A-Za-z0-9_-]{1,128}$/.test(relaySubPath) && !command;
+      const history = /^\/v1\/missions\/[A-Za-z0-9_-]{1,128}\/passes$/.test(relaySubPath);
+      if (!(method === "GET" && (list || detail || history)) && !(method === "POST" && command)) {
+        return jsonResponse({ error: "Unknown Mission endpoint" }, 404);
+      }
+      const hosts = url.searchParams.getAll("host_id");
+      const selected = hosts[0];
+      if (!this.accountId || hosts.length !== 1 || !selected || selected.length > 256 ||
+          [...url.searchParams.keys()].some(key => key !== "host_id" && !((list || history) && ["limit", "after"].includes(key)))) {
+        return jsonResponse({ error: "Select one Mission host and a supported query" }, 400);
+      }
+      let payload: Record<string, unknown> | null = null;
+      if (command) {
+        const encoded = await readLimitedBody(request, 65536);
+        if (!encoded) return jsonResponse({ error: "Mission request exceeds 64 KiB" }, 413);
+        try { payload = asObj(JSON.parse(new TextDecoder().decode(encoded))); }
+        catch { return jsonResponse({ error: "Invalid Mission command" }, 400); }
+        if (!payload || payload["host"] !== selected || typeof payload["mission_id"] !== "string" ||
+            typeof payload["request_id"] !== "string" || !Number.isSafeInteger(payload["expected_revision"]) ||
+            !asObj(payload["action"]) || Object.keys(payload).some(key =>
+              !["request_id", "mission_id", "host", "expected_revision", "action"].includes(key))) {
+          return jsonResponse({ error: "Invalid Mission command or selected host" }, 400);
+        }
+      }
+      const page = new URLSearchParams();
+      for (const key of ["after", "limit"]) {
+        const values = url.searchParams.getAll(key);
+        if (!values.length) continue;
+        const value = values[0]!;
+        if (values.length !== 1 || (key === "after" ? !/^[A-Za-z0-9_-]{1,128}$/.test(value) :
+            !/^[1-9][0-9]{0,2}$/.test(value) || Number(value) > 256)) {
+          return jsonResponse({ error: "Invalid Mission page" }, 400);
+        }
+        page.set(key, value);
+      }
+      return this.dispatchToAuthorizedHost(this.accountId, selected, method, page.size ? relaySubPath + "?" + page : relaySubPath, payload);
+    }
     if (relaySubPath === "/v1/registry" || relaySubPath.startsWith("/v1/registry/")) {
       const list = method === "GET" && relaySubPath === "/v1/registry";
       const preview = method === "POST" && relaySubPath === "/v1/registry/preview";
