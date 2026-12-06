@@ -160,6 +160,8 @@
   color: var(--ink-light);
 }
 
+.ui-select-slot { display: inline-block; min-width: 0; max-width: 100%; }
+
 .ui-menu-trigger {
   border: none;
   background: transparent;
@@ -276,12 +278,24 @@
   transform: translateY(-4px);
 }
 
+.ui-menu-filter { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 1; padding: 3px 8px; border: 1px solid #575757; border-radius: 6px; color: #b7b7b7; background: #1c1c1c; margin-bottom: 5px; }
+.ui-menu-filter:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.ui-menu-filter input { appearance: none; outline: none; background: transparent; border: 0; color: #f2f2f0; width: 100%; min-width: 0; min-height: 34px; padding: 0; font: 13px/1.4 var(--font-mono); }
+.ui-menu-filter input::placeholder, .ui-menu-empty { color: #b7b7b7; }
+.ui-menu-empty { padding: 8px 10px; font-size: 12px; }
+@media (pointer: coarse) {
+  .ui-menu-filter input { font-size: 16px; min-height: 40px; }
+  .ui-drawer-link { min-height: 44px; }
+}
+
 .ui-menu {
   outline: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+
+.ui-menu [data-menu-choice] { scroll-margin-block-start: 56px; }
 
 .ui-menu-section {
   display: flex;
@@ -305,6 +319,7 @@
 }
 
 .ui-menu-item {
+  text-decoration: none;
   appearance: none;
   width: 100%;
   border: none;
@@ -638,6 +653,7 @@
 }
 
 .ui-drawer-link {
+  text-decoration: none;
   width: 100%;
   border: none;
   background: transparent;

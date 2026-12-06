@@ -1,3 +1,4 @@
+import { SearchSelect } from "@vaportown/ui/SearchSelect";
 import { Fragment, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import type { BuildlogCommit, BuildlogDataset, BuildlogSeriesPoint } from "@vaportown/contracts";
@@ -77,12 +78,12 @@ export function EssayVolume({ dataset, offset }: VolumeProps) {
         {peak && <p>{date} · {number(totalLines)} changed lines · {commitCount(day.reduce((sum, hour) => sum + hour.commits, 0))}</p>}
       </div>
       <div className="be-volume-filters">
-        <label>Repository<select aria-label="Code volume repository" value={activeRepo ?? ""} onChange={e => { setSelection(null); setActiveRepo(e.target.value || null); }}>
+        <label>Repository<SearchSelect aria-label="Code volume repository" value={activeRepo ?? ""} onChange={e => { setSelection(null); setActiveRepo(e.target.value || null); }}>
           <option value="">All repositories</option>{dataset.repos.map(({ repo }) => <option key={repo.id} value={repo.id}>{repo.id}</option>)}
-        </select></label>
-        {dates.length > 1 && <label>Date<select aria-label="Code volume date" value={date} onChange={e => setSelection({ date: e.target.value, hour: null })}>
+        </SearchSelect></label>
+        {dates.length > 1 && <label>Date<SearchSelect aria-label="Code volume date" value={date} onChange={e => setSelection({ date: e.target.value, hour: null })}>
           {dates.map(d => <option key={d} value={d}>{d}</option>)}
-        </select></label>}
+        </SearchSelect></label>}
       </div>
     </div>
     {selected && peak ? <>

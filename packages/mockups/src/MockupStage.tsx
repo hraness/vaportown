@@ -1,3 +1,4 @@
+import { SearchSelect } from "@vaportown/ui/SearchSelect";
 import {
   Suspense,
   lazy,
@@ -278,19 +279,6 @@ export function MockupStage({
     whiteSpace: "nowrap",
   };
 
-  const selectStyle: CSSProperties = {
-    appearance: "auto",
-    border: `1px solid ${theme.border}`,
-    backgroundColor: theme.surface,
-    color: theme.fg,
-    fontSize: "11px",
-    padding: "4px 8px",
-    borderRadius: "6px",
-    cursor: "pointer",
-    lineHeight: 1.3,
-    maxWidth: "175px",
-  };
-
   const loadingFallback = (
     <div
       className="vt-mockup-stage-loading"
@@ -454,12 +442,14 @@ export function MockupStage({
           ) : null}
 
           {/* Theme selector + quick Dark/Light flip */}
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <select
+          <div className="vt-terminal-theme-picker" style={{
+            "--select-bg": theme.surface, "--select-ink": theme.fg, "--select-muted": theme.muted,
+            "--select-rule": theme.border, "--select-active": theme.chromeBg,
+          } as CSSProperties}>
+            <SearchSelect
               aria-label="Terminal theme"
               value={theme.id}
               onChange={(e) => setThemeId(e.target.value)}
-              style={selectStyle}
             >
               <optgroup label="Dark">
                 {darkThemes.map((t) => (
@@ -475,7 +465,7 @@ export function MockupStage({
                   </option>
                 ))}
               </optgroup>
-            </select>
+            </SearchSelect>
 
             <button
               type="button"

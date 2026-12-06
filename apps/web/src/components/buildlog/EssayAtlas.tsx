@@ -1,3 +1,4 @@
+import { SearchSelect } from "@vaportown/ui/SearchSelect";
 import { useMemo, useState } from "react";
 import type { BuildlogDataset } from "@vaportown/contracts";
 import { clock, number } from "./essay";
@@ -64,9 +65,9 @@ export function EssayAtlas({ dataset, offset, onInspect }: {
       : focused
       ? <><strong>{clock(from, offset)}–{clock(to, offset)}</strong> · {peak.length} commits across {new Set(peak.map(c => c.repo)).size} repositories in the busiest rolling hour.</>
       : <>By <strong>{clock(lastFirst.timestampMs, offset)}</strong> all {lanes.length} repositories appear in the log. The shaded hour contains <strong>{number(peak.length)} commits</strong>.</>}</figcaption>
-    <div className="be-atlas-pick"><label>Strategy<select value={waveId} aria-label="Strategic wave on the timeline"
+    <div className="be-atlas-pick"><label>Strategy<SearchSelect value={waveId} aria-label="Strategic wave on the timeline"
       onChange={e => { setFocused(false); setWaveId(e.target.value); }}><option value="">All waves</option>
-      {dataset.chapters.map(c => <option key={c.id} value={c.id}>{clock(c.windowStartMs, offset)} · {c.title}</option>)}</select></label>
+      {dataset.chapters.map(c => <option key={c.id} value={c.id}>{clock(c.windowStartMs, offset)} · {c.title}</option>)}</SearchSelect></label>
       {wave && <a href="#chronicle-detail" data-chapter-id={wave.id} onClick={() => onInspect(wave.id)}>Read this wave ↗</a>}</div>
   </figure>;
 }

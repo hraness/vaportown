@@ -31,7 +31,7 @@ test("a written score is its own address: the URL parser leaves it as it is and 
 });
 
 test("editing lines and link text are the same score", () => {
-  fc.assert(fc.property(shaped, score => assert.equal(asScore(asLines(score)), score)));
+  fc.assert(fc.property(shaped, score => assert.deepEqual([asScore(asLines(score)), asScore('https://vapor.town/music/' + score + '?mix=lofi.citypop')], [score, score])));
   fc.assert(
     fc.property(written, fc.boolean(), (score, windows) => {
       const lines = asLines(score);

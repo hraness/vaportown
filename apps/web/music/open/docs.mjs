@@ -1,8 +1,10 @@
 // The documentation page. Its text is the package's own Markdown, and its tables
 // come from the same files the player runs, so the page cannot describe a
 // language the player does not speak.
+import {scoreEditor} from './editor.mjs';
 import {check} from '../index.mjs';
 import {createPlayback} from '../audio/play.mjs';
+import {enhanceSelect} from './search-select.mjs';
 import {tracks} from '../examples/tracks.mjs';
 import {asLines, asScore} from './text.mjs';
 
@@ -67,21 +69,27 @@ function markdown(source, page) {
 // ---- try it
 const box = $('try-text');
 let playback = null;
+const sourceEditor = scoreEditor(box, {
+  warnings: $('try-warnings'), onInput: () => read(), onPlay: () => $('try-play').click(),
+});
 function read() {
   const score = asScore(box.value);
-  let warnings;
-  try { warnings = check(score).warnings; } catch (error) { warnings = [error.message]; }
-  $('try-warnings').replaceChildren(...warnings.map(warning => Object.assign(document.createElement('li'), {textContent: warning})));
+  if (!sourceEditor.enhanced) {
+    let warnings;
+    try { warnings = check(score).warnings; } catch (error) { warnings = [error.message]; }
+    $('try-warnings').replaceChildren(...warnings.map(warning => Object.assign(document.createElement('li'), {textContent: warning})));
+  }
   $('try-open').href = '/music/' + encodeURI(score);
-  return warnings.length && !score.startsWith('v') ? null : score;
+  return score.startsWith('v') ? score : null;
 }
 for (const track of tracks) $('try-example').append(new Option(track.name));
+enhanceSelect($('try-example'));
 $('try-example').onchange = event => {
-  const pick = tracks[event.target.selectedIndex];
-  if (pick) { box.value = asLines(pick.text); read(); stop(); }
+  const pick = tracks.find(track => track.name === event.target.value);
+  if (pick) { sourceEditor.setSource(asLines(pick.text), true); read(); stop(); }
 };
 box.value = asLines('v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano.rev20/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs');
-box.oninput = read;
+sourceEditor.show(false);
 function stop() { playback?.pause(); $('try-play').textContent = 'Play'; }
 $('try-play').onclick = async () => {
   if (playback?.playing) return stop();
@@ -92,7 +100,7 @@ $('try-play').onclick = async () => {
   await playback.play();
   $('try-play').textContent = 'Stop';
 };
-addEventListener('pagehide', event => { if (!event.persisted) playback?.dispose(); });
+addEventListener('pagehide', event => { if (!event.persisted) { sourceEditor.destroy(); playback?.dispose(); } });
 read();
 
 // ---- the skill

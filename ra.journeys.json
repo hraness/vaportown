@@ -41,6 +41,11 @@
           "image": "10b-phone-cycle.png"
         },
         {
+          "action": "Filter repositories by a few letters. Try an absent repository, dismiss the search, then choose a match with the keyboard or touch.",
+          "expect": "An empty search result leaves the chart intact. Escape returns to the selector. Choosing a match updates the hourly changes.",
+          "image": "02-phone-repository-search.png"
+        },
+        {
           "action": "Read the busiest clock hour, select another hour with the keyboard and follow the largest change to its commit.",
           "expect": "Hourly counts reconcile with the indexed commits. Each selected hour shows its additions, removals, four quarter-hours and source links. Empty hours retain their place in the record.",
           "image": "02-hourly-code-volume.png"
@@ -95,6 +100,8 @@
       "sources": [
         "apps/web/src/routes/BuildlogPage.tsx",
         "apps/web/src/components/buildlog/EssayAtlas.tsx",
+        "packages/ui/src/SearchSelect.tsx",
+        "packages/ui/src/search-select.ts",
         "apps/web/src/components/buildlog/EssayMethod.tsx",
         "apps/web/src/components/buildlog/EssayCycle.tsx",
         "packages/domain/src/buildlog-cycle.ts",
@@ -134,8 +141,8 @@
           "image": "03-ends.png"
         },
         {
-          "action": "Open Score, misspell an instrument, then correct it, change the tempo and press Play this. Save MIDI, copy the link, and go Back.",
-          "expect": "Each scene is shown one part to a line. The slip is named as it is typed. The corrected text plays at once and becomes the address; the MIDI file downloads; the clipboard holds the address; Back restores the earlier link.",
+          "action": "Open Score, complete an instrument, click an instrument warning, close and reopen the draft, then change the tempo and play with the keyboard.",
+          "expect": "The title and line numbers are visible at the top and syntax is colored. A warning selects the exact instrument. Closing preserves the draft. The edited notes play and become the link, MIDI downloads, and Back restores the earlier score.",
           "image": "04-editor.png"
         },
         {
@@ -157,6 +164,11 @@
           "action": "Reroll into Ambient on the phone, then reopen history at 320 px.",
           "expect": "Both recipe selectors and Reroll & play fit in one row. The heard score can be recalled and the live code leaves the keyboard visible.",
           "image": "10-narrow.png"
+        },
+        {
+          "action": "At 320 px, edit a long pattern and reopen the panel. Reload with the richer editor unavailable and apply a repair.",
+          "expect": "The long line wraps within the editor and reopens at the title. The plain text fallback accepts an edited score and plays it.",
+          "image": "11-editor-narrow.png"
         },
         {
           "action": "Open a signed link from edition one.",
@@ -185,7 +197,10 @@
         "apps/web/music/open/live.css",
         "apps/web/music/open/library.mjs",
         "apps/web/music/open/library-state.mjs",
-        "apps/web/music/open/library.css"
+        "apps/web/music/open/library.css",
+        "apps/web/music/editor/view.mjs",
+        "apps/web/music/open/editor.mjs",
+        "packages/ui/src/search-select.ts"
       ]
     },
     "replay-signed-vapor-music": {
@@ -458,6 +473,11 @@
           "image": "01-docs-open.png"
         },
         {
+          "action": "Type a few letters from a guide or mobile destination. Correct an empty result and select a match.",
+          "expect": "Filtering preserves the menu groups. Arrow keys reach guide choices and a tap on a phone opens the matching destination.",
+          "image": "01b-filter-docs.png"
+        },
+        {
           "action": "Use Home, arrows and Enter in Docs; open Search above the selected guide with Cmd/Ctrl+K, dismiss Search, then dismiss Docs with Escape and from outside.",
           "expect": "Guide selection reaches the real page. Closing Search returns to the selected guide; closing Docs restores its opener. The final guide stays reachable at 901px, including a 420px-tall browser.",
           "image": "02-docs-compact.png"
@@ -495,6 +515,8 @@
       "sources": [
         "packages/ui/src/SiteHeader.tsx",
         "packages/ui/src/DropdownMenu.tsx",
+        "packages/ui/src/FilteredMenu.tsx",
+        "packages/ui/src/search-select.ts",
         "packages/ui/src/CommandMenu.tsx",
         "packages/ui/src/primitives.tsx",
         "packages/ui/src/styles/ui.css",

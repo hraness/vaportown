@@ -1971,3 +1971,6 @@
     animation: none;
   }
 }
+
+.vt-terminal-theme-picker { display: inline-flex; align-items: center; gap: 4px; }
+.vt-terminal-theme-picker .ui-select-trigger { max-width: 175px; font-size: 11px; }

@@ -15,6 +15,7 @@
       "types": "./src/typography.ts",
       "default": "./src/typography.ts"
     },
+    "./SearchSelect": "./src/SearchSelect.tsx",
     "./CommandMenu": {
       "types": "./src/CommandMenu.tsx",
       "default": "./src/CommandMenu.tsx"
@@ -23,6 +24,11 @@
       "types": "./src/ShortcutCheatsheet.tsx",
       "default": "./src/ShortcutCheatsheet.tsx"
     },
+    "./search-select": {
+      "types": "./src/search-select.ts",
+      "default": "./src/search-select.ts"
+    },
+    "./search-select.css": "./src/styles/search-select.css",
     "./styles.css": "./src/styles/ui.css"
   },
   "peerDependencies": {

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Kbd } from "./Kbd.js";
 import { NerdGlyph, type NerdGlyphName } from "./NerdGlyph.js";
+import { matchingChoices } from "./search-select.js";
 import { ModalSheet } from "./primitives.js";
 
 export interface CommandItem {
@@ -21,20 +22,6 @@ export interface CommandMenuProps {
   readonly placeholder?: string | undefined;
 }
 
-function scoreItem(item: CommandItem, query: string): number {
-  const q = query.trim().toLowerCase();
-  if (!q) return 1;
-  const label = item.label.toLowerCase();
-  if (label === q) return 100;
-  if (label.startsWith(q)) return 80;
-  if (label.includes(q)) return 60;
-  const hay = [item.description ?? "", item.group, ...(item.keywords ?? [])]
-    .join(" ")
-    .toLowerCase();
-  if (hay.includes(q)) return 30;
-  return 0;
-}
-
 export function CommandMenu({
   isOpen,
   onOpenChange,
@@ -43,39 +30,34 @@ export function CommandMenu({
 }: CommandMenuProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const listId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const filtered = useMemo(() => {
-    const scored = items
-      .map((item) => ({ item, score: scoreItem(item, query) }))
-      .filter((entry) => entry.score > 0);
-    if (query.trim()) {
-      scored.sort((a, b) => b.score - a.score);
-    }
-    return scored.map((entry) => entry.item);
-  }, [items, query]);
-
   const grouped = useMemo(() => {
-    const map = new Map<string, CommandItem[]>();
-    for (const item of filtered) {
-      const list = map.get(item.group) ?? [];
-      list.push(item);
-      map.set(item.group, list);
+    const choices = items.map(item => ({
+      label: item.label, group: [item.group, item.description, ...(item.keywords ?? [])].filter(Boolean).join(" "), item,
+    }));
+    const sections = new Map<string, CommandItem[]>();
+    for (const { item } of matchingChoices(choices, query)) {
+      const section = sections.get(item.group);
+      if (section) section.push(item);
+      else sections.set(item.group, [item]);
     }
-    return Array.from(map.entries());
-  }, [filtered]);
+    return [...sections];
+  }, [items, query]);
+  // Follow the rendered group order when a search interleaves results from several groups.
+  const filtered = useMemo(() => grouped.flatMap(([, rows]) => rows), [grouped]);
+
+  const active = filtered[Math.min(activeIndex, filtered.length - 1)];
+  const optionId = (id: string) => `${listId}-${id}`;
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery("");
-      setActiveIndex(0);
-      window.setTimeout(() => inputRef.current?.focus(), 10);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
+    if (!isOpen) return;
+    setQuery("");
     setActiveIndex(0);
-  }, [query]);
+    inputRef.current?.focus();
+  }, [isOpen]);
 
   function runItem(item: CommandItem | undefined) {
     if (!item) return;
@@ -84,21 +66,17 @@ export function CommandMenu({
   }
 
   function handleKeyDown(event: React.KeyboardEvent) {
-    if (event.key === "ArrowDown") {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((prev) =>
-        filtered.length === 0 ? 0 : (prev + 1) % filtered.length,
-      );
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((prev) =>
-        filtered.length === 0
-          ? 0
-          : (prev - 1 + filtered.length) % filtered.length,
-      );
+      if (!filtered.length) return;
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const next = (Math.min(activeIndex, filtered.length - 1) + direction + filtered.length) % filtered.length;
+      setActiveIndex(next);
+      listRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter") {
       event.preventDefault();
-      runItem(filtered[activeIndex]);
+      runItem(active);
     }
   }
 
@@ -120,10 +98,19 @@ export function CommandMenu({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-autocomplete="list"
+            aria-controls={listId}
+            aria-activedescendant={active ? optionId(active.id) : undefined}
             className="ui-command-input"
             placeholder={placeholder}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+              if (listRef.current) listRef.current.scrollTop = 0;
+            }}
             onKeyDown={handleKeyDown}
             aria-label="Search commands"
           />
@@ -137,28 +124,24 @@ export function CommandMenu({
           </button>
         </div>
 
-          <div className="ui-command-list" role="listbox" aria-label="Results">
-            {filtered.length === 0 ? (
-              <div className="ui-command-empty">
-                <NerdGlyph name="search" />
-                <span>No commands match &ldquo;{query}&rdquo;</span>
-              </div>
-            ) : (
-              grouped.map(([groupName, groupItems]) => (
-                <div key={groupName} className="ui-command-group">
+          <div className="ui-command-list" ref={listRef} id={listId} role="listbox" aria-label="Results">
+            {grouped.map(([groupName, groupItems]) => (
+                <div key={groupName} role="group" aria-label={groupName} className="ui-command-group">
                   <div className="ui-command-group-label">{groupName}</div>
                   {groupItems.map((item) => {
                     const idx = runningIndex++;
-                    const isActive = idx === activeIndex;
+                    const isActive = item === active;
                     return (
                       <button
                         key={item.id}
                         type="button"
+                        id={optionId(item.id)}
                         role="option"
+                        tabIndex={-1}
                         aria-selected={isActive}
                         data-active={isActive}
                         className="ui-command-item"
-                        onMouseEnter={() => setActiveIndex(idx)}
+                        onPointerMove={event => { if (event.pointerType === "mouse") setActiveIndex(idx); }}
                         onFocus={() => setActiveIndex(idx)}
                         onClick={() => runItem(item)}
                       >
@@ -183,9 +166,12 @@ export function CommandMenu({
                     );
                   })}
                 </div>
-              ))
-            )}
+              ))}
           </div>
+          {filtered.length === 0 && <div role="status" className="ui-command-empty">
+            <NerdGlyph name="search" />
+            <span>No commands match &ldquo;{query}&rdquo;</span>
+          </div>}
 
           <div className="ui-command-footer">
             <span>

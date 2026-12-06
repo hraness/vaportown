@@ -39,11 +39,11 @@
   pointer-events: auto;
 }
 .live-line {
-  display: grid; grid-template-columns: var(--live-name-width) minmax(0, max-content) minmax(6ch, 1fr); align-items: baseline; gap: .45em;
+  display: grid; grid-template-columns: var(--live-name-width) minmax(0, max-content) minmax(6ch, 1fr); align-items: center; gap: .45em;
   min-width: 0; line-height: 1.6;
 }
 .live-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in srgb, var(--voice) 82%, var(--ink-light)); }
-.live-code { display: flex; overflow: hidden; text-overflow: ellipsis; white-space: pre; color: var(--ink-light-muted); }
+.live-code { display: flex; align-items: center; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: pre; color: var(--ink-light-muted); }
 .live-prefix { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .live-expanded .live-prefix { max-width: 58%; }
 .live-phrase { flex: 1; min-width: 0; position: relative; overflow: hidden; white-space: pre; }

@@ -33,5 +33,5 @@ export function asScore(lines) {
     if (/^\s/.test(raw) && out.length) out[out.length - 1] += (/[;=]$/.test(out.at(-1)) ? '' : ';') + line;
     else out.push(line);
   }
-  return out.join('/');
+  return out.join('/').replace(/^(?:https?:\/\/[^/]+)?\/music\//i, '').replace(/\?[^#]*/, '');
 }

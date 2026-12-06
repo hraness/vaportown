@@ -1,3 +1,4 @@
+import { SearchSelect } from "@vaportown/ui/SearchSelect";
 import { useMemo } from "react";
 import type { BuildlogCiExample, BuildlogDataset } from "@vaportown/contracts";
 import { analyzeBuildlogCycles } from "@vaportown/domain";
@@ -107,9 +108,9 @@ export function EssayCycle({ analysis, dataset, offset, choice, setChoice }: { a
       </div>
     </div>
     <p className="be-ooda">In the OODA loop, a returned result gives the operator something to observe. An audit frames the options, the next instruction picks one, and the agents act. The record shows when reports and requests arrived. It gives no separate duration for orientation or decision.</p>
-    {active && <div className="be-cycle-case" id="delivery-clock" tabIndex={-1}><div className="be-case-selector"><label>Inspect a delivery<select aria-label="Delivery to inspect" value={selected} onChange={event => setChoice(event.target.value)}>
+    {active && <div className="be-cycle-case" id="delivery-clock" tabIndex={-1}><div className="be-case-selector"><label>Inspect a delivery<SearchSelect aria-label="Delivery to inspect" value={selected} onChange={event => setChoice(event.target.value)}>
       {[...options].map(([id, item]) => <option key={id} value={id}>{id}{item.sample ? " · recorded CI jobs" : ""}{item.trace && item.trace.openMs < item.trace.requestMs ? " · already open" : ""}</option>)}
-    </select></label><div className="be-wave-stepper">
+    </SearchSelect></label><div className="be-wave-stepper">
       <button type="button" aria-label="Previous delivery" disabled={caseIndex <= 0} onClick={() => setChoice(caseKeys[caseIndex - 1]!)}>←</button>
       <button type="button" aria-label="Next delivery" disabled={caseIndex >= caseKeys.length - 1} onClick={() => setChoice(caseKeys[caseIndex + 1]!)}>→</button>
     </div></div>

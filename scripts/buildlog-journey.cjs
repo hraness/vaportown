@@ -44,6 +44,35 @@ function captureAsset(request) {
   return pathname.startsWith('/assets/buildlog.generated-') && pathname.endsWith('.json') || pathname.endsWith('/data/buildlog.generated.json');
 }
 
+function choice(scope, name) {
+  const trigger = scope.getByRole('button', { name: new RegExp('^' + name + ': ') });
+  const page = trigger.page();
+  const source = scope.locator(`select[aria-label="${name}"]`);
+  const popup = page.getByRole('dialog', { name, exact: true });
+  const input = popup.getByRole('combobox', { name, exact: true });
+  const options = popup.getByRole('option');
+  return { trigger, input, popup, options,
+    async value() {
+      const selected = await source.evaluate(element => ({ value: element.value, label: element.selectedOptions[0].label }));
+      assert.equal(await trigger.innerText(), selected.label, 'The visible choice follows the committed value.');
+      return selected.value;
+    },
+    async values() {
+      await trigger.click();
+      const values = await options.evaluateAll(elements => elements.map(item => item.dataset.value));
+      await input.press('Escape');
+      return values;
+    },
+    async choose(value) {
+      await trigger.click();
+      const row = popup.locator(`[role="option"][data-value=${JSON.stringify(value)}]`);
+      if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await row.tap();
+      else await row.click();
+      await popup.waitFor({ state: 'hidden' });
+    },
+  };
+}
+
 async function frame(page, selector) {
   const locator = page.locator(selector).first();
   await locator.waitFor();
@@ -180,18 +209,18 @@ async function inspectAtlas(page, feed, checkpoint = false) {
       assert.ok(Math.abs(positions[commit.sha] - expected) < 0.001, 'Repository marks share one linear clock.');
     }
   }
-  const selector = atlas.getByRole('combobox', { name: 'Strategic wave on the timeline', exact: true });
+  const selector = choice(atlas, 'Strategic wave on the timeline');
   const wave = atlas.locator('a[href="#chronicle-detail"][data-chapter-id]');
-  assert.equal(await selector.inputValue(), '');
+  assert.equal(await selector.value(), '');
   assert.equal(await wave.count(), 0);
-  const options = await selector.locator('option').evaluateAll(items => items.map(item => item.value));
+  const options = await selector.values();
   assert.deepEqual(options, ['', ...feed.chapters.map(chapter => chapter.id)]);
   const chapter = feed.chapters.findLast(chapter => chapter.prompts?.length) ?? feed.chapters.at(-1);
   const coordinates = () => marks.evaluateAll(lines => Object.fromEntries(
     lines.map(line => [line.getAttribute('data-commit-sha'), line.getAttribute('x1')])));
   const fullDay = await coordinates();
   async function selectWave() {
-    await selector.selectOption(chapter.id);
+    await selector.choose(chapter.id);
     assert.deepEqual(await coordinates(), fullDay, 'A wave keeps all commits on their full-day coordinates.');
     const highlighted = await atlas.locator('[data-in-wave="true"][data-commit-sha]')
       .evaluateAll(lines => lines.map(line => line.getAttribute('data-commit-sha')).sort());
@@ -210,7 +239,7 @@ async function inspectAtlas(page, feed, checkpoint = false) {
   await busiest.focus();
   await busiest.press('Enter');
   assert.equal(await restore.getAttribute('aria-pressed'), 'true');
-  assert.equal(await selector.inputValue(), '', 'Focusing an hour clears the wave selection.');
+  assert.equal(await selector.value(), '', 'Focusing an hour clears the wave selection.');
   assert.equal(await wave.count(), 0);
   const windows = commits.map(start => commits.filter(item =>
     item.timestampMs >= start.timestampMs && item.timestampMs < start.timestampMs + 3600000));
@@ -288,9 +317,9 @@ async function patternFilterRecovery(page, feed, link) {
   const targetId = await link.getAttribute('data-chapter-id');
   assert.ok(feed.chapters.some(chapter => chapter.id === targetId), 'Pattern navigation targets an indexed wave.');
   const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
-  const repository = page.getByRole('combobox', { name: 'Code volume repository', exact: true });
+  const repository = choice(page, 'Code volume repository');
   const repo = feed.repos.find(source => source.commitCount > 0).repo.id;
-  await repository.selectOption(repo);
+  await repository.choose(repo);
   const picker = page.locator('.be-wave-picker button[data-chapter-id]');
   assert.deepEqual(await picker.evaluateAll(buttons => buttons.map(item => item.dataset.chapterId)),
     feed.chapters.map(chapter => chapter.id), 'Choosing a repository in hourly activity preserves every strategic wave.');
@@ -303,7 +332,7 @@ async function patternFilterRecovery(page, feed, link) {
         document.querySelectorAll('.be-wave-picker button[data-chapter-id]').length === count;
     }, { targetId, count: feed.chapters.length });
     assert.equal(await search.inputValue(), '', `${targetId}: pattern navigation clears the chronicle search`);
-    assert.equal(await repository.inputValue(), repo, 'Opening a prompt keeps the chosen repository in the work record.');
+    assert.equal(await repository.value(), repo, 'Opening a prompt keeps the chosen repository in the work record.');
     assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
   };
   if (other) {
@@ -464,8 +493,8 @@ async function deliveryCycle(page, feed, checkpoint) {
   assert.ok((await cycle.locator('.be-feedback p').innerText()).includes(`${complete.length} of ${turns.size}`),
     'The feedback denominator counts each originating human turn once.');
 
-  const selector = cycle.getByRole('combobox', { name: 'Delivery to inspect', exact: true });
-  const options = await selector.locator('option').evaluateAll(nodes => nodes.map(node => node.value));
+  const selector = choice(cycle, 'Delivery to inspect');
+  const options = await selector.values();
   for (const key of receipts.keys()) assert.ok(options.includes(key), `${key} is available for inspection`);
   async function checkSelected(key) {
     const row = receipts.get(key);
@@ -488,16 +517,16 @@ async function deliveryCycle(page, feed, checkpoint) {
     assert.ok((await cycle.locator('a[href]').evaluateAll(nodes => nodes.map(node => node.href))).includes(row.url));
   }
 
-  await selector.selectOption(options[0]);
+  await selector.choose(options[0]);
   const nextDelivery = cycle.getByRole('button', { name: 'Next delivery', exact: true });
   if (options.length > 1) { await nextDelivery.focus(); await nextDelivery.press('Enter'); }
-  const keyboardKey = await selector.inputValue();
+  const keyboardKey = await selector.value();
   assert.equal(keyboardKey, options[Math.min(1, options.length - 1)], 'Keyboard input selects a different delivery.');
   await checkSelected(keyboardKey);
   const early = [...receipts].find(([, row]) => row.open < row.request);
   const missing = [...receipts].find(([, row]) => row.next === null);
   for (const example of [early, missing].filter(Boolean)) {
-    await selector.selectOption(example[0]);
+    await selector.choose(example[0]);
     await checkSelected(example[0]);
   }
   const examples = feed.ciExamples ?? [];
@@ -506,7 +535,7 @@ async function deliveryCycle(page, feed, checkpoint) {
   const jobs = cycle.locator('.be-ci-job[data-job-id]');
   for (const ci of examples) {
     const key = `${ci.repo}#${ci.number}`;
-    await selector.selectOption(key);
+    await selector.choose(key);
     const jobIds = await jobs.evaluateAll(nodes => nodes.map(node => node.dataset.jobId).sort());
     assert.deepEqual(jobIds, ci.jobs.map(job => String(job.id)).sort(), `${key}: the selected check run supplies its jobs`);
     const origin = Math.min(Date.parse(ci.runCreatedAt), ...ci.jobs.map(job => Date.parse(job.createdAt)));
@@ -539,12 +568,12 @@ async function deliveryCycle(page, feed, checkpoint) {
   }
   const noCi = [...receipts.keys()].find(key => !examples.some(item => key === `${item.repo}#${item.number}`));
   if (noCi) {
-    await selector.selectOption(noCi);
+    await selector.choose(noCi);
     assert.equal(await jobs.count(), 0, 'A delivery without a matching CI sample shows no borrowed jobs.');
     assert.match(await cycle.locator('.be-case-clock').innerText(), /no job-level timing/i);
   }
   const featured = examples.find(item => receipts.has(`${item.repo}#${item.number}`));
-  if (featured) await selector.selectOption(`${featured.repo}#${featured.number}`);
+  if (featured) await selector.choose(`${featured.repo}#${featured.number}`);
   if (checkpoint) {
     await screenshot(page, checkpoint, '#cycle');
     if (featured && checkpoint === '10-delivery-cycle.png') await screenshot(page, '10a-parallel-check-jobs.png', '.be-check-clock');
@@ -630,8 +659,8 @@ async function strategyFlow(page, feed, checkpoint = false) {
     await replay.press('Enter');
     await page.waitForFunction(promptId => document.querySelector('#returns').open &&
       document.querySelector('select[aria-label="Prompt to inspect"]').value === promptId, example.promptId);
-    const deliveries = page.getByRole('combobox', { name: 'Delivery to replay' }).locator('option');
-    assert.equal(await deliveries.count(), 2, 'The short continuation opens both reported PRs.');
+    const deliveries = await choice(page, 'Delivery to replay').values();
+    assert.equal(deliveries.length, 2, 'The short continuation opens both reported PRs.');
     await page.locator('#returns > summary').click();
   } else assert.equal(await replay.count(), 0, 'Other captures do not inherit the historical continuation.');
   const foundations = resolveBuildlogFoundations(feed);
@@ -684,7 +713,7 @@ async function strategyFlow(page, feed, checkpoint = false) {
       if (rowSpec.ciExampleKey) {
         assert.equal(await timing.count(), 1);
         await timing.click();
-        assert.equal(await page.getByRole('combobox', { name: 'Delivery to inspect' }).inputValue(), rowSpec.ciExampleKey);
+        assert.equal(await choice(page, 'Delivery to inspect').value(), rowSpec.ciExampleKey);
         assert.ok(await page.locator('#delivery-clock .be-ci-job').count() > 0);
       } else {
         assert.equal(await timing.count(), 0);
@@ -777,10 +806,35 @@ function clockHours(commits, offset) {
   return hours;
 }
 
+async function searchRepository(page, repository, repo, checkpoint) {
+  const previous = await repository.value();
+  await repository.trigger.click();
+  await repository.input.fill('zzzzzz-no-repository');
+  await repository.popup.getByRole('status').filter({ hasText: 'No matching options' }).waitFor();
+  assert.equal(await repository.options.count(), 0);
+  await repository.input.press('Escape');
+  assert.equal(await repository.value(), previous);
+  assert.ok(await repository.trigger.evaluate(trigger => trigger === document.activeElement));
+
+  const query = [...repo].filter((_, index) => index % 2 === 0).join('');
+  if (checkpoint === 'phone') await repository.trigger.tap();
+  else await repository.trigger.press('ArrowDown');
+  await repository.input.fill(query);
+  const target = repository.popup.locator(`[role="option"][data-value=${JSON.stringify(repo)}]`);
+  await target.waitFor();
+  if (checkpoint) await screenshot(page, `02-${checkpoint}-repository-search.png`);
+  if (checkpoint === 'phone') await target.tap();
+  else {
+    await repository.input.fill(repo);
+    await repository.input.press('Enter');
+  }
+  assert.equal(await repository.value(), repo);
+}
+
 async function volumeControls(page, feed, checkpoint) {
   const volume = page.locator('.be-volume');
-  const repository = volume.getByRole('combobox', { name: 'Code volume repository', exact: true });
-  const date = volume.getByRole('combobox', { name: 'Code volume date', exact: true });
+  const repository = choice(volume, 'Code volume repository');
+  const date = choice(volume, 'Code volume date');
   const hourButtons = volume.getByRole('button', { name: /^Inspect \d\d:\d\d,/ });
   const selected = volume.getByRole('region', { name: 'Selected hour', exact: true });
   const offset = parseIsoTzOffsetMinutes(feed.stats.spanStart);
@@ -794,7 +848,7 @@ async function volumeControls(page, feed, checkpoint) {
     const busiest = peak(day);
     if (total) {
       const range = `${clock(busiest.start, offset)}–${clock(busiest.start + 3600000, offset)}`;
-      const repo = await repository.inputValue();
+      const repo = await repository.value();
       const scope = repo ? repo + "’s diff" : "the day’s diff";
       await volume.getByRole('heading', { name: `${range} accounted for ${Math.round(100 * busiest.changed / total)}% of ${scope}`, exact: true }).waitFor();
     }
@@ -827,21 +881,21 @@ async function volumeControls(page, feed, checkpoint) {
   }
 
   assert.equal(await volume.getByRole('slider').count(), 0, 'The work record can be read without adjusting time windows.');
-  await repository.selectOption('');
+  await repository.choose('');
   const hours = clockHours(all, offset), busiest = peak(hours);
   await verifyDay(hours, busiest.date);
   await verifySelection(busiest);
   const dates = [...new Set(hours.map(hour => hour.date))];
-  assert.equal(await date.count(), dates.length > 1 ? 1 : 0);
+  assert.equal(await date.trigger.count(), dates.length > 1 ? 1 : 0);
   if (dates.length > 1) {
     const other = dates.find(day => day !== busiest.date);
-    await date.selectOption(other);
+    await date.choose(other);
     await verifyDay(hours, other);
     await verifySelection(peak(hours.filter(hour => hour.date === other)));
   }
 
   const repo = feed.repos.find(source => source.commitCount > 0).repo.id;
-  await repository.selectOption(repo);
+  await searchRepository(page, repository, repo, checkpoint);
   const scoped = clockHours(all.filter(commit => commit.repo === repo), offset);
   const repoPeak = peak(scoped);
   await verifyDay(scoped, repoPeak.date);
@@ -872,7 +926,7 @@ async function volumeControls(page, feed, checkpoint) {
     assert.equal(await receipt.count(), repoPeak.rows.length);
     await disclosure.locator('summary').press('Enter');
   }
-  await repository.selectOption('');
+  await repository.choose('');
   await verifySelection(busiest);
   if (checkpoint === 'desktop') await screenshot(page, '02-hourly-code-volume.png', '#rhythm');
   if (checkpoint === 'phone') {
@@ -892,8 +946,8 @@ async function volumeControls(page, feed, checkpoint) {
 
 async function inspectPrompt(page, analysis, outcome, offset, checkpoint) {
   await chooseSource(page, analysis, outcome.provider);
-  const select = page.getByRole('combobox', { name: 'Prompt to inspect', exact: true });
-  await select.selectOption(outcome.promptId);
+  const select = choice(page, 'Prompt to inspect');
+  await select.choose(outcome.promptId);
   await page.waitForFunction(id => document.querySelector('select[aria-label="Prompt to inspect"]')?.value === id, outcome.promptId);
   const facts = (await page.locator('.be-inspector-facts strong').allTextContents()).map(value => value.trim());
   assert.deepEqual(facts, [String(outcome.words), formatNumber(outcome.changedLines), String(outcome.deliveries.length)]);
@@ -901,11 +955,11 @@ async function inspectPrompt(page, analysis, outcome, offset, checkpoint) {
   await trace.waitFor();
   let delivery = outcome.deliveries[0];
   assert.equal(await page.locator('.be-trace-heading a').getAttribute('href'), delivery.pullRequest.url);
-  const prSelector = page.getByRole('combobox', { name: 'Delivery to replay', exact: true });
+  const prSelector = choice(page, 'Delivery to replay');
   if (outcome.deliveries.length > 1) {
-    await prSelector.selectOption('1');
+    await prSelector.choose('1');
     await page.waitForFunction(url => document.querySelector('.be-trace-heading a')?.getAttribute('href') === url, outcome.deliveries[1].pullRequest.url);
-    await prSelector.selectOption('0');
+    await prSelector.choose('0');
   }
   const landmarks = page.getByRole('group', { name: 'Delivery landmarks', exact: true });
   for (const [label, phase] of [['Request', 'prompt'], ['Merged', 'merge'], ['Reported', 'report'], ['Last observation', 'observed-end']]) {
@@ -931,25 +985,25 @@ async function promptControls(page, analysis, feed) {
   const largest = [...analysis.linkedOutcomes].sort((a, b) => b.changedLines - a.changedLines)[0];
   assert.ok(largest, 'At least one linked prompt is available for inspection.');
   await page.getByRole('button', { name: 'Largest change', exact: true }).click();
-  const select = page.getByRole('combobox', { name: 'Prompt to inspect', exact: true });
+  const select = choice(page, 'Prompt to inspect');
   await page.waitForFunction(id => document.querySelector('select[aria-label="Prompt to inspect"]')?.value === id, largest.promptId);
   const shortest = [...analysis.linkedOutcomes].sort((a, b) => a.words - b.words)[0];
   await page.getByRole('button', { name: 'Shortest request', exact: true }).click();
   await page.waitForFunction(id => document.querySelector('select[aria-label="Prompt to inspect"]')?.value === id, shortest.promptId);
   await page.getByRole('button', { name: 'A typical return', exact: true }).click();
-  const typical = await select.inputValue();
+  const typical = await select.value();
   assert.ok(analysis.linkedOutcomes.some(outcome => outcome.promptId === typical));
   const example = analysis.linkedOutcomes.find(outcome => outcome.provider === 'codex') ?? largest;
   await inspectPrompt(page, analysis, example, parseIsoTzOffsetMinutes(feed.stats.spanStart), '04-observed-delivery-trace.png');
   const composition = page.getByRole('button', { name: 'Separate the artifacts', exact: true });
   if (await composition.count()) {
-    const selectedBefore = await select.inputValue();
+    const selectedBefore = await select.value();
     await composition.click();
     await page.getByRole('img', { name: '7,298 generated feed lines; 4,255 cache lines; 3,253 other changed lines', exact: true }).waitFor();
     const parts = (await page.locator('.be-composition-case figcaption b').allTextContents()).map(value => Number(value.replaceAll(',', '')));
     assert.deepEqual(parts, [7298, 4255, 3253]);
     assert.equal(parts.reduce((sum, value) => sum + value, 0), example.changedLines);
-    assert.equal(await select.inputValue(), selectedBefore);
+    assert.equal(await select.value(), selectedBefore);
     await screenshot(page, '04b-artifact-composition.png', '.be-composition-case');
     await page.getByRole('button', { name: 'Show the total', exact: true }).click();
     await page.getByRole('img', { name: '14,806 changed lines in total', exact: true }).waitFor();
@@ -959,14 +1013,14 @@ async function promptControls(page, analysis, feed) {
 async function recoverChronicle(page, feed, quote) {
   await exploreMetrics(page);
   const repo = feed.repos.find(source => source.commitCount > 0).repo.id;
-  await page.getByRole('combobox', { name: 'Code volume repository', exact: true }).selectOption(repo);
+  await choice(page, 'Code volume repository').choose(repo);
   const search = page.getByRole('searchbox', { name: 'Search the chronicle', exact: true });
   await search.fill('zz__no_buildlog_match__');
   await page.getByRole('status').filter({ hasText: 'No waves or commits match' }).waitFor();
   if (!quote) await screenshot(page, '05-empty-chronicle-filter.png', '.be-chronicle-controls');
   await page.getByRole('button', { name: 'Show all work', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.be-chronicle-controls input[type="search"]')?.value === '');
-  assert.equal(await page.getByRole('combobox', { name: 'Code volume repository', exact: true }).inputValue(), repo,
+  assert.equal(await choice(page, 'Code volume repository').value(), repo,
     'Clearing the chronicle search preserves the repository chosen in the work record.');
   assert.equal(await page.locator('.be-wave-picker button[data-chapter-id]').count(), feed.chapters.length);
   await chooseWave(page, feed.chapters[0]);
