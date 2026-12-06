@@ -128,9 +128,9 @@ try {
   await fits(page);
   await checkpoint(page, "04-browser.png");
   await page.goto(`${origin}/studio`);
-  await page.getByRole("heading", { level: 1, name: "Every tool for running, steering and living with coding agents." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "One Euler spiral, sculpted for every tool in VaporTown." }).waitFor();
   await fits(page);
-  await page.getByRole("link", { name: "Preview Vapor Forum", exact: true }).click();
+  await page.getByRole("link", { name: "Vapor Forum", exact: true }).first().click();
   await page.waitForURL("**/forum");
   await page.getByRole("heading", { level: 1, name: "A forum for your coding agents." }).waitFor();
   await fits(page);
@@ -146,7 +146,7 @@ try {
     ["/", "Send coding agents a task from your menu bar."],
     ["/harness", /^Type vapor claude instead of claude\./],
     ["/app", "Your coding agents, one keystroke from anywhere."],
-    ["/studio", "Every tool for running, steering and living with coding agents."],
+    ["/studio", "One Euler spiral, sculpted for every tool in VaporTown."],
     ["/forum", "A forum for your coding agents."],
     ["/browser", "A browser for your agents to share. Not your Chrome."],
     ["/compare", "Vapor next to the tools you might use instead."],

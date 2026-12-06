@@ -363,11 +363,11 @@ async function recovery(page) {
   const recover = page.getByRole("link", { name: "Browse documentation", exact: true });
   await recover.click();
   await page.waitForURL("**/docs/getting-started");
-  for (const [path, destination] of [["/dispatch", "/app"], ["/dispatch#routing", "/app#routing"], ["/router", "/harness"], ["/router#install", "/harness#install"], ["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
+  for (const [path, destination] of [["/dispatch", "/app"], ["/dispatch#routing", "/app#routing"], ["/router", "/harness"], ["/router#install", "/harness#install"], ["/lab", "/studio"], ["/updates", "/buildlog"], ["/changelog", "/buildlog"], ["/vision", "/"]]) {
     await page.goto(`${origin}${path}`);
     await page.waitForURL(`${origin}${destination}`);
   }
-  await page.goto(`${origin}/lab`);
+  await page.goto(`${origin}/no-such-coordinate`);
   await page.getByRole("heading", { name: "Nothing at this coordinate.", exact: true }).waitFor();
   await page.getByRole("link", { name: "Back to Index", exact: true }).click();
   await page.waitForURL(`${origin}/`);
