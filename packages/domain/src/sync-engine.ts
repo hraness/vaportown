@@ -110,6 +110,11 @@ export function containsSyncSecret(value: unknown, depth = 0): boolean {
   return false;
 }
 
+// Accept both sha256: references and bare digests in attachment records and icon facets.
+export function referencedBlobHashes(envelope: Record<string, unknown>): ReadonlySet<string> {
+  return new Set(JSON.stringify(envelope).match(/(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])/g) ?? []);
+}
+
 export function containsBlobSecret(text: string): boolean {
   if (containsSyncSecret(text)) return true;
   const trimmed = text.trim();

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { SyncAdmission } from "../../apps/web/src/server/sync-admission.ts";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { DatabaseSync } from "node:sqlite";
@@ -87,6 +88,27 @@ function createSqliteUserPort(): { raw: DatabaseSync; port: UserD1DatabasePort }
 }
 
 describe("Per-User Isolated D1 + R2 Sync & Quota Integration", () => {
+  it("keeps cumulative request, read, write and R2 limits across DO restarts", () => {
+    const raw = new DatabaseSync(":memory:");
+    const sql = { exec(statement: string, ...bindings: (string | number)[]) {
+      const rows = raw.prepare(statement).all(...bindings);
+      return { toArray: () => rows };
+    }};
+    try {
+      const first = new SyncAdmission(sql);
+      assert.ok(first.take("2026-11", "blobRequests", 29_999));
+      assert.ok(first.take("2026-11", "blobRequests", 1));
+      assert.equal(first.take("2026-11", "blobRequests", 1), false);
+      const restarted = new SyncAdmission(sql);
+      assert.equal(restarted.take("2026-11", "blobRequests", 1), false);
+      for (const [resource, maximum] of [["requests", 500_000], ["readRows", 50_000_000], ["writeRows", 1_500_000]] as const) {
+        assert.ok(restarted.take("2026-11", resource, maximum));
+        assert.equal(restarted.take("2026-11", resource, 1), false);
+      }
+      assert.ok(restarted.take("2026-12", "blobRequests", 1));
+    } finally { raw.close(); }
+  });
+
   it("enforces Pro 402 gating, lazy Cloudflare D1 provisioning, WS sync_delta, R2 SHA-256 verification/dedupe, and quota circuit breakers", async () => {
     const { db, d1 } = createSqliteD1Shim();
     const userRawDbs = new Map<string, DatabaseSync>();
@@ -472,6 +494,42 @@ describe("Per-User Isolated D1 + R2 Sync & Quota Integration", () => {
       assert.equal(getBlob.status, 200);
       assert.equal(getBlob.headers.get("content-type"), "image/png");
       assert.deepEqual(new Uint8Array(await getBlob.arrayBuffer()), pngBytes);
+
+      const pushPayload = (payload: unknown) => req("/api/relay/v1/sync/push", "tok-alice-mac", {
+        method: "POST", body: JSON.stringify(payload),
+      });
+      const notes = [1, 2].map(i => ({
+        localSeq: i + 80, namespace: "plugin:notes", table: "items", pk: `memo-${i}`,
+        op: "upsert", hlc: iosHlc, changedCols: { title: "same", lane: "archive" }, envelope: {},
+      }));
+      assert.equal((await pushPayload({ ops: notes })).status, 200);
+      const late = { namespace: "plugin:notes", table: "items", columns: [{ name: "title", type: "TEXT" }] };
+      const extended = { ...late, columns: [...late.columns, { name: "lane", type: "TEXT" }] };
+      for (const spec of [late, extended]) {
+        assert.equal((await pushPayload({ ops: [], schemaMigrations: [spec] })).status, 200);
+      }
+      assert.equal(tenantA.prepare('SELECT COUNT(*) AS n FROM "p:plugin:notes:items" WHERE lane=?').get("archive")!.n, 2);
+      const unique = { ...extended, indexes: [{ name: "by_title", columns: ["title"], unique: true }] };
+      assert.equal((await pushPayload({ ops: [], schemaMigrations: [unique] })).status, 409);
+      assert.deepEqual(JSON.parse(String(tenantA.prepare("SELECT spec_json FROM _vapor_plugin_schemas WHERE namespace=?").get("plugin:notes")!.spec_json)), extended);
+      await req("/api/relay/v1/sync/pull?sinceSeq=48&limit=1", "tok-alice-ios");
+      const writes = Number(tenantA.prepare("SELECT total_changes() AS n").get()!.n);
+      for (let i = 0; i < 5; i++) await req("/api/relay/v1/sync/pull?sinceSeq=48&limit=1", "tok-alice-ios");
+      assert.equal(tenantA.prepare("SELECT total_changes() AS n").get()!.n, writes);
+
+      const art = { ...notes[0]!, pk: "photo", changedCols: { icon_sha256: pngSha } };
+      assert.equal((await pushPayload({ ops: [art] })).status, 200);
+      const removal = { ...art, op: "delete", hlc: tickHlc(art.hlc, { nowMs: () => nowMs + 1 }, "alice-mac"), changedCols: {} };
+      const removed = await (await pushPayload({ ops: [removal] })).json() as SyncPushResponse;
+      const lastGeneration = tenantA.prepare("SELECT generation FROM _vapor_blobs_meta WHERE sha256=?").get(pngSha)!.generation;
+      await req(`/api/relay/v1/sync/pull?sinceSeq=${removed.serverSeq}`, "tok-alice-ios");
+      assert.equal((await req(`/api/relay/v1/blobs/${pngSha}`, "tok-alice-ios")).status, 200);
+      nowMs += 31 * 86_400_000;
+      await req(`/api/relay/v1/sync/pull?sinceSeq=${removed.serverSeq}`, "tok-alice-ios");
+      assert.equal((await req(`/api/relay/v1/blobs/${pngSha}`, "tok-alice-ios")).status, 404);
+      assert.equal((await (await req("/api/relay/v1/sync/quota", "tok-alice-ios")).json() as UserSyncQuota).r2Bytes, 0);
+      assert.equal((await req(`/api/relay/v1/blobs/${pngSha}`, "tok-alice-mac", { method: "PUT", body: pngBytes })).status, 200);
+      assert.notEqual(tenantA.prepare("SELECT generation FROM _vapor_blobs_meta WHERE sha256=?").get(pngSha)!.generation, lastGeneration);
 
       // 8. Quota circuit breakers: push trips cleanly with rejectedQuota: true (HTTP 200, never 500), blob PUT trips 429
       const tenant = userRawDbs.get(aliceDatabaseId!)!;

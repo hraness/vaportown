@@ -1,3 +1,4 @@
+import { SyncAdmission, type SyncBudgetSql } from "./sync-admission";
 import { getOrCreateCheckout, handleStripeWebhookEvent, type StripeWebhookEvent } from "./stripe";
 import {
   createCloudflareD1ProvisionerAdapter,
@@ -11,6 +12,7 @@ import {
 } from "@vaportown/adapters";
 import {
   wireFieldClocks,
+  SYNC_D1_MAX_BYTES,
   isValidSha256Hex,
   normalizeTaskWireRecord,
   type D1ProvisionerPort,
@@ -29,6 +31,7 @@ import {
   evaluateSyncPushQuota,
   formatQuotaPeriodYm,
   mergeEntityEnvelope,
+  referencedBlobHashes,
   rollQuotaPeriod,
   stepNamespaceTokenBucket,
   toUserSyncQuota,
@@ -60,6 +63,7 @@ export interface WebSocketPairLike {
 }
 
 export interface DurableObjectStateLike {
+  readonly storage?: { readonly sql?: SyncBudgetSql };
   readonly id?: { toString(): string };
   acceptWebSocket?(socket: WebSocketLike, tags: string[]): void;
   getWebSockets?(tag: string): WebSocketLike[];
@@ -216,6 +220,7 @@ export class UserPoolDO {
   private readonly pushCooldowns = new Map<string, number>();
   private readonly apnsJwtCache: { current: ApnsJwtCacheEntry | null } = { current: null };
   private accountId: string | null = null;
+  private readonly admission: SyncAdmission | null;
   private reconciliationQueue: Promise<unknown> = Promise.resolve();
   private syncQueue: Promise<unknown> = Promise.resolve();
   private tenantStore: { id: string; store: ReturnType<typeof createUserD1Store> } | null = null;
@@ -223,6 +228,7 @@ export class UserPoolDO {
 
 
   constructor(ctx: DurableObjectStateLike, env: UserPoolEnv) {
+    this.admission = ctx.storage?.sql ? new SyncAdmission(ctx.storage.sql) : null;
     this.ctx = ctx;
     this.env = env;
   }
@@ -279,6 +285,11 @@ export class UserPoolDO {
     const next = this.syncQueue.then(fn);
     this.syncQueue = next.catch(() => undefined);
     return next;
+  }
+
+  private take(resource: "requests" | "readRows" | "writeRows" | "blobRequests", units: number): boolean {
+    // Injected test doubles can run without a Durable Object runtime.
+    return this.admission?.take(formatQuotaPeriodYm(this.nowMs()), resource, units) ?? Boolean(this.env.__d1Provisioner);
   }
 
   private syncAvailable(): boolean {
@@ -398,6 +409,9 @@ export class UserPoolDO {
 
     return this.enqueueSync(async () => {
       const nowMs = this.nowMs();
+      if (!this.take("readRows", 32 + ops.length * 8 + schemaMigrations.length * 500_001)) {
+        return { status: 429, body: { ok: false, error: { code: "QUOTA_EXCEEDED" } } };
+      }
       const quotaRow = await this.loadQuotaRow(accountId, nowMs);
       const { id: databaseId, store: userStore } = await this.openTenant(accountId, quotaRow);
 
@@ -483,7 +497,20 @@ export class UserPoolDO {
         return { status: 200, body: { accepted: 0, rejectedQuota: false, serverSeq: quotaRow.headSeq,
           quota: toUserSyncQuota(rollQuotaPeriod(quotaRow, nowMs), false) } };
       }
-      const totalWriteOps = ops.length + schemaMigrations.length;
+      schemaMigrations = schemaMigrations.filter(spec => JSON.stringify(existingSchemas.get(`${spec.namespace}\0${spec.table}`)) !== JSON.stringify(spec));
+      let migrationWork = 0;
+      for (const spec of schemaMigrations) {
+        migrationWork += (await userStore.countProjectionRows(spec)) * (2 + (spec.indexes?.length ?? 0));
+      }
+      const blobRefChanges: Record<string, number> = {};
+      for (const key of uniqueKeysMap.keys()) {
+        const before = referencedBlobHashes(loaded.get(key)?.envelope ?? {});
+        const after = referencedBlobHashes(working.get(key)?.envelope ?? {});
+        for (const hash of before) if (!after.has(hash)) blobRefChanges[hash] = (blobRefChanges[hash] ?? 0) - 1;
+        for (const hash of after) if (!before.has(hash)) blobRefChanges[hash] = (blobRefChanges[hash] ?? 0) + 1;
+      }
+      const referenceWrites = Object.keys(blobRefChanges).length;
+      const totalWriteOps = ops.length + schemaMigrations.length + migrationWork + referenceWrites;
       const d1Bytes = await userStore.physicalSize();
       // A batch can split SQLite b-tree pages even for a small envelope. Reserve space
       // for the two rows and their indexes, and for up to four roots per schema.
@@ -501,7 +528,7 @@ export class UserPoolDO {
       });
 
 
-      if (!evalQuota.allowed) {
+      if (!evalQuota.allowed || !this.take("writeRows", 8 + stagedChanges.length * 11 + schemaMigrations.length * 8 + migrationWork + referenceWrites * 3)) {
         return {
           status: 200,
           body: {
@@ -545,8 +572,9 @@ export class UserPoolDO {
 
       const ledger = { ...quotaRow, ...evalQuota.nextCounters, d1Bytes, headSeq, updatedAtMs: nowMs, d1DatabaseId: databaseId,
         buckets: Object.fromEntries(Object.entries(evalQuota.nextBuckets).filter(([, bucket]) => nowMs - bucket.lastRefillMs < 500_000)) };
-      await userStore.commitSyncBatch({
-        ledger,
+      try {
+        await userStore.commitSyncBatch({
+        ledger, blobRefChanges,
         entities: Array.from(touchedEntities.values()),
         changes,
         schemaMigrations,
@@ -554,9 +582,19 @@ export class UserPoolDO {
         deviceId,
         ackedSeq: 0,
         nowMs,
-      });
+        });
+      } catch (error) {
+        if (error instanceof Error && /UNIQUE constraint failed|NOT NULL constraint failed|constraint violation/i.test(error.message)) {
+          return { status: 409, body: { ok: false, error: { code: "SCHEMA_CONSTRAINT" } } };
+        }
+        throw error;
+      }
 
       const quota = toUserSyncQuota(ledger, false);
+      if (!this.take("readRows", 2 + this.clients.size + this.hosts.size + (this.ctx.getWebSockets?.("sync").length ?? 0))) {
+        return { status: 200, body: { accepted: changes.length, rejectedQuota: false, serverSeq: headSeq, quota } };
+      }
+      await this.revalidateConnections();
       this.broadcastSyncDelta(headSeq, changes, senderWs, deviceId);
 
       return {
@@ -577,6 +615,10 @@ export class UserPoolDO {
     fallbackDeviceId: string,
   ): Promise<void> {
     if (!this.accountId) return;
+    if (!this.take("requests", 1) || !this.take("readRows", 16)) {
+      ws.send(JSON.stringify({ type: "sync_error", status: 429, error: { code: "QUOTA_EXCEEDED" } }));
+      return;
+    }
     const reqId = asStr(rawObj["request_id"]) ?? asStr(rawObj["id"]);
     const res = await this.processSyncPush(this.accountId, rawObj, fallbackDeviceId, ws);
     try {
@@ -604,6 +646,7 @@ export class UserPoolDO {
   }
 
   async webSocketMessage(ws: WebSocketLike, data: string | ArrayBuffer): Promise<void> {
+    if (!this.take("requests", 1) || !this.take("readRows", 16)) { ws.close(1008, "Sync quota exceeded"); return; }
     const attachment = asObj(ws.deserializeAttachment?.());
     const accountId = asStr(attachment?.["accountId"]);
     const deviceId = asStr(attachment?.["deviceId"]);
@@ -1032,11 +1075,16 @@ export class UserPoolDO {
   private async revalidateConnections(): Promise<void> {
     const store = this.resolveStore();
     if (!this.accountId || !store) return;
-    const [subscription, devices] = await Promise.all([
-      store.getSubscriptionByAccountId(this.accountId), store.listActiveDevicesByAccount(this.accountId),
-    ]);
+    const syncSockets = this.ctx.getWebSockets?.("sync") ?? [];
+    if (!this.clients.size && !this.hosts.size && !syncSockets.length) return;
+    const attached = new Set<string>();
+    for (const client of this.clients) attached.add(this.clientDeviceIds.get(client) ?? "");
+    for (const host of this.hosts.values()) attached.add(host.deviceId);
+    for (const ws of syncSockets) attached.add(asStr(asObj(ws.deserializeAttachment?.())?.["deviceId"]) ?? "");
+    const subscription = await store.getSubscriptionByAccountId(this.accountId);
     const active = subscription?.plan === "pro" && isSubscriptionActive(subscription.status);
-    const deviceIds = new Set(devices.map((device) => device.id));
+    const devices = active ? await Promise.all([...attached].map(id => store.getDeviceById(id))) : [];
+    const deviceIds = new Set(devices.flatMap(device => device?.accountId === this.accountId && device?.revokedAtMs === null ? [device.id] : []));
     for (const ws of this.ctx.getWebSockets?.("sync") ?? []) {
       const attachment = asObj(ws.deserializeAttachment?.());
       if (!active || attachment?.["accountId"] !== this.accountId || !deviceIds.has(String(attachment["deviceId"]))) {
@@ -1067,7 +1115,14 @@ export class UserPoolDO {
       return jsonResponse({ error: { code: "ACCOUNT_MISMATCH" } }, 403);
     }
     if (headerAccountId) this.accountId = headerAccountId;
-    await this.revalidateConnections();
+    const syncRoute = pathname.startsWith("/api/relay/v1/sync/") || pathname.startsWith("/api/relay/v1/blobs/");
+    if (syncRoute && (!this.take("requests", 1) || !this.take("readRows", 16)
+        || (pathname.startsWith("/api/relay/v1/blobs/") && !this.take("blobRequests", 1)))) {
+      return jsonResponse({ ok: false, error: { code: "QUOTA_EXCEEDED" } }, 429);
+    }
+    // Device lookup at the Worker authenticates each HTTP request. Revalidate attached
+    // sockets immediately before a broadcast or when a device/subscription is revoked.
+    if (!syncRoute) await this.revalidateConnections();
     if (pathname === "/internal/revalidate" && method === "POST") return jsonResponse({ ok: true });
     if (pathname === "/internal/checkout" && method === "POST") {
       const body = await request.json() as { email: string };
@@ -1372,25 +1427,32 @@ export class UserPoolDO {
             return jsonResponse({ changes: [], watermarkSeq: 0, headSeq: 0 });
           }
           const { store: userStore } = await this.openTenant(accountId, quotaRow);
-          const month = formatQuotaPeriodYm(nowMs);
-          const reserved = (quotaRow.readBudget?.month === month ? quotaRow.readBudget.reserved : 0) + limit;
-          if (reserved > 50_000_000) return jsonResponse({ ok: false, error: { code: "QUOTA_EXCEEDED" } }, 429);
-          const ledger = { ...quotaRow, readBudget: { month, reserved } };
-          await userStore.saveLedger(ledger).run();
-          const changes = await userStore.pullChanges(
-            sinceSeq,
-            limit,
-            quotaRow.watermarkSeq,
-          );
-          if (pullDeviceId) await userStore.upsertDeviceCursor(pullDeviceId, Math.min(sinceSeq, quotaRow.headSeq), nowMs);
-          const cursors = await userStore.listDeviceCursors();
-          const watermarkSeq = Math.max(
-            quotaRow.watermarkSeq,
-            computeWatermarkSeq(cursors, quotaRow.headSeq, nowMs),
-          );
-          if (watermarkSeq > quotaRow.watermarkSeq) {
-            await userStore.saveLedger({ ...ledger, watermarkSeq }).run();
-            await userStore.gcChangelog(watermarkSeq, 250);
+          if (!this.take("readRows", limit + 2)) return jsonResponse({ ok: false, error: { code: "QUOTA_EXCEEDED" } }, 429);
+          const changes = sinceSeq >= quotaRow.headSeq ? [] :
+            await userStore.pullChanges(sinceSeq, limit, quotaRow.watermarkSeq);
+          let watermarkSeq = quotaRow.watermarkSeq;
+          const cursor = pullDeviceId ? await userStore.deviceCursor(pullDeviceId) : null;
+          const ack = Math.min(sinceSeq, quotaRow.headSeq);
+          const needsAck = !cursor || ack > cursor.ackedSeq || nowMs - cursor.updatedAtMs > 86_400_000;
+          if (pullDeviceId && needsAck && this.take("writeRows", 2)) {
+            await userStore.upsertDeviceCursor(pullDeviceId, ack, nowMs);
+          }
+          if (needsAck && this.take("readRows", 514) && this.take("writeRows", 253)) {
+            const cursors = await userStore.listActiveDeviceCursors(nowMs - 30 * 86_400_000);
+            if (cursors.length <= 256) {
+              watermarkSeq = Math.max(watermarkSeq, computeWatermarkSeq(cursors, quotaRow.headSeq, nowMs));
+              if (watermarkSeq > quotaRow.watermarkSeq) {
+                await userStore.saveLedger({ ...quotaRow, watermarkSeq }).run();
+                await userStore.gcChangelog(watermarkSeq, 250);
+              }
+            }
+          }
+          if (needsAck && (this.env.USER_BLOBS || this.env.__blobStore) && this.take("readRows", 6) && this.take("writeRows", 9)) {
+            const released = await userStore.nextReleasedBlob(nowMs, watermarkSeq);
+            if (released && this.take("blobRequests", 1)) {
+              await this.resolveBlobStore().delete(accountId, released.object_key);
+              await userStore.finishBlobCleanup({ ...quotaRow, watermarkSeq }, released);
+            }
           }
           return jsonResponse({
             changes,
@@ -1456,8 +1518,10 @@ export class UserPoolDO {
             const blobStore = this.resolveBlobStore();
 
             const existingMeta = await userStore.getBlobMeta(sha256);
+            const generation = existingMeta?.generation ?? crypto.randomUUID();
+            const objectKey = `${sha256}/${generation}`;
             const existingHead = existingMeta
-              ? await blobStore.head(accountId, sha256)
+              ? await blobStore.head(accountId, objectKey)
               : null;
             const deduplicated = Boolean(existingMeta && existingHead);
 
@@ -1467,7 +1531,8 @@ export class UserPoolDO {
               deduplicated: Boolean(existingMeta),
               nowMs,
             });
-            if (!evalBlob.allowed) {
+            const d1Capacity = existingMeta || (await userStore.physicalSize()) + 16_384 <= SYNC_D1_MAX_BYTES;
+            if (!d1Capacity || !evalBlob.allowed || (!deduplicated && !this.take("writeRows", 8))) {
               return jsonResponse(
                 {
                   ok: false,
@@ -1481,9 +1546,9 @@ export class UserPoolDO {
 
             if (!existingMeta) {
               await userStore.reserveBlob({ ...quotaRow, ...evalBlob.nextCounters, d1DatabaseId: databaseId, updatedAtMs: nowMs },
-                sha256, bytes.byteLength, mime, nowMs);
+                sha256, generation, bytes.byteLength, mime, nowMs);
             }
-            if (!deduplicated) await blobStore.put(accountId, sha256, bytes, mime);
+            if (!deduplicated) await blobStore.put(accountId, objectKey, bytes, mime);
             return jsonResponse({
               ok: true,
               sha256,
@@ -1495,7 +1560,13 @@ export class UserPoolDO {
         }
 
         if (method === "GET") {
-          const blob = await this.resolveBlobStore().get(accountId, sha256);
+          const blob = await this.enqueueSync(async () => {
+            const row = await this.loadQuotaRow(accountId, this.nowMs());
+            if (!row.d1DatabaseId) return null;
+            const { store } = await this.openTenant(accountId, row);
+            const meta = await store.getBlobMeta(sha256);
+            return meta ? this.resolveBlobStore().get(accountId, `${sha256}/${meta.generation}`) : null;
+          });
           if (!blob) {
             return jsonResponse(
               { ok: false, error: { code: "BLOB_NOT_FOUND", message: "Blob not found." } },

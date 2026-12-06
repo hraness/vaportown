@@ -427,12 +427,12 @@ export default {
         return result.ok ? result.value.user : null;
       };
 
-      const getBearerDevice = async (): Promise<DeviceRecord | null> => {
+      const getBearerDevice = async (touch = true): Promise<DeviceRecord | null> => {
         const token = readBearerToken(request);
         if (!token) return null;
         const hash = await cryptoAdapter.sha256Hex(token);
         const device = await billingStore.getDeviceByTokenHash(hash);
-        if (device) {
+        if (device && touch) {
           await billingStore.touchDeviceLastSeen(device.id, clock.nowMs());
         }
         return device;
@@ -1177,7 +1177,8 @@ export default {
     // 6. Cloud Relay API & WebSocket Routes (Durable Object: UserPoolDO)
     if (pathname.startsWith("/api/relay/")) {
       const { config, billingStore, getBearerDevice } = await createApiContext();
-      const device = await getBearerDevice();
+      const syncRoute = pathname.startsWith("/api/relay/v1/sync/") || pathname.startsWith("/api/relay/v1/blobs/");
+      const device = await getBearerDevice(!syncRoute);
       if (!device) {
         return jsonResponse(
           { ok: false, error: { code: "UNAUTHORIZED", message: "Valid device Bearer token required." } },
@@ -1192,26 +1193,28 @@ export default {
         }
       }
 
-      const sub = await billingStore.getSubscriptionByAccountId(device.accountId);
-      const isProActive = sub?.plan === "pro" && isSubscriptionActive(sub?.status);
-      const devBypass =
-        config.authMode === "dev" &&
-        env.RELAY_REQUIRE_SUBSCRIPTION !== "true" &&
-        !env.STRIPE_SECRET_KEY?.trim();
+      if (!syncRoute) {
+        const sub = await billingStore.getSubscriptionByAccountId(device.accountId);
+        const isProActive = sub?.plan === "pro" && isSubscriptionActive(sub?.status);
+        const devBypass =
+          config.authMode === "dev" &&
+          env.RELAY_REQUIRE_SUBSCRIPTION !== "true" &&
+          !env.STRIPE_SECRET_KEY?.trim();
 
-      if (!isProActive && !devBypass) {
-        const origin = config.appOrigin.replace(/\/+$/, "");
-        return jsonResponse(
-          {
-            ok: false,
-            error: {
-              code: "SUBSCRIPTION_REQUIRED",
-              message: "Vapor Pro ($10/mo) is required for Cloud Relay.",
-              upgradeUrl: `${origin}/pricing`,
+        if (!isProActive && !devBypass) {
+          const origin = config.appOrigin.replace(/\/+$/, "");
+          return jsonResponse(
+            {
+              ok: false,
+              error: {
+                code: "SUBSCRIPTION_REQUIRED",
+                message: "Vapor Pro ($10/mo) is required for Cloud Relay.",
+                upgradeUrl: `${origin}/pricing`,
+              },
             },
-          },
-          402,
-        );
+            402,
+          );
+        }
       }
 
       if (!env.USER_POOL_DO) {

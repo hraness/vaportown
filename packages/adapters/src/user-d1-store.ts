@@ -12,7 +12,6 @@ import { chunkRowsForD1, type D1DatabaseLike } from "@vaportown/db";
 
 export interface UserSyncQuotaRow {
   readonly buckets?: Record<string, { tokens: number; lastRefillMs: number }>;
-  readonly readBudget?: { month: string; reserved: number };
   readonly accountId: string;
   readonly d1DatabaseId: string | null;
   readonly d1Bytes: number;
@@ -72,13 +71,20 @@ export const USER_D1_SCHEMA_STATEMENTS = [
     acked_seq INTEGER NOT NULL DEFAULT 0,
     updated_at_ms INTEGER NOT NULL
   )`,
+  `CREATE INDEX IF NOT EXISTS idx_vapor_device_activity ON _vapor_device_cursors(updated_at_ms)`,
   `CREATE TABLE IF NOT EXISTS _vapor_blobs_meta (
     sha256 TEXT PRIMARY KEY,
     bytes INTEGER NOT NULL,
     mime TEXT NOT NULL,
-    ref_count INTEGER NOT NULL DEFAULT 1,
+    generation TEXT NOT NULL,
     created_at_ms INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS _vapor_blob_refs (
+    sha256 TEXT PRIMARY KEY, refs INTEGER NOT NULL CHECK(refs >= 0),
+    changed_ms INTEGER NOT NULL, changed_seq INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_vapor_blob_orphans ON _vapor_blob_refs(changed_ms) WHERE refs=0`,
+  `CREATE TABLE IF NOT EXISTS _vapor_blob_cleanup (object_key TEXT PRIMARY KEY, bytes INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS _vapor_plugin_schemas (
     namespace TEXT NOT NULL,
     table_name TEXT NOT NULL,
@@ -105,7 +111,7 @@ export interface StoredBlobMetaRow {
   readonly sha256: string;
   readonly bytes: number;
   readonly mime: string;
-  readonly refCount: number;
+  readonly generation: string;
   readonly createdAtMs: number;
 }
 
@@ -192,6 +198,13 @@ export function createUserD1Store(db: UserD1DatabasePort) {
       return out;
     },
 
+    async countProjectionRows(spec: PluginTableSpec): Promise<number> {
+      const row = await db.prepare(`SELECT COUNT(*) AS total FROM (
+        SELECT pk FROM _vapor_entities WHERE namespace=? AND table_name=? LIMIT 500001
+      )`).bind(spec.namespace, spec.table).first<{total: number}>();
+      return Number(row?.total ?? 0);
+    },
+
     async loadPluginSchemas(
       specs: readonly Pick<PluginTableSpec, "namespace" | "table">[],
     ): Promise<Map<string, PluginTableSpec>> {
@@ -216,6 +229,7 @@ export function createUserD1Store(db: UserD1DatabasePort) {
 
     async commitSyncBatch(opts: {
       readonly ledger: UserSyncQuotaRow;
+      readonly blobRefChanges?: Record<string, number>;
       readonly entities: readonly StoredEntityRow[];
       readonly changes: readonly SyncChange[];
       readonly schemaMigrations?: readonly PluginTableSpec[];
@@ -336,6 +350,18 @@ export function createUserD1Store(db: UserD1DatabasePort) {
         );
       }
 
+      // Migrating late or extending a schema projects every live canonical row.
+      // Constraints and the schema record commit with the projection, or all roll back.
+      for (const spec of opts.schemaMigrations ?? []) {
+        const physical = `"p:${spec.namespace}:${spec.table}"`;
+        const columns = spec.columns.map(c => `"${c.name}"`);
+        const values = spec.columns.map(c => `json_extract(envelope_json, '$.${c.name}')`);
+        const updates = columns.map(c => `${c}=excluded.${c}`);
+        stmts.push(db.prepare(`INSERT INTO ${physical} (_pk, ${columns.join(",")})
+          SELECT pk, ${values.join(",")} FROM _vapor_entities WHERE namespace=? AND table_name=? AND deleted=0
+          ON CONFLICT(_pk) DO UPDATE SET ${updates.join(",")}`).bind(spec.namespace, spec.table));
+      }
+
       // Each changelog row binds nine parameters.
       for (const chunk of chunkRowsForD1(opts.changes, 9)) {
         const placeholders = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
@@ -378,6 +404,13 @@ export function createUserD1Store(db: UserD1DatabasePort) {
         );
       }
 
+      if (opts.blobRefChanges && Object.keys(opts.blobRefChanges).length) {
+        stmts.push(db.prepare(`INSERT INTO _vapor_blob_refs(sha256,refs,changed_ms,changed_seq)
+          SELECT j.key, COALESCE(r.refs,0)+j.value, ?, ?
+          FROM json_each(?) j LEFT JOIN _vapor_blob_refs r ON r.sha256=j.key WHERE j.value!=0
+          ON CONFLICT(sha256) DO UPDATE SET refs=excluded.refs, changed_ms=excluded.changed_ms, changed_seq=excluded.changed_seq`)
+          .bind(opts.nowMs, opts.ledger.headSeq, JSON.stringify(opts.blobRefChanges)));
+      }
       stmts.push(saveLedger(opts.ledger));
       if (stmts.length > 0) {
         await db.batch(stmts);
@@ -402,12 +435,17 @@ export function createUserD1Store(db: UserD1DatabasePort) {
         .run();
     },
 
-    async listDeviceCursors(): Promise<
+    async deviceCursor(deviceId: string) {
+      const row = await db.prepare("SELECT acked_seq, updated_at_ms FROM _vapor_device_cursors WHERE device_id=?")
+        .bind(deviceId).first<{acked_seq: number; updated_at_ms: number}>();
+      return row && { ackedSeq: row.acked_seq, updatedAtMs: row.updated_at_ms };
+    },
+    async listActiveDeviceCursors(activeSinceMs: number): Promise<
       Array<{ readonly deviceId: string; readonly ackedSeq: number; readonly updatedAtMs: number }>
     > {
       await ensureSchema();
       const res = await db
-        .prepare("SELECT device_id, acked_seq, updated_at_ms FROM _vapor_device_cursors")
+        .prepare("SELECT device_id, acked_seq, updated_at_ms FROM _vapor_device_cursors WHERE updated_at_ms >= ? LIMIT 257").bind(activeSinceMs)
         .all<{ device_id: string; acked_seq: number; updated_at_ms: number }>();
       return res.results.map((r) => ({
         deviceId: r.device_id,
@@ -527,7 +565,7 @@ export function createUserD1Store(db: UserD1DatabasePort) {
           sha256: string;
           bytes: number;
           mime: string;
-          ref_count: number;
+          generation: string;
           created_at_ms: number;
         }>();
       return row
@@ -535,15 +573,42 @@ export function createUserD1Store(db: UserD1DatabasePort) {
             sha256: row.sha256,
             bytes: Number(row.bytes),
             mime: row.mime,
-            refCount: Number(row.ref_count),
+            generation: row.generation,
             createdAtMs: Number(row.created_at_ms),
           }
         : null;
     },
 
+    // Queue a single released object after both retention and device acknowledgement.
+    // A new upload of the same digest gets another generation even after an uncertain delete.
+    async nextReleasedBlob(nowMs: number, watermark: number) {
+      const pending = () => db.prepare("SELECT object_key, bytes FROM _vapor_blob_cleanup LIMIT 1")
+        .first<{object_key: string; bytes: number}>();
+      const earlier = await pending();
+      if (earlier) return earlier;
+      const orphan = await db.prepare(`SELECT r.sha256, r.changed_seq, m.generation, m.bytes FROM _vapor_blob_refs r
+        LEFT JOIN _vapor_blobs_meta m ON r.sha256=m.sha256
+        WHERE r.refs=0 AND r.changed_ms <= ?
+        ORDER BY r.changed_ms LIMIT 1`).bind(nowMs - 30 * 86_400_000)
+        .first<{sha256: string; changed_seq: number; generation: string | null; bytes: number}>();
+      if (!orphan || orphan.changed_seq > watermark) return null;
+      const batch = [db.prepare("DELETE FROM _vapor_blob_refs WHERE sha256=? AND refs=0").bind(orphan.sha256)];
+      if (!orphan.generation) { await db.batch(batch); return null; }
+      const object_key = `${orphan.sha256}/${orphan.generation}`;
+      batch.push(db.prepare("INSERT INTO _vapor_blob_cleanup(object_key,bytes) VALUES (?,?)").bind(object_key, orphan.bytes),
+        db.prepare("DELETE FROM _vapor_blobs_meta WHERE sha256=? AND generation=?").bind(orphan.sha256, orphan.generation));
+      await db.batch(batch);
+      return { object_key, bytes: orphan.bytes };
+    },
+    async finishBlobCleanup(row: UserSyncQuotaRow, object: {object_key: string; bytes: number}) {
+      await db.batch([db.prepare("DELETE FROM _vapor_blob_cleanup WHERE object_key=?").bind(object.object_key),
+        saveLedger({ ...row, r2Bytes: Math.max(0, row.r2Bytes - object.bytes) })]);
+    },
+
     async reserveBlob(
       ledger: UserSyncQuotaRow,
       sha256: string,
+      generation: string,
       bytes: number,
       mime: string,
       nowMs: number,
@@ -551,11 +616,11 @@ export function createUserD1Store(db: UserD1DatabasePort) {
       await ensureSchema();
       await db.batch([saveLedger(ledger), db
         .prepare(
-          `INSERT INTO _vapor_blobs_meta (sha256, bytes, mime, ref_count, created_at_ms)
-           VALUES (?, ?, ?, 1, ?)
+          `INSERT INTO _vapor_blobs_meta (sha256, bytes, mime, generation, created_at_ms)
+           VALUES (?, ?, ?, ?, ?)
            ON CONFLICT(sha256) DO NOTHING`,
         )
-        .bind(sha256, bytes, mime, nowMs)]);
+        .bind(sha256, bytes, mime, generation, nowMs)]);
     },
   };
 }

@@ -207,5 +207,5 @@ export interface UserBlobStorePort {
     bytes: Uint8Array,
     contentType: string,
   ): Promise<void>;
-  delete?(accountId: string, sha256: string): Promise<void>;
+  delete(accountId: string, sha256: string): Promise<void>;
 }

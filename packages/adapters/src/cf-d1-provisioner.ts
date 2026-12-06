@@ -30,9 +30,13 @@ function createCloudflareHttpD1Database(opts: {
     const body = await res.json() as {
       success?: boolean;
       result?: UserD1ResultPort<T>[];
+      errors?: Array<{ message?: string }>;
     };
     if (!res.ok || !body.success || !Array.isArray(body.result) ||
         body.result.length !== queries.length || body.result.some(r => !r.success)) {
+      if (body.errors?.some(error => /UNIQUE constraint failed|NOT NULL constraint failed/i.test(error.message ?? ""))) {
+        throw new Error("Tenant schema constraint violation.");
+      }
       throw new Error(`Cloudflare D1 batch failed (${res.status}).`);
     }
     return body.result;
