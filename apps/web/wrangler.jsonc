@@ -23,6 +23,12 @@
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "USER_BLOBS",
+      "bucket_name": "vaportown-user-blobs-dev"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {

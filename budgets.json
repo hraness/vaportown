@@ -27,10 +27,10 @@
       "note": "Rain streaks and snow flakes (gzip), loaded the first time either falls."
     },
     "worker_bundle_kb": {
-      "max": 367,
+      "max": 448,
       "unit": "kB",
       "goal": 260,
-      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB; raised 340 -> 365 kB when the guides served as /docs/*.md grew from five to ten, +20 kB of prose — measured 352.77 kB; raised 365 -> 367 kB for the /api/weather MET Norway proxy with 0.25-degree grid snapping, edge caching, and per-cell upstream coalescing — measured 364.6 kB)."
+      "note": "Cloudflare Worker bundle (uncompressed; raised 260 -> 340 kB after adding Stripe billing, Device Auth, UserPoolDO Cloud Relay, and APNs ES256 push sender — measured 311.87 kB; raised 340 -> 365 kB when the guides served as /docs/*.md grew from five to ten, +20 kB of prose — measured 352.77 kB; raised 365 -> 367 kB for the /api/weather MET Norway proxy with 0.25-degree grid snapping, edge caching, and per-cell upstream coalescing — measured 364.6 kB; raised 367 -> 448 kB for per-account sync, HLC merge and quota validation, the tenant D1/R2 adapters, hibernating sync sockets Forum relay routes, durable request budgets and retained blob reclamation — measured 443.59 kB)."
     },
     "css_gzip_kb": {
       "max": 11.5,
