@@ -1,4 +1,4 @@
-// Source: https://github.com/hraness/vapor-diagrams (src/render.ts)
+// Source: https://github.com/vaportown/vapor-diagrams (src/render.ts)
 import { renderIcon } from "./icons";
 import {
   resolveToneColor,

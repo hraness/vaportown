@@ -11,7 +11,7 @@ const sample = fc.array(fc.record({
   deletions: fc.integer({ min: 0, max: 20_000 }),
 }), { minLength: 1, maxLength: 20 }).map(rows => {
   const prs: BuildlogPullRequest[] = rows.map((r, i) => ({
-    repo: "vapor", number: i + 1, url: `https://github.com/hraness/vapor/pull/${i + 1}`,
+    repo: "vapor", number: i + 1, url: `https://github.com/vaportown/vapor/pull/${i + 1}`,
     createdAt: new Date(base).toISOString(), mergedAt: new Date(base + r.minutes * 60_000).toISOString(),
     mergeCommitSha: (i + 1).toString(16).padStart(40, "0"), insertions: r.insertions, deletions: r.deletions, filesChanged: 1,
   }));

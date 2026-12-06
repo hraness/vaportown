@@ -24,11 +24,11 @@ function makeCommit(repo: string, sha: string, prNumber?: number): BuildlogCommi
     timestamp: "2026-12-04T18:00:00-04:00",
     timestampMs: Date.parse("2026-12-04T18:00:00-04:00"),
     subject: prNumber ? `Change (#${prNumber})` : "Change",
-    ...(prNumber !== undefined ? { prNumber, prUrl: `https://github.com/hraness/${repo}/pull/${prNumber}` } : {}),
+    ...(prNumber !== undefined ? { prNumber, prUrl: `https://github.com/vaportown/${repo}/pull/${prNumber}` } : {}),
     filesChanged: 1,
     insertions: 10,
     deletions: 2,
-    commitUrl: `https://github.com/hraness/${repo}/commit/${sha}`,
+    commitUrl: `https://github.com/vaportown/${repo}/commit/${sha}`,
   };
 }
 

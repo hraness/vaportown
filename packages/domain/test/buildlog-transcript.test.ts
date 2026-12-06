@@ -9,15 +9,15 @@ import {
 } from "../src/buildlog-transcript.js";
 
 const START = Date.parse("2026-12-04T16:00:00Z");
-const repo: BuildlogRepo = { id: "vapor", github: "hraness/vapor", branch: "main", role: "Core", layer: "core", color: "#000000" };
+const repo: BuildlogRepo = { id: "vapor", github: "vaportown/vapor", branch: "main", role: "Core", layer: "core", color: "#000000" };
 const commit: BuildlogCommit = {
   repo: "vapor", sha: "a".repeat(40), shortSha: "a".repeat(7),
   timestamp: "2026-12-04T16:04:00Z", timestampMs: START + 240000,
   subject: "Ship (#2)", prNumber: 2, filesChanged: 2, insertions: 30, deletions: 4,
-  commitUrl: `https://github.com/hraness/vapor/commit/${"a".repeat(40)}`,
+  commitUrl: `https://github.com/vaportown/vapor/commit/${"a".repeat(40)}`,
 };
 const receipt: BuildlogPullRequest = {
-  repo: "vapor", number: 2, url: "https://github.com/hraness/vapor/pull/2",
+  repo: "vapor", number: 2, url: "https://github.com/vaportown/vapor/pull/2",
   createdAt: "2026-12-04T16:01:00Z", mergedAt: "2026-12-04T16:05:00Z",
   mergeCommitSha: commit.sha, insertions: 30, deletions: 4, filesChanged: 2,
 };
@@ -56,8 +56,8 @@ describe("private transcript projection", () => {
       user("research unrelated libraries"), model("not project work", 10),
       user("work on vapor secret-marker", 60, 2),
       model("", 65, "PLANNER_RESPONSE", [{ name: "run_command" }, { name: "edit_file" }]),
-      model("merged https://github.com/hraness/vapor/pull/2", 300, "GENERIC"),
-      model("Merged https://github.com/hraness/vapor/pull/2", 310),
+      model("merged https://github.com/vaportown/vapor/pull/2", 300, "GENERIC"),
+      model("Merged https://github.com/vaportown/vapor/pull/2", 310),
       user("keep going", 400, 6), model("done", 420),
     );
     assert.equal(events.length, 2);
@@ -86,12 +86,12 @@ describe("private transcript projection", () => {
   });
 
   it("ignores unqualified PR numbers, planned merges, and unknown URLs", () => {
-    const events = parse(user("work on vapor"), model("PR #2; https://github.com/other/vapor/pull/2", 300), model("Opened https://github.com/hraness/vapor/pull/2", 310));
+    const events = parse(user("work on vapor"), model("PR #2; https://github.com/other/vapor/pull/2", 300), model("Opened https://github.com/vaportown/vapor/pull/2", 310));
     assert.equal(events[0]!.reportedPullRequests, undefined);
   });
 
   it("links known repository-qualified PRs and unambiguous SHA tokens", () => {
-    assert.equal(parse(user("work on vapor"), model("Merged hraness/vapor#2", 310))[0]!.reportedPullRequests?.[0]?.number, 2);
+    assert.equal(parse(user("work on vapor"), model("Merged vaportown/vapor#2", 310))[0]!.reportedPullRequests?.[0]?.number, 2);
     assert.equal(parse(user("work on vapor"), model("Shipped aaaaaaa", 310))[0]!.reportedPullRequests?.[0]?.number, 2);
     const ambiguous = parseBuildlogTranscript(raw(user("work on vapor"), model("Shipped aaaaaaa", 310)), "s", [repo], [commit, { ...commit, repo: "vaportown", sha: "a".repeat(39) + "b" }], START);
     assert.equal(ambiguous[0]!.reportedPullRequests, undefined);

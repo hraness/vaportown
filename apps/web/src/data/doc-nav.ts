@@ -4,7 +4,7 @@ export const SITE_META: SiteMeta = {
   name: "VAPOR.TOWN",
   domain: "vapor.town",
   url: "https://vapor.town",
-  repoUrl: "https://github.com/hraness/vapor",
+  repoUrl: "https://github.com/vaportown/vapor",
   tagline:
     "Send coding agents a task from your menu bar. Keep working when a subscription hits its limit.",
   description:

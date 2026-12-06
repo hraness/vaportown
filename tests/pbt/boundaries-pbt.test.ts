@@ -35,7 +35,7 @@ describe("boundary helpers PBT", () => {
       name: "VAPOR.TOWN",
       domain: "vapor.town",
       url: "https://vapor.town",
-      repoUrl: "https://github.com/hraness/vaportown",
+      repoUrl: "https://github.com/vaportown/vaportown",
       tagline: "Verified edge foundation",
       description: "Cloudflare Workers + React",
       licenseLabel: "FSL-1.1-MIT",

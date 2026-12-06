@@ -8,7 +8,7 @@ const OPTIONS = [
     label: "macOS install command",
     cmd: INSTALL.mac,
     body: "Vapor.app in your menu bar with Vapor Browser inside, the vapor command and the local service they share. Apple silicon, macOS 14 or later. Signed, notarized, updates itself.",
-    extra: { href: "https://github.com/hraness/vapor-mac/releases", text: "Releases ↗" },
+    extra: { href: "https://github.com/vaportown/vapor-mac/releases", text: "Releases ↗" },
   },
   {
     title: "CLI only",

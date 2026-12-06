@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Production deployment script for hraness/vaportown (vapor.town).
+ * Production deployment script for vaportown/vaportown (vapor.town).
  *
  * Modes:
  *   --preflight

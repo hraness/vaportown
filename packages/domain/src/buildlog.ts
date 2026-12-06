@@ -831,7 +831,7 @@ export function renderBuildlogMarkdown(
       "| :--- | ---: | ---: | ---: | :--- | :--- |",
     );
     for (const row of foundations.ratchets) {
-      const links = row.prs.map((pr) => `[#${pr}](https://github.com/hraness/${row.repo}/pull/${pr})`).join(", ");
+      const links = row.prs.map((pr) => `[#${pr}](https://github.com/vaportown/${row.repo}/pull/${pr})`).join(", ");
       lines.push(`| ${row.measure} | ${row.before} | **${row.after}** | ${row.observed} | ${row.mechanism} | ${links} |`);
     }
     lines.push(

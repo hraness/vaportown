@@ -350,7 +350,7 @@
     {
       "repo": {
         "id": "vapor",
-        "github": "hraness/vapor",
+        "github": "vaportown/vapor",
         "branch": "main",
         "role": "Self-organizing Rex task dispatcher, in-place PTY subscription router, and vapord pool daemon (Rust)",
         "layer": "core",
@@ -366,7 +366,7 @@
     {
       "repo": {
         "id": "vaportown",
-        "github": "hraness/vaportown",
+        "github": "vaportown/vaportown",
         "branch": "main",
         "role": "vapor.town website, documentation, accessible UI primitives, and 2D/WebGL mockup studio",
         "layer": "web",
@@ -382,7 +382,7 @@
     {
       "repo": {
         "id": "vapor-plugin-claude-reset",
-        "github": "hraness/vapor-plugin-claude-reset",
+        "github": "vaportown/vapor-plugin-claude-reset",
         "branch": "main",
         "role": "Isolated macOS WebKit lifecycle plugin for redeeming earned Claude quota resets (Swift)",
         "layer": "native",
@@ -398,7 +398,7 @@
     {
       "repo": {
         "id": "vapor-browser",
-        "github": "hraness/vapor-browser",
+        "github": "vaportown/vapor-browser",
         "branch": "main",
         "role": "Standalone macOS WKWebView browser daemon, CLI, and MCP server for coding agents (Swift)",
         "layer": "native",
@@ -414,7 +414,7 @@
     {
       "repo": {
         "id": "vapor-diagrams",
-        "github": "hraness/vapor-diagrams",
+        "github": "vaportown/vapor-diagrams",
         "branch": "main",
         "role": "Zero-dependency TypeScript inline SVG diagram engine with OpenMono Nerd glyphs",
         "layer": "tooling",
@@ -430,7 +430,7 @@
     {
       "repo": {
         "id": "vapor-mac",
-        "github": "hraness/vapor-mac",
+        "github": "vaportown/vapor-mac",
         "branch": "main",
         "role": "Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift)",
         "layer": "native",
@@ -770,7 +770,7 @@
           "filesChanged": 23,
           "insertions": 1953,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor/commit/849ebed10b8ba67ddbf7aad361658f989d840691"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/849ebed10b8ba67ddbf7aad361658f989d840691"
         },
         {
           "repo": "vapor",
@@ -782,7 +782,7 @@
           "filesChanged": 29,
           "insertions": 9336,
           "deletions": 4,
-          "commitUrl": "https://github.com/hraness/vapor/commit/65a41845e04e227029c91999a4b7b5d0b4922e31"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/65a41845e04e227029c91999a4b7b5d0b4922e31"
         },
         {
           "repo": "vapor",
@@ -794,7 +794,7 @@
           "filesChanged": 16,
           "insertions": 5810,
           "deletions": 4,
-          "commitUrl": "https://github.com/hraness/vapor/commit/55df16dbf27df521f2bb5e7ec7708a40b474f131"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/55df16dbf27df521f2bb5e7ec7708a40b474f131"
         },
         {
           "repo": "vaportown",
@@ -806,7 +806,7 @@
           "filesChanged": 15,
           "insertions": 482,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/7db0f52f809c49c282bc397604b220bc281d5c80"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/7db0f52f809c49c282bc397604b220bc281d5c80"
         },
         {
           "repo": "vaportown",
@@ -818,7 +818,7 @@
           "filesChanged": 59,
           "insertions": 15829,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/d8bc9f3c8dfc584490e357cc5c1ffcabd8233eae"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/d8bc9f3c8dfc584490e357cc5c1ffcabd8233eae"
         },
         {
           "repo": "vapor",
@@ -830,7 +830,7 @@
           "filesChanged": 21,
           "insertions": 4263,
           "deletions": 50,
-          "commitUrl": "https://github.com/hraness/vapor/commit/296cadc23d1f30592dcad78edf08570113536785"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/296cadc23d1f30592dcad78edf08570113536785"
         },
         {
           "repo": "vaportown",
@@ -843,8 +843,8 @@
           "filesChanged": 3,
           "insertions": 39,
           "deletions": 37,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/1be64304abfffba310951fcf8f9cf3f66f875581",
-          "prUrl": "https://github.com/hraness/vaportown/pull/1"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/1be64304abfffba310951fcf8f9cf3f66f875581",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/1"
         },
         {
           "repo": "vapor",
@@ -856,7 +856,7 @@
           "filesChanged": 5,
           "insertions": 281,
           "deletions": 800,
-          "commitUrl": "https://github.com/hraness/vapor/commit/657ef1245e75571fc3467087f475000567b40e4c"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/657ef1245e75571fc3467087f475000567b40e4c"
         },
         {
           "repo": "vapor",
@@ -868,7 +868,7 @@
           "filesChanged": 8,
           "insertions": 1012,
           "deletions": 4,
-          "commitUrl": "https://github.com/hraness/vapor/commit/45ae6cc8607d0825bb4bf8fbfcf3c0be127d4f17"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/45ae6cc8607d0825bb4bf8fbfcf3c0be127d4f17"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -880,7 +880,7 @@
           "filesChanged": 15,
           "insertions": 1851,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/ace46f0e60bd9cd6f4978c52ad9157556dad7011"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/ace46f0e60bd9cd6f4978c52ad9157556dad7011"
         },
         {
           "repo": "vaportown",
@@ -893,8 +893,8 @@
           "filesChanged": 3,
           "insertions": 331,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/f8f9a563fc817aa19c2b9c0046e6840c833b8099",
-          "prUrl": "https://github.com/hraness/vaportown/pull/2"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/f8f9a563fc817aa19c2b9c0046e6840c833b8099",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/2"
         },
         {
           "repo": "vapor",
@@ -907,8 +907,8 @@
           "filesChanged": 15,
           "insertions": 6579,
           "deletions": 79,
-          "commitUrl": "https://github.com/hraness/vapor/commit/1495d768469c04f8b70c10454158737bd79db1c5",
-          "prUrl": "https://github.com/hraness/vapor/pull/1"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/1495d768469c04f8b70c10454158737bd79db1c5",
+          "prUrl": "https://github.com/vaportown/vapor/pull/1"
         }
       ]
     },
@@ -1004,7 +1004,7 @@
           "filesChanged": 2,
           "insertions": 3,
           "deletions": 3,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/ed1c325ddf300e45d33520a0e8705191775fed55"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/ed1c325ddf300e45d33520a0e8705191775fed55"
         },
         {
           "repo": "vapor-browser",
@@ -1016,7 +1016,7 @@
           "filesChanged": 24,
           "insertions": 5778,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/65d2d1c5d15086014e2b37d7154e72ea79b4173e"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/65d2d1c5d15086014e2b37d7154e72ea79b4173e"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1029,8 +1029,8 @@
           "filesChanged": 7,
           "insertions": 1320,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/2125cd6e0035d991ec04fe74f2c2537c99b1ffb8",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/1"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/2125cd6e0035d991ec04fe74f2c2537c99b1ffb8",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/1"
         },
         {
           "repo": "vaportown",
@@ -1043,8 +1043,8 @@
           "filesChanged": 41,
           "insertions": 4608,
           "deletions": 736,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/a2014676ed1a5ef0f6edde466eabd7a3d22f0b0c",
-          "prUrl": "https://github.com/hraness/vaportown/pull/3"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/a2014676ed1a5ef0f6edde466eabd7a3d22f0b0c",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/3"
         },
         {
           "repo": "vaportown",
@@ -1057,8 +1057,8 @@
           "filesChanged": 6,
           "insertions": 182,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/0c31a154ea6d676e72c4342efa4762ddc1cfdf4f",
-          "prUrl": "https://github.com/hraness/vaportown/pull/4"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/0c31a154ea6d676e72c4342efa4762ddc1cfdf4f",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/4"
         },
         {
           "repo": "vapor",
@@ -1071,8 +1071,8 @@
           "filesChanged": 4,
           "insertions": 829,
           "deletions": 58,
-          "commitUrl": "https://github.com/hraness/vapor/commit/03f8c1656e2c06c437fb349801ffcf66e4d4a1e7",
-          "prUrl": "https://github.com/hraness/vapor/pull/2"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/03f8c1656e2c06c437fb349801ffcf66e4d4a1e7",
+          "prUrl": "https://github.com/vaportown/vapor/pull/2"
         },
         {
           "repo": "vapor-browser",
@@ -1085,8 +1085,8 @@
           "filesChanged": 4,
           "insertions": 627,
           "deletions": 47,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/cc92a0de439715cc346485054eab5af1ea72227e",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/1"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/cc92a0de439715cc346485054eab5af1ea72227e",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/1"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1099,8 +1099,8 @@
           "filesChanged": 4,
           "insertions": 567,
           "deletions": 27,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/1ffdfa91442ab3b48b97d957b107364f1427607e",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/2"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/1ffdfa91442ab3b48b97d957b107364f1427607e",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/2"
         },
         {
           "repo": "vapor-diagrams",
@@ -1112,7 +1112,7 @@
           "filesChanged": 16,
           "insertions": 2752,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/3c76ca8ee66dd570f6f9972a5364ed510542b763"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/3c76ca8ee66dd570f6f9972a5364ed510542b763"
         },
         {
           "repo": "vaportown",
@@ -1125,8 +1125,8 @@
           "filesChanged": 31,
           "insertions": 4007,
           "deletions": 155,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/24cfcd4f4b0ce335b29f6ee82d3a7e504f714534",
-          "prUrl": "https://github.com/hraness/vaportown/pull/6"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/24cfcd4f4b0ce335b29f6ee82d3a7e504f714534",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/6"
         },
         {
           "repo": "vapor",
@@ -1139,8 +1139,8 @@
           "filesChanged": 4,
           "insertions": 29,
           "deletions": 731,
-          "commitUrl": "https://github.com/hraness/vapor/commit/fe4eb43dd026f9f9e1af9365c8ddcb7bd2d08dd6",
-          "prUrl": "https://github.com/hraness/vapor/pull/3"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/fe4eb43dd026f9f9e1af9365c8ddcb7bd2d08dd6",
+          "prUrl": "https://github.com/vaportown/vapor/pull/3"
         },
         {
           "repo": "vapor-browser",
@@ -1153,8 +1153,8 @@
           "filesChanged": 4,
           "insertions": 29,
           "deletions": 512,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/84c1787224aa18323d5f7bdca031af1533101ad2",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/2"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/84c1787224aa18323d5f7bdca031af1533101ad2",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/2"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1167,8 +1167,8 @@
           "filesChanged": 4,
           "insertions": 29,
           "deletions": 490,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/84a0fe2d32b137e31148809730e5f1d59e54e1f6",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/3"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/84a0fe2d32b137e31148809730e5f1d59e54e1f6",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/3"
         },
         {
           "repo": "vaportown",
@@ -1181,8 +1181,8 @@
           "filesChanged": 1,
           "insertions": 2,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/8df095a2e956f7041a3c672c2d63666f9e6e3649",
-          "prUrl": "https://github.com/hraness/vaportown/pull/7"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/8df095a2e956f7041a3c672c2d63666f9e6e3649",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/7"
         },
         {
           "repo": "vaportown",
@@ -1195,8 +1195,8 @@
           "filesChanged": 21,
           "insertions": 2081,
           "deletions": 268,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/a442a537fa8b0c0013f6652039a5f1d3c2848420",
-          "prUrl": "https://github.com/hraness/vaportown/pull/5"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/a442a537fa8b0c0013f6652039a5f1d3c2848420",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/5"
         },
         {
           "repo": "vapor-diagrams",
@@ -1209,8 +1209,8 @@
           "filesChanged": 10,
           "insertions": 207,
           "deletions": 206,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/091a797640aa91ef6223617707e74576039a5474",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/1"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/091a797640aa91ef6223617707e74576039a5474",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/1"
         },
         {
           "repo": "vapor-browser",
@@ -1223,8 +1223,8 @@
           "filesChanged": 14,
           "insertions": 2077,
           "deletions": 218,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/9a6d409d104d0cc28832b25e98a52e9592529140",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/3"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/9a6d409d104d0cc28832b25e98a52e9592529140",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/3"
         },
         {
           "repo": "vapor",
@@ -1237,8 +1237,8 @@
           "filesChanged": 2,
           "insertions": 16,
           "deletions": 18,
-          "commitUrl": "https://github.com/hraness/vapor/commit/dc555cabec1c20bb20f6a0320d246d948c7e55bb",
-          "prUrl": "https://github.com/hraness/vapor/pull/4"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/dc555cabec1c20bb20f6a0320d246d948c7e55bb",
+          "prUrl": "https://github.com/vaportown/vapor/pull/4"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1251,8 +1251,8 @@
           "filesChanged": 2,
           "insertions": 16,
           "deletions": 18,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/fe3ad65989ff34f8e7f0cdf38b527d32487f6ab2",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/4"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/fe3ad65989ff34f8e7f0cdf38b527d32487f6ab2",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/4"
         },
         {
           "repo": "vapor-browser",
@@ -1265,8 +1265,8 @@
           "filesChanged": 2,
           "insertions": 16,
           "deletions": 18,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/17ad4da276177618eea9023196f59b58f0cc14cd",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/4"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/17ad4da276177618eea9023196f59b58f0cc14cd",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/4"
         },
         {
           "repo": "vaportown",
@@ -1279,8 +1279,8 @@
           "filesChanged": 10,
           "insertions": 528,
           "deletions": 852,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/8bb4c34e009e28f77f01889192244ba44f0658b7",
-          "prUrl": "https://github.com/hraness/vaportown/pull/8"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/8bb4c34e009e28f77f01889192244ba44f0658b7",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/8"
         },
         {
           "repo": "vaportown",
@@ -1293,8 +1293,8 @@
           "filesChanged": 6,
           "insertions": 320,
           "deletions": 287,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/22eb6dbedce08bebafcc395a84ab7955b827b662",
-          "prUrl": "https://github.com/hraness/vaportown/pull/9"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/22eb6dbedce08bebafcc395a84ab7955b827b662",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/9"
         }
       ]
     },
@@ -1394,8 +1394,8 @@
           "filesChanged": 16,
           "insertions": 1942,
           "deletions": 247,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/8f29d7d8cb5c01252b76f2c5dda1bbc1cb6a0328",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/5"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/8f29d7d8cb5c01252b76f2c5dda1bbc1cb6a0328",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/5"
         },
         {
           "repo": "vaportown",
@@ -1408,8 +1408,8 @@
           "filesChanged": 5,
           "insertions": 1678,
           "deletions": 3,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/a01a26093d3016b7c63b9c7d01ee9950cd18403b",
-          "prUrl": "https://github.com/hraness/vaportown/pull/10"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/a01a26093d3016b7c63b9c7d01ee9950cd18403b",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/10"
         },
         {
           "repo": "vaportown",
@@ -1422,8 +1422,8 @@
           "filesChanged": 25,
           "insertions": 6932,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/db51ab1a9070c791dad1e7295046d24e01439f71",
-          "prUrl": "https://github.com/hraness/vaportown/pull/11"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/db51ab1a9070c791dad1e7295046d24e01439f71",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/11"
         },
         {
           "repo": "vapor-browser",
@@ -1436,8 +1436,8 @@
           "filesChanged": 3,
           "insertions": 242,
           "deletions": 72,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/a159cb3ba8428cfd395ab6a45b6ece024a08c03a",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/6"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/a159cb3ba8428cfd395ab6a45b6ece024a08c03a",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/6"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1450,8 +1450,8 @@
           "filesChanged": 4,
           "insertions": 501,
           "deletions": 23,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/6535e2d0ba7f6daff2010c606f7420ae87cd8111",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/5"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/6535e2d0ba7f6daff2010c606f7420ae87cd8111",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/5"
         },
         {
           "repo": "vapor-browser",
@@ -1464,8 +1464,8 @@
           "filesChanged": 1,
           "insertions": 10,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/22a23156d5cd5d0114ab69a88d3888614a19307e",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/7"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/22a23156d5cd5d0114ab69a88d3888614a19307e",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/7"
         },
         {
           "repo": "vapor-browser",
@@ -1478,8 +1478,8 @@
           "filesChanged": 1,
           "insertions": 13,
           "deletions": 6,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/411b985f0d015b768a5631fa97826c215a3d1504",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/8"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/411b985f0d015b768a5631fa97826c215a3d1504",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/8"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1492,8 +1492,8 @@
           "filesChanged": 1,
           "insertions": 13,
           "deletions": 6,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/e3c625d1835d6fcf7f5f9911f4e8df970f2b7077",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/6"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/e3c625d1835d6fcf7f5f9911f4e8df970f2b7077",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/6"
         },
         {
           "repo": "vaportown",
@@ -1506,8 +1506,8 @@
           "filesChanged": 10,
           "insertions": 4574,
           "deletions": 1092,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/a08cd033fc59c3aba2d5f90dc87f88cc4509a1cc",
-          "prUrl": "https://github.com/hraness/vaportown/pull/12"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/a08cd033fc59c3aba2d5f90dc87f88cc4509a1cc",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/12"
         },
         {
           "repo": "vaportown",
@@ -1520,8 +1520,8 @@
           "filesChanged": 9,
           "insertions": 1205,
           "deletions": 997,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/d2ea38d369d2d01f3da448ba1b55b09b1da96cb9",
-          "prUrl": "https://github.com/hraness/vaportown/pull/13"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/d2ea38d369d2d01f3da448ba1b55b09b1da96cb9",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/13"
         },
         {
           "repo": "vapor",
@@ -1534,8 +1534,8 @@
           "filesChanged": 2,
           "insertions": 43,
           "deletions": 3,
-          "commitUrl": "https://github.com/hraness/vapor/commit/061cca165332cc000533cb79625dd27f2ffdb215",
-          "prUrl": "https://github.com/hraness/vapor/pull/5"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/061cca165332cc000533cb79625dd27f2ffdb215",
+          "prUrl": "https://github.com/vaportown/vapor/pull/5"
         },
         {
           "repo": "vapor-browser",
@@ -1548,8 +1548,8 @@
           "filesChanged": 1,
           "insertions": 20,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/7fb28e34e3e2bf83eccae948642b0998cbcf771c",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/9"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/7fb28e34e3e2bf83eccae948642b0998cbcf771c",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/9"
         },
         {
           "repo": "vaportown",
@@ -1562,8 +1562,8 @@
           "filesChanged": 1,
           "insertions": 63,
           "deletions": 7,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/57307a6008b69733fa16f5f6b2c42da7db02f8cf",
-          "prUrl": "https://github.com/hraness/vaportown/pull/14"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/57307a6008b69733fa16f5f6b2c42da7db02f8cf",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/14"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1576,8 +1576,8 @@
           "filesChanged": 1,
           "insertions": 23,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/5a2547591d6658a2278426c2b2c7147dcf947707",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/7"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/5a2547591d6658a2278426c2b2c7147dcf947707",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/7"
         },
         {
           "repo": "vaportown",
@@ -1590,8 +1590,8 @@
           "filesChanged": 3,
           "insertions": 608,
           "deletions": 553,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/9c9553441d93c31a0ba36897139471911190a047",
-          "prUrl": "https://github.com/hraness/vaportown/pull/15"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/9c9553441d93c31a0ba36897139471911190a047",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/15"
         },
         {
           "repo": "vaportown",
@@ -1604,8 +1604,8 @@
           "filesChanged": 3,
           "insertions": 642,
           "deletions": 656,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/8b4da0fd7bfafbc3ffc7c3917d8e2603e2e4747d",
-          "prUrl": "https://github.com/hraness/vaportown/pull/16"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/8b4da0fd7bfafbc3ffc7c3917d8e2603e2e4747d",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/16"
         },
         {
           "repo": "vapor-mac",
@@ -1617,7 +1617,7 @@
           "filesChanged": 1,
           "insertions": 21,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/f1df721f2fb8cc4927b68bf3256de2d4556664a8"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/f1df721f2fb8cc4927b68bf3256de2d4556664a8"
         },
         {
           "repo": "vaportown",
@@ -1630,8 +1630,8 @@
           "filesChanged": 7,
           "insertions": 1547,
           "deletions": 1287,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/dd9a16f07ac517da1e415f23ebe900dbf0aecdaf",
-          "prUrl": "https://github.com/hraness/vaportown/pull/17"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/dd9a16f07ac517da1e415f23ebe900dbf0aecdaf",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/17"
         },
         {
           "repo": "vapor-diagrams",
@@ -1644,8 +1644,8 @@
           "filesChanged": 6,
           "insertions": 190,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/b9d05586ae6bfc72c1baf77b76e14a850c9631ed",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/2"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/b9d05586ae6bfc72c1baf77b76e14a850c9631ed",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/2"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1658,8 +1658,8 @@
           "filesChanged": 3,
           "insertions": 19,
           "deletions": 136,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/8526571d2ff6b181a7a0d535b9c504d3ea3f6a13",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/8"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/8526571d2ff6b181a7a0d535b9c504d3ea3f6a13",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/8"
         },
         {
           "repo": "vapor",
@@ -1672,8 +1672,8 @@
           "filesChanged": 11,
           "insertions": 2739,
           "deletions": 66,
-          "commitUrl": "https://github.com/hraness/vapor/commit/dfb89018e74006e47f6b73e6c4d7edf184a59021",
-          "prUrl": "https://github.com/hraness/vapor/pull/6"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/dfb89018e74006e47f6b73e6c4d7edf184a59021",
+          "prUrl": "https://github.com/vaportown/vapor/pull/6"
         },
         {
           "repo": "vaportown",
@@ -1686,8 +1686,8 @@
           "filesChanged": 12,
           "insertions": 214,
           "deletions": 20,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/1062fe03e4fbcfdd417f36669102090ecfe44ba2",
-          "prUrl": "https://github.com/hraness/vaportown/pull/18"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/1062fe03e4fbcfdd417f36669102090ecfe44ba2",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/18"
         },
         {
           "repo": "vapor",
@@ -1700,8 +1700,8 @@
           "filesChanged": 1,
           "insertions": 11,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vapor/commit/f4fa0a2860de7c19f8ea3436b42f62e887ace387",
-          "prUrl": "https://github.com/hraness/vapor/pull/7"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/f4fa0a2860de7c19f8ea3436b42f62e887ace387",
+          "prUrl": "https://github.com/vaportown/vapor/pull/7"
         },
         {
           "repo": "vapor-browser",
@@ -1714,8 +1714,8 @@
           "filesChanged": 1,
           "insertions": 11,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/6d0a064c3f3081a4ff7183e873186cf2bc790f9d",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/11"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/6d0a064c3f3081a4ff7183e873186cf2bc790f9d",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/11"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -1728,8 +1728,8 @@
           "filesChanged": 1,
           "insertions": 11,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/0929e48b4ba4d1ae3e4dc55f125e8aa2b5974d03",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/9"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/0929e48b4ba4d1ae3e4dc55f125e8aa2b5974d03",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/9"
         },
         {
           "repo": "vapor-diagrams",
@@ -1742,8 +1742,8 @@
           "filesChanged": 1,
           "insertions": 11,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/60ab54bcdfb254348049438da4b3da31865c62d1",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/3"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/60ab54bcdfb254348049438da4b3da31865c62d1",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/3"
         },
         {
           "repo": "vaportown",
@@ -1756,8 +1756,8 @@
           "filesChanged": 5,
           "insertions": 4106,
           "deletions": 771,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/3404a2598051c06520b36b780ed23a4c35b70075",
-          "prUrl": "https://github.com/hraness/vaportown/pull/19"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/3404a2598051c06520b36b780ed23a4c35b70075",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/19"
         },
         {
           "repo": "vapor-mac",
@@ -1770,8 +1770,8 @@
           "filesChanged": 25,
           "insertions": 5023,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/eb57a437e4147086f5a395d3c7942d263c5f9b4a",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/1"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/eb57a437e4147086f5a395d3c7942d263c5f9b4a",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/1"
         },
         {
           "repo": "vapor-browser",
@@ -1784,8 +1784,8 @@
           "filesChanged": 8,
           "insertions": 213,
           "deletions": 168,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/c7f250008f9bb4d3630583e9682eb26d126ec427",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/10"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/c7f250008f9bb4d3630583e9682eb26d126ec427",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/10"
         }
       ]
     },
@@ -1882,8 +1882,8 @@
           "filesChanged": 11,
           "insertions": 209,
           "deletions": 9,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/0d3327e1c83776d4d3e4ada968763879fddec169",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/3"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/0d3327e1c83776d4d3e4ada968763879fddec169",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/3"
         },
         {
           "repo": "vaportown",
@@ -1896,8 +1896,8 @@
           "filesChanged": 6,
           "insertions": 188,
           "deletions": 7,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/c9e950546673f389a40457334b760eef0d99a334",
-          "prUrl": "https://github.com/hraness/vaportown/pull/20"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/c9e950546673f389a40457334b760eef0d99a334",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/20"
         },
         {
           "repo": "vaportown",
@@ -1910,8 +1910,8 @@
           "filesChanged": 11,
           "insertions": 4517,
           "deletions": 3074,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/fd9f904e4cd3cedb66839c4134e25372cd6dadc5",
-          "prUrl": "https://github.com/hraness/vaportown/pull/21"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/fd9f904e4cd3cedb66839c4134e25372cd6dadc5",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/21"
         },
         {
           "repo": "vaportown",
@@ -1924,8 +1924,8 @@
           "filesChanged": 4,
           "insertions": 69,
           "deletions": 29,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/af96cf76bcd42028cf1b160e276d2848cf143280",
-          "prUrl": "https://github.com/hraness/vaportown/pull/22"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/af96cf76bcd42028cf1b160e276d2848cf143280",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/22"
         },
         {
           "repo": "vaportown",
@@ -1938,8 +1938,8 @@
           "filesChanged": 6,
           "insertions": 30,
           "deletions": 10,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/a189abc33bbddd4ed413ed77c120f5047b746e29",
-          "prUrl": "https://github.com/hraness/vaportown/pull/23"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/a189abc33bbddd4ed413ed77c120f5047b746e29",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/23"
         },
         {
           "repo": "vaportown",
@@ -1952,8 +1952,8 @@
           "filesChanged": 6,
           "insertions": 4372,
           "deletions": 1282,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/0f2698493125dd9d179a48cde1f9fc93e769cf03",
-          "prUrl": "https://github.com/hraness/vaportown/pull/24"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/0f2698493125dd9d179a48cde1f9fc93e769cf03",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/24"
         },
         {
           "repo": "vaportown",
@@ -1966,8 +1966,8 @@
           "filesChanged": 3,
           "insertions": 131,
           "deletions": 48,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/c376afeb95032cf7d994f1cd66e58838fb5d0029",
-          "prUrl": "https://github.com/hraness/vaportown/pull/25"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/c376afeb95032cf7d994f1cd66e58838fb5d0029",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/25"
         },
         {
           "repo": "vapor",
@@ -1980,8 +1980,8 @@
           "filesChanged": 1,
           "insertions": 15,
           "deletions": 7,
-          "commitUrl": "https://github.com/hraness/vapor/commit/489c63786e34d653b2086dc14625c863ab0b1c6f",
-          "prUrl": "https://github.com/hraness/vapor/pull/9"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/489c63786e34d653b2086dc14625c863ab0b1c6f",
+          "prUrl": "https://github.com/vaportown/vapor/pull/9"
         },
         {
           "repo": "vapor-diagrams",
@@ -1994,8 +1994,8 @@
           "filesChanged": 6,
           "insertions": 120,
           "deletions": 118,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/fd7dd74422e62f7e0d7fd2cfe72666264af371d5",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/4"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/fd7dd74422e62f7e0d7fd2cfe72666264af371d5",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/4"
         },
         {
           "repo": "vapor",
@@ -2008,8 +2008,8 @@
           "filesChanged": 14,
           "insertions": 4032,
           "deletions": 58,
-          "commitUrl": "https://github.com/hraness/vapor/commit/65517266af9f85e6493d320ac76b2774dfea1cdd",
-          "prUrl": "https://github.com/hraness/vapor/pull/8"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/65517266af9f85e6493d320ac76b2774dfea1cdd",
+          "prUrl": "https://github.com/vaportown/vapor/pull/8"
         },
         {
           "repo": "vaportown",
@@ -2022,8 +2022,8 @@
           "filesChanged": 5,
           "insertions": 10,
           "deletions": 93,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/2950d3590debf5d08c4128048206b0d52e139359",
-          "prUrl": "https://github.com/hraness/vaportown/pull/27"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/2950d3590debf5d08c4128048206b0d52e139359",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/27"
         },
         {
           "repo": "vapor-mac",
@@ -2036,8 +2036,8 @@
           "filesChanged": 16,
           "insertions": 1418,
           "deletions": 28,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/38b8ddbce717b94b57baca822ccd70bfe8154220",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/4"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/38b8ddbce717b94b57baca822ccd70bfe8154220",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/4"
         },
         {
           "repo": "vaportown",
@@ -2050,8 +2050,8 @@
           "filesChanged": 6,
           "insertions": 2704,
           "deletions": 1409,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/db9cba749059a046d594c647a8e46e9b0c3943ec",
-          "prUrl": "https://github.com/hraness/vaportown/pull/28"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/db9cba749059a046d594c647a8e46e9b0c3943ec",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/28"
         }
       ]
     },
@@ -2152,8 +2152,8 @@
           "filesChanged": 6,
           "insertions": 215,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/caf58402057dc926a570003b72587fe6f2862697",
-          "prUrl": "https://github.com/hraness/vaportown/pull/29"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/caf58402057dc926a570003b72587fe6f2862697",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/29"
         },
         {
           "repo": "vapor",
@@ -2166,8 +2166,8 @@
           "filesChanged": 6,
           "insertions": 177,
           "deletions": 20,
-          "commitUrl": "https://github.com/hraness/vapor/commit/1f734b17880010cb84b2e0562cd03eb54c219495",
-          "prUrl": "https://github.com/hraness/vapor/pull/10"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/1f734b17880010cb84b2e0562cd03eb54c219495",
+          "prUrl": "https://github.com/vaportown/vapor/pull/10"
         },
         {
           "repo": "vapor-mac",
@@ -2180,8 +2180,8 @@
           "filesChanged": 4,
           "insertions": 79,
           "deletions": 11,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/7afc2c64825ead9b1724e65aa1946c2570bdd2e5",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/6"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/7afc2c64825ead9b1724e65aa1946c2570bdd2e5",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/6"
         },
         {
           "repo": "vapor-browser",
@@ -2194,8 +2194,8 @@
           "filesChanged": 2,
           "insertions": 24,
           "deletions": 8,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/b54f59cb8cc344e5262d85262d6a457036bbde11",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/12"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/b54f59cb8cc344e5262d85262d6a457036bbde11",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/12"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -2208,8 +2208,8 @@
           "filesChanged": 2,
           "insertions": 24,
           "deletions": 8,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/5dcef580053e3501f1affae31e4d62b931690fe5",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/10"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/5dcef580053e3501f1affae31e4d62b931690fe5",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/10"
         },
         {
           "repo": "vapor-diagrams",
@@ -2222,8 +2222,8 @@
           "filesChanged": 5,
           "insertions": 113,
           "deletions": 5,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/944d22e5fad931e8e340cebbc4370169e25ff1c0",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/5"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/944d22e5fad931e8e340cebbc4370169e25ff1c0",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/5"
         },
         {
           "repo": "vapor-mac",
@@ -2236,8 +2236,8 @@
           "filesChanged": 4,
           "insertions": 30,
           "deletions": 12,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/45bce1f5649b287ec480ccff820abf32d034380a",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/5"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/45bce1f5649b287ec480ccff820abf32d034380a",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/5"
         },
         {
           "repo": "vaportown",
@@ -2250,8 +2250,8 @@
           "filesChanged": 6,
           "insertions": 4565,
           "deletions": 3705,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/00e55d47d533a33b004926c83135d79dd284d063",
-          "prUrl": "https://github.com/hraness/vaportown/pull/39"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/00e55d47d533a33b004926c83135d79dd284d063",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/39"
         },
         {
           "repo": "vapor",
@@ -2264,8 +2264,8 @@
           "filesChanged": 1,
           "insertions": 40,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor/commit/91a57d7cde810e44bfa65d5fbe90a204e66526e3",
-          "prUrl": "https://github.com/hraness/vapor/pull/21"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/91a57d7cde810e44bfa65d5fbe90a204e66526e3",
+          "prUrl": "https://github.com/vaportown/vapor/pull/21"
         },
         {
           "repo": "vaportown",
@@ -2278,8 +2278,8 @@
           "filesChanged": 4,
           "insertions": 108,
           "deletions": 41,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/ec8b678c1ea615d21384b45296ba789f13f24b8d",
-          "prUrl": "https://github.com/hraness/vaportown/pull/40"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/ec8b678c1ea615d21384b45296ba789f13f24b8d",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/40"
         },
         {
           "repo": "vapor",
@@ -2292,8 +2292,8 @@
           "filesChanged": 4,
           "insertions": 187,
           "deletions": 21,
-          "commitUrl": "https://github.com/hraness/vapor/commit/b0be31a5b94c6c5af4f860c9d2db4f1956910b96",
-          "prUrl": "https://github.com/hraness/vapor/pull/22"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/b0be31a5b94c6c5af4f860c9d2db4f1956910b96",
+          "prUrl": "https://github.com/vaportown/vapor/pull/22"
         },
         {
           "repo": "vapor-browser",
@@ -2306,8 +2306,8 @@
           "filesChanged": 1,
           "insertions": 29,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/9d6102d10d76a86b92fabe536c50ca3152281c80",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/15"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/9d6102d10d76a86b92fabe536c50ca3152281c80",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/15"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -2320,8 +2320,8 @@
           "filesChanged": 1,
           "insertions": 29,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/4da2f7ea7d9058b44d3ad18d18edf64b93df9452",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/13"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/4da2f7ea7d9058b44d3ad18d18edf64b93df9452",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/13"
         },
         {
           "repo": "vapor",
@@ -2334,8 +2334,8 @@
           "filesChanged": 3,
           "insertions": 124,
           "deletions": 11,
-          "commitUrl": "https://github.com/hraness/vapor/commit/f3ae198b1943dec1bd413c47642ec8689ef97636",
-          "prUrl": "https://github.com/hraness/vapor/pull/23"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/f3ae198b1943dec1bd413c47642ec8689ef97636",
+          "prUrl": "https://github.com/vaportown/vapor/pull/23"
         },
         {
           "repo": "vapor-mac",
@@ -2348,8 +2348,8 @@
           "filesChanged": 11,
           "insertions": 1096,
           "deletions": 42,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/be88d342f9c318f50ed8a7d640b9d103b9e74363",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/10"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/be88d342f9c318f50ed8a7d640b9d103b9e74363",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/10"
         },
         {
           "repo": "vaportown",
@@ -2362,8 +2362,8 @@
           "filesChanged": 5,
           "insertions": 111,
           "deletions": 39,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/80db28588dfb44e7a2389be4ec4eeeda56c8d059",
-          "prUrl": "https://github.com/hraness/vaportown/pull/41"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/80db28588dfb44e7a2389be4ec4eeeda56c8d059",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/41"
         },
         {
           "repo": "vapor",
@@ -2376,8 +2376,8 @@
           "filesChanged": 3,
           "insertions": 159,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vapor/commit/1187132ed7527dde16f624f5fdbe34f67a066119",
-          "prUrl": "https://github.com/hraness/vapor/pull/24"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/1187132ed7527dde16f624f5fdbe34f67a066119",
+          "prUrl": "https://github.com/vaportown/vapor/pull/24"
         },
         {
           "repo": "vapor",
@@ -2390,8 +2390,8 @@
           "filesChanged": 1,
           "insertions": 79,
           "deletions": 12,
-          "commitUrl": "https://github.com/hraness/vapor/commit/51877dec592ca9f2704fada08abe7e8480f3be47",
-          "prUrl": "https://github.com/hraness/vapor/pull/25"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/51877dec592ca9f2704fada08abe7e8480f3be47",
+          "prUrl": "https://github.com/vaportown/vapor/pull/25"
         },
         {
           "repo": "vapor-mac",
@@ -2404,8 +2404,8 @@
           "filesChanged": 3,
           "insertions": 169,
           "deletions": 13,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/05be6e0da86aa8ae3c29ed17004a14377cd93d5b",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/11"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/05be6e0da86aa8ae3c29ed17004a14377cd93d5b",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/11"
         },
         {
           "repo": "vaportown",
@@ -2418,8 +2418,8 @@
           "filesChanged": 7,
           "insertions": 1783,
           "deletions": 1856,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/a031c231ddc186eba51a68b4f3106bf747c58302",
-          "prUrl": "https://github.com/hraness/vaportown/pull/42"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/a031c231ddc186eba51a68b4f3106bf747c58302",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/42"
         },
         {
           "repo": "vapor",
@@ -2432,8 +2432,8 @@
           "filesChanged": 2,
           "insertions": 6,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vapor/commit/966e2924c9dfae3e4cd11b05315c5eca3661d2b2",
-          "prUrl": "https://github.com/hraness/vapor/pull/26"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/966e2924c9dfae3e4cd11b05315c5eca3661d2b2",
+          "prUrl": "https://github.com/vaportown/vapor/pull/26"
         }
       ]
     },
@@ -2533,8 +2533,8 @@
           "filesChanged": 3,
           "insertions": 8,
           "deletions": 8,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/1b10790ceb0bdf63e191780f8d6431e2d6561bfe",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/12"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/1b10790ceb0bdf63e191780f8d6431e2d6561bfe",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/12"
         },
         {
           "repo": "vapor",
@@ -2547,8 +2547,8 @@
           "filesChanged": 5,
           "insertions": 13,
           "deletions": 9,
-          "commitUrl": "https://github.com/hraness/vapor/commit/51b1bde89e9bc5fed318b52dddbe1d8a18b9f3e4",
-          "prUrl": "https://github.com/hraness/vapor/pull/27"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/51b1bde89e9bc5fed318b52dddbe1d8a18b9f3e4",
+          "prUrl": "https://github.com/vaportown/vapor/pull/27"
         },
         {
           "repo": "vapor-browser",
@@ -2561,8 +2561,8 @@
           "filesChanged": 3,
           "insertions": 52,
           "deletions": 4,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/490b3f4c597f1a31dd7970c798385766294d60cf",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/16"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/490b3f4c597f1a31dd7970c798385766294d60cf",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/16"
         },
         {
           "repo": "vapor",
@@ -2575,8 +2575,8 @@
           "filesChanged": 4,
           "insertions": 1456,
           "deletions": 24,
-          "commitUrl": "https://github.com/hraness/vapor/commit/c075f5c0b75ccca877a7d966cda2763d105842eb",
-          "prUrl": "https://github.com/hraness/vapor/pull/28"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/c075f5c0b75ccca877a7d966cda2763d105842eb",
+          "prUrl": "https://github.com/vaportown/vapor/pull/28"
         },
         {
           "repo": "vapor-mac",
@@ -2589,8 +2589,8 @@
           "filesChanged": 15,
           "insertions": 1612,
           "deletions": 40,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/c540614f5ed7d567da78522bf82fb76533d0dd94",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/13"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/c540614f5ed7d567da78522bf82fb76533d0dd94",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/13"
         },
         {
           "repo": "vaportown",
@@ -2603,8 +2603,8 @@
           "filesChanged": 6,
           "insertions": 163,
           "deletions": 141,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/c1c883885deb914bc315e786b4b10ea861dd8d0c",
-          "prUrl": "https://github.com/hraness/vaportown/pull/43"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/c1c883885deb914bc315e786b4b10ea861dd8d0c",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/43"
         },
         {
           "repo": "vapor-diagrams",
@@ -2617,8 +2617,8 @@
           "filesChanged": 2,
           "insertions": 65,
           "deletions": 6,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/a55537ce21492fe2a5f834de18377f311bedb004",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/8"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/a55537ce21492fe2a5f834de18377f311bedb004",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/8"
         },
         {
           "repo": "vapor",
@@ -2631,8 +2631,8 @@
           "filesChanged": 1,
           "insertions": 1,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor/commit/b09d170e35fd812bfcdf491b32b5c92285eea3f6",
-          "prUrl": "https://github.com/hraness/vapor/pull/29"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/b09d170e35fd812bfcdf491b32b5c92285eea3f6",
+          "prUrl": "https://github.com/vaportown/vapor/pull/29"
         },
         {
           "repo": "vapor-diagrams",
@@ -2645,8 +2645,8 @@
           "filesChanged": 2,
           "insertions": 4,
           "deletions": 8,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/31705f3c40b5afdc0879e1111d16865f5ab628b7",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/9"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/31705f3c40b5afdc0879e1111d16865f5ab628b7",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/9"
         },
         {
           "repo": "vapor",
@@ -2659,8 +2659,8 @@
           "filesChanged": 1,
           "insertions": 5,
           "deletions": 5,
-          "commitUrl": "https://github.com/hraness/vapor/commit/024b88ad5498369e38ecaa8c827b8247e93ed212",
-          "prUrl": "https://github.com/hraness/vapor/pull/30"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/024b88ad5498369e38ecaa8c827b8247e93ed212",
+          "prUrl": "https://github.com/vaportown/vapor/pull/30"
         },
         {
           "repo": "vaportown",
@@ -2673,8 +2673,8 @@
           "filesChanged": 7,
           "insertions": 954,
           "deletions": 3688,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/35e21b4b184ea55c02f010a370baf6263f86fca0",
-          "prUrl": "https://github.com/hraness/vaportown/pull/44"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/35e21b4b184ea55c02f010a370baf6263f86fca0",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/44"
         },
         {
           "repo": "vapor",
@@ -2687,8 +2687,8 @@
           "filesChanged": 3,
           "insertions": 9,
           "deletions": 4,
-          "commitUrl": "https://github.com/hraness/vapor/commit/e45226ae20364ff973b7ae1b2c7166e8306273fc",
-          "prUrl": "https://github.com/hraness/vapor/pull/31"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/e45226ae20364ff973b7ae1b2c7166e8306273fc",
+          "prUrl": "https://github.com/vaportown/vapor/pull/31"
         },
         {
           "repo": "vapor-mac",
@@ -2701,8 +2701,8 @@
           "filesChanged": 4,
           "insertions": 59,
           "deletions": 7,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/2fc846769d7a69f321737716b8e20523f93ccafa",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/14"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/2fc846769d7a69f321737716b8e20523f93ccafa",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/14"
         },
         {
           "repo": "vapor-browser",
@@ -2715,8 +2715,8 @@
           "filesChanged": 3,
           "insertions": 44,
           "deletions": 1,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/153a5824bdd4b3bdf715361243f6ef78999f8c73",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/17"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/153a5824bdd4b3bdf715361243f6ef78999f8c73",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/17"
         }
       ]
     },
@@ -2816,8 +2816,8 @@
           "filesChanged": 17,
           "insertions": 1700,
           "deletions": 553,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/c9fc4ed62b56f273d8802ef552d5349540345bf8",
-          "prUrl": "https://github.com/hraness/vaportown/pull/46"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/c9fc4ed62b56f273d8802ef552d5349540345bf8",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/46"
         },
         {
           "repo": "vaportown",
@@ -2830,8 +2830,8 @@
           "filesChanged": 15,
           "insertions": 593,
           "deletions": 456,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/9e02c8386fc65c572bc89906fae38d82db955fff",
-          "prUrl": "https://github.com/hraness/vaportown/pull/45"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/9e02c8386fc65c572bc89906fae38d82db955fff",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/45"
         },
         {
           "repo": "vapor",
@@ -2844,8 +2844,8 @@
           "filesChanged": 1,
           "insertions": 24,
           "deletions": 9,
-          "commitUrl": "https://github.com/hraness/vapor/commit/b29915d22a55d00809e20e1b8e876e245cf4b880",
-          "prUrl": "https://github.com/hraness/vapor/pull/32"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/b29915d22a55d00809e20e1b8e876e245cf4b880",
+          "prUrl": "https://github.com/vaportown/vapor/pull/32"
         },
         {
           "repo": "vapor-mac",
@@ -2858,8 +2858,8 @@
           "filesChanged": 1,
           "insertions": 20,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/a4dad2537846adcba1f88b745771980686065ae2",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/16"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/a4dad2537846adcba1f88b745771980686065ae2",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/16"
         },
         {
           "repo": "vapor-browser",
@@ -2872,8 +2872,8 @@
           "filesChanged": 1,
           "insertions": 20,
           "deletions": 11,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/ac3fad6c7043d6640ecd41e87669f8047cba11d4",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/18"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/ac3fad6c7043d6640ecd41e87669f8047cba11d4",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/18"
         },
         {
           "repo": "vapor-diagrams",
@@ -2886,8 +2886,8 @@
           "filesChanged": 1,
           "insertions": 20,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vapor-diagrams/commit/01d5eca0f702cfca876a1e7f773130b79afc281c",
-          "prUrl": "https://github.com/hraness/vapor-diagrams/pull/10"
+          "commitUrl": "https://github.com/vaportown/vapor-diagrams/commit/01d5eca0f702cfca876a1e7f773130b79afc281c",
+          "prUrl": "https://github.com/vaportown/vapor-diagrams/pull/10"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -2900,8 +2900,8 @@
           "filesChanged": 1,
           "insertions": 20,
           "deletions": 8,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/0ac709a29f4f79035151d112c6e838ad9edb960a",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/14"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/0ac709a29f4f79035151d112c6e838ad9edb960a",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/14"
         },
         {
           "repo": "vapor-mac",
@@ -2914,8 +2914,8 @@
           "filesChanged": 12,
           "insertions": 2407,
           "deletions": 769,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/15"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/15"
         },
         {
           "repo": "vaportown",
@@ -2928,8 +2928,8 @@
           "filesChanged": 22,
           "insertions": 9998,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
-          "prUrl": "https://github.com/hraness/vaportown/pull/47"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/47"
         },
         {
           "repo": "vaportown",
@@ -2942,8 +2942,8 @@
           "filesChanged": 3,
           "insertions": 690,
           "deletions": 236,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/db139488c08e2bc248bff03d8aacec532b4bc69b",
-          "prUrl": "https://github.com/hraness/vaportown/pull/48"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/db139488c08e2bc248bff03d8aacec532b4bc69b",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/48"
         },
         {
           "repo": "vaportown",
@@ -2956,8 +2956,8 @@
           "filesChanged": 9,
           "insertions": 629,
           "deletions": 935,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/06cc2debb3bbc7d5a831d3143226aa4c57382b35",
-          "prUrl": "https://github.com/hraness/vaportown/pull/49"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/06cc2debb3bbc7d5a831d3143226aa4c57382b35",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/49"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -2970,8 +2970,8 @@
           "filesChanged": 5,
           "insertions": 96,
           "deletions": 5,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/15"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/15"
         },
         {
           "repo": "vapor",
@@ -2984,8 +2984,8 @@
           "filesChanged": 2,
           "insertions": 17,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vapor/commit/a39078fe20cc4ab09e6d249728acdf5267d14d07",
-          "prUrl": "https://github.com/hraness/vapor/pull/33"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/a39078fe20cc4ab09e6d249728acdf5267d14d07",
+          "prUrl": "https://github.com/vaportown/vapor/pull/33"
         },
         {
           "repo": "vaportown",
@@ -2998,8 +2998,8 @@
           "filesChanged": 2,
           "insertions": 44,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/5e7776798521144bb1423eca17410eadec632f84",
-          "prUrl": "https://github.com/hraness/vaportown/pull/50"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/5e7776798521144bb1423eca17410eadec632f84",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/50"
         },
         {
           "repo": "vapor-mac",
@@ -3012,8 +3012,8 @@
           "filesChanged": 15,
           "insertions": 1165,
           "deletions": 1185,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/17"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/9f8bc3b61b259fb2ec5e6e5d8a087607d818b18e",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/17"
         }
       ]
     },
@@ -3102,8 +3102,8 @@
           "filesChanged": 15,
           "insertions": 966,
           "deletions": 57,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/d6baa0926ea3826addde1dd0eacfdff6553234ac",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/19"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/d6baa0926ea3826addde1dd0eacfdff6553234ac",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/19"
         },
         {
           "repo": "vaportown",
@@ -3116,8 +3116,8 @@
           "filesChanged": 6,
           "insertions": 476,
           "deletions": 98,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/2e9f8d59be0a34c2eeec4725454f19becc0c1514",
-          "prUrl": "https://github.com/hraness/vaportown/pull/51"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/2e9f8d59be0a34c2eeec4725454f19becc0c1514",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/51"
         },
         {
           "repo": "vapor",
@@ -3130,8 +3130,8 @@
           "filesChanged": 1,
           "insertions": 11,
           "deletions": 11,
-          "commitUrl": "https://github.com/hraness/vapor/commit/b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
-          "prUrl": "https://github.com/hraness/vapor/pull/34"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
+          "prUrl": "https://github.com/vaportown/vapor/pull/34"
         },
         {
           "repo": "vapor-browser",
@@ -3144,8 +3144,8 @@
           "filesChanged": 1,
           "insertions": 3,
           "deletions": 3,
-          "commitUrl": "https://github.com/hraness/vapor-browser/commit/8283ba141cfe80db5538fa92c42b488200029de8",
-          "prUrl": "https://github.com/hraness/vapor-browser/pull/20"
+          "commitUrl": "https://github.com/vaportown/vapor-browser/commit/8283ba141cfe80db5538fa92c42b488200029de8",
+          "prUrl": "https://github.com/vaportown/vapor-browser/pull/20"
         },
         {
           "repo": "vapor-plugin-claude-reset",
@@ -3158,8 +3158,8 @@
           "filesChanged": 1,
           "insertions": 3,
           "deletions": 3,
-          "commitUrl": "https://github.com/hraness/vapor-plugin-claude-reset/commit/a8bb7d53771a169f5181f9e22096d89b97e26222",
-          "prUrl": "https://github.com/hraness/vapor-plugin-claude-reset/pull/16"
+          "commitUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/commit/a8bb7d53771a169f5181f9e22096d89b97e26222",
+          "prUrl": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/16"
         },
         {
           "repo": "vaportown",
@@ -3172,8 +3172,8 @@
           "filesChanged": 2,
           "insertions": 22,
           "deletions": 0,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/dbeecddf8869b6dff5c255c53eada06a60041cad",
-          "prUrl": "https://github.com/hraness/vaportown/pull/52"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/dbeecddf8869b6dff5c255c53eada06a60041cad",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/52"
         },
         {
           "repo": "vaportown",
@@ -3186,8 +3186,8 @@
           "filesChanged": 14,
           "insertions": 7094,
           "deletions": 146,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
-          "prUrl": "https://github.com/hraness/vaportown/pull/53"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/53"
         },
         {
           "repo": "vapor",
@@ -3200,8 +3200,8 @@
           "filesChanged": 1,
           "insertions": 177,
           "deletions": 22,
-          "commitUrl": "https://github.com/hraness/vapor/commit/14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
-          "prUrl": "https://github.com/hraness/vapor/pull/35"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/14aa08395fa4f3e5e2c1131a1ce8957f2ee326c5",
+          "prUrl": "https://github.com/vaportown/vapor/pull/35"
         },
         {
           "repo": "vaportown",
@@ -3214,8 +3214,8 @@
           "filesChanged": 7,
           "insertions": 911,
           "deletions": 66,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/3527d2a1a7bacf4022ac397e5b5658a96df9885d",
-          "prUrl": "https://github.com/hraness/vaportown/pull/54"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/3527d2a1a7bacf4022ac397e5b5658a96df9885d",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/54"
         },
         {
           "repo": "vaportown",
@@ -3228,8 +3228,8 @@
           "filesChanged": 3,
           "insertions": 185,
           "deletions": 4,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
-          "prUrl": "https://github.com/hraness/vaportown/pull/55"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/55"
         },
         {
           "repo": "vaportown",
@@ -3242,8 +3242,8 @@
           "filesChanged": 43,
           "insertions": 5067,
           "deletions": 5,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/bf314061deef4ed95fafd799ee93d1d427d04c5d",
-          "prUrl": "https://github.com/hraness/vaportown/pull/57"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/bf314061deef4ed95fafd799ee93d1d427d04c5d",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/57"
         }
       ]
     },
@@ -3320,8 +3320,8 @@
           "filesChanged": 2,
           "insertions": 14,
           "deletions": 3,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
-          "prUrl": "https://github.com/hraness/vaportown/pull/59"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/9eab3944d9bcf6ee564cbb83a2fe228fcbc3d9fb",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/59"
         },
         {
           "repo": "vapor-mac",
@@ -3334,8 +3334,8 @@
           "filesChanged": 18,
           "insertions": 366,
           "deletions": 328,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/cc106015f933d6611ae0373c55342776589aa10a",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/18"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/cc106015f933d6611ae0373c55342776589aa10a",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/18"
         },
         {
           "repo": "vapor",
@@ -3348,8 +3348,8 @@
           "filesChanged": 14,
           "insertions": 2496,
           "deletions": 85,
-          "commitUrl": "https://github.com/hraness/vapor/commit/906027ad511c2240efb62b1425f9c8e9cc920c8c",
-          "prUrl": "https://github.com/hraness/vapor/pull/36"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/906027ad511c2240efb62b1425f9c8e9cc920c8c",
+          "prUrl": "https://github.com/vaportown/vapor/pull/36"
         },
         {
           "repo": "vaportown",
@@ -3362,8 +3362,8 @@
           "filesChanged": 28,
           "insertions": 10995,
           "deletions": 3771,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
-          "prUrl": "https://github.com/hraness/vaportown/pull/60"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/60"
         },
         {
           "repo": "vaportown",
@@ -3376,8 +3376,8 @@
           "filesChanged": 3,
           "insertions": 38,
           "deletions": 2,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
-          "prUrl": "https://github.com/hraness/vaportown/pull/62"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/197b6b2be8d9be14b1de9d3d2e5e751540a96f42",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/62"
         },
         {
           "repo": "vapor",
@@ -3390,8 +3390,8 @@
           "filesChanged": 2,
           "insertions": 137,
           "deletions": 22,
-          "commitUrl": "https://github.com/hraness/vapor/commit/ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
-          "prUrl": "https://github.com/hraness/vapor/pull/37"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/ea0be6cf8b4424e2973df9aa52358c7b48c044c0",
+          "prUrl": "https://github.com/vaportown/vapor/pull/37"
         },
         {
           "repo": "vapor-mac",
@@ -3404,8 +3404,8 @@
           "filesChanged": 10,
           "insertions": 200,
           "deletions": 54,
-          "commitUrl": "https://github.com/hraness/vapor-mac/commit/1d9051ca894428a8f6b23048ab03bec9b4514d25",
-          "prUrl": "https://github.com/hraness/vapor-mac/pull/19"
+          "commitUrl": "https://github.com/vaportown/vapor-mac/commit/1d9051ca894428a8f6b23048ab03bec9b4514d25",
+          "prUrl": "https://github.com/vaportown/vapor-mac/pull/19"
         },
         {
           "repo": "vapor",
@@ -3418,8 +3418,8 @@
           "filesChanged": 4,
           "insertions": 121,
           "deletions": 34,
-          "commitUrl": "https://github.com/hraness/vapor/commit/3cf1e459b91eff255030f49ad18ca90d6faddb75",
-          "prUrl": "https://github.com/hraness/vapor/pull/38"
+          "commitUrl": "https://github.com/vaportown/vapor/commit/3cf1e459b91eff255030f49ad18ca90d6faddb75",
+          "prUrl": "https://github.com/vaportown/vapor/pull/38"
         },
         {
           "repo": "vaportown",
@@ -3432,8 +3432,8 @@
           "filesChanged": 11,
           "insertions": 96,
           "deletions": 30,
-          "commitUrl": "https://github.com/hraness/vaportown/commit/69d8b97ad31d618afa6ae4d75e335a67ea218203",
-          "prUrl": "https://github.com/hraness/vaportown/pull/63"
+          "commitUrl": "https://github.com/vaportown/vaportown/commit/69d8b97ad31d618afa6ae4d75e335a67ea218203",
+          "prUrl": "https://github.com/vaportown/vaportown/pull/63"
         }
       ]
     }
@@ -6011,7 +6011,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 2,
-            "url": "https://github.com/hraness/vaportown/pull/2",
+            "url": "https://github.com/vaportown/vaportown/pull/2",
             "createdAt": "2026-12-04T17:59:19Z",
             "mergedAt": "2026-12-04T18:00:25Z",
             "mergeCommitSha": "f8f9a563fc817aa19c2b9c0046e6840c833b8099",
@@ -6029,7 +6029,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 1,
-            "url": "https://github.com/hraness/vapor/pull/1",
+            "url": "https://github.com/vaportown/vapor/pull/1",
             "createdAt": "2026-12-04T18:05:17Z",
             "mergedAt": "2026-12-04T18:08:00Z",
             "mergeCommitSha": "1495d768469c04f8b70c10454158737bd79db1c5",
@@ -6047,7 +6047,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 1,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/1",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/1",
             "createdAt": "2026-12-04T18:28:51Z",
             "mergedAt": "2026-12-04T18:29:25Z",
             "mergeCommitSha": "2125cd6e0035d991ec04fe74f2c2537c99b1ffb8",
@@ -6065,7 +6065,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 3,
-            "url": "https://github.com/hraness/vaportown/pull/3",
+            "url": "https://github.com/vaportown/vaportown/pull/3",
             "createdAt": "2026-12-04T18:32:40Z",
             "mergedAt": "2026-12-04T18:33:30Z",
             "mergeCommitSha": "a2014676ed1a5ef0f6edde466eabd7a3d22f0b0c",
@@ -6083,7 +6083,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 4,
-            "url": "https://github.com/hraness/vaportown/pull/4",
+            "url": "https://github.com/vaportown/vaportown/pull/4",
             "createdAt": "2026-12-04T18:41:36Z",
             "mergedAt": "2026-12-04T18:42:15Z",
             "mergeCommitSha": "0c31a154ea6d676e72c4342efa4762ddc1cfdf4f",
@@ -6101,7 +6101,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 2,
-            "url": "https://github.com/hraness/vapor/pull/2",
+            "url": "https://github.com/vaportown/vapor/pull/2",
             "createdAt": "2026-12-04T18:43:38Z",
             "mergedAt": "2026-12-04T18:44:31Z",
             "mergeCommitSha": "03f8c1656e2c06c437fb349801ffcf66e4d4a1e7",
@@ -6119,7 +6119,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 1,
-            "url": "https://github.com/hraness/vapor-browser/pull/1",
+            "url": "https://github.com/vaportown/vapor-browser/pull/1",
             "createdAt": "2026-12-04T18:43:49Z",
             "mergedAt": "2026-12-04T18:44:39Z",
             "mergeCommitSha": "cc92a0de439715cc346485054eab5af1ea72227e",
@@ -6137,7 +6137,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 2,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/2",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/2",
             "createdAt": "2026-12-04T18:43:59Z",
             "mergedAt": "2026-12-04T18:44:50Z",
             "mergeCommitSha": "1ffdfa91442ab3b48b97d957b107364f1427607e",
@@ -6155,7 +6155,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 3,
-            "url": "https://github.com/hraness/vapor/pull/3",
+            "url": "https://github.com/vaportown/vapor/pull/3",
             "createdAt": "2026-12-04T19:14:37Z",
             "mergedAt": "2026-12-04T19:16:00Z",
             "mergeCommitSha": "fe4eb43dd026f9f9e1af9365c8ddcb7bd2d08dd6",
@@ -6173,7 +6173,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 2,
-            "url": "https://github.com/hraness/vapor-browser/pull/2",
+            "url": "https://github.com/vaportown/vapor-browser/pull/2",
             "createdAt": "2026-12-04T19:14:40Z",
             "mergedAt": "2026-12-04T19:16:04Z",
             "mergeCommitSha": "84c1787224aa18323d5f7bdca031af1533101ad2",
@@ -6191,7 +6191,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 3,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/3",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/3",
             "createdAt": "2026-12-04T19:14:43Z",
             "mergedAt": "2026-12-04T19:16:10Z",
             "mergeCommitSha": "84a0fe2d32b137e31148809730e5f1d59e54e1f6",
@@ -6209,7 +6209,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 7,
-            "url": "https://github.com/hraness/vaportown/pull/7",
+            "url": "https://github.com/vaportown/vaportown/pull/7",
             "createdAt": "2026-12-04T19:19:21Z",
             "mergedAt": "2026-12-04T19:20:14Z",
             "mergeCommitSha": "8df095a2e956f7041a3c672c2d63666f9e6e3649",
@@ -6227,7 +6227,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 1,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/1",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/1",
             "createdAt": "2026-12-04T19:43:42Z",
             "mergedAt": "2026-12-04T19:43:47Z",
             "mergeCommitSha": "091a797640aa91ef6223617707e74576039a5474",
@@ -6245,7 +6245,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 3,
-            "url": "https://github.com/hraness/vapor-browser/pull/3",
+            "url": "https://github.com/vaportown/vapor-browser/pull/3",
             "createdAt": "2026-12-04T19:43:43Z",
             "mergedAt": "2026-12-04T19:44:09Z",
             "mergeCommitSha": "9a6d409d104d0cc28832b25e98a52e9592529140",
@@ -6263,7 +6263,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 4,
-            "url": "https://github.com/hraness/vapor/pull/4",
+            "url": "https://github.com/vaportown/vapor/pull/4",
             "createdAt": "2026-12-04T19:44:09Z",
             "mergedAt": "2026-12-04T19:44:14Z",
             "mergeCommitSha": "dc555cabec1c20bb20f6a0320d246d948c7e55bb",
@@ -6281,7 +6281,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 4,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/4",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/4",
             "createdAt": "2026-12-04T19:46:07Z",
             "mergedAt": "2026-12-04T19:46:13Z",
             "mergeCommitSha": "fe3ad65989ff34f8e7f0cdf38b527d32487f6ab2",
@@ -6299,7 +6299,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 4,
-            "url": "https://github.com/hraness/vapor-browser/pull/4",
+            "url": "https://github.com/vaportown/vapor-browser/pull/4",
             "createdAt": "2026-12-04T19:45:41Z",
             "mergedAt": "2026-12-04T19:46:53Z",
             "mergeCommitSha": "17ad4da276177618eea9023196f59b58f0cc14cd",
@@ -6317,7 +6317,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 8,
-            "url": "https://github.com/hraness/vaportown/pull/8",
+            "url": "https://github.com/vaportown/vaportown/pull/8",
             "createdAt": "2026-12-04T19:46:28Z",
             "mergedAt": "2026-12-04T19:47:11Z",
             "mergeCommitSha": "8bb4c34e009e28f77f01889192244ba44f0658b7",
@@ -6335,7 +6335,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 9,
-            "url": "https://github.com/hraness/vaportown/pull/9",
+            "url": "https://github.com/vaportown/vaportown/pull/9",
             "createdAt": "2026-12-04T19:55:12Z",
             "mergedAt": "2026-12-04T19:56:45Z",
             "mergeCommitSha": "22eb6dbedce08bebafcc395a84ab7955b827b662",
@@ -6353,7 +6353,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 5,
-            "url": "https://github.com/hraness/vapor-browser/pull/5",
+            "url": "https://github.com/vaportown/vapor-browser/pull/5",
             "createdAt": "2026-12-04T20:07:39Z",
             "mergedAt": "2026-12-04T20:08:03Z",
             "mergeCommitSha": "8f29d7d8cb5c01252b76f2c5dda1bbc1cb6a0328",
@@ -6371,7 +6371,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 10,
-            "url": "https://github.com/hraness/vaportown/pull/10",
+            "url": "https://github.com/vaportown/vaportown/pull/10",
             "createdAt": "2026-12-04T20:08:45Z",
             "mergedAt": "2026-12-04T20:09:25Z",
             "mergeCommitSha": "a01a26093d3016b7c63b9c7d01ee9950cd18403b",
@@ -6389,7 +6389,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 11,
-            "url": "https://github.com/hraness/vaportown/pull/11",
+            "url": "https://github.com/vaportown/vaportown/pull/11",
             "createdAt": "2026-12-04T20:09:38Z",
             "mergedAt": "2026-12-04T20:10:19Z",
             "mergeCommitSha": "db51ab1a9070c791dad1e7295046d24e01439f71",
@@ -6407,7 +6407,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 6,
-            "url": "https://github.com/hraness/vapor-browser/pull/6",
+            "url": "https://github.com/vaportown/vapor-browser/pull/6",
             "createdAt": "2026-12-04T20:14:24Z",
             "mergedAt": "2026-12-04T20:15:51Z",
             "mergeCommitSha": "a159cb3ba8428cfd395ab6a45b6ece024a08c03a",
@@ -6425,7 +6425,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 5,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/5",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/5",
             "createdAt": "2026-12-04T20:15:12Z",
             "mergedAt": "2026-12-04T20:15:57Z",
             "mergeCommitSha": "6535e2d0ba7f6daff2010c606f7420ae87cd8111",
@@ -6443,7 +6443,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 8,
-            "url": "https://github.com/hraness/vapor-browser/pull/8",
+            "url": "https://github.com/vaportown/vapor-browser/pull/8",
             "createdAt": "2026-12-04T20:27:28Z",
             "mergedAt": "2026-12-04T20:27:33Z",
             "mergeCommitSha": "411b985f0d015b768a5631fa97826c215a3d1504",
@@ -6461,7 +6461,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 6,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/6",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/6",
             "createdAt": "2026-12-04T20:27:45Z",
             "mergedAt": "2026-12-04T20:27:49Z",
             "mergeCommitSha": "e3c625d1835d6fcf7f5f9911f4e8df970f2b7077",
@@ -6479,7 +6479,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 12,
-            "url": "https://github.com/hraness/vaportown/pull/12",
+            "url": "https://github.com/vaportown/vaportown/pull/12",
             "createdAt": "2026-12-04T20:27:14Z",
             "mergedAt": "2026-12-04T20:28:04Z",
             "mergeCommitSha": "a08cd033fc59c3aba2d5f90dc87f88cc4509a1cc",
@@ -6497,7 +6497,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 13,
-            "url": "https://github.com/hraness/vaportown/pull/13",
+            "url": "https://github.com/vaportown/vaportown/pull/13",
             "createdAt": "2026-12-04T20:28:32Z",
             "mergedAt": "2026-12-04T20:29:17Z",
             "mergeCommitSha": "d2ea38d369d2d01f3da448ba1b55b09b1da96cb9",
@@ -6515,7 +6515,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 5,
-            "url": "https://github.com/hraness/vapor/pull/5",
+            "url": "https://github.com/vaportown/vapor/pull/5",
             "createdAt": "2026-12-04T20:35:09Z",
             "mergedAt": "2026-12-04T20:35:13Z",
             "mergeCommitSha": "061cca165332cc000533cb79625dd27f2ffdb215",
@@ -6533,7 +6533,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 9,
-            "url": "https://github.com/hraness/vapor-browser/pull/9",
+            "url": "https://github.com/vaportown/vapor-browser/pull/9",
             "createdAt": "2026-12-04T20:35:26Z",
             "mergedAt": "2026-12-04T20:35:31Z",
             "mergeCommitSha": "7fb28e34e3e2bf83eccae948642b0998cbcf771c",
@@ -6551,7 +6551,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 14,
-            "url": "https://github.com/hraness/vaportown/pull/14",
+            "url": "https://github.com/vaportown/vaportown/pull/14",
             "createdAt": "2026-12-04T20:34:49Z",
             "mergedAt": "2026-12-04T20:35:40Z",
             "mergeCommitSha": "57307a6008b69733fa16f5f6b2c42da7db02f8cf",
@@ -6569,7 +6569,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 7,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/7",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/7",
             "createdAt": "2026-12-04T20:35:44Z",
             "mergedAt": "2026-12-04T20:35:48Z",
             "mergeCommitSha": "5a2547591d6658a2278426c2b2c7147dcf947707",
@@ -6587,7 +6587,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 15,
-            "url": "https://github.com/hraness/vaportown/pull/15",
+            "url": "https://github.com/vaportown/vaportown/pull/15",
             "createdAt": "2026-12-04T20:38:15Z",
             "mergedAt": "2026-12-04T20:39:03Z",
             "mergeCommitSha": "9c9553441d93c31a0ba36897139471911190a047",
@@ -6605,7 +6605,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 16,
-            "url": "https://github.com/hraness/vaportown/pull/16",
+            "url": "https://github.com/vaportown/vaportown/pull/16",
             "createdAt": "2026-12-04T20:47:11Z",
             "mergedAt": "2026-12-04T20:47:50Z",
             "mergeCommitSha": "8b4da0fd7bfafbc3ffc7c3917d8e2603e2e4747d",
@@ -6623,7 +6623,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 2,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/2",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/2",
             "createdAt": "2026-12-04T20:52:11Z",
             "mergedAt": "2026-12-04T20:52:35Z",
             "mergeCommitSha": "b9d05586ae6bfc72c1baf77b76e14a850c9631ed",
@@ -6641,7 +6641,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 8,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/8",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/8",
             "createdAt": "2026-12-04T20:57:15Z",
             "mergedAt": "2026-12-04T20:57:52Z",
             "mergeCommitSha": "8526571d2ff6b181a7a0d535b9c504d3ea3f6a13",
@@ -6659,7 +6659,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 6,
-            "url": "https://github.com/hraness/vapor/pull/6",
+            "url": "https://github.com/vaportown/vapor/pull/6",
             "createdAt": "2026-12-04T21:01:01Z",
             "mergedAt": "2026-12-04T21:01:28Z",
             "mergeCommitSha": "dfb89018e74006e47f6b73e6c4d7edf184a59021",
@@ -6677,7 +6677,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 18,
-            "url": "https://github.com/hraness/vaportown/pull/18",
+            "url": "https://github.com/vaportown/vaportown/pull/18",
             "createdAt": "2026-12-04T21:01:53Z",
             "mergedAt": "2026-12-04T21:02:43Z",
             "mergeCommitSha": "1062fe03e4fbcfdd417f36669102090ecfe44ba2",
@@ -6695,7 +6695,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 7,
-            "url": "https://github.com/hraness/vapor/pull/7",
+            "url": "https://github.com/vaportown/vapor/pull/7",
             "createdAt": "2026-12-04T21:03:18Z",
             "mergedAt": "2026-12-04T21:03:22Z",
             "mergeCommitSha": "f4fa0a2860de7c19f8ea3436b42f62e887ace387",
@@ -6713,7 +6713,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 11,
-            "url": "https://github.com/hraness/vapor-browser/pull/11",
+            "url": "https://github.com/vaportown/vapor-browser/pull/11",
             "createdAt": "2026-12-04T21:03:28Z",
             "mergedAt": "2026-12-04T21:03:33Z",
             "mergeCommitSha": "6d0a064c3f3081a4ff7183e873186cf2bc790f9d",
@@ -6731,7 +6731,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 9,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/9",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/9",
             "createdAt": "2026-12-04T21:03:39Z",
             "mergedAt": "2026-12-04T21:03:44Z",
             "mergeCommitSha": "0929e48b4ba4d1ae3e4dc55f125e8aa2b5974d03",
@@ -6749,7 +6749,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 3,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/3",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/3",
             "createdAt": "2026-12-04T21:03:51Z",
             "mergedAt": "2026-12-04T21:03:56Z",
             "mergeCommitSha": "60ab54bcdfb254348049438da4b3da31865c62d1",
@@ -6767,7 +6767,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 19,
-            "url": "https://github.com/hraness/vaportown/pull/19",
+            "url": "https://github.com/vaportown/vaportown/pull/19",
             "createdAt": "2026-12-04T21:10:06Z",
             "mergedAt": "2026-12-04T21:10:51Z",
             "mergeCommitSha": "3404a2598051c06520b36b780ed23a4c35b70075",
@@ -6785,7 +6785,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 10,
-            "url": "https://github.com/hraness/vapor-browser/pull/10",
+            "url": "https://github.com/vaportown/vapor-browser/pull/10",
             "createdAt": "2026-12-04T20:57:43Z",
             "mergedAt": "2026-12-04T21:14:34Z",
             "mergeCommitSha": "c7f250008f9bb4d3630583e9682eb26d126ec427",
@@ -6803,7 +6803,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 3,
-            "url": "https://github.com/hraness/vapor-mac/pull/3",
+            "url": "https://github.com/vaportown/vapor-mac/pull/3",
             "createdAt": "2026-12-04T21:21:38Z",
             "mergedAt": "2026-12-04T21:22:34Z",
             "mergeCommitSha": "0d3327e1c83776d4d3e4ada968763879fddec169",
@@ -6821,7 +6821,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 20,
-            "url": "https://github.com/hraness/vaportown/pull/20",
+            "url": "https://github.com/vaportown/vaportown/pull/20",
             "createdAt": "2026-12-04T21:29:55Z",
             "mergedAt": "2026-12-04T21:30:40Z",
             "mergeCommitSha": "c9e950546673f389a40457334b760eef0d99a334",
@@ -6839,7 +6839,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 21,
-            "url": "https://github.com/hraness/vaportown/pull/21",
+            "url": "https://github.com/vaportown/vaportown/pull/21",
             "createdAt": "2026-12-04T21:32:16Z",
             "mergedAt": "2026-12-04T21:33:04Z",
             "mergeCommitSha": "fd9f904e4cd3cedb66839c4134e25372cd6dadc5",
@@ -6857,7 +6857,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 22,
-            "url": "https://github.com/hraness/vaportown/pull/22",
+            "url": "https://github.com/vaportown/vaportown/pull/22",
             "createdAt": "2026-12-04T21:40:04Z",
             "mergedAt": "2026-12-04T21:40:41Z",
             "mergeCommitSha": "af96cf76bcd42028cf1b160e276d2848cf143280",
@@ -6875,7 +6875,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 23,
-            "url": "https://github.com/hraness/vaportown/pull/23",
+            "url": "https://github.com/vaportown/vaportown/pull/23",
             "createdAt": "2026-12-04T21:45:49Z",
             "mergedAt": "2026-12-04T21:46:36Z",
             "mergeCommitSha": "a189abc33bbddd4ed413ed77c120f5047b746e29",
@@ -6893,7 +6893,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 24,
-            "url": "https://github.com/hraness/vaportown/pull/24",
+            "url": "https://github.com/vaportown/vaportown/pull/24",
             "createdAt": "2026-12-04T21:49:25Z",
             "mergedAt": "2026-12-04T21:50:04Z",
             "mergeCommitSha": "0f2698493125dd9d179a48cde1f9fc93e769cf03",
@@ -6911,7 +6911,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 25,
-            "url": "https://github.com/hraness/vaportown/pull/25",
+            "url": "https://github.com/vaportown/vaportown/pull/25",
             "createdAt": "2026-12-04T21:51:23Z",
             "mergedAt": "2026-12-04T21:52:00Z",
             "mergeCommitSha": "c376afeb95032cf7d994f1cd66e58838fb5d0029",
@@ -6929,7 +6929,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 9,
-            "url": "https://github.com/hraness/vapor/pull/9",
+            "url": "https://github.com/vaportown/vapor/pull/9",
             "createdAt": "2026-12-04T21:51:41Z",
             "mergedAt": "2026-12-04T21:52:02Z",
             "mergeCommitSha": "489c63786e34d653b2086dc14625c863ab0b1c6f",
@@ -6947,7 +6947,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 4,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/4",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/4",
             "createdAt": "2026-12-04T21:52:03Z",
             "mergedAt": "2026-12-04T21:52:46Z",
             "mergeCommitSha": "fd7dd74422e62f7e0d7fd2cfe72666264af371d5",
@@ -6965,7 +6965,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 8,
-            "url": "https://github.com/hraness/vapor/pull/8",
+            "url": "https://github.com/vaportown/vapor/pull/8",
             "createdAt": "2026-12-04T21:47:55Z",
             "mergedAt": "2026-12-04T22:01:10Z",
             "mergeCommitSha": "65517266af9f85e6493d320ac76b2774dfea1cdd",
@@ -6983,7 +6983,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 4,
-            "url": "https://github.com/hraness/vapor-mac/pull/4",
+            "url": "https://github.com/vaportown/vapor-mac/pull/4",
             "createdAt": "2026-12-04T21:55:44Z",
             "mergedAt": "2026-12-04T22:03:56Z",
             "mergeCommitSha": "38b8ddbce717b94b57baca822ccd70bfe8154220",
@@ -7001,7 +7001,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 28,
-            "url": "https://github.com/hraness/vaportown/pull/28",
+            "url": "https://github.com/vaportown/vaportown/pull/28",
             "createdAt": "2026-12-04T22:04:11Z",
             "mergedAt": "2026-12-04T22:04:46Z",
             "mergeCommitSha": "db9cba749059a046d594c647a8e46e9b0c3943ec",
@@ -7019,7 +7019,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 29,
-            "url": "https://github.com/hraness/vaportown/pull/29",
+            "url": "https://github.com/vaportown/vaportown/pull/29",
             "createdAt": "2026-12-04T22:10:04Z",
             "mergedAt": "2026-12-04T22:10:46Z",
             "mergeCommitSha": "caf58402057dc926a570003b72587fe6f2862697",
@@ -7037,7 +7037,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 10,
-            "url": "https://github.com/hraness/vapor/pull/10",
+            "url": "https://github.com/vaportown/vapor/pull/10",
             "createdAt": "2026-12-04T22:13:21Z",
             "mergedAt": "2026-12-04T22:13:25Z",
             "mergeCommitSha": "1f734b17880010cb84b2e0562cd03eb54c219495",
@@ -7055,7 +7055,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 6,
-            "url": "https://github.com/hraness/vapor-mac/pull/6",
+            "url": "https://github.com/vaportown/vapor-mac/pull/6",
             "createdAt": "2026-12-04T22:15:47Z",
             "mergedAt": "2026-12-04T22:15:51Z",
             "mergeCommitSha": "7afc2c64825ead9b1724e65aa1946c2570bdd2e5",
@@ -7073,7 +7073,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 12,
-            "url": "https://github.com/hraness/vapor-browser/pull/12",
+            "url": "https://github.com/vaportown/vapor-browser/pull/12",
             "createdAt": "2026-12-04T22:15:59Z",
             "mergedAt": "2026-12-04T22:16:04Z",
             "mergeCommitSha": "b54f59cb8cc344e5262d85262d6a457036bbde11",
@@ -7091,7 +7091,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 10,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/10",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/10",
             "createdAt": "2026-12-04T22:16:10Z",
             "mergedAt": "2026-12-04T22:16:15Z",
             "mergeCommitSha": "5dcef580053e3501f1affae31e4d62b931690fe5",
@@ -7109,7 +7109,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 5,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/5",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/5",
             "createdAt": "2026-12-04T22:16:21Z",
             "mergedAt": "2026-12-04T22:17:10Z",
             "mergeCommitSha": "944d22e5fad931e8e340cebbc4370169e25ff1c0",
@@ -7127,7 +7127,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 5,
-            "url": "https://github.com/hraness/vapor-mac/pull/5",
+            "url": "https://github.com/vaportown/vapor-mac/pull/5",
             "createdAt": "2026-12-04T22:12:00Z",
             "mergedAt": "2026-12-04T22:18:57Z",
             "mergeCommitSha": "45bce1f5649b287ec480ccff820abf32d034380a",
@@ -7145,7 +7145,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 39,
-            "url": "https://github.com/hraness/vaportown/pull/39",
+            "url": "https://github.com/vaportown/vaportown/pull/39",
             "createdAt": "2026-12-04T22:23:49Z",
             "mergedAt": "2026-12-04T22:24:34Z",
             "mergeCommitSha": "00e55d47d533a33b004926c83135d79dd284d063",
@@ -7163,7 +7163,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 21,
-            "url": "https://github.com/hraness/vapor/pull/21",
+            "url": "https://github.com/vaportown/vapor/pull/21",
             "createdAt": "2026-12-04T22:24:28Z",
             "mergedAt": "2026-12-04T22:24:51Z",
             "mergeCommitSha": "91a57d7cde810e44bfa65d5fbe90a204e66526e3",
@@ -7181,7 +7181,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 40,
-            "url": "https://github.com/hraness/vaportown/pull/40",
+            "url": "https://github.com/vaportown/vaportown/pull/40",
             "createdAt": "2026-12-04T22:27:19Z",
             "mergedAt": "2026-12-04T22:27:55Z",
             "mergeCommitSha": "ec8b678c1ea615d21384b45296ba789f13f24b8d",
@@ -7199,7 +7199,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 22,
-            "url": "https://github.com/hraness/vapor/pull/22",
+            "url": "https://github.com/vaportown/vapor/pull/22",
             "createdAt": "2026-12-04T22:31:28Z",
             "mergedAt": "2026-12-04T22:31:33Z",
             "mergeCommitSha": "b0be31a5b94c6c5af4f860c9d2db4f1956910b96",
@@ -7217,7 +7217,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 15,
-            "url": "https://github.com/hraness/vapor-browser/pull/15",
+            "url": "https://github.com/vaportown/vapor-browser/pull/15",
             "createdAt": "2026-12-04T22:31:39Z",
             "mergedAt": "2026-12-04T22:32:16Z",
             "mergeCommitSha": "9d6102d10d76a86b92fabe536c50ca3152281c80",
@@ -7235,7 +7235,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 13,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/13",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/13",
             "createdAt": "2026-12-04T22:31:46Z",
             "mergedAt": "2026-12-04T22:32:20Z",
             "mergeCommitSha": "4da2f7ea7d9058b44d3ad18d18edf64b93df9452",
@@ -7253,7 +7253,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 23,
-            "url": "https://github.com/hraness/vapor/pull/23",
+            "url": "https://github.com/vaportown/vapor/pull/23",
             "createdAt": "2026-12-04T22:32:34Z",
             "mergedAt": "2026-12-04T22:33:02Z",
             "mergeCommitSha": "f3ae198b1943dec1bd413c47642ec8689ef97636",
@@ -7271,7 +7271,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 10,
-            "url": "https://github.com/hraness/vapor-mac/pull/10",
+            "url": "https://github.com/vaportown/vapor-mac/pull/10",
             "createdAt": "2026-12-04T22:28:54Z",
             "mergedAt": "2026-12-04T22:34:35Z",
             "mergeCommitSha": "be88d342f9c318f50ed8a7d640b9d103b9e74363",
@@ -7289,7 +7289,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 41,
-            "url": "https://github.com/hraness/vaportown/pull/41",
+            "url": "https://github.com/vaportown/vaportown/pull/41",
             "createdAt": "2026-12-04T22:36:19Z",
             "mergedAt": "2026-12-04T22:37:03Z",
             "mergeCommitSha": "80db28588dfb44e7a2389be4ec4eeeda56c8d059",
@@ -7307,7 +7307,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 24,
-            "url": "https://github.com/hraness/vapor/pull/24",
+            "url": "https://github.com/vaportown/vapor/pull/24",
             "createdAt": "2026-12-04T22:38:47Z",
             "mergedAt": "2026-12-04T22:39:20Z",
             "mergeCommitSha": "1187132ed7527dde16f624f5fdbe34f67a066119",
@@ -7325,7 +7325,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 25,
-            "url": "https://github.com/hraness/vapor/pull/25",
+            "url": "https://github.com/vaportown/vapor/pull/25",
             "createdAt": "2026-12-04T22:39:36Z",
             "mergedAt": "2026-12-04T22:40:15Z",
             "mergeCommitSha": "51877dec592ca9f2704fada08abe7e8480f3be47",
@@ -7343,7 +7343,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 11,
-            "url": "https://github.com/hraness/vapor-mac/pull/11",
+            "url": "https://github.com/vaportown/vapor-mac/pull/11",
             "createdAt": "2026-12-04T22:41:02Z",
             "mergedAt": "2026-12-04T22:41:20Z",
             "mergeCommitSha": "05be6e0da86aa8ae3c29ed17004a14377cd93d5b",
@@ -7361,7 +7361,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 42,
-            "url": "https://github.com/hraness/vaportown/pull/42",
+            "url": "https://github.com/vaportown/vaportown/pull/42",
             "createdAt": "2026-12-04T22:41:25Z",
             "mergedAt": "2026-12-04T22:44:26Z",
             "mergeCommitSha": "a031c231ddc186eba51a68b4f3106bf747c58302",
@@ -7379,7 +7379,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 26,
-            "url": "https://github.com/hraness/vapor/pull/26",
+            "url": "https://github.com/vaportown/vapor/pull/26",
             "createdAt": "2026-12-04T22:44:33Z",
             "mergedAt": "2026-12-04T22:44:56Z",
             "mergeCommitSha": "966e2924c9dfae3e4cd11b05315c5eca3661d2b2",
@@ -7397,7 +7397,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 16,
-            "url": "https://github.com/hraness/vapor-browser/pull/16",
+            "url": "https://github.com/vaportown/vapor-browser/pull/16",
             "createdAt": "2026-12-04T22:58:35Z",
             "mergedAt": "2026-12-04T22:58:57Z",
             "mergeCommitSha": "490b3f4c597f1a31dd7970c798385766294d60cf",
@@ -7415,7 +7415,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 28,
-            "url": "https://github.com/hraness/vapor/pull/28",
+            "url": "https://github.com/vaportown/vapor/pull/28",
             "createdAt": "2026-12-04T22:59:23Z",
             "mergedAt": "2026-12-04T22:59:56Z",
             "mergeCommitSha": "c075f5c0b75ccca877a7d966cda2763d105842eb",
@@ -7433,7 +7433,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 43,
-            "url": "https://github.com/hraness/vaportown/pull/43",
+            "url": "https://github.com/vaportown/vaportown/pull/43",
             "createdAt": "2026-12-04T23:02:46Z",
             "mergedAt": "2026-12-04T23:03:24Z",
             "mergeCommitSha": "c1c883885deb914bc315e786b4b10ea861dd8d0c",
@@ -7451,7 +7451,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 9,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/9",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/9",
             "createdAt": "2026-12-04T23:06:28Z",
             "mergedAt": "2026-12-04T23:06:48Z",
             "mergeCommitSha": "31705f3c40b5afdc0879e1111d16865f5ab628b7",
@@ -7469,7 +7469,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 30,
-            "url": "https://github.com/hraness/vapor/pull/30",
+            "url": "https://github.com/vaportown/vapor/pull/30",
             "createdAt": "2026-12-04T23:09:30Z",
             "mergedAt": "2026-12-04T23:09:49Z",
             "mergeCommitSha": "024b88ad5498369e38ecaa8c827b8247e93ed212",
@@ -7487,7 +7487,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 44,
-            "url": "https://github.com/hraness/vaportown/pull/44",
+            "url": "https://github.com/vaportown/vaportown/pull/44",
             "createdAt": "2026-12-04T23:12:36Z",
             "mergedAt": "2026-12-04T23:15:30Z",
             "mergeCommitSha": "35e21b4b184ea55c02f010a370baf6263f86fca0",
@@ -7505,7 +7505,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 31,
-            "url": "https://github.com/hraness/vapor/pull/31",
+            "url": "https://github.com/vaportown/vapor/pull/31",
             "createdAt": "2026-12-04T23:18:18Z",
             "mergedAt": "2026-12-04T23:18:47Z",
             "mergeCommitSha": "e45226ae20364ff973b7ae1b2c7166e8306273fc",
@@ -7523,7 +7523,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 14,
-            "url": "https://github.com/hraness/vapor-mac/pull/14",
+            "url": "https://github.com/vaportown/vapor-mac/pull/14",
             "createdAt": "2026-12-04T23:18:21Z",
             "mergedAt": "2026-12-04T23:18:51Z",
             "mergeCommitSha": "2fc846769d7a69f321737716b8e20523f93ccafa",
@@ -7541,7 +7541,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 17,
-            "url": "https://github.com/hraness/vapor-browser/pull/17",
+            "url": "https://github.com/vaportown/vapor-browser/pull/17",
             "createdAt": "2026-12-04T23:18:24Z",
             "mergedAt": "2026-12-04T23:18:56Z",
             "mergeCommitSha": "153a5824bdd4b3bdf715361243f6ef78999f8c73",
@@ -7559,7 +7559,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 46,
-            "url": "https://github.com/hraness/vaportown/pull/46",
+            "url": "https://github.com/vaportown/vaportown/pull/46",
             "createdAt": "2026-12-04T23:26:13Z",
             "mergedAt": "2026-12-04T23:29:32Z",
             "mergeCommitSha": "c9fc4ed62b56f273d8802ef552d5349540345bf8",
@@ -7577,7 +7577,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 32,
-            "url": "https://github.com/hraness/vapor/pull/32",
+            "url": "https://github.com/vaportown/vapor/pull/32",
             "createdAt": "2026-12-04T23:29:09Z",
             "mergedAt": "2026-12-04T23:29:58Z",
             "mergeCommitSha": "b29915d22a55d00809e20e1b8e876e245cf4b880",
@@ -7595,7 +7595,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 16,
-            "url": "https://github.com/hraness/vapor-mac/pull/16",
+            "url": "https://github.com/vaportown/vapor-mac/pull/16",
             "createdAt": "2026-12-04T23:29:16Z",
             "mergedAt": "2026-12-04T23:30:03Z",
             "mergeCommitSha": "a4dad2537846adcba1f88b745771980686065ae2",
@@ -7613,7 +7613,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 18,
-            "url": "https://github.com/hraness/vapor-browser/pull/18",
+            "url": "https://github.com/vaportown/vapor-browser/pull/18",
             "createdAt": "2026-12-04T23:29:23Z",
             "mergedAt": "2026-12-04T23:30:08Z",
             "mergeCommitSha": "ac3fad6c7043d6640ecd41e87669f8047cba11d4",
@@ -7631,7 +7631,7 @@
           "pullRequest": {
             "repo": "vapor-diagrams",
             "number": 10,
-            "url": "https://github.com/hraness/vapor-diagrams/pull/10",
+            "url": "https://github.com/vaportown/vapor-diagrams/pull/10",
             "createdAt": "2026-12-04T23:29:30Z",
             "mergedAt": "2026-12-04T23:30:14Z",
             "mergeCommitSha": "01d5eca0f702cfca876a1e7f773130b79afc281c",
@@ -7649,7 +7649,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 14,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/14",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/14",
             "createdAt": "2026-12-04T23:29:36Z",
             "mergedAt": "2026-12-04T23:30:19Z",
             "mergeCommitSha": "0ac709a29f4f79035151d112c6e838ad9edb960a",
@@ -7667,7 +7667,7 @@
           "pullRequest": {
             "repo": "vapor-mac",
             "number": 15,
-            "url": "https://github.com/hraness/vapor-mac/pull/15",
+            "url": "https://github.com/vaportown/vapor-mac/pull/15",
             "createdAt": "2026-12-04T23:29:09Z",
             "mergedAt": "2026-12-04T23:34:17Z",
             "mergeCommitSha": "d1944c9a48a4a249caad6cc89ecb916c0ebefe7b",
@@ -7685,7 +7685,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 47,
-            "url": "https://github.com/hraness/vaportown/pull/47",
+            "url": "https://github.com/vaportown/vaportown/pull/47",
             "createdAt": "2026-12-04T23:32:33Z",
             "mergedAt": "2026-12-04T23:35:55Z",
             "mergeCommitSha": "ba6aa48589dd8dfd89acaab46cb5f6b93d4549f9",
@@ -7703,7 +7703,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 48,
-            "url": "https://github.com/hraness/vaportown/pull/48",
+            "url": "https://github.com/vaportown/vaportown/pull/48",
             "createdAt": "2026-12-04T23:39:18Z",
             "mergedAt": "2026-12-04T23:40:03Z",
             "mergeCommitSha": "db139488c08e2bc248bff03d8aacec532b4bc69b",
@@ -7721,7 +7721,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 49,
-            "url": "https://github.com/hraness/vaportown/pull/49",
+            "url": "https://github.com/vaportown/vaportown/pull/49",
             "createdAt": "2026-12-04T23:42:48Z",
             "mergedAt": "2026-12-04T23:43:25Z",
             "mergeCommitSha": "06cc2debb3bbc7d5a831d3143226aa4c57382b35",
@@ -7739,7 +7739,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 15,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/15",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/15",
             "createdAt": "2026-12-04T23:44:13Z",
             "mergedAt": "2026-12-04T23:44:40Z",
             "mergeCommitSha": "6dfb1382550f2b987e755cd5e4f4e38e0c6883ba",
@@ -7757,7 +7757,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 33,
-            "url": "https://github.com/hraness/vapor/pull/33",
+            "url": "https://github.com/vaportown/vapor/pull/33",
             "createdAt": "2026-12-04T23:47:49Z",
             "mergedAt": "2026-12-04T23:48:24Z",
             "mergeCommitSha": "a39078fe20cc4ab09e6d249728acdf5267d14d07",
@@ -7775,7 +7775,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 50,
-            "url": "https://github.com/hraness/vaportown/pull/50",
+            "url": "https://github.com/vaportown/vaportown/pull/50",
             "createdAt": "2026-12-04T23:47:55Z",
             "mergedAt": "2026-12-04T23:48:34Z",
             "mergeCommitSha": "5e7776798521144bb1423eca17410eadec632f84",
@@ -7793,7 +7793,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 19,
-            "url": "https://github.com/hraness/vapor-browser/pull/19",
+            "url": "https://github.com/vaportown/vapor-browser/pull/19",
             "createdAt": "2026-12-04T23:58:20Z",
             "mergedAt": "2026-12-04T23:59:05Z",
             "mergeCommitSha": "d6baa0926ea3826addde1dd0eacfdff6553234ac",
@@ -7811,7 +7811,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 51,
-            "url": "https://github.com/hraness/vaportown/pull/51",
+            "url": "https://github.com/vaportown/vaportown/pull/51",
             "createdAt": "2026-12-04T23:58:38Z",
             "mergedAt": "2026-12-04T23:59:19Z",
             "mergeCommitSha": "2e9f8d59be0a34c2eeec4725454f19becc0c1514",
@@ -7829,7 +7829,7 @@
           "pullRequest": {
             "repo": "vapor",
             "number": 34,
-            "url": "https://github.com/hraness/vapor/pull/34",
+            "url": "https://github.com/vaportown/vapor/pull/34",
             "createdAt": "2026-12-04T23:58:23Z",
             "mergedAt": "2026-12-04T23:59:26Z",
             "mergeCommitSha": "b6d2dabc8f5a07959c0beb0eaf1c84ee5104bf57",
@@ -7847,7 +7847,7 @@
           "pullRequest": {
             "repo": "vapor-browser",
             "number": 20,
-            "url": "https://github.com/hraness/vapor-browser/pull/20",
+            "url": "https://github.com/vaportown/vapor-browser/pull/20",
             "createdAt": "2026-12-04T23:58:29Z",
             "mergedAt": "2026-12-04T23:59:55Z",
             "mergeCommitSha": "8283ba141cfe80db5538fa92c42b488200029de8",
@@ -7865,7 +7865,7 @@
           "pullRequest": {
             "repo": "vapor-plugin-claude-reset",
             "number": 16,
-            "url": "https://github.com/hraness/vapor-plugin-claude-reset/pull/16",
+            "url": "https://github.com/vaportown/vapor-plugin-claude-reset/pull/16",
             "createdAt": "2026-12-04T23:58:36Z",
             "mergedAt": "2026-12-04T23:59:59Z",
             "mergeCommitSha": "a8bb7d53771a169f5181f9e22096d89b97e26222",
@@ -7883,7 +7883,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 52,
-            "url": "https://github.com/hraness/vaportown/pull/52",
+            "url": "https://github.com/vaportown/vaportown/pull/52",
             "createdAt": "2026-12-05T00:01:00Z",
             "mergedAt": "2026-12-05T00:02:04Z",
             "mergeCommitSha": "dbeecddf8869b6dff5c255c53eada06a60041cad",
@@ -7901,7 +7901,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 53,
-            "url": "https://github.com/hraness/vaportown/pull/53",
+            "url": "https://github.com/vaportown/vaportown/pull/53",
             "createdAt": "2026-12-05T00:02:24Z",
             "mergedAt": "2026-12-05T00:03:05Z",
             "mergeCommitSha": "159472c0c8e2c017acf02d4a9f96fa124e8f9fd0",
@@ -7919,7 +7919,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 55,
-            "url": "https://github.com/hraness/vaportown/pull/55",
+            "url": "https://github.com/vaportown/vaportown/pull/55",
             "createdAt": "2026-12-05T00:26:28Z",
             "mergedAt": "2026-12-05T00:27:10Z",
             "mergeCommitSha": "d44d22f0f3881f5b4542ba8ee0cd97265b50cab3",
@@ -7937,7 +7937,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 60,
-            "url": "https://github.com/hraness/vaportown/pull/60",
+            "url": "https://github.com/vaportown/vaportown/pull/60",
             "createdAt": "2026-12-05T01:20:28Z",
             "mergedAt": "2026-12-05T01:24:18Z",
             "mergeCommitSha": "7dbb1f99cfb8614b356e7f249f4554fe2f576f7e",
@@ -7955,7 +7955,7 @@
           "pullRequest": {
             "repo": "vaportown",
             "number": 62,
-            "url": "https://github.com/hraness/vaportown/pull/62",
+            "url": "https://github.com/vaportown/vaportown/pull/62",
             "createdAt": "2026-12-05T01:29:49Z",
             "mergedAt": "2026-12-05T01:31:53Z",
             "mergeCommitSha": "197b6b2be8d9be14b1de9d3d2e5e751540a96f42",

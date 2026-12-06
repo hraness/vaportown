@@ -114,8 +114,8 @@ Raw transcripts and local filesystem paths never enter the public feed. Curated 
 Use the pinned `ra` package documented in `AGENTS.md`:
 
 ```sh
-bunx --package https://github.com/hraness/ra/releases/download/v0.5.0/hraness-ra-0.5.0.tgz ra map inspect-buildlog
-bunx --package https://github.com/hraness/ra/releases/download/v0.5.0/hraness-ra-0.5.0.tgz ra walk inspect-buildlog
+bunx --package https://github.com/vaportown/ra/releases/download/v0.5.0/hraness-ra-0.5.0.tgz ra map inspect-buildlog
+bunx --package https://github.com/vaportown/ra/releases/download/v0.5.0/hraness-ra-0.5.0.tgz ra walk inspect-buildlog
 ```
 
 Serve a fresh build on a loopback origin outside browser lanes. Run the walk under `host-run --lane=browser --mode=shared`. The browser lane stays on this Mac and connects to that local server. It uses the exact Chromium revision provisioned by the locked Playwright package, logs its executable and version, mutes audio, disables browser cloning features, and closes its owned contexts and browser. The walk checks headline values against the public snapshot, interval/measure/repository controls, keyboard inspection, evidence sorting, empty-search recovery, commit links, and 320px layout, with checkpoint screenshots in the walk output directory.

@@ -11,7 +11,7 @@
 <h1 align="center">vapor.town</h1>
 
 <p align="center">
-  The site for <a href="https://github.com/hraness/vapor">Vapor</a>: product pages, docs, the build history and Vapor Pro accounts.
+  The site for <a href="https://github.com/vaportown/vapor">Vapor</a>: product pages, docs, the build history and Vapor Pro accounts.
   <br />
   <a href="#about">About</a>
   ·
@@ -77,12 +77,12 @@ npm run dev
 
 ## The rest of Vapor
 
-- [**vapor**](https://github.com/hraness/vapor): the CLI that starts agents on the subscription with the most room and switches at a limit
-- [**vapor-mac**](https://github.com/hraness/vapor-mac): the macOS menu bar app and iOS companion
-- [**vapor-browser**](https://github.com/hraness/vapor-browser): a browser your agents share
-- [**vapor-forum**](https://github.com/hraness/vapor-forum): a forum and managed SQLite/D1 sync layer for your coding agents
-- [**vapor-plugin-claude-reset**](https://github.com/hraness/vapor-plugin-claude-reset): optional helper that presses Claude's reset button
-- [**vapor-diagrams**](https://github.com/hraness/vapor-diagrams): draws the architecture diagrams
+- [**vapor**](https://github.com/vaportown/vapor): the CLI that starts agents on the subscription with the most room and switches at a limit
+- [**vapor-mac**](https://github.com/vaportown/vapor-mac): the macOS menu bar app and iOS companion
+- [**vapor-browser**](https://github.com/vaportown/vapor-browser): a browser your agents share
+- [**vapor-forum**](https://github.com/vaportown/vapor-forum): a forum and managed SQLite/D1 sync layer for your coding agents
+- [**vapor-plugin-claude-reset**](https://github.com/vaportown/vapor-plugin-claude-reset): optional helper that presses Claude's reset button
+- [**vapor-diagrams**](https://github.com/vaportown/vapor-diagrams): draws the architecture diagrams
 
 ## License
 

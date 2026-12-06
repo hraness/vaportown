@@ -16,13 +16,13 @@ import type { BuildlogEssayEvent, BuildlogEssayProvider } from "../src/buildlog-
 const base = Date.parse("2026-12-04T12:00:00Z");
 const at = (minutes: number) => new Date(base + minutes * 60_000).toISOString();
 function receipt(number: number, minutes: number, insertions: number, deletions: number): BuildlogPullRequest {
-  return { repo: "vapor", number, url: `https://github.com/hraness/vapor/pull/${number}`, createdAt: at(1), mergedAt: at(minutes),
+  return { repo: "vapor", number, url: `https://github.com/vaportown/vapor/pull/${number}`, createdAt: at(1), mergedAt: at(minutes),
     mergeCommitSha: number.toString(16).padStart(40, "0"), insertions, deletions, filesChanged: 2 };
 }
 function commit(pr: BuildlogPullRequest): BuildlogCommit {
   return { repo: pr.repo, sha: pr.mergeCommitSha, shortSha: pr.mergeCommitSha.slice(0, 7), timestamp: at(-5), timestampMs: base - 300_000,
     subject: `Task (#${pr.number})`, prNumber: pr.number, insertions: pr.insertions, deletions: pr.deletions,
-    filesChanged: pr.filesChanged, commitUrl: `https://github.com/hraness/vapor/commit/${pr.mergeCommitSha}` };
+    filesChanged: pr.filesChanged, commitUrl: `https://github.com/vaportown/vapor/commit/${pr.mergeCommitSha}` };
 }
 function event(provider: BuildlogEssayProvider, prs: readonly BuildlogPullRequest[], words: number): BuildlogEssayEvent {
   return { id: `${provider}:prompt`, provider, sessionKey: "same-local-key", timestamp: at(0), timestampMs: base,

@@ -524,7 +524,7 @@ async function deliveryCycle(page, feed, checkpoint) {
       const actual = rendered.find(item => item.id === String(job.id));
       const created = Date.parse(job.createdAt), started = Date.parse(job.startedAt), completed = Date.parse(job.completedAt);
       assert.equal(actual.name, job.name);
-      assert.equal(actual.url, `https://github.com/hraness/${ci.repo}/actions/runs/${ci.runId}/job/${job.id}`);
+      assert.equal(actual.url, `https://github.com/vaportown/${ci.repo}/actions/runs/${ci.runId}/job/${job.id}`);
       assert.equal(actual.runtime, cycleDuration(completed - started), `${job.id}: actual job runtime`);
       const coordinates = [pct(created), pct(started) - pct(created), pct(started), pct(completed) - pct(started), pct(merge)];
       coordinates.forEach((value, i) => assert.ok(Math.abs(actual.coordinates[i] - value) < .001,
@@ -678,7 +678,7 @@ async function strategyFlow(page, feed, checkpoint = false) {
       assert.equal(await row.getAttribute('data-direction'), rowSpec.direction);
       const columns = (await row.locator('td').allTextContents()).map(value => value.trim());
       assert.deepEqual(columns.slice(0, 3), [rowSpec.before, rowSpec.after, rowSpec.observed]);
-      const finalReceipt = `https://github.com/hraness/${rowSpec.repo}/pull/${rowSpec.prs.at(-1)}`;
+      const finalReceipt = `https://github.com/vaportown/${rowSpec.repo}/pull/${rowSpec.prs.at(-1)}`;
       assert.ok((await row.locator('a').evaluateAll(links => links.map(link => link.href))).includes(finalReceipt));
       const timing = row.getByRole('link', { name: /Inspect CI timing/ });
       if (rowSpec.ciExampleKey) {

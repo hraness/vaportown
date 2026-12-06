@@ -3,7 +3,7 @@
 ## Reporting a Vulnerability
 
 Please do not open a public GitHub issue for security vulnerabilities.
-Report security issues privately via GitHub Security Advisories on `hraness/vaportown` or email `security@vapor.town`.
+Report security issues privately via GitHub Security Advisories on `vaportown/vaportown` or email `security@vapor.town`.
 
 ## Public Repository Guarantees
 

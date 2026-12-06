@@ -1,5 +1,5 @@
 DAWN instrument icons
-https://github.com/hraness/dawn/blob/6bba8ed4098dba6ff3f0d8154f9c5a5a1aba7786/core/icons/instruments.ts
+https://github.com/vaportown/dawn/blob/6bba8ed4098dba6ff3f0d8154f9c5a5a1aba7786/core/icons/instruments.ts
 These path definitions are the artwork used in the DAWN SVG catalog.
 
 MIT License

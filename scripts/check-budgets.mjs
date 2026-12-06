@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Code-enforced performance & bundle-size budget gate for hraness/vaportown.
+ * Code-enforced performance & bundle-size budget gate for vaportown/vaportown.
  * Reads `budgets.json`, measures built artifacts + critical microbenchmarks,
  * writes a Markdown summary table to `$GITHUB_STEP_SUMMARY` (when set),
  * prints ratchet hints when headroom > 20%, and exits non-zero on regression.

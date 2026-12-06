@@ -171,7 +171,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
         <div><h3>Volume needs its population.</h3><p>Latency is per linked PR; changed lines sum linked PR diffs once per prompt. Source, generated, vendored, and lockfile text all count. Prompt words exclude copied history, instructions, tools, and delegated agents. Provider tool-call batching differs. Quantiles interpolate linearly.</p></div>
         <div><h3>The strategy is editorial.</h3><p>Quotes are curated excerpts; the patterns are a reading of those conversations. Raw transcripts and local paths stay private. Anonymous timing, counts, provider usage, and public receipts form the static capture. Claude is prepared for its first captured activity.</p></div>
       </div></details>
-      <footer className="be-colophon"><span>Edited {localDate(Date.parse(DATA.meta.updatedAt), offset)} {clock(Date.parse(DATA.meta.updatedAt), offset)} · {timezone}</span><div><a href="/buildlog.json">Data JSON</a><a href="/buildlog.md">Markdown edition</a><a href="https://github.com/hraness/vaportown/blob/main/buildlog/EDITORIAL.md" target="_blank" rel="noreferrer">Editorial method ↗</a></div></footer>
+      <footer className="be-colophon"><span>Edited {localDate(Date.parse(DATA.meta.updatedAt), offset)} {clock(Date.parse(DATA.meta.updatedAt), offset)} · {timezone}</span><div><a href="/buildlog.json">Data JSON</a><a href="/buildlog.md">Markdown edition</a><a href="https://github.com/vaportown/vaportown/blob/main/buildlog/EDITORIAL.md" target="_blank" rel="noreferrer">Editorial method ↗</a></div></footer>
     </section>
   </article>;
 }

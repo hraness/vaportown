@@ -27,7 +27,7 @@ describe("buildlog verification foundations and ratchets", () => {
     for (const layer of view.layers) {
       assert.ok(layer.payoffs.length >= 2, `${layer.id} has verified payoffs in the canonical capture`);
       for (const payoff of layer.payoffs) {
-        assert.ok(payoff.receiptUrl.startsWith("https://github.com/hraness/"));
+        assert.ok(payoff.receiptUrl.startsWith("https://github.com/vaportown/"));
         assert.match(payoff.chapterIndex, /^\d\d$/);
       }
     }

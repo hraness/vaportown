@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Public-repository hygiene and secret/ID leak verifier for hraness/vaportown.
+ * Public-repository hygiene and secret/ID leak verifier for vaportown/vaportown.
  *
  * Checks:
  *  1. No tracked files contain hardcoded Cloudflare API tokens, Stripe secret keys,

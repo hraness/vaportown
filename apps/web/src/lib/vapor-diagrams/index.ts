@@ -1,4 +1,4 @@
-// Source: https://github.com/hraness/vapor-diagrams (src/index.ts)
+// Source: https://github.com/vaportown/vapor-diagrams (src/index.ts)
 export {
   VAPOR_FONT_FAMILY,
   VAPOR_THEMES,

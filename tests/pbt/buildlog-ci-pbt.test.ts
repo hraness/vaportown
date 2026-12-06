@@ -8,9 +8,9 @@ const origin = Date.parse("2026-12-04T12:00:00Z");
 const at = (seconds: number) => new Date(origin + seconds * 1000).toISOString();
 const sha = "a".repeat(40);
 const merge: BuildlogCommit = { repo: "vapor", sha, shortSha: sha.slice(0, 7), timestamp: at(99), timestampMs: origin + 99_000,
-  subject: "Set a tested limit (#3)", prNumber: 3, filesChanged: 1, insertions: 2, deletions: 2, commitUrl: "https://github.com/hraness/vapor" };
+  subject: "Set a tested limit (#3)", prNumber: 3, filesChanged: 1, insertions: 2, deletions: 2, commitUrl: "https://github.com/vaportown/vapor" };
 const commits = new Map([[`vapor:${sha}`, merge]]);
-const pull: BuildlogPullRequest = { repo: "vapor", number: 3, url: "https://github.com/hraness/vapor/pull/3",
+const pull: BuildlogPullRequest = { repo: "vapor", number: 3, url: "https://github.com/vaportown/vapor/pull/3",
   createdAt: at(0), mergedAt: at(99), mergeCommitSha: sha, insertions: 2, deletions: 2, filesChanged: 1 };
 
 describe("historical CI proof", () => {

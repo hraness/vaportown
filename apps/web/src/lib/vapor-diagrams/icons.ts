@@ -1,4 +1,4 @@
-// Source: https://github.com/hraness/vapor-diagrams (src/icons.ts)
+// Source: https://github.com/vaportown/vapor-diagrams (src/icons.ts)
 import { VAPOR_FONT_FAMILY } from "./tokens";
 
 /**

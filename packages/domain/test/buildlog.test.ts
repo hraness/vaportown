@@ -18,7 +18,7 @@ import {
 const SAMPLE_REPOS: readonly BuildlogRepo[] = [
   {
     id: "vapor",
-    github: "hraness/vapor",
+    github: "vaportown/vapor",
     branch: "main",
     role: "Core Rust router",
     layer: "core",
@@ -26,7 +26,7 @@ const SAMPLE_REPOS: readonly BuildlogRepo[] = [
   },
   {
     id: "vaportown",
-    github: "hraness/vaportown",
+    github: "vaportown/vaportown",
     branch: "main",
     role: "Web surface",
     layer: "web",
@@ -54,9 +54,9 @@ function makeCommit(
     filesChanged: 2,
     insertions,
     deletions,
-    commitUrl: `https://github.com/hraness/${repo}/commit/${sha}`,
+    commitUrl: `https://github.com/vaportown/${repo}/commit/${sha}`,
     ...(prNumber !== undefined
-      ? { prUrl: `https://github.com/hraness/${repo}/pull/${prNumber}` }
+      ? { prUrl: `https://github.com/vaportown/${repo}/pull/${prNumber}` }
       : {}),
   };
 }
@@ -147,7 +147,7 @@ describe("buildlog domain helpers", () => {
     const md = renderBuildlogMarkdown(result.dataset, "https://vapor.town");
     assert.match(md, /# Vapor Buildlog/);
     assert.match(md, /## 01\. Foundation/);
-    assert.match(md, /https:\/\/github\.com\/hraness\/vapor\/commit\//);
+    assert.match(md, /https:\/\/github\.com\/vaportown\/vapor\/commit\//);
   });
 
   it("reports duplicate assignments and missing SHAs", () => {

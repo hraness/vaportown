@@ -72,16 +72,16 @@ export function Footer() {
               </li>
               <li>
                 <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">
-                  <NerdGlyph name="repo" /> github.com/hraness/vapor
+                  <NerdGlyph name="repo" /> github.com/vaportown/vapor
                 </a>
               </li>
               <li>
                 <a
-                  href="https://github.com/hraness/vaportown"
+                  href="https://github.com/vaportown/vaportown"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <NerdGlyph name="external" /> github.com/hraness/vaportown
+                  <NerdGlyph name="external" /> github.com/vaportown/vaportown
                 </a>
               </li>
             </ul>
