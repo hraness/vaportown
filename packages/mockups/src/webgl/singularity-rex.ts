@@ -909,7 +909,7 @@ function buildClaudePrimaryPane(
     command: `claude --branch ${branch}`,
     osc7501,
     oscDetail: p >= 0.88 ? "verified" : beat.agentName,
-    focused: p >= 0.34,
+    focused: p >= 0.355,
     tui: {
       kind: "claude",
       account,
@@ -1186,6 +1186,23 @@ function buildClaudeWorkerPane(
   };
 }
 
+function computeMenubarOpenProgress(beatProgress: number): number {
+  const p = clamp(beatProgress, 0, 1);
+  if (p <= 0.028) {
+    const t = clamp(p / 0.028, 0, 1);
+    const inv = 1 - t;
+    return 1 - inv * inv * inv;
+  }
+  if (p < 0.325) {
+    return 1;
+  }
+  if (p < 0.355) {
+    const t = clamp((p - 0.325) / (0.355 - 0.325), 0, 1);
+    return 1 - t * t * t;
+  }
+  return 0;
+}
+
 function buildMenubarPopover(
   view: SingularityView,
   cfg: EraRexConfig,
@@ -1288,6 +1305,7 @@ function buildMenubarPopover(
     readyCount: cfg.readyCount,
     syncedAgo: `${2 + (Math.floor(elapsedSec) % 5)}s ago`,
     homeBadgeCount: Math.min(99, cfg.activeSessions),
+    openProgress: computeMenubarOpenProgress(p),
   };
 }
 
@@ -1331,8 +1349,8 @@ export function buildSingularityRexScene(
       ? buildClaudeWorkerPane(view, cfg, branch, swapEpoch, cursorVisible)
       : buildVaporPoolPane(view, cfg, eraId, safeElapsed, swapEpoch, usageBars);
 
-  // Strictly close the menubar popover before macOS notifications arrive at 0.38
-  const menubarOpen = view.beatProgress < 0.34;
+  // Strictly finish dismissing the menubar popover at 0.355 before macOS notifications arrive at 0.38
+  const menubarOpen = view.beatProgress < 0.355;
   const menubar = menubarOpen
     ? buildMenubarPopover(view, cfg, eraId, safeElapsed, swapEpoch, usageBars)
     : undefined;
@@ -1342,12 +1360,14 @@ export function buildSingularityRexScene(
 
   // Quantize bar animation ticks at 12 Hz for smooth yet cache-friendly uploads
   const animTick = Math.floor(safeElapsed * 12);
+  const openBucket = menubar ? Math.round((menubar.openProgress ?? 1) * 24) : -1;
   const revisionKey = [
     "singularity-rex",
     eraId,
     view.beatIndex,
     view.typedPrompt.length,
     menubarOpen ? 1 : 0,
+    openBucket,
     menubar?.sendPressed ? 1 : 0,
     cursorVisible ? 1 : 0,
     Math.floor(view.beatProgress * 20),

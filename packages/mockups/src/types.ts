@@ -199,6 +199,8 @@ export interface VaporMenubarState {
   readonly readyCount: number;
   readonly syncedAgo: string;
   readonly homeBadgeCount: number;
+  /** Optional 0..1 macOS popover open/close animation progress (defaults to 1). */
+  readonly openProgress?: number | undefined;
 }
 
 export interface EvaluatedScene {

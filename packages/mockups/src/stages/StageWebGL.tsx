@@ -1334,7 +1334,11 @@ export function StageWebGL({
         return;
       }
       const nowMs = performance.now();
-      const minUploadIntervalMs = softwareRenderer ? 500 : 62;
+      const minUploadIntervalMs = softwareRenderer
+        ? 500
+        : singularityWorld?.isAnimatingTransition()
+          ? 32
+          : 62;
       if (!force && nowMs - lastTextureUploadMs < minUploadIntervalMs) {
         pendingTextureUpload = true;
         return;
