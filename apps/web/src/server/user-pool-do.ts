@@ -1675,8 +1675,8 @@ export class UserPoolDO {
       catch { input = null; }
       const allowed = install ? ["id", "version", "sha256", "approval_token", "approve_permissions"] : ["id", "version", "sha256"];
       if (!input || Object.keys(input).some(key => !allowed.includes(key)) ||
-          typeof input["id"] !== "string" || !/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(input["id"]) ||
-          typeof input["version"] !== "string" || !/^\d+\.\d+\.\d+$/.test(input["version"]) ||
+          typeof input["id"] !== "string" || !/^[!-~]{1,128}$/.test(input["id"]) ||
+          typeof input["version"] !== "string" || !/^[!-~]{1,64}$/.test(input["version"]) ||
           typeof input["sha256"] !== "string" || !/^[0-9a-f]{64}$/.test(input["sha256"]) ||
           (install && (input["approve_permissions"] !== true || typeof input["approval_token"] !== "string" ||
                        !input["approval_token"].length || input["approval_token"].length > 512))) {

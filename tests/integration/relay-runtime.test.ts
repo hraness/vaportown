@@ -80,7 +80,7 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     assert.equal((await request(registry + "/preview?host_id=mac1", "phone-token", rpcBody({ ...selection, host_id: "mac2" }))).status, 400);
     assert.equal((await request(registry + "/install?host_id=mac1", "phone-token", rpcBody(selection))).status, 400);
     const approved = { ...selection, approve_permissions: true, approval_token: "reviewed-preview" };
-    const stages = [["", null], ["/preview", selection], ["/install", approved]] as const;
+    const stages = [["", null], ["/preview", selection], ["/preview", { ...selection, id: "example/page", version: "1.0.0-beta.1" }], ["/install", { ...approved, id: "example/page" }], ["/install", approved]] as const;
     for (const [stage, payload] of stages) {
       const incoming = messageWhere(agent, event => event.type === "rpc_request");
       const loading = request(registry + stage + "?host_id=mac1", "phone-token", payload ? rpcBody(payload) : {});
