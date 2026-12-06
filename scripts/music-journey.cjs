@@ -481,6 +481,7 @@ async function run() {
     await image(mobile, '11-editor-narrow.png');
     await tap(mobile, 'close');
     // An unavailable editing bundle still leaves an editable, playable score.
+    if (await mobile.locator('#autoplay').isChecked()) await mobile.locator('.switch').first().click();
     await phone.route('**/open/editor-view.mjs', route => route.abort());
     await mobile.reload();
     await ready(mobile);

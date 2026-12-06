@@ -160,8 +160,6 @@
   color: var(--ink-light);
 }
 
-.ui-select-slot { display: inline-block; min-width: 0; max-width: 100%; }
-
 .ui-menu-trigger {
   border: none;
   background: transparent;
@@ -269,13 +267,6 @@
   font-family: var(--font-mono);
   z-index: 70;
   outline: none;
-  transition: opacity 120ms ease, transform 120ms ease;
-}
-
-.ui-popover[data-entering],
-.ui-popover[data-exiting] {
-  opacity: 0;
-  transform: translateY(-4px);
 }
 
 .ui-menu-filter { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 1; padding: 3px 8px; border: 1px solid #575757; border-radius: 6px; color: #b7b7b7; background: #1c1c1c; margin-bottom: 5px; }
@@ -288,16 +279,9 @@
   .ui-drawer-link { min-height: 44px; }
 }
 
-.ui-menu {
-  outline: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .ui-menu [data-menu-choice] { scroll-margin-block-start: 56px; }
 
-.ui-menu-section {
+.ui-menu, .ui-menu-section {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -339,9 +323,7 @@
 }
 
 .ui-menu-item:focus-visible,
-.ui-menu-item:hover,
-.ui-menu-item[data-focused="true"],
-.ui-menu-item[data-hovered="true"] {
+.ui-menu-item:hover {
   background: rgba(255, 255, 255, 0.1);
 }
 
@@ -643,13 +625,6 @@
 .ui-drawer-aux {
   display: flex;
   margin-bottom: 12px;
-}
-
-.ui-drawer-group {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
 }
 
 .ui-drawer-link {

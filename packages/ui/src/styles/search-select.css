@@ -1,3 +1,4 @@
+.ui-select-slot { display: inline-block; min-width: 0; max-width: 100%; }
 select[data-ui-select-source][hidden] { display: none !important; }
 .ui-select-trigger, .ui-select-popup {
   box-sizing: border-box;
