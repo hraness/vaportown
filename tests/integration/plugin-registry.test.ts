@@ -9,6 +9,36 @@ const require = createRequire(import.meta.url);
 const wrangler = createRequire(require.resolve("wrangler/package.json"));
 const { Miniflare, convertV4MiniflareOptions } = wrangler("miniflare");
 
+test("the actual scheduled Worker fetches canonical sources without following redirects", async () => {
+  // Bundle the production entry for workerd. Node fetch alone accepts redirect modes that
+  // the publisher's pinned Cloudflare compatibility date rejects before any request.
+  const {outputFiles} = await wrangler("esbuild").build({
+    stdin: {contents: `import { publishRegistry } from './apps/registry/worker.mjs';
+      export default { async fetch(_req, env) {
+        try { return new Response(await publishRegistry(env.PUBLIC_REGISTRY)); }
+        catch (error) { return new Response(error.message, {status: 502}); }
+      }};`, resolveDir: process.cwd()},
+    bundle: true, write: false, format: "esm", platform: "browser",
+  });
+  let redirect = false;
+  const requests: string[] = [];
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, script: outputFiles[0].text, compatibilityDate: "2026-04-01", r2Buckets: ["PUBLIC_REGISTRY"],
+    outboundService: (request: Request) => {
+      requests.push(new URL(request.url).hostname);
+      return redirect ? new Response(null, {status:302, headers: {location:"https://unrelated.invalid/"}}) : Response.json([]);
+    },
+  }));
+  try {
+    assert.equal(await (await mf.dispatchFetch("http://fixture/")).text(), "awaiting first release");
+    redirect = true;
+    const refused = await mf.dispatchFetch("http://fixture/");
+    assert.equal(refused.status,502);
+    assert.match(await refused.text(), /source returned HTTP 302/);
+    assert.deepEqual(requests, ["api.github.com", "api.github.com"]);
+  } finally { await mf.dispose(); }
+});
+
 test("publishes verified bytes to real R2 before advancing or replacing the sparse index", async () => {
   const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: "export default {}", compatibilityDate: "2026-04-01", r2Buckets: ["PUBLIC_REGISTRY"] }));
   try {

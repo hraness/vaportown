@@ -11,7 +11,7 @@ const unhex = value => Uint8Array.from(value.match(/../g), byte => Number.parseI
 const text = bytes => new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 
 async function readBytes(fetchImpl, url, limit) {
-  const response = await fetchImpl(url, { redirect: "error", headers: { "user-agent": "Vapor-Plugin-Registry" } });
+  const response = await fetchImpl(url, { redirect: "manual", headers: { "user-agent": "Vapor-Plugin-Registry" } });
   if (!response.ok || !response.body) throw new Error(`Registry source returned HTTP ${response.status}`);
   if (Number(response.headers.get("content-length")) > limit) throw new Error("Registry source exceeds its byte limit");
   const reader = response.body.getReader();
