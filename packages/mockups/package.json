@@ -17,15 +17,15 @@
     "./styles.css": "./src/styles/mockups.css"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "dependencies": {
     "@vaportown/phonemock": "*",
     "@vaportown/ui": "*",
-    "three": "0.176.0"
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "@types/three": "0.176.0"
+    "@types/three": "0.187.0"
   }
 }
