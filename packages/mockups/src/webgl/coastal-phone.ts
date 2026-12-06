@@ -1,63 +1,88 @@
-import { drawIPhone, PHONE_HEIGHT, PHONE_WIDTH, type PhoneScreen } from "@vaportown/phonemock";
+import { drawIPhone, IPHONE, PHONE_HEIGHT, PHONE_WIDTH } from "@vaportown/phonemock";
+import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 import { coastalNotification, type CoastalStep } from "../coastal-story.js";
 
 export { PHONE_HEIGHT, PHONE_WIDTH };
 
-const homeApps = [
-  { name: "Vapor", symbol: "◌", color: "#293749" },
-  { name: "Notes", symbol: "≡", color: "#a57531" },
-  { name: "Weather", symbol: "☁", color: "#356d8a" },
-  { name: "Mail", symbol: "✉", color: "#345485" },
-  { name: "Calendar", symbol: "5", color: "#a5454e" },
-  { name: "Camera", symbol: "⊙", color: "#484964" },
-  { name: "Maps", symbol: "↗", color: "#2b6d61" },
-  { name: "Music", symbol: "♪", color: "#81476c" },
-] as const;
+// IOSTasksView and IOSTaskDetailSheet, populated with the same synthetic run as the Mac.
+const taskScreens = {
+  verify: { url: new URL("../assets/ios-verify.webp", import.meta.url).href, status: "Waiting for sign-in on your Mac." },
+  resume: { url: new URL("../assets/ios-resume.webp", import.meta.url).href, status: "Opening the staging dashboard." },
+  teach: { url: new URL("../assets/ios-teach.webp", import.meta.url).href, status: "Following your demonstration." },
+  done: { url: new URL("../assets/ios-done.webp", import.meta.url).href, status: "All four staging checks passed." },
+} as const;
 
-export function paintCoastalPhone(canvas: HTMLCanvasElement, step: CoastalStep): void {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.clearRect(0, 0, PHONE_WIDTH, PHONE_HEIGHT);
-  const screen: PhoneScreen = { homeApps };
-  const notification = coastalNotification(step);
-  drawIPhone(ctx, {
-    ...screen,
-    ...(notification ? { notification } : {}),
-    ...(step.id === "resume" ? { drawApp: paintCompanion } : {}),
-  });
+const images = new Map<string, HTMLImageElement>();
+const noop = () => {};
+
+function screenImage(url: string): HTMLImageElement {
+  let image = images.get(url);
+  if (!image) {
+    image = new Image();
+    images.set(url, image);
+    image.addEventListener("error", () => images.delete(url), { once: true });
+    image.src = url;
+  }
+  return image;
 }
 
-function paintCompanion(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = "#0c121a";
-  ctx.fillRect(0, 0, 402, 874);
-  ctx.fillStyle = "#9cabbb";
-  ctx.font = "600 14px system-ui";
-  ctx.fillText("VAPOR   /   MAC STUDIO", 25, 99);
-  ctx.fillStyle = "#f2f5f7";
-  ctx.font = "700 38px system-ui";
-  ctx.fillText("Tasks", 25, 152);
+/** Paint immediately and again when a native view loads. Release the paint subscription on step change or unmount. */
+export function paintCoastalPhone(
+  canvas: HTMLCanvasElement,
+  step: CoastalStep,
+  homePage = 0,
+  onPaint?: () => void,
+): () => void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return noop;
+  const screen = step.id === "dispatch" || step.id === "handoff" ? undefined : taskScreens[step.id];
+  const image = screen && screenImage(screen.url);
+  const notification = step.id === "handoff" ? coastalNotification(step) : undefined;
+  const paint = () => {
+    const imageReady = image?.complete && image.naturalWidth > 0;
+    ctx.save();
+    ctx.setTransform(canvas.width / PHONE_WIDTH, 0, 0, canvas.height / PHONE_HEIGHT, 0, 0);
+    ctx.clearRect(0, 0, PHONE_WIDTH, PHONE_HEIGHT);
+    drawIPhone(ctx, {
+      homePage,
+      ...(notification && { notification }),
+      ...(screen && image && {
+        drawApp(appCtx) {
+          if (imageReady) {
+            drawNativeContent(appCtx, image);
+          } else {
+            // The current task remains legible on slow or unavailable connections.
+            appCtx.fillStyle = "#141414";
+            appCtx.fillRect(0, 0, IPHONE.width, IPHONE.height);
+            appCtx.font = `600 18px ${VAPOR_FONT_FAMILY}`;
+            appCtx.fillStyle = "#f2f2f0";
+            appCtx.fillText("Staging smoke checks", 22, 118);
+            appCtx.font = `400 15px ${VAPOR_FONT_FAMILY}`;
+            appCtx.fillStyle = "#c4c4c0";
+            appCtx.fillText(screen.status, 22, 158, IPHONE.width - 44);
+          }
+        },
+      }),
+    });
+    ctx.restore();
+    canvas.dataset.phoneScreen = !screen || imageReady ? "ready" : "fallback";
+    onPaint?.();
+  };
 
-  const tasks = [
-    ["Staging smoke checks", "WORKING · Codex", "#83d7ae"],
-    ["Refresh icon exports", "DONE · Claude", "#9cabbb"],
-  ];
-  tasks.forEach(([title, status, color], index) => {
-    const y = 188 + index * 112;
-    ctx.fillStyle = "#172330";
-    ctx.beginPath();
-    ctx.roundRect(24, y, 354, 94, 17);
-    ctx.fill();
-    ctx.font = "600 14px system-ui";
-    ctx.fillStyle = color!;
-    ctx.fillText(status!, 42, y + 31);
-    ctx.font = "600 22px system-ui";
-    ctx.fillStyle = "#f2f5f7";
-    ctx.fillText(title!, 42, y + 65);
-  });
+  paint();
+  if (!image || image.complete) return noop;
+  image.addEventListener("load", paint, { once: true });
+  return () => image.removeEventListener("load", paint);
+}
 
-  ctx.font = "600 16px system-ui";
-  for (const [index, label] of ["Tasks", "Pool", "Hosts", "Settings"].entries()) {
-    ctx.fillStyle = index === 0 ? "#f2f5f7" : "#9cabbb";
-    ctx.fillText(label, 30 + index * 95, 821);
-  }
+function drawNativeContent(ctx: CanvasRenderingContext2D, image: HTMLImageElement): void {
+  const { width, height } = IPHONE;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0, width, height);
+  // Let Phonemock own the status bar and home indicator. Keep the native view's
+  // background in those safe areas so the bars stay seamless on a presented sheet.
+  const sampleX = Math.round(image.naturalWidth * 0.08);
+  const scaleY = image.naturalHeight / height;
+  ctx.drawImage(image, sampleX, 0, 1, 49 * scaleY, 0, 0, width, 49);
+  ctx.drawImage(image, sampleX, (height - 16) * scaleY, 1, 16 * scaleY, 0, height - 16, width, 16);
 }

@@ -393,7 +393,9 @@ async function coastalDemo(page) {
 
   for (const [button, step, phoneLabel, image] of [
     ["Sign in", "handoff", /notification asking you to sign in/, "coastal-handoff.png"],
+    ["Verify", "verify", /sign-in is waiting/, "coastal-verify.png"],
     ["Resume", "resume", /showing the staging smoke checks in progress/, "coastal-resume.png"],
+    ["Teach", "teach", /running staging task details/, "coastal-teach.png"],
     ["Review", "done", /showing the staging smoke checks finished/, "coastal-result.png"],
   ]) {
     const control = demo.getByRole("button", { name: button, exact: true });
@@ -402,6 +404,7 @@ async function coastalDemo(page) {
     assert.equal(await control.getAttribute("aria-pressed"), "true");
     assert.equal(await demo.getAttribute("data-step"), step);
     const phone = demo.getByRole("img", { name: phoneLabel });
+    await phone.and(demo.locator('[data-phone-screen="ready"]')).waitFor();
     const ink = await phone.evaluate(canvas =>
       canvas.getContext("2d").getImageData(canvas.width / 2, 130, 1, 1).data[3]);
     assert.equal(ink, 255, "The iPhone must paint a screen for each beat.");
@@ -411,6 +414,19 @@ async function coastalDemo(page) {
   await page.setViewportSize({ width: 320, height: 760 });
   await demo.getByRole("button", { name: "Dispatch", exact: true }).click();
   assert.ok(await demo.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+  await demo.getByRole("button", { name: "Enlarge iPhone screen" }).click();
+  const detail = page.getByRole("dialog", { name: "iPhone screen detail" });
+  const firstPage = await detail.locator("canvas").evaluate(c => c.toDataURL());
+  await detail.getByRole("button", { name: "Home screen page 2" }).click();
+  await detail.getByRole("img", { name: /page 2/ }).waitFor();
+  assert.notEqual(await detail.locator("canvas").evaluate(c => c.toDataURL()), firstPage);
+  await checkpoint(detail, "coastal-app-icons.png");
+  await detail.getByRole("button", { name: "Next step" }).click();
+  await detail.getByRole("img", { name: /notification asking you to sign in/ }).waitFor();
+  await page.keyboard.press("Escape");
+  await detail.waitFor({state: "hidden"});
+  assert.equal(await demo.getByRole("button", { name: "Enlarge iPhone screen" }).evaluate(b => b === document.activeElement), true);
+  await demo.getByRole("button", { name: "Dispatch", exact: true }).click();
   await checkpoint(demo, "coastal-phone.png");
 
   await demo.getByRole("button", { name: "Review", exact: true }).click();

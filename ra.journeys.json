@@ -290,9 +290,14 @@
           "image": "03-recovery.png"
         },
         {
-          "action": "Open Vapor Browser, Vapor Studio and Vapor Forum, then the comparison page, and follow its link back to the browser comparison.",
-          "expect": "The browser page shows the real handoff window at full resolution, Studio and Forum present the full suite and D1 sync plugin model, and the comparison lands on the browser table.",
+          "action": "Open Vapor Browser. Cancel a sign-in, retry, verify the sample authenticator code and return the signed-in window. Visit Studio, Forum and the browser comparison.",
+          "expect": "The interactive handoff recovers to sign-in, retains the signed-in page on return, and can be replayed. The How section shows full-resolution native captures. Studio, Forum and the browser comparison are reachable.",
           "image": "04-browser.png"
+        },
+        {
+          "action": "In the Fernhill example, discard one recording. Start again, select Staging, inspect deployment #184 and save. Replay both clicks with per-action approval.",
+          "expect": "Cancel clears the draft. The saved workflow contains the two demonstrated actions in order. A replay requires the visible target click and verifies all four staging checks.",
+          "image": "04-workflow-saved.png"
         },
         {
           "action": "Open the CLI page on a 320px phone viewport.",
@@ -311,8 +316,13 @@
         },
         {
           "action": "Open the browser page on the phone.",
-          "expect": "The handoff screenshot scales to the column, the comparison reads as stacked cards, and no page raised an uncaught error.",
+          "expect": "The interactive sign-in and authenticator fit the column, the comparison reads as stacked cards, and the page has no uncaught error.",
           "image": "08-browser-phone.png"
+        },
+        {
+          "action": "Start teaching in the sample browser on a 320px phone and filter deployments.",
+          "expect": "The website, handoff footer and action list fit and the captured click is visible.",
+          "image": "08-workflow-phone.png"
         }
       ],
       "run": [
@@ -331,7 +341,9 @@
         "apps/web/src/components/ProductShot.tsx",
         "apps/web/src/components/TerminalFrame.tsx",
         "apps/web/src/components/AppShell.tsx",
-        "apps/web/src/router.tsx"
+        "apps/web/src/router.tsx",
+        "apps/web/src/components/BrowserHandoffDemo.tsx",
+        "apps/web/src/components/WorkflowDemo.tsx"
       ]
     },
     "billing-signin": {
@@ -466,8 +478,8 @@
           "image": "05-narrow-navigation.png"
         },
         {
-          "action": "Open the hero in reduced motion, read the long prompt, and use the keyboard to step through sign-in, resume, and review. Play from the result to replay the dispatch on a 320px phone.",
-          "expect": "Each step updates the same Mac and iPhone story. Sign-in asks for help, resume shows the active task, and review shows the completion alert. Playback can pause again after replay.",
+          "action": "Step through dispatch, browser sign-in, authenticator verification, control return, recording staging checks, and the result. Enlarge the iPhone, switch home screen pages, advance the story, then dismiss and replay.",
+          "expect": "The Mac and iPhone show the same task. The enlarged phone shows distinct app pages. Escape restores keyboard focus, and reduced-motion playback advances on request.",
           "image": "coastal-handoff.png"
         },
         {
@@ -507,7 +519,10 @@
         "packages/mockups/src/CoastalDemo.tsx",
         "packages/mockups/src/webgl/canvas-renderer.ts",
         "packages/mockups/src/webgl/desk-iphone.ts",
-        "packages/phonemock/src/iphone.ts"
+        "packages/phonemock/src/iphone.ts",
+        "packages/mockups/src/webgl/coastal-phone.ts",
+        "packages/mockups/src/webgl/coastal-browser.ts",
+        "packages/phonemock/src/home-screen.ts"
       ]
     }
   }

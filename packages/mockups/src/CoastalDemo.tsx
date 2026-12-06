@@ -1,6 +1,7 @@
 import "./styles/coastal-demo.css";
 import { useEffect, useRef, useState } from "react";
-import { COASTAL_DURATION, COASTAL_PROMPT, COASTAL_STEPS, coastalStepAt } from "./coastal-story.js";
+import { HOME_SCREEN_PAGES } from "@vaportown/phonemock";
+import { COASTAL_DURATION, COASTAL_PROMPT, COASTAL_STEPS, coastalStepAt, type CoastalStep } from "./coastal-story.js";
 import { COASTAL_SCENARIO_ID, getScenarioById } from "./scenarios.js";
 import { DesktopCanvas } from "./stages/DesktopCanvas.js";
 import { getThemeById } from "./themes.js";
@@ -10,79 +11,107 @@ import { paintCoastalPhone, PHONE_HEIGHT, PHONE_WIDTH } from "./webgl/coastal-ph
 const scenario = getScenarioById(COASTAL_SCENARIO_ID);
 const theme = getThemeById("tokyo-night");
 
+function Phone({ step, page = 0 }: { step: CoastalStep; page?: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (canvas.current) return paintCoastalPhone(canvas.current, step, page);
+  }, [step, page]);
+  return <canvas ref={canvas} className="ps-coastal-phone" width={PHONE_WIDTH * 2} height={PHONE_HEIGHT * 2}
+    role="img" aria-label={page ? `iPhone home screen, page ${page + 1}` : step.phone} />;
+}
+
 export function CoastalDemo() {
   const figure = useRef<HTMLElement>(null);
-  const phone = useRef<HTMLCanvasElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const visible = useStageVisibility(figure);
   const reducedMotion = useReducedMotion();
   const [play, setPlay] = useState<boolean | null>(null);
   const playing = play ?? !reducedMotion;
-  const [time, setTime] = useState<number>(0);
+  const [time, setTime] = useState(0);
+  const [device, setDevice] = useState<"Mac" | "iPhone" | null>(null);
+  const [page, setPage] = useState(0);
   const step = coastalStepAt(time);
-  useEffect(() => {
-    if (phone.current) paintCoastalPhone(phone.current, step);
-  }, [step]);
+  const index = COASTAL_STEPS.indexOf(step);
 
+  // Static beats only need a new scene at their next visual change.
   useEffect(() => {
     if (!playing || !visible) return;
-    let previous: number | undefined;
-    let frame = 0;
-    const tick = (now: number) => {
-      if (previous !== undefined) {
-        const delta = Math.min(100, now - previous);
-        setTime((current) => (current + delta) % COASTAL_DURATION);
-      }
-      previous = now;
-      frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [playing, visible]);
+    const end = COASTAL_STEPS[index + 1]?.start ?? COASTAL_DURATION;
+    let next = end;
+    if (step.id === "dispatch" && time < 5900) next = Math.min(5900, time + 32);
+    if (step.id === "teach" || step.id === "verify") {
+      const beat = Math.floor((time - step.start) / 900) + 1;
+      if (beat <= 3) next = step.start + beat * 900;
+    }
+    const timer = window.setTimeout(() => setTime(next % COASTAL_DURATION), next - time);
+    return () => window.clearTimeout(timer);
+  }, [time, index, step, playing, visible]);
 
-  const displayTime = play === null && reducedMotion ? step.sample : time;
+  function select(item: CoastalStep) {
+    setTime(item.sample);
+    setPlay(false);
+    setPage(0);
+  }
+
+  function inspect(which: "Mac" | "iPhone") {
+    select(step);
+    setDevice(which);
+    dialog.current?.showModal();
+  }
+
+  const scene = scenario.evaluate(play === null && reducedMotion ? step.sample : time);
   return (
     <figure id="workstation-demo" ref={figure} className="ps-coastal-demo" data-shot="hero" data-step={step.id}>
       <div className="ps-coastal-devices">
         <div className="ps-coastal-desktop">
-          <DesktopCanvas scene={scenario.evaluate(displayTime)} theme={theme} />
+          <DesktopCanvas scene={scene} theme={theme} />
+          <button className="ps-zoom" aria-label="Enlarge Mac screen" onClick={() => inspect("Mac")}><span>Enlarge Mac ↗</span></button>
         </div>
-        <canvas
-          ref={phone}
-          className="ps-coastal-phone"
-          width={PHONE_WIDTH}
-          height={PHONE_HEIGHT}
-          role="img"
-          aria-label={{
-            dispatch: "iPhone home screen with the Vapor app",
-            handoff: "iPhone notification asking you to sign in on the Mac",
-            resume: "Vapor for iPhone showing the staging smoke checks in progress",
-            done: "iPhone notification showing the staging smoke checks finished",
-          }[step.id]}
-        />
+        <div className="ps-coastal-handset">
+          <Phone step={step} />
+          <button className="ps-zoom" aria-label="Enlarge iPhone screen" onClick={() => inspect("iPhone")}><span>Enlarge iPhone ↗</span></button>
+        </div>
       </div>
       <figcaption className="ps-coastal-caption">
         <div className="ps-coastal-controls" role="group" aria-label="Workstation demo playback">
           {COASTAL_STEPS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="btn"
-              aria-pressed={step === item}
-              onClick={() => { setTime(item.sample); setPlay(false); }}
-            >
+            <button key={item.id} type="button" className="btn" aria-pressed={step === item} onClick={() => select(item)}>
               {item.label}
             </button>
           ))}
-          <button type="button" className="btn" onClick={() => setPlay(!playing)}>
-            {playing ? "Pause demo" : "Play demo"}
-          </button>
+          <button type="button" className="btn" onClick={() => setPlay(!playing)}>{playing ? "Pause demo" : "Play demo"}</button>
         </div>
         <p>{step.caption}</p>
-        <details className="ps-coastal-transcript">
-          <summary>Read the example prompt</summary>
-          <blockquote>{COASTAL_PROMPT}</blockquote>
-        </details>
+        <div className="ps-coastal-links">
+          <details className="ps-coastal-transcript">
+            <summary>Read the example prompt</summary>
+            <blockquote>{COASTAL_PROMPT}</blockquote>
+          </details>
+          <a href="/browser#teach">Try recording this workflow ↗</a>
+        </div>
       </figcaption>
+      <dialog ref={dialog} className="ps-inspector" aria-label={`${device ?? "Device"} screen detail`}
+        onClose={() => setDevice(null)}>
+        {device && <>
+          <div className="ps-inspector-toolbar">
+            <strong>{device} · {step.label}</strong>
+            <button type="button" className="btn" onClick={() => dialog.current?.close()}>Close</button>
+          </div>
+          <div className="ps-inspector-stage" data-device={device}>
+            {device === "Mac" ? <DesktopCanvas scene={scene} theme={theme} /> : <Phone step={step} page={page} />}
+          </div>
+          {device === "iPhone" && step.id === "dispatch" &&
+            <div className="ps-inspector-pages" role="group" aria-label="iPhone home screen pages">
+              {HOME_SCREEN_PAGES.map((_, i) => <button key={i} aria-label={`Home screen page ${i + 1}`}
+                aria-pressed={i === page} onClick={() => setPage(i)}>{i + 1}</button>)}
+            </div>}
+          <div className="ps-inspector-toolbar">
+            <button type="button" className="btn" disabled={index === 0} onClick={() => select(COASTAL_STEPS[index - 1]!)}>Previous step</button>
+            <button type="button" className="btn" disabled={index === COASTAL_STEPS.length - 1} onClick={() => select(COASTAL_STEPS[index + 1]!)}>Next step</button>
+          </div>
+          <p>{step.caption}</p>
+        </>}
+      </dialog>
     </figure>
   );
 }

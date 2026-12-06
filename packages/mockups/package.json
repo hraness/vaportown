@@ -12,6 +12,7 @@
       "types": "./src/entry-2d.ts",
       "default": "./src/entry-2d.ts"
     },
+    "./fernhill": "./src/fernhill.ts",
     "./CoastalDemo": "./src/CoastalDemo.tsx",
     "./styles.css": "./src/styles/mockups.css"
   },

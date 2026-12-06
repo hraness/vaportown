@@ -19,7 +19,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: 12px;
-  box-shadow: 0 14px 24px #070a1277;
+
 }
 .ps-coastal-phone {
   display: block;
@@ -48,4 +48,39 @@
   .ps-coastal-desktop .vt-desktop-preview { --vt-preview-width: 160%; margin-inline-start: -60%; }
   .ps-coastal-phone { width: 58%; max-width: 175px; }
   .ps-coastal-controls .btn:last-child { margin-inline-start: 0; }
+}
+.ps-coastal-desktop,
+.ps-coastal-handset { position: relative; padding-bottom: 25px; }
+.ps-coastal-handset { width: 100%; }
+.ps-zoom {
+  position: absolute; inset: 0; width: 100%; border: 0; background: transparent;
+  color: transparent; cursor: zoom-in; font: inherit; border-radius: inherit;
+}
+.ps-zoom span { position: absolute; inset: auto 0 0; display: block; font-size: 11px; line-height: 20px; color: #ced9e2; text-align: center; }
+.ps-zoom:hover span, .ps-zoom:focus-visible span { color: white; text-decoration: underline; }
+.ps-zoom:focus-visible { outline: 3px solid var(--ink-light); outline-offset: -4px; }
+.ps-coastal-handset .ps-zoom { border-radius: 17% / 9%; }
+.ps-coastal-links { display: flex; align-items: baseline; justify-content: space-between; gap: .5em 2em; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+.ps-coastal-links a { color: var(--ink-light); text-underline-offset: 3px; }
+.ps-inspector {
+  max-width: min(1050px, 96vw); max-height: 96dvh; padding: clamp(10px, 2vw, 20px);
+  background: #141a22; color: var(--ink-light); border: 1px solid var(--rule);
+  border-radius: 13px; margin: auto; overflow: auto;
+}
+.ps-inspector::backdrop { background: rgba(8, 12, 17, .87); }
+.ps-inspector-toolbar, .ps-inspector-pages { display: flex; gap: 8px; align-items: center; }
+.ps-inspector-toolbar { justify-content: space-between; }
+.ps-inspector-toolbar .btn { padding: 6px 11px; }
+.ps-inspector-toolbar .btn:disabled { opacity: .35; }
+.ps-inspector-stage { display: grid; place-items: center; padding: 10px 0; }
+.ps-inspector-stage[data-device="iPhone"] canvas { width: auto; height: min(67dvh, 904px); max-width: 100%; object-fit: contain; }
+.ps-inspector-stage[data-device="Mac"] { width: min(88vw, 1040px); max-width: 100%; }
+.ps-inspector-pages { justify-content: center; padding-bottom: 10px; }
+.ps-inspector-pages button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); border-radius: 50%; width: 2rem; height: 2rem; cursor: pointer; }
+.ps-inspector-pages button[aria-pressed="true"] { background: var(--ink-light); color: var(--black); }
+.ps-inspector p { max-width: 65ch; margin: 10px 0 0; font-size: 13px; }
+@media (max-width: 600px) {
+  .ps-coastal-handset { width: 58%; max-width: 175px; }
+  .ps-coastal-handset .ps-coastal-phone { width: 100%; }
+  .ps-coastal-demo:not([data-step="dispatch"]) .ps-coastal-desktop .vt-desktop-preview { --vt-preview-width: 100%; margin-inline-start: 0; }
 }

@@ -100,6 +100,8 @@ export function PhoneShot({
         <img
           className="ps-phone-img"
           src={`/product/ios-${name}.webp`}
+          srcSet={`/product/ios-${name}.webp 520w, /product/ios-${name}-native.webp 1179w`}
+          sizes="(max-width: 720px) 224px, 248px"
           alt={alt}
           width={260}
           height={564}
