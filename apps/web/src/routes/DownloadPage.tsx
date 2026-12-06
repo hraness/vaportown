@@ -48,14 +48,14 @@ export function DownloadPage() {
   return (
     <section className="panel t-dark">
       <div className="panel-inner">
-        <div className="eyebrow-quiet">Installers and source</div>
+        <div className="eyebrow-quiet">macOS and Linux</div>
         <div className="section-head">
           <h1 className="section-title">
-            Install Vapor on macOS or Linux in one command
+            Install Vapor and import your signed-in accounts
           </h1>
           <p className="section-lead">
-            Run one command in your terminal, then import the Claude Code,
-            Codex, and Antigravity accounts already signed in on your machine.
+            Run the installer for macOS 14+ or Linux, start the local background
+            daemon, and pull in your Claude Code, Codex, and Antigravity logins.
           </p>
         </div>
 
@@ -95,11 +95,11 @@ export function DownloadPage() {
 
         <div className="cols-3" style={{ marginTop: 28 }}>
           <article className="col-card">
-            <h3>1. Start the daemon</h3>
+            <h3>1. Start Vapor and import accounts</h3>
             <p>
               Run <code>vapor daemon install</code> on macOS (or{" "}
               <code>vapord --state ~/.config/vapor/pool.json</code> on Linux),
-              then <code>vapor pool import</code>. Menu dispatch uses{" "}
+              then <code>vapor pool import</code>. Menu dispatch tiles panes in{" "}
               <a
                 href="https://www.superlogical.com/rex"
                 target="_blank"
@@ -116,8 +116,8 @@ export function DownloadPage() {
             <h3>2. Claude reset helper</h3>
             <p>
               Optional macOS plugin that clicks Claude&apos;s{" "}
-              <strong>Reset for free</strong> button inside an isolated WebKit
-              store:
+              <strong>Reset for free</strong> button inside a dedicated sign-in
+              window kept apart from your browser:
             </p>
             <pre
               className="sl-code-surface"

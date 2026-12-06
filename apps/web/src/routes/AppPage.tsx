@@ -56,13 +56,12 @@ export function AppPage() {
             <div className="hero-claim-col">
               <div className="eyebrow-quiet">macOS and iOS apps</div>
               <h1 className="hero-claim">
-                Dispatch and triage coding agents in one keystroke
+                Dispatch and unblock agents from Mac and iPhone
               </h1>
               <p className="hero-sub">
-                Press <code>⌘⇧V</code> to dispatch from the menu bar or{" "}
-                <code>⌘O</code> to triage every session in one window. Vapor
-                picks the subscription with the most headroom, tiles a Rex pane,
-                and syncs to iPhone over Cloud Relay.
+                Send tasks from the macOS menu bar, review active panes in one
+                desktop window, and get push alerts on iPhone when an agent
+                needs input.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -159,9 +158,10 @@ export function AppPage() {
             </p>
             <ul>
               <li>
-                Tasks route to deterministic Rex windows by topic (<code>ci</code>,{" "}
-                <code>ui</code>, <code>auth</code>, or <code>main</code>), up to
-                four panes per window in a 2×2 grid.
+                Groups related tasks automatically into Rex tabs by topic (
+                <code>ci</code>, <code>ui</code>, <code>auth</code>, or{" "}
+                <code>main</code>), tiling up to four panes per tab in a 2×2
+                grid.
               </li>
               <li>
                 Sessions waiting on a permission, an answer, or a sign-in appear
@@ -249,9 +249,9 @@ export function AppPage() {
                 >
                   Claude reset helper
                 </Link>{" "}
-                is installed. Sign in to claude.ai once per account in an
-                isolated WebKit profile so Vapor can click Claude&apos;s{" "}
-                <strong>Reset for free</strong> button on request.
+                is installed. Sign in to claude.ai once per account in a
+                dedicated sign-in window (WebKit) so Vapor can click
+                Claude&apos;s <strong>Reset for free</strong> button on request.
               </li>
               <li>
                 <strong>Pause Routing</strong> holds an account out of automatic
@@ -471,8 +471,8 @@ export function AppPage() {
             <Link to="/forum" className="sl-link">
               Vapor Forum
             </Link>{" "}
-            (design preview) extends this plugin architecture to native UI pages
-            and managed SQLite-to-D1 sync across Mac and iOS.
+            (design preview) extends plugins with native Mac and iOS tabs that
+            sync project threads and decisions across your devices.
           </p>
         </div>
       </section>

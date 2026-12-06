@@ -1,10 +1,12 @@
 import { BlogIndexView, BlogPostView } from "../../routes/BlogPage";
 import { POST_AGENT_BROWSERS } from "./post-agent-browsers";
 import { POST_REX_AND_VAPOR } from "./post-rex-and-vapor";
+import { POST_VAPOR_TRAIL } from "./post-vapor-trail";
 import { POST_VERIFICATION } from "./post-verification";
 import type { BlogPostDocument } from "./types";
 
 export const BLOG_POSTS: readonly BlogPostDocument[] = [
+  POST_VAPOR_TRAIL,
   POST_VERIFICATION,
   POST_REX_AND_VAPOR,
   POST_AGENT_BROWSERS,

@@ -195,7 +195,7 @@ const ECOSYSTEM_TOOLS: readonly EcosystemTool[] = [
     credentialPath:
       "API keys, GitHub Copilot, ChatGPT Plus/Pro, and local models (no official Claude Max consumer OAuth).",
     continuityModel:
-      "Switches model endpoints inside its own TUI rather than pooling flat-rate first-party Claude Code and Codex CLI seats.",
+      "Switches model endpoints inside its own TUI instead of pooling flat-rate first-party Claude Code and Codex CLI seats.",
     vaporRelation:
       "Orthogonal: teams choose Vapor when standardizing on unmodified vendor CLIs and pooled flat-rate subscriptions.",
   },
@@ -216,7 +216,7 @@ const ECOSYSTEM_TOOLS: readonly EcosystemTool[] = [
     continuityModel:
       "Streams approvals and turns to your phone or browser while keeping one login per spawned local agent process.",
     vaporRelation:
-      "Stays inside the local credential boundary; solves remote reachability rather than multi-subscription pooling.",
+      "Stays inside the local credential boundary; solves remote reachability instead of multi-subscription pooling.",
   },
   {
     id: "conductor",
@@ -308,7 +308,7 @@ const ECOSYSTEM_TOOLS: readonly EcosystemTool[] = [
     credentialPath:
       "LiteLLM and OpenRouter bill ToS-compliant per-token API keys; consumer OAuth token extraction faces account bans.",
     continuityModel:
-      "Routes HTTP requests across API keys at metered token rates rather than pooling flat-rate vendor CLI subscriptions.",
+      "Routes HTTP requests across API keys at metered token rates instead of pooling flat-rate vendor CLI subscriptions.",
     vaporRelation:
       "Vapor never proxies HTTP or extracts tokens; it rotates unmodified CLI processes at the local PTY boundary.",
   },
@@ -385,7 +385,7 @@ export function RexEcosystemMapFigure() {
       <div
         className="vb-controls"
         role="toolbar"
-        aria-label="Filter ecosystem map by architectural layer"
+        aria-label="Filter tool map by architectural layer"
       >
         {LAYER_FILTERS.map((chip) => (
           <button
@@ -754,7 +754,7 @@ export function RexEcosystemMapFigure() {
       </div>
 
       <figcaption className="vb-fig-cap">
-        Coordinates reflect architectural coupling rather than benchmark scores.
+        Coordinates reflect architectural coupling instead of benchmark scores.
         Tools left of x = 2.8 run unmodified vendor CLIs on your own machine with
         first-party keychains; tools above y = 7.0 pool multiple subscriptions and
         rotate live sessions inside the active pane.
@@ -813,7 +813,7 @@ export function RexHourglassStackFigure() {
             Figure 2 · Loose-coupling hourglass architecture
           </p>
           <h3 className="vb-fig-title">
-            One narrow PTY waist between optional surfaces, unmodified CLIs, and Rex
+            One narrow PTY waist between optional clients, unmodified CLIs, and Rex
           </h3>
           <p className="vb-fig-sub">
             Every component above and below PtySessionRunner is replaceable.
@@ -851,7 +851,7 @@ export function RexHourglassStackFigure() {
             viewBox="0 0 820 496"
             width="100%"
             role="img"
-            aria-label="Architectural diagram showing Vapor surfaces, vapord, PtySessionRunner, unmodified vendor CLIs, POSIX terminals, Superlogical Rex, and direct HTTPS OAuth paths"
+            aria-label="Architectural diagram showing Vapor client views, vapord, PtySessionRunner, unmodified vendor CLIs, POSIX terminals, Superlogical Rex, and direct HTTPS OAuth paths"
             style={{ display: "block", minWidth: "660px" }}
           >
             <rect
@@ -865,7 +865,7 @@ export function RexHourglassStackFigure() {
               strokeWidth="1"
             />
 
-            {/* Band 1: Optional Human Surfaces */}
+            {/* Band 1: Optional Client Views */}
             <g opacity={focus === "auth" ? 0.56 : 1}>
               <text
                 x="24"
@@ -875,7 +875,7 @@ export function RexHourglassStackFigure() {
                 fontWeight="700"
                 fill="#3f3f3c"
               >
-                OPTIONAL SURFACES
+                Optional client views
               </text>
 
               <rect
@@ -1125,7 +1125,7 @@ export function RexHourglassStackFigure() {
                 fontWeight="700"
                 fill="#9e3814"
               >
-                NARROW WAIST · PtySessionRunner + vapor-vt
+                Narrow waist · PtySessionRunner + vapor-vt
               </text>
               <text
                 x="108"
@@ -1217,7 +1217,7 @@ export function RexHourglassStackFigure() {
                 fontWeight="700"
                 fill="#245c4f"
               >
-                DIRECT VENDOR HTTPS
+                Direct vendor HTTPS
               </text>
               <text
                 x="626"
@@ -1550,11 +1550,11 @@ const SWAP_PHASES: readonly SwapPhase[] = [
     windowLabel: "0.18s → 0.56s",
     startS: 0.18,
     endS: 0.56,
-    title: "0600 handoff.json staged on disk while Child B boots off-screen",
+    title: "0600 handoff-<id>.json staged on disk while Child B boots off-screen",
     detail:
-      "Child A stays visible in Rex block b9 so the pane never flashes blank. Vapor captures TranscriptWatermark { path, inode, byte_len }, writes 20 structured turns plus an 80-line VT tail with mode 0600, and spawns Child B inside pending_pty at exact TermSize.",
+      "Child A stays visible in Rex block b9 so the pane never flashes blank. Vapor captures TranscriptWatermark { path, inode, byte_len }, writes 20 structured turns plus an 80-line VT tail with owner-only (0600) permissions, and spawns Child B inside pending_pty at exact TermSize.",
     invariant:
-      "handoff.json mode == 0o600; Child A remains attached to host_out",
+      "handoff-<id>.json mode == 0o600; Child A remains attached to host_out",
   },
   {
     id: "servo",

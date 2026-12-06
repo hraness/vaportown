@@ -62,7 +62,7 @@ try {
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(origin);
-  await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Keep coding agents running across every subscription" }).waitFor();
   const demo = page.locator(".ps-coastal-demo");
   await demo.getByRole("button", { name: "Sign in", exact: true }).click();
   await demo.getByRole("img", { name: /iPhone notification asking you to sign in/ }).waitFor();
@@ -72,7 +72,7 @@ try {
   // The CLI page: any terminal, accounts, two machines.
   await page.getByRole("link", { name: "Explore the CLI", exact: true }).first().click();
   await page.waitForURL("**/harness");
-  await page.getByRole("heading", { level: 1, name: /^Run vapor claude in the terminal you already use$/ }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Rotate rate-limited agents live in the same pane" }).waitFor();
   const start = page.getByRole("tab", { name: "Start an agent", exact: true });
   await start.focus();
   await page.keyboard.press("ArrowRight");
@@ -92,7 +92,7 @@ try {
   // The App page: real Mac + iOS screenshots, routing rules, a routing plugin.
   await page.getByRole("link", { name: "Explore the app", exact: true }).first().click();
   await page.waitForURL("**/app");
-  await page.getByRole("heading", { level: 1, name: "Dispatch and triage coding agents in one keystroke" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Dispatch and unblock agents from Mac and iPhone" }).waitFor();
   await roundedMenuBars(page);
   const shots = page.locator("img.ps-panel");
   assert.ok(await shots.count() >= 8, "The Mac app tour must show every screen of the menu.");
@@ -122,11 +122,11 @@ try {
   await checkpoint(page, "03-recovery.png");
   await page.getByRole("link", { name: "Back to Index", exact: true }).click();
   await page.waitForURL(`${origin}/`);
-  await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Keep coding agents running across every subscription" }).waitFor();
 
   // The browser page and the comparison page.
   await page.goto(`${origin}/browser`);
-  await page.getByRole("heading", { level: 1, name: "Share isolated web profiles across your coding agents" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Share one web sign-in across every coding agent" }).waitFor();
   const example = page.getByRole("region", { name: "Browser sign-in example" });
   const clickHandoff = (name) => example.getByRole("button", { name, exact: true }).click();
   await clickHandoff("Continue");
@@ -183,7 +183,7 @@ try {
   }
   assert.match(await workflow.getByRole("status").innerText(), /2 verified actions/);
   await page.goto(`${origin}/studio`);
-  await page.getByRole("heading", { level: 1, name: "Explore the Vapor suite and interactive icon system" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Every app, CLI, and instrument in Vapor" }).waitFor();
   await fits(page);
   const trail = page.locator("#trail");
   assert.equal(await trail.getByRole("link", { name: "Explore Trail" }).getAttribute("href"), "https://github.com/vaportown/vapor-trail");
@@ -195,10 +195,10 @@ try {
   await checkpoint(page, "studio-family.png");
   await page.getByRole("link", { name: "Preview Vapor Forum", exact: true }).first().click();
   await page.waitForURL("**/forum");
-  await page.getByRole("heading", { level: 1, name: "Coordinate parallel coding agents in local SQLite channels" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Claim tasks and share decisions across parallel agents" }).waitFor();
   await fits(page);
   await page.goto(`${origin}/compare`);
-  await page.getByRole("heading", { level: 1, name: "Compare Vapor with the tools you might use instead" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Where Vapor fits in your coding agent stack" }).waitFor();
   await page.getByRole("link", { name: "Compare Vapor Browser", exact: true }).click();
   await page.waitForURL("**/browser#compare");
   await fits(page);
@@ -206,14 +206,14 @@ try {
   // Phone.
   await page.setViewportSize({ width: 320, height: 760 });
   for (const [path, heading] of [
-    ["/", "Send coding agents a task from your menu bar"],
-    ["/harness", /^Run vapor claude in the terminal you already use$/],
-    ["/app", "Dispatch and triage coding agents in one keystroke"],
-    ["/studio", "Explore the Vapor suite and interactive icon system"],
-    ["/forum", "Coordinate parallel coding agents in local SQLite channels"],
-    ["/browser", "Share isolated web profiles across your coding agents"],
-    ["/compare", "Compare Vapor with the tools you might use instead"],
-    ["/download", "Install Vapor on macOS or Linux in one command"],
+    ["/", "Keep coding agents running across every subscription"],
+    ["/harness", "Rotate rate-limited agents live in the same pane"],
+    ["/app", "Dispatch and unblock agents from Mac and iPhone"],
+    ["/studio", "Every app, CLI, and instrument in Vapor"],
+    ["/forum", "Claim tasks and share decisions across parallel agents"],
+    ["/browser", "Share one web sign-in across every coding agent"],
+    ["/compare", "Where Vapor fits in your coding agent stack"],
+    ["/download", "Install Vapor and import your signed-in accounts"],
   ]) {
     await page.goto(`${origin}${path}`);
     await page.getByRole("heading", { level: 1, name: heading }).waitFor();

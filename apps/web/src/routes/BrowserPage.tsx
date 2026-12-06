@@ -67,14 +67,14 @@ export function BrowserPage() {
         <div className="panel-inner">
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">Isolated WebKit browser</div>
+              <div className="eyebrow-quiet">Agent browser for Mac</div>
               <h1 className="hero-claim">
-                Share isolated web profiles across your coding agents
+                Share one web sign-in across every coding agent
               </h1>
               <p className="hero-sub">
-                Sign in to a site once per named profile. Every agent across
-                every subscription reuses that session, hands you the window for
-                two-factor prompts, and stays apart from your personal Chrome.
+                Sign in once per named WebKit profile on your Mac. Claude Code,
+                Codex, and Antigravity reuse that session, hand you 2FA prompts,
+                and skip Chrome.
               </p>
               <div className="cta-row">
                 <a href="#install" className="btn btn-primary">
@@ -227,10 +227,10 @@ export function BrowserPage() {
               Persist named profiles and browse standalone
             </h2>
             <p className="section-lead">
-              One local daemon manages isolated <code>WKWebView</code> data
-              stores for your agents, and launching Vapor Browser from
-              Applications opens a standalone desktop browser in its own separate
-              data store.
+              Sign in once per named profile so concurrent agents share cookies
+              without profile-lock errors, while opening Vapor Browser from
+              Applications gives you a separate desktop browser in its own
+              isolated macOS data store (<code>WKWebsiteDataStore</code>).
             </p>
           </div>
 
@@ -299,12 +299,15 @@ export function BrowserPage() {
               out of reach.
             </p>
             <ul>
-              <li>Zero browser extensions and zero CDP remote-debugging ports.</li>
               <li>
-                Binds to <code>127.0.0.1:7846</code> by default and rejects
-                web-page requests carrying <code>Origin</code> or cross-site{" "}
-                <code>Sec-Fetch-Site</code> headers, as well as non-loopback{" "}
-                <code>Host</code> headers.
+                Zero browser extensions and zero Chrome remote-debugging ports.
+              </li>
+              <li>
+                Accepts commands only from local CLI and MCP tools on your Mac (
+                <code>127.0.0.1:7846</code>), blocking websites open in Safari
+                or Chrome from driving your signed-in profiles via{" "}
+                <code>Origin</code>, <code>Sec-Fetch-Site</code>, and{" "}
+                <code>Host</code> checks.
               </li>
               <li>
                 Inspect or close active tabs from Vapor.app; idle tabs close
@@ -355,12 +358,12 @@ export function BrowserPage() {
             </table>
           </div>
           <p className="ps-note">
-            Known engine limits: Vapor Browser runs on macOS{" "}
-            <code>WKWebView</code> (WebKit), so Chromium-only sites, Chrome
-            extensions, hardware WebAuthn security keys without an OTP fallback,
-            and Google sign-ins that block embedded web views are unsupported.
-            Linux hosts can connect to a Mac daemon over an SSH tunnel with{" "}
-            <code>--auth-token-file</code>.
+            Known engine limits: Vapor Browser uses macOS WebKit (
+            <code>WKWebView</code>), so Chromium-only sites, Chrome extensions,
+            physical USB/NFC security keys (WebAuthn) on sites without a
+            six-digit code fallback, and Google sign-ins that block embedded web
+            views are unsupported. Linux hosts can connect to a Mac daemon over
+            an SSH tunnel with <code>--auth-token-file</code>.
           </p>
         </div>
       </section>
@@ -371,7 +374,7 @@ export function BrowserPage() {
           <div className="eyebrow-quiet">CLI and MCP tools</div>
           <div className="section-head">
             <h2 className="section-title">
-              Guard clicks with epochs and replay saved workflows
+              Prevent misclicks on changing pages and replay saved workflows
             </h2>
             <p className="section-lead">
               All 18 page and workflow actions ship identically on the CLI and
@@ -390,8 +393,9 @@ export function BrowserPage() {
             <div className="sl-cli-list">
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Snapshots list interactive elements with short{" "}
-                  <code>@eN</code> identifiers and a monotonic page epoch.
+                  Snapshots label every clickable control (<code>@e1</code>,{" "}
+                  <code>@e2</code>) and stamp a page version number (
+                  <code>--epoch</code>).
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
@@ -405,8 +409,8 @@ export function BrowserPage() {
               </div>
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  DOM mutations advance the epoch, rejecting stale clicks before
-                  they hit a shifted button.
+                  Navigations and new snapshots bump that version number,
+                  rejecting outdated clicks before they hit the wrong button.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>

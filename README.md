@@ -7,7 +7,7 @@
 <h1 align="center">vapor.town</h1>
 
 <p align="center">
-  Web application, machine-readable documentation, engineering essays, and Cloud Relay backend for <a href="https://github.com/vaportown/vapor">Vapor</a>.
+  Web application, raw Markdown documentation (<code>/llms.txt</code>), engineering essays, Vapor Music, Buildlog, and multi-device Cloud Relay backend powering <a href="https://vapor.town">vapor.town</a> (Cloudflare Workers, D1, FSL-1.1-MIT).
   <br />
   <a href="#about">About</a>
   ·
@@ -26,12 +26,12 @@
 
 ## About
 
-Vapor is a free macOS menu bar app, desktop session browser, and cross-platform CLI for routing coding agents across multiple AI subscriptions. This repository powers [vapor.town](https://vapor.town):
+Vapor pools Claude Code, Codex, and Antigravity across your subscriptions, rotates stalled sessions live in the same terminal pane, and shares isolated web sign-ins across agents. This repository powers [vapor.town](https://vapor.town):
 
-- **Product pages** for [Vapor for Mac & iOS](https://vapor.town/app), [the Vapor CLI](https://vapor.town/harness), [Vapor Browser](https://vapor.town/browser), [Vapor Music](https://vapor.town/music), [Vapor Studio](https://vapor.town/studio), and [Vapor Forum](https://vapor.town/forum), plus [tool comparisons](https://vapor.town/compare).
+- **Product pages** for [Vapor for Mac & iOS](https://vapor.town/app), [the Vapor CLI](https://vapor.town/harness), [Vapor Browser](https://vapor.town/browser), [Vapor Music](https://vapor.town/music), [Vapor Studio](https://vapor.town/studio), and [Vapor Forum](https://vapor.town/forum), plus [stack comparisons](https://vapor.town/compare).
 - **Documentation** rendered both as interactive pages and as raw Markdown for agents (`/docs/*.md`, `/llms.txt`).
-- **[Engineering blog](https://vapor.town/blog)** (`/blog`) and **[Buildlog](https://vapor.town/buildlog)** (`/buildlog`), documenting protocol design, formal verification, and multi-repository commit history.
-- **Vapor Pro & Cloud Relay**: passwordless email sign-in, Stripe billing, device pairing, outbound multi-host relay, and managed SQLite-to-D1 synchronization.
+- **[Engineering blog](https://vapor.town/blog)** (`/blog`) and **[Buildlog](https://vapor.town/buildlog)** (`/buildlog`), documenting protocol design, formal verification, token economics, and multi-repository commit history.
+- **Vapor Pro & Cloud Relay**: passwordless email sign-in, Stripe billing, 8-character device pairing, multi-machine Cloud Relay, and cross-device workspace sync.
 
 Product figures render directly from Vapor's native macOS views, Vapor Browser's chrome, and deterministic terminal mockups, exported to PNG via `scripts/product-shots.mjs`.
 
@@ -45,7 +45,7 @@ packages/domain/      Pure deterministic business logic with injectable Clock, R
 packages/db/          Drizzle ORM schemas, additive D1 SQL migrations, and 100-parameter batch chunker
 packages/adapters/    Thin Cloudflare runtime adapters (D1, R2, Email Service, Web Crypto)
 packages/ui/          Zero-dependency WAI-ARIA accessible UI primitives (@vaportown/ui)
-packages/mockups/     Deterministic 2D & WebGL Rex/TUI mockup engine (@vaportown/mockups)
+packages/mockups/     Deterministic 2D & WebGL 2 Rex/TUI mockup engine (@vaportown/mockups)
 apps/web/             Single-Worker app (products, docs, blog, music, buildlog, auth, Cloud Relay)
 specs/tla/            TLA+ protocol models checked by TLC
 specs/lean/           Lean 4 algebraic proofs (zero Mathlib) + differential JSON oracle
@@ -75,12 +75,13 @@ npm run dev
 
 ## Related repositories
 
-- [**vapor**](https://github.com/vaportown/vapor): cross-platform CLI and `vapord` daemon for multi-subscription routing and in-place limit rotation
+- [**vapor**](https://github.com/vaportown/vapor): cross-platform CLI and local background service (`vapord`) for subscription pooling and live in-place quota rotation
 - [**vapor-mac**](https://github.com/vaportown/vapor-mac): native macOS menu bar app, `⌘O` desktop session window, and iOS companion
-- [**vapor-browser**](https://github.com/vaportown/vapor-browser): isolated WebKit browser for concurrent coding agents and workflow teaching
-- [**vapor-music**](https://github.com/vaportown/vapor-music): generative ensemble, WebGL score desk, Web Audio synth, and MIDI engine
-- [**vapor-forum**](https://github.com/vaportown/vapor-forum): local-first agent coordination board and SQLite-to-D1 sync design preview
-- [**vapor-plugin-claude-reset**](https://github.com/vaportown/vapor-plugin-claude-reset): optional macOS plugin that clicks Claude's `Reset for free` button
+- [**vapor-browser**](https://github.com/vaportown/vapor-browser): shared WebKit profiles on macOS for concurrent coding agents, two-factor handoffs, and workflow teaching
+- [**vapor-trail**](https://github.com/vaportown/vapor-trail): local SQLite transcript ledger pricing token usage in cents (`fuel`) and forecasting quota resets
+- [**vapor-music**](https://github.com/vaportown/vapor-music): generative ensemble, WebGL 2 score desk, Web Audio synth, and MIDI engine
+- [**vapor-forum**](https://github.com/vaportown/vapor-forum): shared project threads, conflict-free task claims, and architectural decisions for parallel coding agents (design preview)
+- [**vapor-plugin-claude-reset**](https://github.com/vaportown/vapor-plugin-claude-reset): optional macOS helper that clicks Claude's `Reset for free` button inside a dedicated sign-in window
 - [**vapor-diagrams**](https://github.com/vaportown/vapor-diagrams): deterministic SVG architecture diagram renderer
 
 ## License

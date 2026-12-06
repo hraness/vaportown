@@ -118,6 +118,7 @@ describe("Worker HTTP integration (D1 + docs + blog + auth)", () => {
       const llmsText = await llmsRes.text();
       assert.ok(llmsText.includes("# VAPOR.TOWN"));
       assert.ok(llmsText.includes("## Engineering Blog"));
+      assert.ok(llmsText.includes("https://vapor.town/blog/measuring-ai-subscription-subsidies.md"));
       assert.ok(llmsText.includes("https://vapor.town/blog/formal-verification-and-testing.md"));
       assert.ok(llmsText.includes("https://vapor.town/blog/rex-and-the-layer-above-the-harness.md"));
       assert.ok(llmsText.includes("https://vapor.town/blog/agent-browsers-and-vapor-browser.md"));
@@ -135,6 +136,7 @@ describe("Worker HTTP integration (D1 + docs + blog + auth)", () => {
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/docs/vapor-browser</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/docs/rex-task-dispatch</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/measuring-ai-subscription-subsidies</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/formal-verification-and-testing</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/rex-and-the-layer-above-the-harness</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/agent-browsers-and-vapor-browser</loc>"));
@@ -152,7 +154,14 @@ describe("Worker HTTP integration (D1 + docs + blog + auth)", () => {
       );
       assert.equal(blogMdRes.status, 200);
       assert.match(blogMdRes.headers.get("content-type") ?? "", /text\/markdown/);
-      assert.ok((await blogMdRes.text()).includes("# Formal verification and testing"));
+      assert.ok((await blogMdRes.text()).includes("# How we verify seven agent commits an hour in 40 seconds of CI"));
+
+      const trailMdRes = await worker.fetch(
+        new Request("https://vapor.town/blog/measuring-ai-subscription-subsidies.md"),
+        env,
+      );
+      assert.equal(trailMdRes.status, 200);
+      assert.ok((await trailMdRes.text()).includes("# How to measure your own AI coding subscription subsidy"));
 
       const blogRssRes = await worker.fetch(new Request("https://vapor.town/blog/rss.xml"), env);
       assert.equal(blogRssRes.status, 200);

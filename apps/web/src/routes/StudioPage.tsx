@@ -87,7 +87,7 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
     status: "Shipping",
     tone: "live",
     summary:
-      "Live generative chamber, city-pop, and electronic ensemble with a 3D WebGL piano roll, ambient field audio, signed score links, and MIDI export.",
+      "Live generative chamber, city-pop, and electronic ensemble with a 3D WebGL 2 piano roll, ambient field audio, signed score links, and MIDI export.",
     externalPath: "/music",
     cta: "Open Vapor Music",
     repo: REPOS.music,
@@ -99,7 +99,7 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
     status: "Design preview",
     tone: "preview",
     summary:
-      "Local-first coordination board for coding agents: project channels, conflict-free task claims, peer questions, kept decisions, and D1 sync.",
+      "Shared project channels, conflict-free task claims, peer questions, and saved decisions offline on your machine, synced across devices with Vapor Pro.",
     to: "/forum",
     cta: "Preview Vapor Forum",
     repo: REPOS.forum,
@@ -107,22 +107,23 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
   {
     id: "trail",
     name: "Vapor Trail",
-    surface: "Local CLI · SQLite · JSONL",
+    surface: "Python 3.9+ CLI · local SQLite",
     status: "Open source",
     tone: "live",
-    summary: "Measure the fuel, time, and tools behind a request, then forecast how much work fits before an account resets.",
+    summary:
+      "Index local Claude Code, Codex, and Antigravity transcripts into SQLite, price token usage in cents (fuel), and forecast how much work fits before quotas reset.",
     to: "/buildlog",
     cta: "Read the Buildlog",
-    repo: "https://github.com/vaportown/vapor-trail",
+    repo: REPOS.trail,
   },
   {
     id: "note",
     name: "Vapor Note",
-    surface: "macOS · iOS · local SQLite + D1 sync",
+    surface: "macOS · iOS · cross-device sync",
     status: "Concept",
     tone: "planned",
     summary:
-      "Local-first notes, meeting transcripts, and agent-searchable project context stored in SQLite and synced across devices with Vapor Pro.",
+      "Local-first notes, meeting transcripts, and agent-searchable project context stored offline on your device and synced across machines with Vapor Pro.",
   },
 ];
 
@@ -160,12 +161,12 @@ export function StudioPage() {
           <div style={{ marginTop: 8, paddingBottom: 24, maxWidth: "78ch" }}>
             <div className="eyebrow-quiet">Vapor Studio</div>
             <h1 className="hero-claim">
-              Explore the Vapor suite and interactive icon system
+              Every app, CLI, and instrument in Vapor
             </h1>
             <p className="hero-sub">
-              Browse every tool in Vapor alongside the Fresnel Euler-spiral
-              marks, product icons, and switchable app-icon finishes built for
-              macOS, Linux, iOS, and the web.
+              Browse the macOS and iOS apps, terminal router, agent browser,
+              usage ledger, generative music desk, and procedural icon geometry
+              in one place.
             </p>
             <div className="cta-row">
               <a href="#suite" className="btn btn-primary">
@@ -320,11 +321,12 @@ export function StudioPage() {
           <div className="eyebrow-quiet">Product icons</div>
           <div className="section-head">
             <h2 className="section-title">
-              Build every icon from the shared Fresnel curve
+              Build every product icon from one shared spiral curve
             </h2>
             <p className="section-lead">
-              Each product icon adapts the shared three-wisp Euler spiral in SVG
-              so geometry and runtime rendering stay aligned.
+              Each product icon adapts the shared three-wisp curve (a Fresnel
+              Euler spiral) in SVG so mark geometry and live rendering stay
+              aligned.
             </p>
           </div>
 
@@ -409,10 +411,24 @@ export function StudioPage() {
                   <div className="studio-squircle studio-squircle-xs"><PrintIcon name="trail" size={26} /></div>
                 </div>
               </div>
-              <div><div className="studio-meta"><span>Vapor Trail · SVG</span></div>
-                <h3>Twin wisps</h3><p>Two inward-leaning wisps trace the path from a request to its result.</p>
+              <div>
+                <div className="studio-meta">
+                  <span>Vapor Trail · SVG</span>
+                  <span className="studio-tag" data-tone="live">
+                    Twin wisps
+                  </span>
+                </div>
+                <h3>Twin wisps</h3>
+                <p>
+                  Two inward-leaning wisps trace local transcripts from prompt to
+                  priced fuel and remaining quota runway.
+                </p>
               </div>
-              <div className="cta-row"><a className="btn" href="https://github.com/vaportown/vapor-trail">Explore Trail</a></div>
+              <div className="cta-row">
+                <a className="btn" href={REPOS.trail}>
+                  Explore Trail
+                </a>
+              </div>
             </article>
 
             {/* Vapor Forum */}

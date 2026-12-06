@@ -15,6 +15,7 @@ export const REPOS = {
   browser: "https://github.com/vaportown/vapor-browser",
   music: "https://github.com/vaportown/vapor-music",
   forum: "https://github.com/vaportown/vapor-forum",
+  trail: "https://github.com/vaportown/vapor-trail",
   reset: "https://github.com/vaportown/vapor-plugin-claude-reset",
   diagrams: "https://github.com/vaportown/vapor-diagrams",
 } as const;

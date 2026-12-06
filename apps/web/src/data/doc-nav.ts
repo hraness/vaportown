@@ -6,9 +6,9 @@ export const SITE_META: SiteMeta = {
   url: "https://vapor.town",
   repoUrl: "https://github.com/vaportown/vapor",
   tagline:
-    "Send coding agents a task from your menu bar. Keep working when a subscription hits its limit.",
+    "Pool AI subscriptions, rotate stalled agents in place, and share web sign-ins",
   description:
-    "Vapor is a free macOS menu bar app, desktop session browser, and cross-platform CLI for Claude Code, Codex, and Antigravity. It launches each agent on your least-used subscription, rotates in the same terminal pane at a limit, claims banked resets, and isolates agent web profiles.",
+    "Vapor pools Claude Code, Codex, and Antigravity across your subscriptions, rotates live in the same terminal pane at quota limits, and isolates agent browsing.",
   licenseLabel: "FSL-1.1-MIT",
 };
 
@@ -67,7 +67,7 @@ export const DOC_NAV_ITEMS: readonly DocNavItem[] = [
     "Vapor Browser",
     "Overview",
     "Vapor Browser",
-    "Isolated WebKit profiles for your agents, human two-factor handoffs, workflow teaching, and standalone browsing.",
+    "Share one web sign-in per profile across coding agents, hand off 2FA in a native window, replay workflows, and browse standalone.",
   ),
   item(
     "in-place-rotation",
@@ -95,7 +95,7 @@ export const DOC_NAV_ITEMS: readonly DocNavItem[] = [
     "Accounts & local service",
     "Operations",
     "Accounts and the local service",
-    "Manage subscriptions with vapord, inspect vendor usage probes, and tunnel pools across two hosts.",
+    "Manage subscriptions with Vapor's local background service (vapord), inspect usage probes, and share pools across two hosts.",
   ),
   item(
     "plugins",
@@ -109,7 +109,7 @@ export const DOC_NAV_ITEMS: readonly DocNavItem[] = [
     "Cloud Relay & iOS (Pro)",
     "Operations",
     "Multi-machine Cloud Relay and Vapor for iOS",
-    "Link Macs, Linux hosts, and iPhone over outbound Cloud Relay with managed SQLite-to-D1 sync.",
+    "Link Macs, Linux hosts, and iPhone over Cloud Relay to monitor pools, unblock sessions, and sync state across devices.",
   ),
   item(
     "faq",
