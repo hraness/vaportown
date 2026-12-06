@@ -136,3 +136,36 @@ select { padding: 0 8px; border-radius: 8px; }
 }
 @media (max-height: 420px) { .legend { display: none; } .product-bar, .product-bar a { min-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch input::after { transition: none; } }
+
+.title-line, .piece-meta { display: flex; align-items: center; gap: 9px; }
+.title-line { min-width: 0; }
+.title-line h1 { font-size: clamp(18px, 2vw, 28px); }
+#rename { flex: none; padding: 0 2px; min-height: 24px; background: none; border: 0; border-radius: 2px; color: var(--ink-light-muted); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+#rename:hover { color: var(--ink-light); }
+.piece-meta { flex-wrap: wrap; margin-top: 3px; gap: 2px 10px; color: var(--ink-light-muted); }
+#recipe { color: var(--ink-light); }
+#recipe:empty { display: none; }
+
+.hud.bottom { padding-top: 20px; background: linear-gradient(transparent, #121212f0 24%, var(--black) 70%); }
+.transport-caption { display: flex; align-items: baseline; gap: 12px; min-height: 24px; }
+#now { flex: none; }
+#next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+#reroll { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--rule-on-dark); }
+#reroll label { display: grid; gap: 4px; color: var(--ink-light-muted); font-size: 11px; }
+#reroll select { min-width: 124px; min-height: 34px; color: var(--ink-light); background: var(--dark); }
+#reroll button { min-height: 34px; }
+#status { z-index: 4; bottom: 155px; }
+@media (max-width: 720px) {
+  .title { width: 100%; }
+  .hud.top { gap: 6px; }
+  .title-line h1 { font-size: 19px; }
+  .actions { gap: 4px; }
+  .actions button, .actions .switch { font-size: 11px; padding: 0 8px; }
+  .legend { bottom: calc(149px + env(safe-area-inset-bottom, 0px)); }
+  .transport-caption { min-height: 23px; }
+  #reroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; }
+  #reroll select { width: 100%; min-width: 0; padding: 0 3px; }
+  #reroll label { font-size: 10px; }
+  #reroll button { padding: 0 9px; font-size: 11px; }
+  #status { top: auto; bottom: 180px; }
+}

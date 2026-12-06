@@ -3,6 +3,8 @@
 import {check, generate, surprise, evolve, styles, styleNames, formatTrack, trackMidi, render, encodeWav, describeSound, describeBuses, sceneChanges} from '../index.mjs';
 import {createPlayback} from '../audio/play.mjs';
 import {createRoll, cssColour} from './roll.mjs';
+import {createLibrary} from './library.mjs';
+import {createLiveScore} from './live.mjs';
 import {scoreFromAddress, asLines, asScore} from './text.mjs';
 
 const $ = id => document.getElementById(id), canvas = $('field');
@@ -14,7 +16,7 @@ const store = {
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const say = message => { $('status').textContent = message; clearTimeout(say.timer); say.timer = setTimeout(() => { $('status').textContent = ''; }, 4200); };
 
-let shownSection = -1;
+let shownSection = -1, lastTime = 0, mix = '', live, library, restartTimer;
 let roll, playback, text = '', track = null, performance_ = null, sound = [], changes = [], sounding = [], focus = null, growing = null, grownAt = Infinity, disposed = false, silent = false, raf = 0;
 
 /** Take a checked score as the current one and work out what a listener is told about it. */
@@ -27,26 +29,64 @@ function adopt(result, score) {
   shownSection = -1;
 }
 
-function fresh(style, cross) {
-  const seed = randomSeed();
-  return generate(style ? {style, with: cross || undefined, seed} : surprise(seed));
+// The musical text travels in the path. The optional recipe travels in the query
+// so a shared or renamed generation can be explored with the same ingredients.
+function readMix(value) {
+  const names = (value || '').split('.');
+  return names.length <= 2 && names.every(name => styleNames.includes(name)) ? names.join('.') : '';
+}
+const mixLabel = value => value ? value.split('.').map(name => styles[name].name).join(' × ') : '';
+const mixFromLabel = label => readMix((label || '').split(' × ').map(part => styleNames.find(name => styles[name].name === part)).join('.'));
+function fresh({initial = false, play = false, push = false} = {}) {
+  const seed = randomSeed(), picked = surprise(seed);
+  let style = initial ? picked.style : $('style').value;
+  const cross = initial ? picked.with : $('cross').value;
+  if (!style) {
+    style = picked.style;
+    if (style === cross) {
+      const others = styleNames.filter(name => name !== cross);
+      style = others[seed % others.length];
+    }
+  }
+  const recipe = [style, cross && style !== cross && cross].filter(Boolean).join('.');
+  const opened = open(generate({style, with: cross || undefined, seed}), {recipe, play, push, syncControls: initial});
+  if (opened) live.generated(track, performance_, mixLabel(recipe));
+  return opened;
 }
 function address(next, push = false) {
-  const url = root + next;
-  if (location.pathname + location.hash !== url) history[push ? 'pushState' : 'replaceState'](null, '', url);
+  const url = new URL(root + next, location.origin);
+  if (mix) url.searchParams.set('mix', mix);
+  if (location.href !== url.href) history[push ? 'pushState' : 'replaceState'](null, '', url.href);
+}
+function showTitle() {
+  const title = track.title || 'Untitled';
+  document.title = title + ' · Vapor Music';
+  $('title').textContent = title;
 }
 
 /** Load a score: read it, draw it, hand it to the audio. Returns false (and says why) if it is not a score. */
-function open(next, {push = false, play = false} = {}) {
+function open(next, {push = false, play = false, recipe = '', syncControls = true} = {}) {
   let result;
   try { result = check(next); } catch (error) { say(error.message); return false; }
   // A clean score is kept in its plainest spelling. One with something wrong is kept as it was written, so nothing typed is lost.
   adopt(result, result.warnings.length ? next : formatTrack(result.track));
-  grownAt = Infinity; growing = null; focus = null;
+  clearTimeout(restartTimer);
+  grownAt = Infinity; growing = null; focus = null; lastTime = 0;
+  live.clearWrite();
+  delete canvas.dataset.chosen;
+  delete canvas.dataset.grown;
+  mix = readMix(recipe);
+  const label = library.select(text, track, performance_, mixLabel(mix));
+  mix ||= mixFromLabel(label);
+  $('recipe').textContent = mixLabel(mix);
+  if (syncControls) {
+    const [style = '', cross = ''] = mix.split('.');
+    $('style').value = style; $('cross').value = cross;
+  }
   address(text, push);
   roll.show(performance_); roll.focus(null);
-  document.title = (track.title || 'Untitled') + ' · Vapor Music';
-  $('title').textContent = track.title || 'Untitled';
+  live.load(performance_, roll.colours().map(cssColour));
+  showTitle();
   const first = performance_.sections[0];
   const buses = describeBuses(track);
   $('meta').textContent = [Math.round(track.tempo) + ' bpm', first?.keyLabel, track.by && 'by ' + track.by].filter(Boolean).join(' · ');
@@ -139,7 +179,6 @@ function setAuto(on, remember = true) {
 }
 /** Ask the browser's own language model, when it has one, which way the music should go. */
 // Who chose the scene autoplay wrote last: the browser's own language model when it has one and answers in time, otherwise the engine.
-let chosenBy = 'engine';
 async function chooser(options, context) {
   const api = globalThis.LanguageModel;
   if (!api?.availability || await api.availability() !== 'available') throw new Error('no model');
@@ -150,7 +189,6 @@ async function chooser(options, context) {
     const answer = await Promise.race([session.prompt(prompt), new Promise((_, reject) => setTimeout(reject, 2500, new Error('slow')))]);
     const picked = Number(String(answer).match(/\d+/)?.[0]) - 1;
     if (!(picked >= 0 && picked < options.length)) throw new Error('no answer');
-    chosenBy = 'model';
     return picked;
   } finally { session.destroy?.(); }
 }
@@ -160,13 +198,17 @@ function seamOf({sections, seconds}) {
   return sections.length > 1 && (last.into ?? '').split('.').includes('fade') ? last.start : seconds;
 }
 /** Take one more scene into the score and onto the roll. The caller tells the audio. */
-function take(step, seam) {
+function take(step, seam, chosenBy, candidates) {
+  const cleanEditor = $('text').value === asLines(text);
   adopt(check(step.text), step.text);
   grownAt = Math.min(grownAt, seam);
   roll.show(performance_, {bornFrom: seam - .01, clock: globalThis.performance.now() / 1000});
   roll.focus(focus);
+  live.load(performance_, roll.colours().map(cssColour));
+  live.wrote(step, chosenBy, candidates);
+  library.revise(text, track, performance_);
   address(text); drawTimeline();
-  if (!$('editor').hidden && document.activeElement !== $('text')) $('text').value = asLines(text);
+  if (!$('editor').hidden && cleanEditor) $('text').value = asLines(text);
   fit();
   canvas.dataset.score = text; canvas.dataset.scenes = String(performance_.sections.length); canvas.dataset.grown = step.scene; canvas.dataset.chosen = chosenBy;
   say((chosenBy === 'model' ? 'This browser\u2019s model chose ' : 'Autoplay wrote ') + step.scene + ': ' + step.about);
@@ -181,10 +223,16 @@ async function grow(now) {
   const job = {}, from = text;
   growing = job;
   try {
-    chosenBy = 'engine';
-    const step = await evolve(from, {seed: randomSeed(), choose: globalThis.LanguageModel ? chooser : null});
+    let chosenBy = 'engine', candidates;
+    const choose = async (options, context) => {
+      candidates = options;
+      const selected = await chooser(options, context);
+      chosenBy = 'model';
+      return selected;
+    };
+    const step = await evolve(from, {seed: randomSeed(), choose: globalThis.LanguageModel ? choose : null});
     if (disposed || growing !== job || text !== from || !$('autoplay').checked || step.text.length > budget + 400 || !playback.playing || playback.time > seam - .8) return;
-    take(step, seam);
+    take(step, seam, chosenBy, candidates);
     playback.text = text; playback.extend(text);
   } catch (error) { console.warn(error); } finally { if (growing === job) growing = null; }
 }
@@ -201,7 +249,7 @@ async function growFrom(at) {
   try {
     const step = await evolve(from, {seed: randomSeed()});
     if (disposed || growing !== job || text !== from || !$('autoplay').checked) return false;
-    take(step, seam);
+    take(step, seam, 'engine');
     return true;
   } catch (error) { console.warn(error); return false; } finally { if (growing === job) growing = null; }
 }
@@ -220,6 +268,9 @@ function frame() {
   if (silent || !sections.length) return;
   let i = sections.findIndex(sec => now < sec.end);
   if (i < 0) i = sections.length - 1;
+  live.paint(now, i, playback.playing, focus);
+  if (playback.playing && now > lastTime) library.heard();
+  lastTime = now;
   const sec = sections[i], chord = sec.chords.find(c => now < c.end) ?? sec.chords.at(-1);
   if (i !== shownSection || chord?.name !== shownChord) {
     shownSection = i; shownChord = chord?.name;
@@ -243,15 +294,18 @@ function frame() {
 
 // ---- controls
 async function toggle() {
+  clearTimeout(restartTimer);
   if (silent) { editor(true); say('Nothing plays yet. The notes below say why'); return; }
   if (playback.playing) return playback.pause();
   const at = playback.ended ? 0 : playback.time;
   if (await growFrom(at)) { playback.text = text; playback.load(text, at); }
   await playback.play();
 }
-function newPiece() { open(fresh($('style').value, $('cross').value), {push: true, play: playback.playing}); }
+function newPiece() {
+  if (fresh({push: true, play: true})) say('Playing ' + track.title + ' · ' + mixLabel(mix));
+}
 async function copy() {
-  try { await navigator.clipboard.writeText(location.origin + root + text); say('Link copied'); }
+  try { await navigator.clipboard.writeText(location.href); say('Link copied'); }
   catch { say('Copy the address from the address bar'); }
 }
 function save(name, bytes, type) {
@@ -262,6 +316,9 @@ const fileName = () => (track.title || 'vapor-music').replace(/[^A-Za-z0-9]+/g, 
 /** Tell the roll which of its edges are covered, so the stage sits in what is left. */
 function fit() {
   const box = canvas.getBoundingClientRect(), phone = innerWidth <= 720, legend = $('parts').getBoundingClientRect();
+  const header = document.querySelector('.hud.top');
+  const top = Math.max(...Array.from(header.children, child => child.getBoundingClientRect().bottom)) - box.top + 10;
+  canvas.parentElement.style.setProperty('--live-top', Math.ceil(top) + 'px');
   roll.inset({
     left: phone ? 0 : Math.round(legend.right - box.left + 14),
     right: phone || $('editor').hidden ? 0 : Math.round($('editor').getBoundingClientRect().width),
@@ -271,39 +328,65 @@ function fit() {
 function editor(show) {
   $('editor').hidden = !show; $('edit').setAttribute('aria-expanded', String(show));
   if (show) { $('text').value = asLines(text); $('text').focus(); }
+  else $('edit').focus();
   fit();
 }
 
 function start() {
   roll = createRoll(canvas);
+  live = createLiveScore($('live-score'));
+  library = createLibrary({
+    onReplay: (score, label) => open(score, {push: true, play: true, recipe: mixFromLabel(label)}),
+    onRename: (score, title) => {
+      const oldHeader = asLines(text).split('\n', 1)[0];
+      text = score; track.title = title; growing = null;
+      if (!silent) playback.text = score;
+      if (!$('editor').hidden && $('text').value.split('\n', 1)[0] === oldHeader) {
+        $('text').value = $('text').value.replace(/^[^\n]*/, () => score.split('/', 1)[0]);
+      }
+      canvas.dataset.score = score;
+      address(score, true); showTitle();
+      say('Renamed to ' + title);
+    }
+  });
   const worker = new Worker(new URL('../audio/worker.mjs', import.meta.url), {type: 'module'});
   playback = createPlayback({
     worker,
     onError: error => say(error.message),
     onEnd: () => {
       // Autoplay never leaves silence: when a piece has ended it starts another.
-      if ($('autoplay').checked) setTimeout(() => { if (!disposed && !playback.playing) open(fresh(), {push: true, play: true}); }, 1400);
+      if ($('autoplay').checked) restartTimer = setTimeout(() => {
+        if (!disposed && playback.ended && $('autoplay').checked) fresh({initial: true, push: true, play: true});
+      }, 1400);
     }
   });
   for (const select of [$('style'), $('cross')]) {
-    select.append(new Option(select.id === 'style' ? 'anything' : 'nothing', ''));
+    select.append(new Option(select.id === 'style' ? 'Surprise me' : 'Match rhythm', ''));
     for (const name of styleNames) select.append(new Option(styles[name].name ?? name, name));
   }
   globalThis.vaporMusic = {playback, roll, get text() { return text; }};      // for the console and for tests
   setAuto(store.auto, false);
-  new ResizeObserver(fit).observe(document.body);
+  const resize = new ResizeObserver(fit);
+  for (const element of [document.body, document.querySelector('.hud.top'), document.querySelector('.hud.bottom')]) resize.observe(element);
   const given = scoreFromAddress(location.pathname, location.hash);
-  if (!(given && open(given))) open(fresh());
+  const addressMix = () => readMix(new URLSearchParams(location.search).get('mix'));
+  if (!(given && open(given, {recipe: addressMix()}))) fresh({initial: true});
   $('loading-score')?.remove();
   canvas.dataset.graphics = 'ready';
 
   $('play').onclick = toggle;
-  $('newscore').onclick = newPiece;
+  $('reroll').onsubmit = event => { event.preventDefault(); newPiece(); };
   $('autoplay').onchange = event => { setAuto(event.target.checked); say(event.target.checked ? 'Autoplay on: the music keeps composing' : 'Autoplay off: the piece ends where it is written to'); };
   $('share').onclick = copy; $('copytext').onclick = copy;
   $('edit').onclick = () => editor($('editor').hidden);
   $('close').onclick = () => editor(false);
-  $('apply').onclick = () => { if (open(asScore($('text').value), {push: true, play: true})) { $('text').value = asLines(text); say('Playing your score'); } };
+  $('apply').onclick = () => {
+    const before = text;
+    if (open(asScore($('text').value), {push: true, play: true, recipe: mix})) {
+      live.edited(before, text);
+      if (!silent) say('Playing your score');
+    }
+  };
   $('text').oninput = () => { try { showWarnings(check(asScore($('text').value)).warnings); } catch (error) { showWarnings([error.message]); } };
   $('wav').onclick = () => { say('Rendering…'); setTimeout(() => { const mix = render(text); save(fileName() + '.wav', encodeWav(mix.left, mix.right, mix.rate), 'audio/wav'); say('Saved'); }, 30); };
   $('midi').onclick = () => save(fileName() + '.mid', trackMidi(performance_), 'audio/midi');
@@ -313,21 +396,21 @@ function start() {
     if (event.key.startsWith('Arrow') && performance_.sections[i]) { seek(performance_.sections[i].start); event.preventDefault(); }
   };
   addEventListener('keydown', event => {
-    if (event.target.closest?.('textarea, input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === ' ') { toggle(); event.preventDefault(); }
+    if (document.querySelector('dialog[open]') || event.target.closest?.('textarea, input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === ' ' && !event.target.closest?.('button, a, summary, label')) { toggle(); event.preventDefault(); }
     else if (event.key === 'n') newPiece();
     else if (event.key === 'a') { setAuto(!$('autoplay').checked); }
     else if (event.key === 'e') { editor($('editor').hidden); event.preventDefault(); }
     else if (event.key === 'Escape') editor(false);
     else if (event.key === 'Home') roll.home();
   });
-  addEventListener('popstate', () => { const score = scoreFromAddress(location.pathname, location.hash); if (score && score !== text) open(score); });
+  addEventListener('popstate', () => { const score = scoreFromAddress(location.pathname, location.hash); if (score && (score !== text || addressMix() !== mix)) open(score, {recipe: addressMix()}); });
   let drag = null;
   canvas.onpointerdown = event => { drag = [event.clientX, event.clientY]; canvas.setPointerCapture(event.pointerId); };
   canvas.onpointermove = event => { if (!drag) return; roll.turn((event.clientX - drag[0]) * -.004, (event.clientY - drag[1]) * .006); drag = [event.clientX, event.clientY]; };
   canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
   canvas.ondblclick = () => roll.home();
-  addEventListener('pagehide', event => { if (!event.persisted) { disposed = true; cancelAnimationFrame(raf); playback.dispose(); roll.dispose(); } });
+  addEventListener('pagehide', event => { if (!event.persisted) { disposed = true; resize.disconnect(); clearTimeout(restartTimer); cancelAnimationFrame(raf); playback.dispose(); roll.dispose(); } });
   frame();
 }
 

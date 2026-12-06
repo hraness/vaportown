@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const pw = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-core');
+const {resolvePinnedBrowserPath, pinnedChromiumLaunchOptions} = require('./buildlog-browser.cjs');
 
 const base = (process.env.VAPOR_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
 const output = process.env.RA_WALK_DIR;
@@ -109,11 +110,13 @@ async function ahead(page) {
 }
 
 async function run() {
-  const executablePath = pw.chromium.executablePath();
-  assert.ok(!/Google Chrome\.app/.test(executablePath), 'The journey runs the pinned browser, never the installed Chrome');
+  const manifest = JSON.parse(await fs.readFile(path.join(path.dirname(require.resolve('playwright-core/package.json')), 'browsers.json'), 'utf8'));
+  const chromium = manifest.browsers.find(entry => entry.name === 'chromium');
+  const executablePath = await resolvePinnedBrowserPath(pw.chromium.executablePath(), [chromium.revision, ...Object.values(chromium.revisionOverrides || {})]);
+  const launch = pinnedChromiumLaunchOptions();
   const browser = await pw.chromium.launch({
-    executablePath,
-    args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-features=PaintHolding,MacAppCodeSignClone',
+    ...launch, executablePath,
+    args: [...launch.args, '--autoplay-policy=no-user-gesture-required',
       ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--use-angle=metal'])],
   });
   console.log(JSON.stringify({browser: browser.version(), executablePath, software}));
@@ -134,10 +137,17 @@ async function run() {
     page.on('pageerror', error => { exceptions.push(error.message); console.error(error.message); });
 
     // 1. Music from the site's navigation: a new piece, written here, with its link in the address bar.
-    await page.goto(base);
-    await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Music', exact: true}).click();
+    await page.goto(base + '/studio');
+    const musicLink = page.locator('a[href="/music"]').filter({hasText: 'Open Vapor Music'}).first();
+    try { await musicLink.click({timeout: 15000}); }
+    catch (error) {
+      throw new Error('Studio entry unavailable: ' + (await page.locator('body').innerText()).slice(0, 500), {cause: error});
+    }
     await ready(page);
     await page.waitForURL(url => url.pathname.startsWith('/music/v19.'));
+    await tap(page, 'history');
+    assert.equal(await page.locator('#heard-tracks li').count(), 0, 'Simply opening a piece is not a listen');
+    await tap(page, 'close-history');
     const first = await score(page);
     assert.equal(await field(page, 'score'), first, 'The address is the score');
     assert.ok(Number(await field(page, 'notes')) > 20);
@@ -148,6 +158,11 @@ async function run() {
     await page.waitForSelector('#field[data-playing="true"]');
     const peak = await sounding(page);
     await until(page, 2.5);
+    await page.locator('#live-score[data-playing="true"] .live-line').first().waitFor();
+    const meter = await page.locator('.live-meter').innerText();
+    await page.waitForFunction(before => document.querySelector('.live-meter').textContent !== before, meter);
+    await page.locator('.live-sounding .live-heard').first().waitFor();
+    assert.ok(await page.locator('.live-code mark').count() > 0);
     const colours = await drawn(page);
     // Every part that is sounding says so, and names the effects on it.
     assert.ok(await page.locator('#parts button:not(.resting)').count() >= 1);
@@ -161,9 +176,52 @@ async function run() {
     assert.equal(await page.locator('#parts button[aria-pressed="true"]').count(), 0);
     await tap(page, 'play');
     await page.waitForSelector('#field[data-playing="false"]');
-    const paused = await time(page);
+    const paused = await time(page), pausedMeter = await page.locator('.live-meter').innerText();
     await page.waitForTimeout(400);
     assert.equal(await time(page), paused, 'Pause holds the clock');
+    assert.equal(await page.locator('.live-meter').innerText(), pausedMeter, 'The notation holds with the music');
+
+    // Change the recipe on the desk, audition a generation and keep it under a new name.
+    await page.locator('#style').selectOption('lofi');
+    await page.locator('#cross').selectOption('citypop');
+    assert.equal(await score(page), first, 'Choosing the next recipe leaves the current score in place');
+    await tap(page, 'newscore');
+    await page.waitForSelector('#field[data-playing="true"]');
+    await until(page, 1);
+    const mix = await score(page);
+    assert.match(await page.locator('.live-write summary').innerText(), /Engine wrote Lo-fi × City pop/);
+    assert.notEqual(mix, first);
+    assert.match(mix, /drums:klofi/);
+    assert.match(mix, /lead:(glide|sax|saw|voice)/);
+    assert.equal(await page.locator('#recipe').textContent(), 'Lo-fi × City pop');
+    assert.equal(new URL(page.url()).searchParams.get('mix'), 'lofi.citypop');
+    await tap(page, 'rename');
+    await page.locator('#piece-name').fill('Midnight cassette');
+    const clockBeforeRename = await time(page);
+    await tap(page, 'save-name');
+    await page.waitForURL(url => url.pathname.startsWith('/music/v19.Midnight-cassette/'));
+    assert.ok(await time(page) >= clockBeforeRename, 'Naming a piece preserves the playhead');
+    const named = page.url();
+    assert.equal((await score(page)).split('/').slice(1).join('/'), mix.split('/').slice(1).join('/'));
+    await tap(page, 'share');
+    await page.waitForFunction(() => document.getElementById('status').textContent === 'Link copied');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), named);
+    await page.reload();
+    await ready(page);
+    assert.equal(await page.locator('#cross').inputValue(), 'citypop');
+    await tap(page, 'history');
+    assert.equal(await page.locator('#heard-tracks li').count(), 2);
+    assert.match(await page.locator('#heard-tracks li').first().innerText(), /Midnight cassette[\s\S]*Lo-fi × City pop/);
+    await image(page, '09-history.png');
+    await page.locator('#heard-tracks li button').last().click();
+    await page.waitForURL(url => decodeURI(url.pathname).endsWith(first));
+    await page.waitForSelector('#field[data-playing="true"]');
+    // Random rhythm still honors an explicit harmony source.
+    await page.locator('#style').selectOption('');
+    await page.locator('#cross').selectOption('citypop');
+    await tap(page, 'newscore');
+    await page.waitForURL(url => url.searchParams.get('mix')?.endsWith('.citypop') && !decodeURI(url.pathname).endsWith(first));
+    assert.equal(await page.locator('#style').inputValue(), '');
 
     // 2. A short link with autoplay on: the piece is extended before it runs out, and the link grows with it.
     await page.goto(base + short);
@@ -184,7 +242,11 @@ async function run() {
     // What autoplay wrote is drawn on the road ahead, not only heard.
     const road = await ahead(page);
     assert.ok(road > .004, 'The new scene is on the roll: ' + road);
+    assert.match(await page.locator('.live-write summary').innerText(), /Engine wrote/);
+    await page.locator('.live-write summary').click();
+    assert.ok((await page.locator('.live-diff').innerText()).includes(written + '='));
     await image(page, '02-autoplay.png');
+    await page.locator('.live-write summary').click();
 
     // 3. Autoplay off: the same link plays to its written end and stops there.
     await page.locator('label[for="autoplay"], .switch').first().click();
@@ -245,6 +307,7 @@ async function run() {
     assert.match(asked[0], /"Short Walk"[\s\S]*\n1\. \w+: [\s\S]*\n2\. (\w+): /);
     const second = /\n2\. (\w+): /.exec(asked[0])[1];
     assert.equal(await field(guided, 'chosen'), 'model');
+    assert.match(await guided.locator('.live-write summary').innerText(), /Browser model chose/);
     assert.ok((await field(guided, 'grown')).startsWith(second), 'The model\u2019s choice was written: ' + await field(guided, 'grown') + ' for ' + second);
     assert.match(await guided.locator('#status').textContent(), /model chose/);
     await modelled.close();
@@ -265,6 +328,7 @@ async function run() {
     await page.waitForURL(url => url.pathname.includes('/tempo=96/') && url.pathname.includes('/keys:vibes/'));
     await page.waitForSelector('#field[data-playing="true"]');
     assert.match(await page.locator('#meta').textContent(), /96 bpm/);
+    assert.match(await page.locator('.live-write').textContent(), /Your edit[\s\S]*tempo=96/);
     const download = page.waitForEvent('download');
     await tap(page, 'midi');
     const midi = await fs.readFile(await (await download).path());
@@ -319,13 +383,26 @@ async function run() {
     await mobile.waitForSelector('#field[data-silent="false"][data-playing="true"]');
     await sounding(mobile);
     await tap(mobile, 'close');
+    await mobile.locator('#style').selectOption('ambient');
+    await mobile.locator('#cross').selectOption('');
     await tap(mobile, 'newscore');
     await mobile.waitForURL(url => url.pathname.startsWith('/music/v19.') && !url.pathname.includes('Lost-Song'));
     await mobile.waitForSelector('#field[data-playing="true"]');
     await until(mobile, 1.5);
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390, 'Nothing spills off a phone');
     await drawn(mobile);
+    assert.equal(await mobile.locator('#recipe').textContent(), 'Ambient');
     await image(mobile, '07-phone.png');
+    await mobile.setViewportSize({width: 320, height: 640});
+    const fit = await mobile.locator('#reroll').evaluate(form => Array.from(form.elements).every(control => {
+      const box = control.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+    }));
+    assert.ok(fit, 'Both style controls and reroll fit a 320px phone');
+    await tap(mobile, 'history');
+    assert.ok(await mobile.locator('#heard-tracks li').count() >= 2);
+    await tap(mobile, 'close-history');
+    await image(mobile, '10-narrow.png');
     // The player itself fails to arrive: say so and offer to reload the same link.
     const kept = new URL(mobile.url()).pathname;
     await phone.route('**/open/app.mjs', route => route.abort());

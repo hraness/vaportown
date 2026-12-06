@@ -13,6 +13,8 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="canonical" href="https://vapor.town/music" />
     <link rel="stylesheet" href="__MUSIC_BASE__/open/style.css" />
+    <link rel="stylesheet" href="__MUSIC_BASE__/open/live.css" />
+    <link rel="stylesheet" href="__MUSIC_BASE__/open/library.css" />
   </head>
   <body>
     <nav class="product-bar" aria-label="Vapor Town">
@@ -32,19 +34,24 @@
         aria-label="Piano roll. Pitch runs across, time runs toward you, and a note sounds as it crosses the bright line. Each part has a colour; its effects are drawn on its notes."
       ></canvas>
 
+      <section id="live-score" aria-label="Live score"></section>
+
       <header class="hud top">
         <div class="title">
-          <h1 id="title">Vapor Music</h1>
-          <p id="meta"></p>
+          <div class="title-line">
+            <h1 id="title">Vapor Music</h1>
+            <button id="rename" type="button" aria-label="Rename piece">Rename</button>
+          </div>
+          <div class="piece-meta"><span id="recipe"></span><span id="meta"></span></div>
         </div>
         <div class="actions">
           <button id="play" type="button" class="primary" aria-pressed="false">Play</button>
-          <button id="newscore" type="button" title="Write a new piece (N)">New</button>
           <label class="switch" title="When on, the music keeps composing itself past the end of what is written (A)">
             <input id="autoplay" type="checkbox" checked /><span>Autoplay</span>
           </label>
           <button id="share" type="button" title="Copy the link to this piece">Share</button>
-          <button id="edit" type="button" aria-expanded="false" aria-controls="editor" title="Read and change the score (E)">Score</button>
+          <button id="edit" type="button" aria-expanded="false" aria-controls="editor" title="Read and change the score (E)">Edit score</button>
+          <button id="history" type="button">History</button>
         </div>
       </header>
 
@@ -72,9 +79,16 @@
       </aside>
 
       <footer class="hud bottom">
-        <p id="now" role="status" aria-live="polite"></p>
-        <p id="next"></p>
+        <div class="transport-caption">
+          <p id="now" role="status" aria-live="polite"></p>
+          <p id="next"></p>
+        </div>
         <div id="timeline" role="slider" tabindex="0" aria-label="Position in the piece" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        <form id="reroll" aria-label="Generate a score">
+          <label for="style">Rhythm &amp; tempo<select id="style" name="style"></select></label>
+          <label for="cross">Harmony &amp; voices<select id="cross" name="cross"></select></label>
+          <button id="newscore" class="primary" type="submit" title="Generate and play a new score using these styles (N)">Reroll &amp; play</button>
+        </form>
       </footer>
 
       <section id="editor" class="panel" hidden aria-label="Score">
@@ -90,12 +104,6 @@
           <button id="copytext" type="button">Copy link</button>
           <button id="wav" type="button">Save WAV</button>
           <button id="midi" type="button">Save MIDI</button>
-          <label>New in the style of
-            <select id="style"></select>
-          </label>
-          <label>crossed with
-            <select id="cross"></select>
-          </label>
         </footer>
       </section>
 
