@@ -35,7 +35,6 @@ export interface MockupStageProps {
   readonly initialMode?: RenderMode | undefined;
   readonly autoPlay?: boolean | undefined;
   readonly variant?: "studio" | "hero" | undefined;
-  readonly requireDragToggle?: boolean | undefined;
 }
 
 type PlaybackSpeed = 0.5 | 1 | 2;
@@ -81,7 +80,6 @@ export function MockupStage({
   initialMode = "3d",
   autoPlay = true,
   variant = "studio",
-  requireDragToggle,
 }: MockupStageProps) {
   const [scenarioId, setScenarioId] = useState<string>(
     () => initialScenarioId ?? DEFAULT_SCENARIO_ID,
@@ -314,7 +312,8 @@ export function MockupStage({
         style={{
           position: "relative",
           width: "100%",
-          height: "clamp(340px, 66vh, 680px)",
+          height:
+            "calc(clamp(340px, 66vh, 680px) + var(--vt-stage-bleed-top, 0px) + var(--vt-stage-bleed-bottom, 0px))",
           background: "#e6b88e",
           overflow: "hidden",
         }}
@@ -337,7 +336,6 @@ export function MockupStage({
             theme={theme}
             cameraPreset={cameraPreset}
             onCameraPresetChange={setCameraPreset}
-            requireDragToggle={requireDragToggle ?? true}
             hideCallout
           />
         </Suspense>

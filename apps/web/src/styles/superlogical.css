@@ -83,7 +83,7 @@ button.pill { background: transparent; color: inherit; cursor: pointer; }
 .sl-changelog-date { font-size: 12px; color: var(--muted); padding-top: 2px; }
 .sl-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
-.sl-footer-wrap { margin: var(--gutter) auto; max-width: 1440px; }
+.sl-footer-wrap { position: relative; z-index: 2; margin: var(--gutter) auto; max-width: 1440px; }
 .sl-footer-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
   padding: 20px var(--pad-x); border-radius: var(--radius); background: var(--black); color: var(--ink-light-muted);

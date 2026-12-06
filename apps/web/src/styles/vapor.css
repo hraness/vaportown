@@ -148,10 +148,30 @@ a {
 
 .panel {
   position: relative;
+  z-index: 2;
   margin: 0 var(--gutter) var(--gutter);
   border-radius: var(--radius);
   overflow: hidden;
   padding: var(--pad-y) var(--pad-x);
+}
+
+.home-showcase-stage {
+  --vt-stage-bleed-top: clamp(96px, 16vh, 180px);
+  --vt-stage-bleed-bottom: clamp(160px, 32vh, 320px);
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: calc(-1 * var(--vt-stage-bleed-top));
+  margin-bottom: calc(-1 * var(--vt-stage-bleed-bottom));
+  overflow: hidden;
+  background: #e6b88e;
+}
+
+@media (max-width: 760px) {
+  .home-showcase-stage {
+    --vt-stage-bleed-top: clamp(72px, 12vh, 120px);
+    --vt-stage-bleed-bottom: clamp(140px, 24vh, 220px);
+  }
 }
 
 .panel-inner {

@@ -1,13 +1,8 @@
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import {
-  MIN_ORBIT_DRAG_DISTANCE_PX,
-  createOrbitControlState,
-  getOrbitButtonAction,
-  stepOrbitControlState,
-} from "../orbit-control-machine.js";
+import { computeCameraFraming } from "../webgl/camera-framing.js";
 import type {
   CameraPreset,
   EvaluatedScene,
@@ -82,7 +77,6 @@ export interface StageWebGLProps {
   readonly theme: TerminalTheme;
   readonly cameraPreset: CameraPreset;
   readonly onCameraPresetChange?: ((preset: CameraPreset) => void) | undefined;
-  readonly requireDragToggle?: boolean | undefined;
   readonly hideCallout?: boolean | undefined;
   readonly className?: string | undefined;
 }
@@ -161,8 +155,6 @@ declare global {
 }
 
 const STUDIO_BG_HEX = "#c98b63";
-const ROOMY_DESKTOP_ORBIT =
-  "(min-width: 1100px) and (min-height: 800px) and (pointer: fine)";
 const COMPACT_HUD_QUERY = "(max-width: 760px)";
 // A visit is a page load, not a mount: coming back to the home page inside the
 // app (or a development double-mount) is the same visit.
@@ -239,13 +231,17 @@ function detectQualityTier(softwareRenderer: boolean): QualityTier {
   return "high";
 }
 
-function computePresetPosition(preset: CameraPreset): THREE.Vector3 {
+function computePresetPosition(
+  preset: CameraPreset,
+  distanceScale = 1,
+): THREE.Vector3 {
   const { azimuth, elevation, distance } = CAMERA_PRESETS[preset];
+  const scaledDistance = distance * distanceScale;
   const cosEl = Math.cos(elevation);
   return new THREE.Vector3(
-    CAMERA_TARGET.x + Math.sin(azimuth) * cosEl * distance,
-    CAMERA_TARGET.y + Math.sin(elevation) * distance,
-    CAMERA_TARGET.z + Math.cos(azimuth) * cosEl * distance,
+    CAMERA_TARGET.x + Math.sin(azimuth) * cosEl * scaledDistance,
+    CAMERA_TARGET.y + Math.sin(elevation) * scaledDistance,
+    CAMERA_TARGET.z + Math.cos(azimuth) * cosEl * scaledDistance,
   );
 }
 
@@ -358,7 +354,7 @@ interface WebGLController {
   ) => void;
   readonly applyTheme: (theme: TerminalTheme) => void;
   readonly setPreset: (preset: CameraPreset) => void;
-  readonly setDragEnabled: (enabled: boolean) => void;
+  readonly zoomBy: (factor: number) => void;
   readonly jumpToPreset: (id: TimePresetId) => void;
   readonly goLive: () => void;
   readonly setSpeed: (multiplier: number) => void;
@@ -374,11 +370,11 @@ export function StageWebGL({
   theme,
   cameraPreset,
   onCameraPresetChange,
-  requireDragToggle = false,
   hideCallout = false,
   className,
 }: StageWebGLProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const safeBandRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<WebGLController | null>(null);
 
@@ -397,20 +393,6 @@ export function StageWebGL({
   const [sceneReady, setSceneReady] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [orbitState, dispatchOrbit] = useReducer(
-    stepOrbitControlState,
-    undefined,
-    () =>
-      createOrbitControlState(
-        requireDragToggle,
-        typeof window !== "undefined" &&
-          window.matchMedia(ROOMY_DESKTOP_ORBIT).matches,
-      ),
-  );
-  const dragEnabled = orbitState.dragEnabled;
-  const orbitAction = getOrbitButtonAction(orbitState);
-  const dragEnabledRef = useRef<boolean>(dragEnabled);
-  dragEnabledRef.current = dragEnabled;
 
   // The island keeps the visitor's own wall-clock time, at real speed, until a
   // preset or a faster rate is chosen. "Live" returns to the present.
@@ -483,26 +465,6 @@ export function StageWebGL({
   }, [journalOpen]);
 
   useEffect(() => {
-    const roomyDesktop = window.matchMedia(ROOMY_DESKTOP_ORBIT);
-    dispatchOrbit({
-      type: "config-changed",
-      requireDragToggle,
-      isRoomyDesktop: roomyDesktop.matches,
-    });
-    if (!requireDragToggle) {
-      return;
-    }
-    const onViewportChange = () => {
-      dispatchOrbit({
-        type: "viewport-changed",
-        isRoomyDesktop: roomyDesktop.matches,
-      });
-    };
-    roomyDesktop.addEventListener("change", onViewportChange);
-    return () => roomyDesktop.removeEventListener("change", onViewportChange);
-  }, [requireDragToggle]);
-
-  useEffect(() => {
     if (shouldInit) return;
     const container = containerRef.current;
     if (!container) return;
@@ -562,7 +524,15 @@ export function StageWebGL({
     const dprCap = qualityTier === "low" ? 1.5 : 2;
     const shadowMapSize = softwareRenderer ? 768 : qualityTier === "low" ? 1024 : 2048;
     const shadowIntervalSec = softwareRenderer ? 0.35 : qualityTier === "low" ? 0.14 : 0.085;
-    let maxDpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    const computeMaxDpr = (canvasHeight: number): number => {
+      const base = Math.min(window.devicePixelRatio || 1, dprCap);
+      // Keep SwiftShader's CPU pixel budget bounded when vertical bleed tallies the canvas.
+      if (softwareRenderer && canvasHeight > 680) {
+        return Math.max(0.25, +(base * Math.sqrt(660 / canvasHeight)).toFixed(3));
+      }
+      return base;
+    };
+    let maxDpr = computeMaxDpr(container.getBoundingClientRect().height);
     let currentDpr = maxDpr;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -789,24 +759,82 @@ export function StageWebGL({
     fillLight.position.set(60, 28, 35);
     threeScene.add(fillLight);
 
-    // Camera + Locked-Zoom OrbitControls
-    const initialRect = container.getBoundingClientRect();
-    const initW = Math.max(1, initialRect.width);
-    const initH = Math.max(1, initialRect.height);
-    const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.15, 2200);
-    camera.position.copy(computePresetPosition(latestPresetRef.current));
-    renderer.setSize(initW, initH, false);
+    // Camera + Always-On Locked-Zoom OrbitControls
+    const measureFraming = (widthOverride?: number, heightOverride?: number) => {
+      const containerRect = container.getBoundingClientRect();
+      const w = Math.max(1, Math.round(widthOverride ?? containerRect.width));
+      const h = Math.max(1, Math.round(heightOverride ?? containerRect.height));
+      const safeBand = safeBandRef.current;
+      let bleedTop = 0;
+      let bleedBottom = 0;
+      if (safeBand) {
+        const bandRect = safeBand.getBoundingClientRect();
+        bleedTop = Math.max(0, bandRect.top - containerRect.top);
+        bleedBottom = Math.max(0, containerRect.bottom - bandRect.bottom);
+      }
+      return computeCameraFraming({
+        canvasWidth: w,
+        canvasHeight: h,
+        bleedTop,
+        bleedBottom,
+      });
+    };
+
+    const initialFraming = measureFraming();
+    let currentDistanceScale = initialFraming.distanceScale;
+    const camera = new THREE.PerspectiveCamera(
+      34,
+      initialFraming.visibleAspect,
+      0.15,
+      2200,
+    );
+    const applyCameraProjection = (framing: ReturnType<typeof computeCameraFraming>): void => {
+      camera.aspect = framing.visibleAspect;
+      if (framing.hasViewOffset) {
+        camera.setViewOffset(
+          framing.canvasWidth,
+          framing.visibleHeight,
+          0,
+          -framing.bleedTop,
+          framing.canvasWidth,
+          framing.canvasHeight,
+        );
+      } else {
+        camera.clearViewOffset();
+      }
+      camera.updateProjectionMatrix();
+    };
+    applyCameraProjection(initialFraming);
+    camera.position.copy(
+      computePresetPosition(latestPresetRef.current, currentDistanceScale),
+    );
+    renderer.setSize(initialFraming.canvasWidth, initialFraming.canvasHeight, false);
+
+    const MIN_ORBIT_DISTANCE = 1.65;
+    const MAX_ORBIT_DISTANCE = 15.0;
+
+    // Allow pinch-to-zoom (trackpad ctrlKey wheel + touch 2-finger pinch) and
+    // Ctrl/Cmd+wheel to zoom in/out of the 3D world without trapping plain page scrolling.
+    const onCanvasWheelCapture = (e: WheelEvent): void => {
+      if (!e.ctrlKey && !e.metaKey) {
+        e.stopImmediatePropagation();
+      }
+    };
+    canvas.addEventListener("wheel", onCanvasWheelCapture, { capture: true });
 
     const controls = new OrbitControls(camera, canvas);
-    controls.enabled = dragEnabledRef.current;
+    controls.enabled = true;
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.enableZoom = false;
+    controls.enableZoom = true;
+    controls.zoomSpeed = 0.9;
+    controls.minDistance = MIN_ORBIT_DISTANCE;
+    controls.maxDistance = MAX_ORBIT_DISTANCE;
     controls.enablePan = false;
-    controls.minAzimuthAngle = -0.32;
-    controls.maxAzimuthAngle = 0.32;
-    controls.minPolarAngle = Math.PI * 0.35;
-    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minAzimuthAngle = -0.75;
+    controls.maxAzimuthAngle = 0.75;
+    controls.minPolarAngle = Math.PI * 0.24;
+    controls.maxPolarAngle = Math.PI * 0.49;
     controls.target.copy(CAMERA_TARGET);
     controls.update();
 
@@ -816,9 +844,11 @@ export function StageWebGL({
 
     const canvasTexture = new THREE.CanvasTexture(offscreenCanvas);
     canvasTexture.colorSpace = THREE.SRGBColorSpace;
-    canvasTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    canvasTexture.minFilter = softwareRenderer
+      ? THREE.LinearFilter
+      : THREE.LinearMipmapLinearFilter;
     canvasTexture.magFilter = THREE.LinearFilter;
-    canvasTexture.generateMipmaps = true;
+    canvasTexture.generateMipmaps = !softwareRenderer;
     canvasTexture.anisotropy = maxAnisotropy;
 
     // Stage 0: Desk + centered MacBook Air 13.6" (with underlit keyboard & screen spill)
@@ -910,7 +940,7 @@ export function StageWebGL({
       if (spyBlend === 0 && want === 0) {
         spyYaw = 0;
         spyPitch = 0;
-        controls.enabled = dragEnabledRef.current;
+        controls.enabled = true;
         if (camera.fov !== HERO_FOV) {
           camera.fov = HERO_FOV;
           camera.updateProjectionMatrix();
@@ -922,7 +952,7 @@ export function StageWebGL({
       if (spyBlend === 0 && want === 0) {
         spyYaw = 0;
         spyPitch = 0;
-        controls.enabled = dragEnabledRef.current;
+        controls.enabled = true;
         if (camera.fov !== HERO_FOV) {
           camera.fov = HERO_FOV;
           camera.updateProjectionMatrix();
@@ -999,6 +1029,7 @@ export function StageWebGL({
     let dprEvalElapsed = 0;
     let disposed = false;
     let lastUploadedKey = "";
+    let lastTextureUploadMs = -1000;
     let lastHudKey = "";
     let sceneAssembled = false;
     let completeFrameRendered = false;
@@ -1109,7 +1140,7 @@ export function StageWebGL({
         softwareRenderer &&
         completeFrameRendered &&
         !needsImmediateRender &&
-        nowMs - lastSoftwareRenderMs < 180
+        nowMs - lastSoftwareRenderMs < 260
       ) {
         rafId = requestAnimationFrame(tick);
         return;
@@ -1226,7 +1257,10 @@ export function StageWebGL({
     ): void => {
       const nextKey = `${nextScene.revisionKey}:${nextTheme.id}`;
       if (!force && nextKey === lastUploadedKey) return;
+      const nowMs = performance.now();
+      if (!force && softwareRenderer && nowMs - lastTextureUploadMs < 500) return;
       lastUploadedKey = nextKey;
+      lastTextureUploadMs = nowMs;
       renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme);
       canvasTexture.needsUpdate = true;
     };
@@ -1242,8 +1276,23 @@ export function StageWebGL({
     };
 
     const setPreset = (preset: CameraPreset): void => {
-      presetTweenTarget = computePresetPosition(preset);
+      presetTweenTarget = computePresetPosition(preset, currentDistanceScale);
       needsImmediateRender = true;
+    };
+
+    const zoomBy = (factor: number): void => {
+      if (spyOn) return;
+      const basePos = presetTweenTarget ?? camera.position;
+      const offset = basePos.clone().sub(controls.target);
+      const nextDist = clamp(
+        offset.length() * factor,
+        MIN_ORBIT_DISTANCE,
+        MAX_ORBIT_DISTANCE,
+      );
+      offset.setLength(nextDist);
+      presetTweenTarget = controls.target.clone().add(offset);
+      needsImmediateRender = true;
+      startLoop();
     };
 
     const refreshNow = (): void => {
@@ -1622,40 +1671,13 @@ export function StageWebGL({
     }
 
     // OrbitControls user interaction: drag always cancels preset tween immediately
-    let activeOrbitGesture = false;
-    const pointerStarts = new Map<number, { x: number; y: number }>();
-
-    const onCanvasPointerDown = (e: PointerEvent): void => {
-      if (spyOn || !dragEnabledRef.current) return;
-      pointerStarts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    };
-
-    const onWindowPointerMove = (e: PointerEvent): void => {
-      if (!activeOrbitGesture || !dragEnabledRef.current) return;
-      const start = pointerStarts.get(e.pointerId);
-      if (
-        start &&
-        Math.hypot(e.clientX - start.x, e.clientY - start.y) >=
-          MIN_ORBIT_DRAG_DISTANCE_PX
-      ) {
-        dispatchOrbit({ type: "dragged" });
-      }
-    };
-
-    const onWindowPointerEnd = (e: PointerEvent): void => {
-      pointerStarts.delete(e.pointerId);
-    };
-
     const onControlsStart = (): void => {
       presetTweenTarget = null;
-      activeOrbitGesture = true;
       needsImmediateRender = true;
       setIsDragging(true);
     };
 
     const onControlsEnd = (): void => {
-      activeOrbitGesture = false;
-      pointerStarts.clear();
       setIsDragging(false);
     };
 
@@ -1673,18 +1695,6 @@ export function StageWebGL({
       setWebglError("WebGL context was lost.");
     };
 
-    canvas.addEventListener("pointerdown", onCanvasPointerDown, {
-      capture: true,
-    });
-    window.addEventListener("pointermove", onWindowPointerMove, {
-      passive: true,
-    });
-    window.addEventListener("pointerup", onWindowPointerEnd, {
-      passive: true,
-    });
-    window.addEventListener("pointercancel", onWindowPointerEnd, {
-      passive: true,
-    });
     controls.addEventListener("start", onControlsStart);
     controls.addEventListener("end", onControlsEnd);
     canvas.addEventListener("dblclick", onDoubleClick);
@@ -1695,14 +1705,27 @@ export function StageWebGL({
       if (!entry || disposed) return;
       const w = Math.max(1, Math.round(entry.contentRect.width));
       const h = Math.max(1, Math.round(entry.contentRect.height));
+      const framing = measureFraming(w, h);
       restoreHeroCamera();
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      if (Math.abs(framing.distanceScale - currentDistanceScale) > 1e-4) {
+        const offset = camera.position.clone().sub(controls.target);
+        offset.multiplyScalar(framing.distanceScale / currentDistanceScale);
+        camera.position.copy(controls.target).add(offset);
+        if (presetTweenTarget !== null) {
+          presetTweenTarget = computePresetPosition(
+            latestPresetRef.current,
+            framing.distanceScale,
+          );
+        }
+        currentDistanceScale = framing.distanceScale;
+        controls.update();
+      }
+      applyCameraProjection(framing);
       syncSpyCanPan();
-      maxDpr = Math.min(window.devicePixelRatio || 1, dprCap);
+      maxDpr = computeMaxDpr(framing.canvasHeight);
       currentDpr = Math.min(currentDpr, maxDpr);
       renderer.setPixelRatio(currentDpr);
-      renderer.setSize(w, h, false);
+      renderer.setSize(framing.canvasWidth, framing.canvasHeight, false);
       needsImmediateRender = true;
       startLoop();
     });
@@ -1743,19 +1766,14 @@ export function StageWebGL({
       controls.removeEventListener("start", onControlsStart);
       controls.removeEventListener("end", onControlsEnd);
       controls.dispose();
+      canvas.removeEventListener("wheel", onCanvasWheelCapture, { capture: true });
       canvas.removeEventListener("pointerdown", onSpyPointerDown);
       window.removeEventListener("pointermove", onSpyPointerMove);
       window.removeEventListener("pointerup", onSpyPointerUp);
       window.removeEventListener("pointercancel", onSpyPointerUp);
 
-      canvas.removeEventListener("pointerdown", onCanvasPointerDown, {
-        capture: true,
-      });
       window.removeEventListener("storage", onStorage);
       window.clearInterval(weatherTimer);
-      window.removeEventListener("pointermove", onWindowPointerMove);
-      window.removeEventListener("pointerup", onWindowPointerEnd);
-      window.removeEventListener("pointercancel", onWindowPointerEnd);
       canvas.removeEventListener("dblclick", onDoubleClick);
       canvas.removeEventListener("webglcontextlost", onContextLost);
 
@@ -1789,26 +1807,17 @@ export function StageWebGL({
       }
       if (instant) spyBlend = on ? 1 : 0;
       syncSpyCanPan();
-      controls.enabled = dragEnabledRef.current && !on && spyBlend === 0;
+      controls.enabled = !on && spyBlend === 0;
       townLineClock = 1;
       needsImmediateRender = true;
       startLoop();
-    };
-
-    const setDragEnabledControl = (enabled: boolean): void => {
-      controls.enabled = enabled && !spyOn && spyBlend === 0;
-      if (!enabled) {
-        activeOrbitGesture = false;
-        pointerStarts.clear();
-        setIsDragging(false);
-      }
     };
 
     controllerRef.current = {
       updateTextureIfNeeded,
       applyTheme,
       setPreset,
-      setDragEnabled: setDragEnabledControl,
+      zoomBy,
       jumpToPreset,
       goLive,
       setSpeed: setSpeedControl,
@@ -1836,10 +1845,6 @@ export function StageWebGL({
   useEffect(() => {
     controllerRef.current?.setPreset(cameraPreset);
   }, [cameraPreset]);
-
-  useEffect(() => {
-    controllerRef.current?.setDragEnabled(dragEnabled);
-  }, [dragEnabled]);
 
   useEffect(() => {
     controllerRef.current?.setSpyglass(spyglass);
@@ -1981,29 +1986,46 @@ export function StageWebGL({
             height: "100%",
             opacity: canvasReady ? 1 : 0,
             transition: "opacity 280ms ease",
-            pointerEvents: spyglass || dragEnabled ? "auto" : "none",
-            cursor: (spyglass ? spyCanPan : dragEnabled)
-              ? (spyglass ? spyDragging : isDragging)
+            pointerEvents: "auto",
+            cursor: spyglass
+              ? spyCanPan
+                ? spyDragging
+                  ? "grabbing"
+                  : "grab"
+                : "default"
+              : isDragging
                 ? "grabbing"
-                : "grab"
-              : "default",
-            touchAction: (spyglass ? spyCanPan : dragEnabled) ? "none" : "pan-y",
+                : "grab",
+            touchAction: spyglass ? (spyCanPan ? "none" : "pan-y") : "none",
           }}
         />
       )}
 
-      {/* Bottom-left island controls: time, rate, sea and sky. Opaque capsule, so text contrast never depends on the scene behind it. */}
-      {!webglError ? (
-        <div
-          ref={hudRef}
-          role="group"
-          aria-label="Coastal time of day and sea state"
-          style={{
-            position: "absolute",
-            bottom: "14px",
-            left: "14px",
-            zIndex: 20,
-            display: "inline-flex",
+      {/* Unobstructed middle band: aligns camera view-offset and keeps HUD clear of overlapping cards/footer. */}
+      <div
+        ref={safeBandRef}
+        style={{
+          position: "absolute",
+          top: "var(--vt-stage-bleed-top, 0px)",
+          bottom: "var(--vt-stage-bleed-bottom, 0px)",
+          left: 0,
+          right: 0,
+          pointerEvents: "none",
+          zIndex: 20,
+        }}
+      >
+        {/* Bottom-left island controls: time, rate, sea and sky. Opaque capsule, so text contrast never depends on the scene behind it. */}
+        {!webglError ? (
+          <div
+            ref={hudRef}
+            role="group"
+            aria-label="Coastal time of day and sea state"
+            style={{
+              position: "absolute",
+              bottom: "14px",
+              left: "14px",
+              pointerEvents: "auto",
+              display: "inline-flex",
             flexWrap: "wrap",
             alignItems: "center",
             gap: "4px",
@@ -2198,6 +2220,40 @@ export function StageWebGL({
               >
                 Town
               </button>
+              {!spyglass ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => controllerRef.current?.zoomBy(0.72)}
+                    aria-label="Zoom in toward the laptop"
+                    title="Zoom in (or pinch / Ctrl+scroll · double-click to reset)"
+                    style={{
+                      ...HUD_PILL,
+                      border: "1px solid rgba(255, 255, 255, 0.16)",
+                      backgroundColor: "rgba(22, 28, 38, 0.92)",
+                      color: "#dbeafe",
+                      padding: "3px 7px",
+                    }}
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => controllerRef.current?.zoomBy(1.38)}
+                    aria-label="Zoom out to see the island"
+                    title="Zoom out (or pinch / Ctrl+scroll · double-click to reset)"
+                    style={{
+                      ...HUD_PILL,
+                      border: "1px solid rgba(255, 255, 255, 0.16)",
+                      backgroundColor: "rgba(22, 28, 38, 0.92)",
+                      color: "#dbeafe",
+                      padding: "3px 7px",
+                    }}
+                  >
+                    −
+                  </button>
+                </>
+              ) : null}
               {journal ? (
                 <button
                   type="button"
@@ -2304,146 +2360,63 @@ export function StageWebGL({
             </div>
           ) : null}
         </div>
-      ) : null}
+        ) : null}
 
-      {orbitAction !== "hidden" && !spyglass && !webglError ? (
-        <button
-          type="button"
-          aria-label={
-            orbitAction === "lock"
-              ? "Lock 3D drag orbit"
-              : "Enable 3D drag orbit"
-          }
-          title={
-            orbitAction === "lock"
-              ? "Lock 3D orbit"
-              : "Drag to orbit 3D view"
-          }
-          onClick={() => dispatchOrbit({ type: "toggle" })}
-          style={{
-            position: "absolute",
-            top: "14px",
-            right: "14px",
-            zIndex: 20,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "7px",
-            padding: "7px 12px",
-            borderRadius: "9999px",
-            border:
-              orbitAction === "lock"
-                ? "1px solid rgba(255, 200, 128, 0.72)"
-                : "1px solid rgba(255, 255, 255, 0.22)",
-            background:
-              orbitAction === "lock"
-                ? "rgba(24, 28, 40, 0.86)"
-                : "rgba(15, 18, 26, 0.64)",
-            color:
-              orbitAction === "lock"
-                ? "#ffe3b8"
-                : "rgba(255, 255, 255, 0.92)",
-            backdropFilter: "blur(10px)",
-            WebkitBackdropFilter: "blur(10px)",
-            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.24)",
-            fontSize: "11px",
-            fontWeight: 600,
-            letterSpacing: "0.02em",
-            cursor: "pointer",
-            transition:
-              "background 160ms ease, border-color 160ms ease, color 160ms ease",
-          }}
-        >
-          {orbitAction === "lock" ? (
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="5" y="11" width="14" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-          ) : (
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" strokeDasharray="3 2.5" />
-              <path d="M5 12h14" />
-              <path d="m16 9 3 3-3 3" />
-              <path d="m8 9-3 3 3 3" />
-            </svg>
-          )}
-          <span>{orbitAction === "lock" ? "Lock" : "Orbit"}</span>
-        </button>
-      ) : null}
-
-      {!hideCallout && scene.callout && !webglError ? (
-        <div
-          style={{
-            position: "absolute",
-            right: "16px",
-            bottom: "16px",
-            maxWidth: "320px",
-            pointerEvents: "none",
-            padding: "10px 14px",
-            borderRadius: "10px",
-            background: theme.surface,
-            border: `1px solid ${theme.border}`,
-            borderLeft: `3px solid ${calloutAccent}`,
-            boxShadow:
-              theme.mode === "dark"
-                ? "0 10px 28px rgba(0, 0, 0, 0.45)"
-                : "0 10px 28px rgba(15, 23, 42, 0.14)",
-            backdropFilter: "blur(10px)",
-          }}
-        >
+        {!hideCallout && scene.callout && !webglError ? (
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "7px",
-              fontSize: "11px",
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              color: calloutAccent,
-              marginBottom: "3px",
+              position: "absolute",
+              right: "16px",
+              bottom: "16px",
+              maxWidth: "320px",
+              pointerEvents: "none",
+              padding: "10px 14px",
+              borderRadius: "10px",
+              background: theme.surface,
+              border: `1px solid ${theme.border}`,
+              borderLeft: `3px solid ${calloutAccent}`,
+              boxShadow:
+                theme.mode === "dark"
+                  ? "0 10px 28px rgba(0, 0, 0, 0.45)"
+                  : "0 10px 28px rgba(15, 23, 42, 0.14)",
+              backdropFilter: "blur(10px)",
             }}
           >
-            <span
+            <div
               style={{
-                width: "6px",
-                height: "6px",
-                borderRadius: "9999px",
-                background: calloutAccent,
-                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "7px",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.02em",
+                color: calloutAccent,
+                marginBottom: "3px",
               }}
-            />
-            <span>{scene.callout.title}</span>
+            >
+              <span
+                style={{
+                  width: "6px",
+                  height: "6px",
+                  borderRadius: "9999px",
+                  background: calloutAccent,
+                  flexShrink: 0,
+                }}
+              />
+              <span>{scene.callout.title}</span>
+            </div>
+            <div
+              style={{
+                fontSize: "11px",
+                lineHeight: 1.4,
+                color: theme.fg,
+              }}
+            >
+              {scene.callout.detail}
+            </div>
           </div>
-          <div
-            style={{
-              fontSize: "11px",
-              lineHeight: 1.4,
-              color: theme.fg,
-            }}
-          >
-            {scene.callout.detail}
-          </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

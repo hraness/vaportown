@@ -421,12 +421,10 @@ async function mockupOrbit(page) {
   await revealShowcase(showcase, graphicsWait);
   await canvasReady(page, "fine-pointer-canvas-ready");
   await showcase.waitFor(graphicsWait);
-  const lock = showcase.getByRole("button", { name: "Lock 3D drag orbit", exact: true });
-  const orbit = showcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
   const orbitButtons = showcase.locator('button[aria-label$="3D drag orbit"]');
   const canvas = showcase.getByLabel(/^3D MacBook Air terminal mockup/);
   assert.equal(await orbitButtons.count(), 0,
-    "Roomy desktop hero must hide the orbit button until the user drags.");
+    "Always-on orbit must never render an Orbit or Lock button.");
 
   const coastalControls = showcase.getByRole("group", { name: "Coastal time of day and sea state", exact: true });
   await coastalControls.waitFor(graphicsWait);
@@ -574,30 +572,16 @@ async function mockupOrbit(page) {
   assert.ok(initialBounds, "Orbit needs the real rendered canvas.");
   await page.mouse.click(initialBounds.x + initialBounds.width / 2, initialBounds.y + initialBounds.height / 2);
   assert.equal(await orbitButtons.count(), 0,
-    "Clicking without dragging must keep Lock hidden.");
+    "Clicking without dragging must not show any orbit toggle button.");
   await dragShowcase(page, canvas, graphicsWait);
-  await lock.waitFor(graphicsWait);
-  assert.equal((await lock.textContent())?.trim(), "Lock");
+  assert.equal(await orbitButtons.count(), 0,
+    "Dragging must keep orbit always-on without showing a Lock button.");
   await checkpoint(showcase, "06-desktop-orbit.png", canvasReadyBudget);
   const start = await page.evaluate(() => scrollY);
   await page.mouse.wheel(0, 240);
   await page.waitForFunction(before => scrollY > before, start, graphicsWait);
-  await lock.click(graphicsWait);
-  await orbit.waitFor(graphicsWait);
-  assert.equal(await lock.count(), 0, "Lock must switch to Orbit after locking.");
-  assert.equal((await orbit.textContent())?.trim(), "Orbit");
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await revealShowcase(showcase, graphicsWait);
-  await focusIs(orbit, "Resize must preserve explicit Lock mode.");
-  await orbit.click(graphicsWait);
-  assert.equal(await orbitButtons.count(), 0,
-    "Clicking Orbit must hide the button until the user drags again.");
-  await dragShowcase(page, canvas, graphicsWait);
-  await lock.waitFor(graphicsWait);
   await page.setViewportSize({ width: 901, height: 640 });
-  await orbit.waitFor(graphicsWait);
-  assert.equal(await lock.count(), 0, "Compact layout must lock Orbit.");
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await revealShowcase(showcase, graphicsWait);
   await page.waitForFunction(() => {
     const region = document.querySelector('section[aria-label="Vapor 3D workstation showcase"]');
     const element = region?.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
@@ -606,12 +590,18 @@ async function mockupOrbit(page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await revealShowcase(showcase, graphicsWait);
-  await orbit.waitFor(graphicsWait);
-  assert.equal((await orbit.textContent())?.trim(), "Orbit", "Phone must start with drag locked.");
-  // On a phone, Town must unlock panning across the village, hide Orbit, and close journal before Town on Escape.
+  await canvasReady(page, "phone-canvas-ready");
+  assert.equal(await orbitButtons.count(), 0, "Phone must have always-on orbit with no Orbit button.");
+  await page.waitForFunction(() => {
+    const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+    const style = element ? getComputedStyle(element) : null;
+    return style?.pointerEvents === "auto" && style?.cursor === "grab" && style?.touchAction === "none";
+  }, undefined, graphicsWait);
+  // On a phone, Town must pan across the village and close journal before Town on Escape.
   const phoneControls = showcase.getByRole("group", { name: "Coastal time of day and sea state", exact: true });
+  await inspect(page, phoneControls, "phone-seascape-controls");
   await phoneControls.getByRole("button", { name: "Look closer at Vapor Town", exact: true }).click(graphicsWait);
-  assert.equal(await orbitButtons.count(), 0, "Orbit toggle must hide while looking at Vapor Town.");
+  assert.equal(await orbitButtons.count(), 0, "No orbit toggle button while looking at Vapor Town.");
   await page.waitForFunction(() => {
     const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
     const style = element ? getComputedStyle(element) : null;
@@ -628,7 +618,12 @@ async function mockupOrbit(page) {
     "Closing the journal with Escape must keep Vapor Town in view.",
   );
   await page.keyboard.press("Escape");
-  await orbit.waitFor(graphicsWait);
+  assert.equal(
+    await phoneControls.getByRole("button", { name: "Look closer at Vapor Town", exact: true }).getAttribute("aria-pressed"),
+    "false",
+    "Second Escape must return to the desk.",
+  );
+  assert.equal(await orbitButtons.count(), 0, "Returning to the desk must keep orbit always-on with no button.");
 }
 
 try {
@@ -662,16 +657,17 @@ try {
       assert.ok(await page.evaluate(() => matchMedia("(pointer: coarse)").matches));
       const graphicsWait = { timeout: canvasReadyBudget };
       const coarseShowcase = page.getByRole("region", { name: "Vapor 3D workstation showcase", exact: true });
-      const orbit = coarseShowcase.getByRole("button", { name: "Enable 3D drag orbit", exact: true });
       const coarseOrbitButtons = coarseShowcase.locator('button[aria-label$="3D drag orbit"]');
       await revealShowcase(coarseShowcase, graphicsWait);
       await canvasReady(page, "coarse-pointer-canvas-ready");
-      await orbit.waitFor(graphicsWait);
-      assert.equal((await orbit.textContent(graphicsWait))?.trim(), "Orbit", "Roomy touch screens must start locked.");
-      await orbit.click(graphicsWait);
       assert.equal(await coarseOrbitButtons.count(), 0,
-        "After tapping Orbit on touch screens, the button must disappear until dragged.");
-      receipts.push({ state: activeState, locked: true, hiddenAfterOrbit: true });
+        "Touch screens must have always-on orbit with no Orbit button.");
+      await page.waitForFunction(() => {
+        const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
+        const style = element ? getComputedStyle(element) : null;
+        return style?.pointerEvents === "auto" && style?.cursor === "grab" && style?.touchAction === "none";
+      }, undefined, graphicsWait);
+      receipts.push({ state: activeState, alwaysOnOrbit: true });
       await freshBrowser("fine-pointer-orbit");
       page = await freshPage(false, true);
       await mockupOrbit(page);
