@@ -147,7 +147,7 @@ describe("buildlog domain helpers", () => {
     const md = renderBuildlogMarkdown(result.dataset, "https://vapor.town");
     assert.match(md, /# Vapor Buildlog/);
     assert.match(md, /## 01\. Foundation/);
-    assert.match(md, /https:\/\/github\.com\/hraness\/vapor\/commit\//);
+    assert.match(md, /https:\/\/github\.com\/vaportown\/vapor\/commit\//);
   });
 
   it("reports duplicate assignments and missing SHAs", () => {
