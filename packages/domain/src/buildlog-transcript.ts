@@ -7,9 +7,9 @@ import type {
   BuildlogRepo,
 } from "@vaportown/contracts";
 
-export const BUILDLOG_TRANSCRIPT_PARSER_VERSION = 4;
+export const BUILDLOG_TRANSCRIPT_PARSER_VERSION = 5;
 
-const VAPOR_REQUEST = /\bvapor(?:\.town|town|-(?:browser|mac|diagrams|plugin-claude-reset))?\b|\brex dispatch\b/i;
+const VAPOR_REQUEST = /\bvapor(?:\.town|town|-(?:browser|mac|diagrams|music|forum|plugin-claude-reset))?\b|\brex dispatch\b/i;
 const UNRELATED_REQUEST = /ohputer\.com|dawn website|dawn posthog|ra project from hraness|delete all the blog posts/i;
 const DELIVERY_REPORT = /\b(?:merged|shipped|delivered)\b/i;
 
@@ -100,7 +100,13 @@ function deliveryReferences(
     }
   };
   for (const repo of repos) {
-    for (const prefix of [`https://github.com/${repo.github}/pull/`, `${repo.github}#`, `${repo.id}#`]) {
+    const slugs = new Set([repo.github]);
+    if (repo.github === `vaportown/${repo.id}`) slugs.add(`hraness/${repo.id}`);
+    const prefixes = [
+      ...[...slugs].flatMap((slug) => [`https://github.com/${slug}/pull/`, `${slug}#`]),
+      `${repo.id}#`,
+    ];
+    for (const prefix of prefixes) {
       let from = 0;
       for (let start = content.indexOf(prefix, from); start >= 0; start = content.indexOf(prefix, from)) {
         from = start + prefix.length;
@@ -218,8 +224,9 @@ export function mergeBuildlogPullRequests(
     const commit = commits.find((c) => c.repo === receipt.repo && c.prNumber === receipt.number && c.sha === receipt.mergeCommitSha);
     if (!commit) continue;
     const expectedUrl = commit.prUrl ?? commit.commitUrl.replace(/\/commit\/[0-9a-f]{40}$/, `/pull/${receipt.number}`);
-    if (receipt.url !== expectedUrl) continue;
-    byKey.set(key, receipt);
+    const canonicalizeOrg = (u: string) => u.replace(/^https:\/\/github\.com\/hraness\//, "https://github.com/vaportown/");
+    if (canonicalizeOrg(receipt.url) !== canonicalizeOrg(expectedUrl)) continue;
+    byKey.set(key, { ...receipt, url: canonicalizeOrg(expectedUrl) });
   }
   return [...byKey.values()].sort((a, b) => a.repo.localeCompare(b.repo) || a.number - b.number);
 }

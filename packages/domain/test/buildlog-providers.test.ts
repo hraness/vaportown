@@ -73,6 +73,7 @@ describe("Claude transcript projection", () => {
     const events = parseClaude(claudeUser("# AGENTS.md instructions Vapor", 0, "instructions"), claudeUser("work on vapor private-body-marker"),
       claudeUser("meta private-body-marker", 1, "metadata", { isMeta: true }),
       claudeUser("vapor automatic wake", 2, "wake", { turnOrigin: "system", origin: { kind: "hook" } }),
+      claudeUser("<task-notification><task-id>sub1</task-id></task-notification>", 50, "task-wake", { origin: { kind: "task-notification" } }),
       { type: "assistant", timestamp: at(10), uuid: "a1", message: { role: "assistant", content: [{ type: "tool_use", id: "tool1", name: "Bash", input: { text: "private-tool-marker" } }] } },
       { type: "assistant", timestamp: at(11), uuid: "a2", message: { role: "assistant", content: [{ type: "tool_use", id: "tool1", name: "Bash" }] } },
       { type: "user", timestamp: at(20), uuid: "result", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "tool1", content: "Merged https://github.com/vaportown/vapor/pull/2" }] } },

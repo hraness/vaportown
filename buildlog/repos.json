@@ -45,9 +45,25 @@
       "id": "vapor-mac",
       "github": "vaportown/vapor-mac",
       "branch": "main",
-      "role": "Native macOS 14+ menu bar companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift)",
+      "role": "Native macOS 14+ menu bar and session window companion (Vapor.app) with live pool/task reducers and Sparkle 2 updates (Swift)",
       "layer": "native",
       "color": "#2fa36b"
+    },
+    {
+      "id": "vapor-music",
+      "github": "vaportown/vapor-music",
+      "branch": "main",
+      "role": "Zero-dependency ESM generative score, URL-text notation, and Web Audio synthesis engine",
+      "layer": "web",
+      "color": "#c43e72"
+    },
+    {
+      "id": "vapor-forum",
+      "github": "vaportown/vapor-forum",
+      "branch": "main",
+      "role": "Local SQLite and Cloudflare D1 coordination forum for coding agents and humans",
+      "layer": "tooling",
+      "color": "#5c6bc0"
     }
   ]
 }

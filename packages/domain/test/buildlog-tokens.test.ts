@@ -131,3 +131,22 @@ it("follows an exact native root through a late worker launch, counts each respo
   assert.throws(() => projectBuildlogCodexReceipts(childLog + "\n" + JSON.stringify({ ...own, payload: { ...own.payload,
     usage: { ...own.payload.usage, output_tokens: 99 } } }), worker, roots, epoch + 30000, epoch + 5000), /Conflicting native token receipts/);
 });
+
+it("attributes Claude sidechain worker messages to their spawning parent turn and clips out-of-window rows", async () => {
+  const { projectBuildlogClaudeWorker } = await import("../src/buildlog-tokens.js");
+  const request = event("claude", 5, 25);
+  const sidechainRow = (second: number, output: number, id = "m1", session = "parent-session") => ({
+    type: "assistant", isSidechain: true, agentId: "agent-1", sessionId: session,
+    timestamp: at(second), uuid: `u-${second}`,
+    message: { id, usage: { input_tokens: 10, cache_read_input_tokens: 100, cache_creation_input_tokens: 20, output_tokens: output }, content: "private-worker-body" },
+  });
+  const startRow = { type: "user", isSidechain: true, agentId: "agent-1", sessionId: "parent-session", timestamp: at(6), message: { role: "user", content: "subagent brief" } };
+  const measured = projectBuildlogClaudeWorker(raw(startRow, sidechainRow(8, 3), sidechainRow(9, 7), sidechainRow(40, 999, "late")), "parent-session", [request], epoch + 30000);
+  assert.deepEqual(measured, {
+    promptId: "p", sessionKey: "claude:public", provider: "claude",
+    inputTokens: 130, cachedInputTokens: 100, outputTokens: 7, usageRecords: 1,
+  });
+  assert.doesNotMatch(JSON.stringify(measured), /private-worker-body|parent-session|agent-1/);
+  assert.equal(projectBuildlogClaudeWorker(raw(startRow, sidechainRow(8, 3)), "other-session", [request], epoch + 30000), undefined);
+  assert.equal(projectBuildlogClaudeWorker(raw({ ...startRow, timestamp: at(1) }, sidechainRow(8, 3)), "parent-session", [request], epoch + 30000), undefined);
+});

@@ -762,7 +762,7 @@ export function renderBuildlogMarkdown(
         for (const usage of dataset.operator.workerTokenUsage) {
           metrics.push(`| ${names[usage.provider]} | ${count(usage.inputTokens)} | ${count(usage.cachedInputTokens)} | ${count(usage.outputTokens)} | ${usage.coveredSessions} / ${usage.discoveredSessions} |`);
         }
-        metrics.push("", "Worker usage follows Antigravity launch receipts and Codex response IDs rooted in a measured parent turn. A worker can finish after its parent replies. The cutoff is the last observation in the capture. Independent projects, approval reviewers and system compaction fall outside the measurement.", "");
+        metrics.push("", "Worker usage follows Antigravity launch receipts, Codex response IDs, and Claude sidechain transcripts rooted in a measured parent turn. A worker can finish after its parent replies. The cutoff is the last observation in the capture. Independent projects, approval reviewers and system compaction fall outside the measurement.", "");
       }
     }
     metrics.push("### Reading the Capture", "",

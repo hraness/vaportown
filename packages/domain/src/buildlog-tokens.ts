@@ -268,3 +268,56 @@ export function projectBuildlogCodexReceipts(raw: string, nativeId: string, turn
   }
   return [...observed.values()];
 }
+
+/** Sidechain Claude worker launched inside an admitted parent turn and bounded by the shared cutoff. */
+export function projectBuildlogClaudeWorker(
+  raw: string,
+  parentNativeId: string,
+  parentEvents: readonly BuildlogPromptEvent[],
+  through: number,
+): BuildlogTokenObservation | undefined {
+  const events = parentEvents.filter(event => providerOf(event) === "claude").sort((a, b) => a.timestampMs - b.timestampMs);
+  if (!events.length) return undefined;
+  const rows = rowsOf(raw);
+  if (!rows.some(row => row.isSidechain === true && typeof row.agentId === "string")) return undefined;
+  if (!rows.some(row => row.sessionId === parentNativeId) ||
+      rows.some(row => row.sessionId !== undefined && row.sessionId !== parentNativeId)) return undefined;
+  const timestamps = rows.map(row => Date.parse(String(row.timestamp))).filter(Number.isFinite);
+  if (!timestamps.length) return undefined;
+  const spawnMs = Math.min(...timestamps);
+  if (spawnMs > through) return undefined;
+  const event = inWindow(spawnMs, events);
+  if (!event) return undefined;
+  const messages = new Map<string, Counters>();
+  for (const row of rows) {
+    if (row.type !== "assistant") continue;
+    const timestamp = Date.parse(String(row.timestamp));
+    if (!Number.isFinite(timestamp) || timestamp < spawnMs || timestamp > through) continue;
+    const message = object(row.message), usage = object(message.usage);
+    const cached = usage.cache_read_input_tokens ?? 0, written = usage.cache_creation_input_tokens ?? 0;
+    if (!count(usage.input_tokens) || !count(cached) || !count(written)) continue;
+    const normalized = counters(usage.input_tokens + cached + written, cached, usage.output_tokens);
+    if (!normalized) continue;
+    const id = typeof message.id === "string" ? message.id : typeof row.uuid === "string" ? row.uuid : JSON.stringify(row);
+    const prior = messages.get(id);
+    if (!prior || (normalized.inputTokens >= prior.inputTokens &&
+        normalized.cachedInputTokens >= prior.cachedInputTokens &&
+        normalized.outputTokens >= prior.outputTokens)) {
+      messages.set(id, normalized);
+    }
+  }
+  if (!messages.size) return undefined;
+  let total: Counters = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
+  for (const usage of messages.values()) {
+    const next = plus(total, usage);
+    if (!next) throw new Error("Recorded token counters exceed the exact integer range.");
+    total = next;
+  }
+  return {
+    ...total,
+    promptId: event.id,
+    sessionKey: event.sessionKey,
+    provider: "claude",
+    usageRecords: messages.size,
+  };
+}
