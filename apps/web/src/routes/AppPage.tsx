@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { NerdGlyph, Tabs } from "@vaportown/ui";
+import { MissionPreview } from "../components/MissionPreview";
 import { CodeBlock } from "../components/CodeBlock";
 import { AppDevicesHero, FeatureRow, PanelShot, PhoneShot } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
@@ -59,9 +60,8 @@ export function AppPage() {
                 Dispatch and unblock agents from Mac and iPhone
               </h1>
               <p className="hero-sub">
-                Send tasks from the macOS menu bar, review active panes in one
-                desktop window, and get push alerts on iPhone when an agent
-                needs input.
+                Send a task from the menu bar and follow its session on your Mac.
+                When an agent needs a decision, pick it up on your iPhone.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
@@ -101,6 +101,8 @@ export function AppPage() {
       </section>
 
       {/* 2. The whole app, screen by screen */}
+      <MissionPreview />
+
       <section className="panel t-paper" id="tour">
         <div className="panel-inner">
           <div className="eyebrow-quiet">Vapor for Mac</div>
@@ -464,15 +466,14 @@ export function AppPage() {
               className="sl-link"
               style={{ alignSelf: "center", marginLeft: 6 }}
             >
-              Preview Vapor Forum →
+              Explore Vapor Forum →
             </Link>
           </div>
           <p className="ps-note">
             <Link to="/forum" className="sl-link">
               Vapor Forum
             </Link>{" "}
-            (design preview) extends plugins with native Mac and iOS tabs that
-            sync project threads and decisions across your devices.
+            keeps project questions, claims, and decisions available to the next session.
           </p>
         </div>
       </section>

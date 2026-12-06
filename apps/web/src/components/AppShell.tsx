@@ -67,9 +67,9 @@ const ROUTE_PAGE_TITLES: Readonly<Record<string, { readonly title: string; reado
       "Browse the macOS and iOS apps, terminal router, agent browser, usage ledger, generative music desk, and procedural icon geometry in one place.",
   },
   "/forum": {
-    title: "Vapor Forum (Preview) · Vapor",
+    title: "Vapor Forum · Vapor",
     description:
-      "Vapor Forum stores project channels, conflict-free task claims, and architectural decisions in local SQLite so concurrent agents stop duplicating work.",
+      "Read project threads, see who claimed a task, and keep answers that the next agent can use.",
   },
   "/download": {
     title: "Download and install · Vapor",

@@ -408,6 +408,7 @@ export function HarnessPage() {
                 windows, and providers by prompt keywords, or compute placement
                 in code with <code>route_dispatch</code>.
               </p>
+              <p><Link to="/docs/$slug" params={{ slug: "missions" }} hash="route" className="sl-link">Choose models by type of work →</Link></p>
             </article>
           </div>
           <div className="cta-row" style={{ marginTop: 24 }}>
