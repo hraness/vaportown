@@ -63,7 +63,7 @@ function fresh({initial = false, play = false, push = false, related = false} = 
     style = picked.style;
     if (style === cross) {
       const others = styleNames.filter(name => name !== cross);
-      style = others[Math.floor(Math.random() * others.length)];
+      style = others[seed % others.length];
     }
   }
   const recipe = [style, cross && style !== cross && cross].filter(Boolean).join('.');
