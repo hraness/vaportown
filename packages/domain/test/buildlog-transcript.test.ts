@@ -91,7 +91,7 @@ describe("private transcript projection", () => {
   });
 
   it("links known repository-qualified PRs and unambiguous SHA tokens", () => {
-    assert.equal(parse(user("work on vapor"), model("Merged hraness/vapor#2", 310))[0]!.reportedPullRequests?.[0]?.number, 2);
+    assert.equal(parse(user("work on vapor"), model("Merged vaportown/vapor#2", 310))[0]!.reportedPullRequests?.[0]?.number, 2);
     assert.equal(parse(user("work on vapor"), model("Shipped aaaaaaa", 310))[0]!.reportedPullRequests?.[0]?.number, 2);
     const ambiguous = parseBuildlogTranscript(raw(user("work on vapor"), model("Shipped aaaaaaa", 310)), "s", [repo], [commit, { ...commit, repo: "vaportown", sha: "a".repeat(39) + "b" }], START);
     assert.equal(ambiguous[0]!.reportedPullRequests, undefined);
