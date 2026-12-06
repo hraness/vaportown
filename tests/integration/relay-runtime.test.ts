@@ -130,6 +130,20 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       agent.send(JSON.stringify({ type: "rpc_response", request_id: msg.request_id, status: 200, body: {host: "mac1"} }));
       assert.deepEqual(await (await loading).json(), {host: "mac1"});
     }
+    for (const number of ["9007199254740993", "1.00000000000000001", "1e309"]) {
+      const raw = JSON.stringify({...wake,action:{kind:"grant",microfuel:1}}).replace('"microfuel":1','"microfuel":'+number);
+      assert.equal((await request(missions + "/commands?host_id=mac1", "phone-token", {method:"POST",body:raw})).status,400);
+    }
+    for (const [target, payload, value] of [[missions + "/docs", null, "9007199254740993"], [missions + "/commands", wake, "-9007199254740993"],
+      ["/api/relay/v1/fuel-pools/docs", null, "9007199254740993"]] as const) {
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const pending = request(target + "?host_id=mac1", "phone-token", payload ? rpcBody(payload) : {});
+      const rpc = await incoming;
+      agent.send(JSON.stringify({type:"rpc_response",request_id:rpc.request_id,status:200,body:{balance_microfuel:1}}).replace('"balance_microfuel":1','"balance_microfuel":'+value));
+      const response = await pending;
+      assert.equal(response.status,502);
+      assert.equal((await response.json() as {error:{code:string}}).error.code,"INEXACT_MISSION_NUMBER");
+    }
     const incomingPasses = messageWhere(agent, event => event.type === "rpc_request");
     const passes = request(missions + "/docs/passes?host_id=mac1&limit=8&after=first");
     const passMessage = await incomingPasses;
@@ -151,8 +165,11 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       const rpc = await incoming;
       assert.equal(rpc.path, path + forwarded);
       if (payload) assert.deepEqual(rpc.body, payload);
-      agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: { host: "mac1" } }));
-      assert.equal((await pending).status, 200);
+      const responseBody = path.startsWith("/v1/fuel-pools/") ? {host:"mac1",weights:{authorization:2,config_dir:1},access_token:"removed"} : {host:"mac1"};
+      agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body: responseBody }));
+      const reply = await pending;
+      assert.equal(reply.status,200);
+      if (path.startsWith("/v1/fuel-pools/")) assert.deepEqual(await reply.json(),{host:"mac1",weights:{authorization:2,config_dir:1}});
     }
     assert.equal((await request("/api/relay/v1/routing/preview?host_id=mac1", "phone-token", rpcBody({ ...route, work_class: "cheap" }))).status, 400);
     assert.equal((await request("/api/relay/v1/forum/questions/first?host_id=mac1")).status, 400);

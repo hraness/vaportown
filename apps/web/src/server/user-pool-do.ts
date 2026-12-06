@@ -121,6 +121,8 @@ interface HostConnection {
 }
 
 interface PendingRpc {
+  readonly exactNumbers: boolean;
+  readonly fuelPool: boolean;
   readonly hostId: string;
   readonly resolve: (value: { status: number; body: unknown }) => void;
   readonly reject: (err: Error) => void;
@@ -159,6 +161,22 @@ async function readLimitedBody(req: Pick<Request, "headers" | "body">, limit: nu
   let offset = 0;
   for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
   return buffer;
+}
+
+// The WebSocket carries parsed JSON. A paired host must receive the exact
+// integer the owner sent, including nested amounts, revisions, and Unix times.
+function exactWireIntegers(raw: string): boolean {
+  const tokens = raw.matchAll(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g);
+  for (const [token] of tokens) {
+    if (!token.startsWith('"') && (!/^-?\d+$/.test(token) || !Number.isSafeInteger(Number(token)))) return false;
+  }
+  return true;
+}
+
+function missionPayload(bytes: Uint8Array): Record<string, unknown> | null {
+  const raw = new TextDecoder("utf-8", {fatal:true}).decode(bytes);
+  const payload: unknown = JSON.parse(raw);
+  return exactWireIntegers(raw) ? asObj(payload) : null;
 }
 
 function asObj(val: unknown): Record<string, unknown> | null {
@@ -953,6 +971,10 @@ export class UserPoolDO {
       this.pendingRpcs.delete(reqId);
       clearTimeout(pending.timer);
 
+      if (pending.exactNumbers && !exactWireIntegers(rawData)) {
+        pending.resolve({status:502,body:{error:{code:"INEXACT_MISSION_NUMBER",message:"Read this value directly on the execution host."}}});
+        return;
+      }
       const rawStatus = msg["status"];
       if (rawStatus !== undefined && (typeof rawStatus !== "number" || !Number.isInteger(rawStatus) || rawStatus < 200 || rawStatus > 599)) {
         pending.resolve({ status: 502, body: { ok: false, error: { code: "INVALID_HOST_RESPONSE" } } });
@@ -960,6 +982,19 @@ export class UserPoolDO {
       }
       const status = typeof rawStatus === "number" ? rawStatus : msg["ok"] === false ? 500 : 200;
       const body = msg["body"] !== undefined ? msg["body"] : msg["result"] ?? { ok: status < 400 };
+      if (pending.fuelPool && status === 200) {
+        const publicBody = asObj(body);
+        const original = asObj(rawParsedObj?.["body"] ?? rawParsedObj?.["result"]);
+        const weights = asObj(original?.["weights"]);
+        if (!publicBody || !weights || Object.keys(weights).length > 128 ||
+            Object.entries(weights).some(([id, n]) => !/^[A-Za-z0-9_-]{1,128}$/.test(id) || typeof n !== "number" || !Number.isSafeInteger(n) || n < 1 || n > 4294967295)) {
+          pending.resolve({status:502,body:{error:{code:"INVALID_FUEL_POOL"}}});
+          return;
+        }
+        // Inside this map every key is a Mission ID and every value is a weight.
+        pending.resolve({status,body:{...publicBody,weights}});
+        return;
+      }
       pending.resolve({ status, body });
     }
   }
@@ -1036,6 +1071,8 @@ export class UserPoolDO {
       }, timeoutMs);
 
       this.pendingRpcs.set(requestId, {
+        fuelPool: path.startsWith("/v1/fuel-pools/"),
+        exactNumbers: /^\/v1\/(?:missions|fuel-pools)(?:[/?]|$)/.test(path),
         hostId: host.hostId,
         resolve,
         reject,
@@ -1716,7 +1753,7 @@ export class UserPoolDO {
       if (setting) {
         const bytes = await readLimitedBody(request, 65536);
         if (!bytes) return jsonResponse({ error: "Fuel pool request exceeds 64 KiB" }, 413);
-        try { payload = asObj(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))); }
+        try { payload = missionPayload(bytes); }
         catch { return jsonResponse({error:"Invalid fuel pool command"},400); }
         const weights = asObj(payload?.["weights"]);
         if (!payload || payload["host"] !== host || !weights || Object.keys(weights).length > 128 ||
@@ -1781,7 +1818,7 @@ export class UserPoolDO {
       if (command) {
         const encoded = await readLimitedBody(request, 65536);
         if (!encoded) return jsonResponse({ error: "Mission request exceeds 64 KiB" }, 413);
-        try { payload = asObj(JSON.parse(new TextDecoder().decode(encoded))); }
+        try { payload = missionPayload(encoded); }
         catch { return jsonResponse({ error: "Invalid Mission command" }, 400); }
         if (!payload || payload["host"] !== selected || typeof payload["mission_id"] !== "string" ||
             typeof payload["request_id"] !== "string" || !Number.isSafeInteger(payload["expected_revision"]) ||
