@@ -1,3 +1,4 @@
+import { EssayTrail } from "../components/buildlog/EssayTrail";
 import { useEffect, useMemo, useState } from "react";
 import type { BuildlogDataset } from "@vaportown/contracts";
 import { createBuildlogEssayAnalysis, parseIsoTzOffsetMinutes, selectBuildlogEssayProvider } from "@vaportown/domain";
@@ -154,6 +155,7 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
 
     <section className="be-shell be-section be-evidence" id="sources">
       <div className="be-story-heading" id="tokens"><h2>What the agents actually processed</h2></div>
+      <EssayTrail operator={DATA.operator} chapters={DATA.chapters} />
       <EssayTokenFlow parents={tokenRows} workers={workers} />
       <details className="be-token-ledger"><summary>Token counters by source <span>{coveredSessions}/{analysis.totals.sessions} parent sessions · {workerSessions}/{discoveredWorkers} linked workers</span></summary>
         <p>Token readings cover {coveredPrompts} of {events.length} captured human turns. The OH daily meter has a different scope. It totals local Codex and Claude usage across projects for a calendar day. This record follows identifiable Vapor turns and their linked workers, including Antigravity. Sessions outside the available logs remain unmeasured.</p>

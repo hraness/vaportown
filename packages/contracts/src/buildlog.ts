@@ -57,7 +57,8 @@ export interface BuildlogWorkerTokenUsage extends Omit<BuildlogTokenUsage, "cove
 }
 
 export interface BuildlogTokensCache {
-  readonly schemaVersion: 1 | 2;
+  readonly schemaVersion: 1 | 2 | 3;
+  readonly eventIds?: readonly string[];
   readonly scope: "captured-parent-turns";
   readonly workerTokenUsage?: readonly BuildlogWorkerTokenUsage[];
   readonly eventsSha256: string;
@@ -201,7 +202,30 @@ export interface BuildlogOperatorStats {
   readonly peakLinesPerMinAt: string;
 }
 
+export interface BuildlogTrailReceipt {
+  readonly promptId: string;
+  readonly calls: number;
+  readonly workerCalls: number;
+  readonly pricedCalls: number;
+  readonly microfuel: number | null;
+  readonly tokenRecords: number;
+  readonly inputTokens: number;
+  readonly cachedInputTokens: number;
+  readonly outputTokens: number;
+  readonly toolCalls: number;
+  readonly timedTools: number;
+  readonly toolMs: number;
+}
+
+export interface BuildlogTrailCapture {
+  readonly schema: "vapor-trail.buildlog.scoped.v1";
+  readonly eventsSha256: string;
+  readonly basis: string;
+  readonly receipts: readonly BuildlogTrailReceipt[];
+}
+
 export interface BuildlogOperatorTelemetry {
+  readonly trail?: BuildlogTrailCapture;
   readonly stats: BuildlogOperatorStats;
   readonly events: readonly BuildlogPromptEvent[];
   readonly habits: readonly BuildlogHabitPattern[];

@@ -351,6 +351,23 @@ async function patternFilterRecovery(page, feed, link) {
   await restored();
 }
 async function tokenLedger(page, feed, checkpoint) {
+  const trail = feed.operator.trail;
+  if (trail) {
+    const priced = trail.receipts.filter(row => row.microfuel !== null);
+    const expected = priced.length ? priced.reduce((sum, row) => sum + row.microfuel, 0) / 1e6 : null;
+    const block = page.locator('.be-trail');
+    const readout = (await block.locator('[data-trail-fuel]').innerText()).split(/\s/, 1)[0].replaceAll(',', '');
+    if (expected === null) assert.equal(readout, '—');
+    else assert.ok(Math.abs(Number(readout) - expected) <= 0.0051, 'Fuel equals priced receipts within display rounding.');
+    const breakdown = block.locator('details');
+    await breakdown.locator('summary').click();
+    const cells = await breakdown.locator('tbody tr td:nth-child(2)').allTextContents();
+    assert.equal(cells.reduce((sum, label) => sum + Number(label.replaceAll(',', '')), 0), trail.receipts.length);
+    if (checkpoint) await screenshot(page, '10-trail-fuel.png', '.be-trail');
+    await breakdown.locator('summary').click();
+  } else {
+    await page.getByText('Trail has no indexed measurements for this capture.').waitFor();
+  }
   const ledger = page.locator('details.be-token-ledger');
   const analysis = analysisOf(feed);
   const parents = feed.operator.tokenUsage ?? [];
