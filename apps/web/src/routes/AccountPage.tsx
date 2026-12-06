@@ -2,7 +2,6 @@ import { rememberAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Guides } from "../components/Guides";
 import { NerdGlyph } from "../components/NerdGlyph";
 
 interface SessionResponse {
@@ -227,29 +226,21 @@ export function AccountPage() {
   }
 
   const subBadge = billing?.active
-    ? "VAPOR PRO · ACTIVE"
+    ? "Vapor Pro · active"
     : billing?.status === "past_due"
-      ? "PAST DUE"
-      : "FREE · INACTIVE";
+      ? "Past due"
+      : "Free · inactive";
 
   return (
     <section className="panel t-dark">
-      <Guides />
       <div className="panel-inner">
-        <div className="meta bottom-rule">
-          <span>
-            <strong>ACCOUNT // VAPOR PRO &amp; DEVICES</strong>
-          </span>
-          <span>
-            STATUS: {session?.authenticated ? subBadge : "SIGNED OUT"}
-          </span>
-        </div>
+        <div className="eyebrow-quiet">Account and devices</div>
 
         <div className="section-head" style={{ marginBottom: 20 }}>
-          <h1 className="section-title">Account &amp; Cloud Relay</h1>
+          <h1 className="section-title">Account and Cloud Relay</h1>
           <p className="section-lead">
-            Manage your Vapor Pro subscription, connected Macs, and Vapor iOS
-            devices.
+            Manage your Vapor Pro subscription, paired Macs and Linux hosts, and
+            Vapor for iOS devices.
           </p>
         </div>
 
@@ -259,7 +250,7 @@ export function AccountPage() {
             <span>
               Welcome to Vapor Pro.{" "}
               {billing?.active ? "Your Cloud Relay is active." : "Your subscription is activating."}{" "}
-              Pair a Mac with <code>vapor login</code> below.
+              Pair a host with <code>vapor login</code> below.
             </span>
           </div>
         )}
@@ -276,7 +267,7 @@ export function AccountPage() {
         )}
 
         {loading ? (
-          <div className="status-banner">Loading account state...</div>
+          <div className="status-banner">Loading account state…</div>
         ) : !session?.authenticated ? (
           <div className="auth-grid">
             <div className="auth-col-6">
@@ -286,7 +277,7 @@ export function AccountPage() {
                 style={{ gap: 14 }}
               >
                 <div className="field">
-                  <label htmlFor="account-email">Sign in with Email</label>
+                  <label htmlFor="account-email">Sign in with email</label>
                   <input
                     id="account-email"
                     type="email"
@@ -302,7 +293,7 @@ export function AccountPage() {
                   className="btn btn-primary"
                   disabled={busy || !email.trim()}
                 >
-                  <span>Send Magic Link</span>
+                  <span>Send sign-in link</span>
                   <NerdGlyph name="arrowRight" />
                 </button>
               </form>
@@ -310,7 +301,7 @@ export function AccountPage() {
               {devPreview && (
                 <div className="dev-preview-box" style={{ marginTop: 16 }}>
                   <div>
-                    <strong>DEV MODE</strong> — Click to verify sign-in link:
+                    <strong>Dev mode:</strong> click to verify sign-in link:
                   </div>
                   <div className="cta-row" style={{ marginTop: 10 }}>
                     <button
@@ -320,7 +311,7 @@ export function AccountPage() {
                       onClick={() => void handleVerifyToken(devPreview.token)}
                     >
                       <NerdGlyph name="check" />
-                      <span>Verify &amp; Sign In</span>
+                      <span>Verify and sign in</span>
                     </button>
                   </div>
                 </div>
@@ -332,7 +323,7 @@ export function AccountPage() {
             <div className="auth-col-12">
               <div className="meta" style={{ marginBottom: 12 }}>
                 <span>
-                  <strong>SUBSCRIPTION</strong>
+                  <strong>Subscription</strong>
                 </span>
                 <button
                   type="button"
@@ -340,7 +331,7 @@ export function AccountPage() {
                   onClick={() => void handleLogout()}
                   disabled={busy}
                 >
-                  <span>Sign Out</span>
+                  <span>Sign out</span>
                 </button>
               </div>
 
@@ -354,11 +345,11 @@ export function AccountPage() {
                   <div className="kv-val">{subBadge}</div>
                 </div>
                 <div className="kv-item">
-                  <div className="kv-key">Renewal / Period End</div>
+                  <div className="kv-key">Current period end</div>
                   <div className="kv-val">
                     {billing?.currentPeriodEndMs
                       ? `${formatTimestamp(billing.currentPeriodEndMs)}${billing.cancelAtPeriodEnd ? " (canceling)" : ""}`
-                      : "—"}
+                      : "None"}
                   </div>
                 </div>
               </div>
@@ -371,7 +362,7 @@ export function AccountPage() {
                     disabled={busy}
                     onClick={() => void handleBillingAction("/api/billing/portal")}
                   >
-                    <span>Manage Billing</span>
+                    <span>Manage billing</span>
                     <NerdGlyph name="external" />
                   </button>
                 ) : (
@@ -383,12 +374,12 @@ export function AccountPage() {
                       void handleBillingAction("/api/billing/checkout")
                     }
                   >
-                    <span>Upgrade to Vapor Pro ($10/mo)</span>
+                    <span>Upgrade to Vapor Pro · $10/mo</span>
                     <NerdGlyph name="arrowRight" />
                   </button>
                 )}
                 <Link to="/device" className="btn">
-                  <span>Pair a Device</span>
+                  <span>Pair a device</span>
                 </Link>
               </div>
             </div>
@@ -396,7 +387,7 @@ export function AccountPage() {
             <div className="auth-col-6 top-rule" style={{ paddingTop: 18 }}>
               <div className="meta" style={{ marginBottom: 12 }}>
                 <span>
-                  <strong>CONNECTED DEVICES ({devices.length})</strong>
+                  <strong>Connected devices ({devices.length})</strong>
                 </span>
               </div>
 
@@ -458,22 +449,22 @@ export function AccountPage() {
             <div className="auth-col-6 top-rule" style={{ paddingTop: 18 }}>
               <div className="meta" style={{ marginBottom: 12 }}>
                 <span>
-                  <strong>PAIRING INSTRUCTIONS</strong>
+                  <strong>Pairing instructions</strong>
                 </span>
               </div>
               <div style={{ display: "grid", gap: 14 }}>
                 <div className="kv-item">
-                  <div className="kv-key">1. Pair your Mac (CLI / vapord)</div>
+                  <div className="kv-key">1. Pair a Mac or Linux host</div>
                   <div className="kv-val" style={{ marginTop: 6 }}>
                     <code>vapor login</code>
                   </div>
                   <div className="kv-key" style={{ marginTop: 6 }}>
-                    Prints a short pairing code and opens{" "}
+                    Prints an 8-character pairing code and opens{" "}
                     <code>vapor.town/device</code> to approve.
                   </div>
                 </div>
                 <div className="kv-item">
-                  <div className="kv-key">2. Pair Vapor iOS</div>
+                  <div className="kv-key">2. Pair Vapor for iOS</div>
                   <div className="kv-key" style={{ marginTop: 6 }}>
                     Open Vapor on your iPhone, tap{" "}
                     <strong>Sign in with Vapor Cloud</strong>, and approve the
@@ -481,8 +472,8 @@ export function AccountPage() {
                     <Link to="/device" style={{ textDecoration: "underline" }}>
                       /device
                     </Link>
-                    . Allow notifications to receive instant rate-limit and task
-                    alerts.
+                    . Enable notifications to receive rate-limit, handoff, and
+                    blocked-session alerts.
                   </div>
                 </div>
               </div>

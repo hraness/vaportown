@@ -595,6 +595,57 @@
         "apps/web/music/player.html",
         "scripts/music-dj-journey.cjs"
       ]
+    },
+    "read-vapor-blog": {
+      "title": "Read Vapor engineering essays, inspect interactive Tufte figures, fetch Markdown/RSS, and recover an unknown slug",
+      "start": "Build first with npm run build, then start node scripts/serve-cloud-journeys.mjs outside any browser lease and pass its loopback address as VAPOR_URL. Run under host-run --lane=browser --mode=shared with the pinned Playwright Chromium.",
+      "steps": [
+        {
+          "action": "Open /blog on desktop and inspect the published engineering essays.",
+          "expect": "The index lists all published essays with categories, reading times, key findings, Raw .md links, and RSS.",
+          "image": "01-blog-index.png"
+        },
+        {
+          "action": "Open the formal verification essay and step through the 5-layer funnel controls.",
+          "expect": "Interactive controls update aria-pressed state, provenance disclosure is visible, and the page fits without overflow.",
+          "image": "02-post-verification.png"
+        },
+        {
+          "action": "Open the Rex and outer-harness essay and filter the 2D ecosystem market map.",
+          "expect": "Layer filter controls update the market map and architectural stack without layout shift.",
+          "image": "03-post-rex.png"
+        },
+        {
+          "action": "Open the agent browser essay, exercise the market map, and fetch /blog/<slug>.md, /blog/rss.xml, and /llms.txt.",
+          "expect": "All three figures render cleanly; Markdown, RSS 2.0, and /llms.txt serve matching published metadata.",
+          "image": "04-post-browsers.png"
+        },
+        {
+          "action": "Visit an unknown essay URL (/blog/no-such-essay), follow Browse all essays, and inspect /blog and all three essays on a 320px phone.",
+          "expect": "Unknown slugs show a recovery view returning to /blog, and every essay fits a 320px phone without horizontal overflow.",
+          "image": "05-blog-recovery.png"
+        }
+      ],
+      "run": [
+        "node",
+        "scripts/blog-journey.mjs"
+      ],
+      "sources": [
+        "apps/web/src/routes/BlogPage.tsx",
+        "apps/web/src/styles/blog.css",
+        "apps/web/src/data/blog/manifest.ts",
+        "apps/web/src/data/blog/index.tsx",
+        "apps/web/src/data/blog/post-verification.tsx",
+        "apps/web/src/data/blog/post-rex-and-vapor.tsx",
+        "apps/web/src/data/blog/post-agent-browsers.tsx",
+        "apps/web/src/components/blog/TuftePrimitives.tsx",
+        "apps/web/src/components/blog/VerificationFigures.tsx",
+        "apps/web/src/components/blog/RexFigures.tsx",
+        "apps/web/src/components/blog/BrowserFigures.tsx",
+        "apps/web/blog/build.mjs",
+        "apps/web/src/worker.ts",
+        "scripts/blog-journey.mjs"
+      ]
     }
   }
 }

@@ -1,24 +1,47 @@
 import { Link } from "@tanstack/react-router";
 import { NerdGlyph, Tabs } from "@vaportown/ui";
+import { CodeBlock } from "../components/CodeBlock";
 import { AppDevicesHero, FeatureRow, PanelShot, PhoneShot } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { INSTALL, REPOS } from "../data/product";
 
 const NEEDS = [
-  ["An Apple silicon Mac, macOS 14 or later", "Signed, notarized, updates itself."],
   [
-    "The local service, started once",
-    "The first time, the menu says the service is offline. Press Start Daemon; after that it starts at login.",
+    "Apple silicon Mac with macOS 14 or later",
+    "Developer ID signed, Apple notarized, and updated via Sparkle 2.",
   ],
   [
-    "Claude Code, Codex or Antigravity",
-    "At least one, signed in the way you already use it.",
+    "Local vapord service",
+    "Click Start Daemon once on first launch, or run vapor daemon install so it starts automatically at login.",
   ],
   [
-    "Rex, to send tasks",
-    "Rex is a terminal that other programs can drive, so the menu can open a pane for each task. Without Rex the menu still shows your accounts and usage, and the CLI works in any terminal.",
+    "Claude Code, Codex, or Antigravity",
+    "Sign in to at least one agent through its vendor CLI.",
+  ],
+  [
+    "Rex for pane dispatch",
+    "Vapor opens and tiles panes in Rex when dispatching tasks. Subscription meters, reset claiming, and the CLI work in any terminal.",
   ],
 ] as const;
+
+const ROUTING_TOML_SAMPLE = [
+  "max_panes_per_window = 4",
+  "[buckets]",
+  'network = ["WS", "backoff", "socket"]',
+  "[[rules]]",
+  'project = "api"',
+  'prompt_contains = ["test", "lint"]',
+  'set_provider = "codex"',
+  'set_window = "ci"',
+].join("\n");
+
+const ROUTING_PLUGIN_SAMPLE = [
+  "#!/usr/bin/env node",
+  'import { readFileSync } from "node:fs";',
+  'const { prompt } = JSON.parse(readFileSync(0, "utf8"));',
+  'const window_label = /ui/i.test(prompt) ? "ui" : "core";',
+  'console.log(JSON.stringify({ window_label, provider: "codex" }));',
+].join("\n");
 
 export function AppPage() {
   return (
@@ -31,41 +54,44 @@ export function AppPage() {
             style={{ marginTop: 8, paddingBottom: "var(--pad-y)", alignItems: "center" }}
           >
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">
-                Vapor App · macOS menu bar + iOS companion
-              </div>
+              <div className="eyebrow-quiet">macOS and iOS apps</div>
               <h1 className="hero-claim">
-                Your coding agents, one keystroke from anywhere.
+                Dispatch and triage coding agents in one keystroke
               </h1>
               <p className="hero-sub">
-                On your Mac, press <code>⌘⇧V</code>, type what you want done,
-                press <code>⌘↩</code>: Vapor picks the subscription with the
-                most room, opens a pane in Rex and starts the agent. Away from
-                your desk, the iPhone companion shows every Mac&apos;s active
-                tasks, blocked questions and subscription meters over Cloud
-                Relay.
+                Press <code>⌘⇧V</code> to dispatch from the menu bar or{" "}
+                <code>⌘O</code> to triage every session in one window. Vapor
+                picks the subscription with the most headroom, tiles a Rex pane,
+                and syncs to iPhone over Cloud Relay.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
-                  <span>Download Vapor.app</span>
+                  <span>Download for macOS</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
                 <Link to="/harness" className="btn">
-                  <span>The CLI</span>
+                  <span>Explore the CLI</span>
                 </Link>
-                <a href="#ios" className="btn">
-                  <span>iOS companion</span>
+                <a
+                  href="#ios"
+                  className="sl-link"
+                  style={{ alignSelf: "center", marginLeft: 6 }}
+                >
+                  See iOS companion ↓
                 </a>
                 <a
                   href={REPOS.mac}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn"
+                  className="sl-link"
+                  style={{ alignSelf: "center", marginLeft: 6 }}
                 >
-                  <span>GitHub</span>
-                  <NerdGlyph name="external" size="sm" />
+                  GitHub ↗
                 </a>
               </div>
+              <p className="ps-note" style={{ marginTop: 10 }}>
+                macOS 14+, Apple silicon · Free locally under FSL-1.1-MIT
+              </p>
             </div>
 
             <div className="hero-term-col">
@@ -78,17 +104,47 @@ export function AppPage() {
       {/* 2. The whole app, screen by screen */}
       <section className="panel t-paper" id="tour">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">A tour</div>
+          <div className="eyebrow-quiet">Vapor for Mac</div>
           <div className="section-head" style={{ marginBottom: 10 }}>
-            <h2 className="section-title">Everything the menu does.</h2>
+            <h2 className="section-title">
+              Dispatch from the menu bar or full desktop window
+            </h2>
             <p className="section-lead">
-              These are screenshots of the app, made by the app's own views
-              with sample data.
+              Use <code>⌘⇧V</code> from any app to dispatch a task without
+              leaving your active app, or press <code>⌘O</code> (or Option-click
+              the menu bar icon) to open the full desktop window.
             </p>
           </div>
 
+          <div className="cols-3" style={{ marginBottom: 28 }}>
+            <article className="col-card">
+              <h3>Open Vapor (⌘O)</h3>
+              <p>
+                Opens a full macOS window with a Dock badge counting blocked
+                sessions across every repository and terminal.
+              </p>
+            </article>
+            <article className="col-card">
+              <h3>Keyboard-first triage</h3>
+              <p>
+                Navigate sessions with <code>↑</code>/<code>↓</code> or{" "}
+                <code>J</code>/<code>K</code>, filter with <code>⌘K</code>,
+                rename inline with <code>⌘R</code>, and compose with{" "}
+                <code>⌘N</code>.
+              </p>
+            </article>
+            <article className="col-card">
+              <h3>2×2 Rex pane tiling</h3>
+              <p>
+                When dispatching tasks, Vapor places up to four panes per Rex
+                window, reuses exited panes, and opens an overflow window on the
+                fifth task.
+              </p>
+            </article>
+          </div>
+
           <FeatureRow
-            title="Send a task"
+            title="Dispatch a task in ⌘↩"
             figure={
               <PanelShot
                 name="tasks"
@@ -97,94 +153,95 @@ export function AppPage() {
             }
           >
             <p>
-              Type a prompt. Choose a project, or leave it on Auto and Vapor
-              works it out from the prompt. Choose Claude or Codex. Press{" "}
-              <code>⌘↩</code>.
+              Type a prompt, pick a project (or leave it on Auto so Vapor infers
+              the repository from your prompt), choose Claude Code or Codex, and
+              press <code>⌘↩</code>.
             </p>
             <ul>
               <li>
-                Each task gets a pane in a Rex window for its project. Vapor
-                caps panes per window, so you never end up with six slivers.
+                Tasks route to deterministic Rex windows by topic (<code>ci</code>,{" "}
+                <code>ui</code>, <code>auth</code>, or <code>main</code>), up to
+                four panes per window in a 2×2 grid.
               </li>
               <li>
-                A session that needs a permission, an answer or a sign-in is
-                listed first, under Needs you, with what it is asking. The
-                menu bar shows how many there are. Click one to jump to its
-                pane.
+                Sessions waiting on a permission, an answer, or a sign-in appear
+                first under <strong>Needs you</strong> and increment the menu
+                bar and Dock counts. Click any row to focus its Rex pane.
               </li>
               <li>
-                Paste or drop files and images to send them with the prompt.
-                The field grows as you type; Return makes a new line.
+                Paste or drop files and images to pass their paths into the
+                prompt. Return inserts a newline; <code>⌘↩</code> dispatches.
               </li>
               <li>
-                Start a prompt with <code>@api</code> to name the project
-                inline. Hover a task and click the × when you are done with it.
+                Prefix a prompt with <code>@api</code> to target a project
+                inline, rename tasks with <code>⌘R</code>, or click × to dismiss
+                finished runs.
               </li>
             </ul>
           </FeatureRow>
 
           <FeatureRow
             flip
-            title="Watch every subscription"
+            title="Track every subscription meter"
             figure={
               <PanelShot
                 name="accounts"
-                alt="Four accounts, one line each, with 5-hour and weekly usage meters. One Claude account is at its 5-hour limit and comes back in 44 minutes."
+                alt="Four accounts, one line each, with 5-hour and weekly usage meters. One Claude account is at its 5-hour limit and resets in 44 minutes."
               />
             }
           >
             <p>
-              One line per account: 5-hour and weekly usage, and the sessions
-              running now. A red meter means that account is at its limit; the
-              time beside it is when it comes back.
+              Each row displays 5-hour and weekly usage alongside active session
+              counts. Usage percentages turn red at 90%, and depleted accounts
+              show an amber dot with the remaining reset countdown.
             </p>
             <p>
-              Vapor reads these from Claude Code, Codex and Antigravity
-              themselves, so the menu and the vendors agree.
+              Vapor queries Claude Code, Codex, and Antigravity directly, so the
+              numbers match each vendor&apos;s own usage view.
             </p>
           </FeatureRow>
 
           <FeatureRow
-            title="Add an account"
+            title="Add subscriptions without mixing tokens"
             figure={
               <PanelShot
                 name="add-account"
-                alt="The add-account form inside the menu: a choice of Claude or Codex, an optional nickname and a Sign In button."
+                alt="The add-account form inside the menu: a choice of Claude or Codex, an optional nickname, and a Sign In button."
               />
             }
           >
             <p>
-              <strong>Sync local</strong> finds the accounts you are already
-              signed in to. <strong>Add account</strong> makes a new, separate
-              sign-in for a second or third Claude or Codex subscription and
-              opens the vendor's own sign-in.
+              <strong>Sync local</strong> imports accounts already signed in on
+              your Mac. <strong>Add account</strong> creates an isolated
+              configuration directory for an additional Claude or Codex
+              subscription and launches the vendor&apos;s native sign-in flow.
             </p>
             <p>
-              Each account keeps its credentials where the vendor's CLI puts
-              them. Vapor reads the account's email to label the row and does
-              not copy or upload the rest.
+              Credentials stay inside each CLI&apos;s own directory or macOS
+              Keychain entry. Vapor reads only the account email to label the
+              row.
             </p>
           </FeatureRow>
 
           <FeatureRow
             flip
-            title="Claim a reset, pause an account"
+            title="Claim resets and pause routing"
             figure={
               <PanelShot
                 name="account-menu"
-                alt="An account's menu open in Vapor, with Connect Reset Browser, Pause Routing and Remove Account. Another account shows a Claim Reset button."
+                alt="An account's menu open in Vapor, with Connect Reset Browser, Pause Routing, and Remove Account. Another account shows a Claim Reset button."
               />
             }
           >
             <p>
-              When a Codex account has a reset banked, or a Claude account
-              looks eligible for one, the row shows{" "}
-              <strong>Claim Reset</strong>. Codex resets are also claimed on
-              their own the moment that account hits its limit.
+              When a Codex account has a banked reset or a Claude account meets
+              reset eligibility criteria, the row shows{" "}
+              <strong>Claim Reset</strong>. Banked Codex resets also redeem
+              automatically the moment an active session hits a limit.
             </p>
             <ul>
               <li>
-                <strong>Connect Reset Browser</strong> appears once the{" "}
+                <strong>Connect Reset Browser</strong> appears when the{" "}
                 <Link
                   to="/docs/$slug"
                   params={{ slug: "reset-claiming" }}
@@ -192,36 +249,37 @@ export function AppPage() {
                 >
                   Claude reset helper
                 </Link>{" "}
-                is installed. It signs a Claude account in to claude.ai once,
-                in a profile kept apart from your everyday browser, so Vapor
-                can press Claude's reset button for you.
+                is installed. Sign in to claude.ai once per account in an
+                isolated WebKit profile so Vapor can click Claude&apos;s{" "}
+                <strong>Reset for free</strong> button on request.
               </li>
               <li>
-                <strong>Pause Routing</strong> keeps new work off an account
-                without removing it.
+                <strong>Pause Routing</strong> holds an account out of automatic
+                rotation without deleting its configuration.
               </li>
             </ul>
           </FeatureRow>
 
           <FeatureRow
-            title="See what happened"
+            title="Audit limits, switches, and resets"
             figure={
               <PanelShot
                 name="activity"
-                alt="The Activity tab listing a limit hit, a switch from one account to the next, an available reset and sessions starting and ending."
+                alt="The Activity tab listing a limit hit, a switch from one account to the next, an available reset, and sessions starting and ending."
               />
             }
           >
             <p>
-              Activity records limits, switches, resets and sessions as they
-              happen. Notifications are off until you turn them on; when on,
-              repeats are held back, so a burst of limits does not bury you.
+              Activity logs quota hits, in-place handoffs, reset redemptions,
+              and session completions in chronological order. Optional macOS
+              notifications deduplicate bursts so rapid switches do not flood
+              your screen.
             </p>
           </FeatureRow>
 
           <FeatureRow
             flip
-            title="Keep an eye on the browser"
+            title="Inspect and close Vapor Browser tabs"
             figure={
               <PanelShot
                 name="browser"
@@ -230,32 +288,32 @@ export function AppPage() {
             }
           >
             <p>
-              If{" "}
+              When{" "}
               <Link to="/browser" className="sl-link">
                 Vapor Browser
               </Link>{" "}
-              is running, the menu lists the tabs your agents have open and the
-              profile each belongs to. Close any of them from here. Vapor
-              Browser comes inside the app: <strong>Open VaporBrowser</strong>{" "}
-              (<code>⌘⇧B</code>) starts it and brings its window forward.
+              is running, the menu lists open agent tabs grouped by profile so
+              you can focus or close any tab immediately. Vapor Browser ships
+              inside Vapor.app: choose <strong>Open VaporBrowser</strong> (
+              <code>⌘⇧B</code>) to launch it.
             </p>
           </FeatureRow>
 
           <FeatureRow
-            title="Settings, such as they are"
+            title="Settings and diagnostics"
             figure={
               <PanelShot
                 name="settings"
-                alt="Vapor settings: a Local Daemon and Cloud Relay switch with a Sign in to vapor.town button, the daemon endpoint, Launch at Login, Notifications, Import Local Accounts, Copy Diagnostics, Check for Updates and Quit."
+                alt="Vapor settings: a Local Daemon and Cloud Relay switch with a Sign in to vapor.town button, the daemon endpoint, Launch at Login, Notifications, Import Local Accounts, Copy Diagnostics, Check for Updates, and Quit."
               />
             }
           >
             <p>
-              Launch at login, notifications, update check, and a button that
-              copies a diagnostics report when something looks wrong. With
-              Vapor Pro, sign in to vapor.town here and a picker in the menu
-              switches between your machines. The endpoint field points the
-              menu at a Vapor service you tunnel to yourself.
+              Configure launch at login, notifications, and Sparkle updates, or
+              copy a redacted diagnostics bundle in one click. Sign in to{" "}
+              <code>vapor.town</code> here with Vapor Pro to switch between
+              paired Macs and Linux hosts, or point the daemon URL at an SSH
+              tunnel.
             </p>
           </FeatureRow>
         </div>
@@ -264,19 +322,21 @@ export function AppPage() {
       {/* 2b. Vapor for iOS */}
       <section className="panel t-light" id="ios">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Vapor for iOS · Cloud Relay</div>
+          <div className="eyebrow-quiet">iOS companion app</div>
           <div className="section-head" style={{ marginBottom: 10 }}>
-            <h2 className="section-title">Every Mac in your pocket.</h2>
+            <h2 className="section-title">
+              Monitor pools and unblock sessions from iPhone
+            </h2>
             <p className="section-lead">
-              Pair your iPhone with a short device code at{" "}
-              <code>vapor.town/device</code>. The iOS app speaks to your Macs
-              through Vapor Pro&apos;s Cloud Relay—no open ports, no VPN, and
-              no model credentials on your phone.
+              Pair your iPhone with an 8-character code at{" "}
+              <code>vapor.town/device</code>. Vapor for iOS reaches your Macs
+              through Vapor Pro&apos;s outbound Cloud Relay, keeping model
+              credentials on your workstations with zero open ports.
             </p>
           </div>
 
           <FeatureRow
-            title="Blocked first, across all your Macs"
+            title="Blocked sessions first, across every Mac"
             figure={
               <PhoneShot
                 name="tasks"
@@ -285,19 +345,19 @@ export function AppPage() {
             }
           >
             <p>
-              Switch between <strong>All Macs</strong>, your desktop and your
-              laptop with one tap. Sessions waiting on a permission or an
-              answer surface at the top under <strong>Blocked</strong>, with
-              push notifications when a run finishes, hits a limit or needs you.
+              Filter between <strong>All Macs</strong>, your desktop, and your
+              laptop in one tap. Sessions waiting on a permission or an answer
+              appear at the top under <strong>Blocked</strong>, backed by push
+              notifications when a run finishes, hits a limit, or needs input.
             </p>
             <ul>
               <li>
-                Tap <strong>+</strong> to send a new task to a chosen Mac and
-                project while you are away from the keyboard.
+                Tap <strong>+</strong> to dispatch a new prompt to any paired
+                Mac and repository while away from your desk.
               </li>
               <li>
-                Pair in seconds with an 8-character approval code; revoke any
-                device immediately from{" "}
+                Approve devices with an 8-character code and revoke access
+                immediately from{" "}
                 <Link to="/account" className="sl-link">
                   Account
                 </Link>
@@ -312,20 +372,19 @@ export function AppPage() {
             figure={
               <PhoneShot
                 name="pool"
-                alt="Vapor for iOS Pool tab showing the Work account Ready with 2 active sessions, 5-hour usage at 34% and 7-day usage at 58%."
+                alt="Vapor for iOS Pool tab showing the Work account Ready with 2 active sessions, 5-hour usage at 34%, and 7-day usage at 58%."
               />
             }
           >
             <p>
-              Check how much 5-hour and 7-day room each subscription has left,
-              how many sessions are active on each Mac, and when a spent
-              account resets. Pull down to trigger a fresh usage probe on your
-              host.
+              Check remaining 5-hour and 7-day capacity per subscription, active
+              session counts per Mac, and reset countdowns. Pull to refresh to
+              trigger an immediate usage probe on the host.
             </p>
             <p>
-              Your Claude Code, Codex and Antigravity sign-ins stay on your
-              Macs; the relay carries only task metadata, project names and
-              usage readings.
+              Claude Code, Codex, and Antigravity credentials never leave your
+              Macs; Cloud Relay carries only task prompts, project names,
+              account labels, and usage readings.
             </p>
           </FeatureRow>
         </div>
@@ -334,14 +393,14 @@ export function AppPage() {
       {/* 3. Routing rules & UI plugins */}
       <section className="panel t-dark" id="routing">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">If you want rules</div>
+          <div className="eyebrow-quiet">Programmable routing</div>
           <div className="section-head">
             <h2 className="section-title">
-              Decide where tasks go, in a file or a script.
+              Route tasks by project or keyword
             </h2>
             <p className="section-lead">
-              You do not need any of this. When you want test runs on Codex and
-              UI work in its own window, it is one file.
+              Optional rules send test suites to Codex, cap panes per window, or
+              place UI work in its own Rex tab.
             </p>
           </div>
           <Tabs
@@ -352,7 +411,7 @@ export function AppPage() {
                 label: "From a terminal",
                 content: (
                   <TerminalFrame
-                    title="The menu's Dispatch, as a command"
+                    title="Dispatch from any shell"
                     commands={[
                       'vapor dispatch --project api "fix the flaky sync test"',
                       "vapor tasks",
@@ -364,19 +423,10 @@ export function AppPage() {
                 id: "routing",
                 label: "routing.toml",
                 content: (
-                  <TerminalFrame
+                  <CodeBlock
                     title="~/.config/vapor/routing.toml"
-                    prompt=""
-                    commands={[
-                      "max_panes_per_window = 2",
-                      "[buckets]",
-                      'network = ["WS", "backoff", "socket"]',
-                      "[[rules]]",
-                      'project = "api"',
-                      'prompt_contains = ["test", "lint"]',
-                      'set_provider = "codex"',
-                      'set_window = "ci"',
-                    ]}
+                    lang="toml"
+                    code={ROUTING_TOML_SAMPLE}
                   />
                 ),
               },
@@ -384,16 +434,10 @@ export function AppPage() {
                 id: "plugin",
                 label: "A routing plugin",
                 content: (
-                  <TerminalFrame
-                    title="router.mjs: reads the task on stdin, prints a decision"
-                    prompt=""
-                    commands={[
-                      "#!/usr/bin/env node",
-                      'import { readFileSync } from "node:fs";',
-                      'const { prompt } = JSON.parse(readFileSync(0, "utf8"));',
-                      'const window_label = /ui/i.test(prompt) ? "ui" : "core";',
-                      'console.log(JSON.stringify({ window_label, provider: "codex" }));',
-                    ]}
+                  <CodeBlock
+                    title="router.mjs"
+                    lang="js"
+                    code={ROUTING_PLUGIN_SAMPLE}
                   />
                 ),
               },
@@ -403,9 +447,9 @@ export function AppPage() {
             <Link
               to="/docs/$slug"
               params={{ slug: "rex-task-dispatch" }}
-              className="btn"
+              className="btn btn-primary"
             >
-              <span>Dispatch and routing guide</span>
+              <span>Read dispatch guide</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
             <Link
@@ -413,19 +457,22 @@ export function AppPage() {
               params={{ slug: "plugins" }}
               className="btn"
             >
-              <span>Plugins</span>
+              <span>Read plugin guide</span>
             </Link>
-            <Link to="/forum" className="btn">
-              <span>UI plugins &amp; Forum</span>
+            <Link
+              to="/forum"
+              className="sl-link"
+              style={{ alignSelf: "center", marginLeft: 6 }}
+            >
+              Preview Vapor Forum →
             </Link>
           </div>
           <p className="ps-note">
-            We are also extending plugins from background hooks into{" "}
             <Link to="/forum" className="sl-link">
-              installable UI pages
+              Vapor Forum
             </Link>{" "}
-            inside the Mac and iOS apps—starting with Vapor Forum, a shared
-            board and SQLite-to-D1 sync layer for your agents.
+            (design preview) extends this plugin architecture to native UI pages
+            and managed SQLite-to-D1 sync across Mac and iOS.
           </p>
         </div>
       </section>
@@ -433,13 +480,14 @@ export function AppPage() {
       {/* 4. What you need + install */}
       <section className="panel t-light" id="install">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Install</div>
+          <div className="eyebrow-quiet">Requirements and install</div>
           <div className="section-head">
-            <h2 className="section-title">What you need.</h2>
+            <h2 className="section-title">Install Vapor for Mac in one command</h2>
             <p className="section-lead">
-              One command installs the app, the <code>vapor</code> command and
-              the local service they share. Vapor Browser comes inside the
-              app. The Claude reset helper is a separate, optional install.
+              One installer sets up Vapor.app (with Vapor Browser bundled
+              inside), the <code>vapor</code> CLI, and the local{" "}
+              <code>vapord</code> service. The Claude reset helper is an
+              optional standalone install.
             </p>
           </div>
 
@@ -469,7 +517,7 @@ export function AppPage() {
 
           <div className="cta-row" style={{ marginTop: 26 }}>
             <Link to="/download" className="btn btn-primary">
-              <span>Download</span>
+              <span>Download Vapor</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
             <Link
@@ -477,10 +525,14 @@ export function AppPage() {
               params={{ slug: "mac-app" }}
               className="btn"
             >
-              <span>Mac app guide</span>
+              <span>Read Mac app guide</span>
             </Link>
-            <Link to="/pricing" className="btn">
-              <span>Using several Macs</span>
+            <Link
+              to="/pricing"
+              className="sl-link"
+              style={{ alignSelf: "center", marginLeft: 6 }}
+            >
+              See Vapor Pro pricing →
             </Link>
           </div>
         </div>

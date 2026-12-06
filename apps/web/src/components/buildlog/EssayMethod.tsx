@@ -32,7 +32,7 @@ export function EssayRatchets({ dataset, onInspectRun, onInspectWave }: {
   const currentIndex = Math.max(0, foundations.layers.findIndex(item => item.id === selectedLayerId));
   const layer = foundations.layers[currentIndex]!;
   return <>
-    <p className="be-foundation-intro">Agents move quickly across six repositories, so each check matches the failure class it prevents while keeping local tests under seconds and parallel Linux CI under a minute. When an audit or bug fix lands, the check or bound tightens in git so later commits inherit the constraint.</p>
+    <p className="be-foundation-intro">Agents move quickly across {dataset.stats.totalRepos} repositories, so each check matches the failure class it prevents while keeping local tests under seconds and parallel Linux CI under a minute. When an audit or bug fix lands, the check or bound tightens in git so later commits inherit the constraint.</p>
 
     <div className="be-stack-layout">
       <div className="be-stack-picker" role="group" aria-label="Choose a verification layer">
@@ -100,6 +100,6 @@ export function EssayRatchets({ dataset, onInspectRun, onInspectWave }: {
           <a className="be-run-link" href="#delivery-clock" onClick={() => onInspectRun(row.ciExampleKey!)}>Inspect CI timing ↑</a>}</td>
       </tr>;
     })}</tbody></table></div> : <p className="be-caption">This capture has no indexed receipts for these historical budget changes.</p>}
-    <p className="be-caption">Green marks the passing zone—below a ceiling or above a throughput floor—and the tick marks the measured result. Beating a bound by &gt;20% prints a CI ratchet hint; shared Linux runner jitter is calibrated upward when evidence requires it (such as vapor_icon_p99_us in vaportown #45).</p>
+    <p className="be-caption">Green marks the passing zone (below a ceiling or above a throughput floor), and the tick marks the measured result. Beating a bound by &gt;20% prints a CI ratchet hint; shared Linux runner jitter is calibrated upward when evidence requires it (such as vapor_icon_p99_us in vaportown #45).</p>
   </>;
 }

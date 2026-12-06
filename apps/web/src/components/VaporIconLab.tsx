@@ -39,7 +39,6 @@ export function VaporIconLab() {
   const rendered = useMemo(() => renderVaporIcon(params), [params]);
 
   const batchVariations = useMemo(() => {
-    // When organic === 0, vary flow & spread harmonically so the 6-tile strip always explores real variations
     const items: { readonly label: string; readonly next: VaporIconParams }[] = [];
     const flowOffsets = [-0.22, -0.1, 0.1, 0.22, -0.15, 0.16];
     const spreadOffsets = [-0.1, 0.08, -0.08, 0.12, 0.14, -0.12];
@@ -81,7 +80,7 @@ export function VaporIconLab() {
     try {
       await navigator.clipboard.writeText(rendered.svg);
       toast.push({
-        title: "Copied pure 1-color SVG",
+        title: "Copied 1-color SVG",
         description: `${params.style} · flow ${params.flow.toFixed(2)}`,
         tone: "ok",
       });
@@ -99,7 +98,7 @@ export function VaporIconLab() {
       await navigator.clipboard.writeText(JSON.stringify(params, null, 2));
       toast.push({
         title: "Copied parameters JSON",
-        description: "Paste back in chat to refine this direction.",
+        description: "Saved current style and slider values to the clipboard.",
         tone: "ok",
       });
     } catch {
@@ -130,20 +129,17 @@ export function VaporIconLab() {
   }
 
   return (
-    <section className="panel t-dark" id="incense">
+    <section className="panel t-dark" id="workbench">
       <div className="panel-inner">
-        <div className="eyebrow-quiet">
-          Harmonic Calligraphy · 篆烟 · Mathematically Balanced 3-Wisp Mark
-        </div>
+        <div className="eyebrow-quiet">Three-wisp mark geometry</div>
         <div className="section-head">
-          <AnchorHeading id="incense-studies" as="h1" className="section-title">
-            Unison flow with exact mathematical balance.
+          <AnchorHeading id="incense-studies" as="h2" className="section-title">
+            Adjust three-wisp geometry in the live spline workbench
           </AnchorHeading>
           <p className="section-lead">
-            Six pure-SVG monochrome constructions using C₂ rotational symmetry,
-            Fresnel Euler spirals, Vesica Piscis, golden-ratio flame envelopes,
-            and 120° harmonic helices—optically centered so all three unison
-            wisps sit together in poise.
+            Six monochrome SVG constructions built from C₂ rotational symmetry,
+            Fresnel Euler spirals, Vesica Piscis arcs, golden-ratio envelopes,
+            and 120° harmonic helices, optically centered at every pixel size.
           </p>
         </div>
 
@@ -204,16 +200,16 @@ export function VaporIconLab() {
           })}
         </div>
 
-        <div className="icon-workbench" id="workbench">
+        <div className="icon-workbench" id="workbench-stage">
           <div className="icon-workbench-preview">
             <div className="icon-workbench-head">
               <div>
                 <AnchorHeading
                   id="workbench-title"
-                  as="h2"
+                  as="h3"
                   className="icon-workbench-heading"
                 >
-                  Live Workbench
+                  Live workbench
                 </AnchorHeading>
                 <div className="icon-workbench-id">
                   <code>{params.style}</code> · flow{" "}
@@ -231,7 +227,7 @@ export function VaporIconLab() {
                 className="btn"
                 onClick={() => setShowGrid((g) => !g)}
               >
-                {showGrid ? "Hide Grid" : "Axis Grid"}
+                {showGrid ? "Hide grid" : "Show axis grid"}
               </button>
             </div>
 
@@ -299,14 +295,14 @@ export function VaporIconLab() {
                   void copyParamsJson();
                 }}
               >
-                Copy Params JSON
+                Copy parameters JSON
               </button>
             </div>
           </div>
 
           <div className="icon-workbench-controls">
             <div className="icon-control-group">
-              <div className="icon-control-label">Mathematical Form</div>
+              <div className="icon-control-label">Mathematical form</div>
               <div className="icon-archetype-pills">
                 {STYLE_OPTIONS.map((opt) => (
                   <button
@@ -411,7 +407,7 @@ export function VaporIconLab() {
 
               <label className="icon-slider-row">
                 <span className="icon-slider-head">
-                  <span>Exact symmetry ↔ Organic drift</span>
+                  <span>Exact symmetry to organic drift</span>
                   <code>
                     {params.organic <= 0.005
                       ? "Exact"
@@ -436,14 +432,14 @@ export function VaporIconLab() {
         <div className="icon-batch-wrap" id="variations">
           <div className="icon-batch-head">
             <span className="eyebrow-quiet" style={{ margin: 0 }}>
-              Harmonic Variations · {params.style}
+              Harmonic variations · {params.style}
             </span>
             <button
               type="button"
               className="btn"
               onClick={() => setBatchOffset((n) => n + 1)}
             >
-              Shift 6 variations
+              Shift six variations
             </button>
           </div>
           <div className="icon-batch-grid icon-batch-grid-6">

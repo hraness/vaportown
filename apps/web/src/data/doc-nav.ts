@@ -8,7 +8,7 @@ export const SITE_META: SiteMeta = {
   tagline:
     "Send coding agents a task from your menu bar. Keep working when a subscription hits its limit.",
   description:
-    "Vapor is a free Mac menu bar app and CLI for Claude Code, Codex and Antigravity. It starts each agent on the subscription with the most room, continues in the same terminal pane on another when one hits its limit, claims earned resets, and includes a browser your agents share.",
+    "Vapor is a free macOS menu bar app, desktop session browser, and cross-platform CLI for Claude Code, Codex, and Antigravity. It launches each agent on your least-used subscription, rotates in the same terminal pane at a limit, claims banked resets, and isolates agent web profiles.",
   licenseLabel: "FSL-1.1-MIT",
 };
 
@@ -21,6 +21,7 @@ export const DOC_GROUPS: readonly DocPage["group"][] = [
 export interface DocNavItem {
   readonly slug: string;
   readonly path: string;
+  readonly mdPath: string;
   readonly navLabel: string;
   readonly group: DocPage["group"];
   readonly title: string;
@@ -34,79 +35,87 @@ function item(
   title: string,
   description: string,
 ): DocNavItem {
-  return { slug, path: `/docs/${slug}`, navLabel, group, title, description };
+  return {
+    slug,
+    path: `/docs/${slug}`,
+    mdPath: `/docs/${slug}.md`,
+    navLabel,
+    group,
+    title,
+    description,
+  };
 }
 
 /** Mirrors DOC_PAGES in ./docs.ts without its bodies, so the shell stays small. */
 export const DOC_NAV_ITEMS: readonly DocNavItem[] = [
   item(
     "getting-started",
-    "Getting Started",
+    "Getting started",
     "Overview",
-    "Getting Started with Vapor",
-    "Install the Mac menu bar app or the CLI and start an agent that switches subscriptions at a limit.",
+    "Getting started with Vapor",
+    "Install Vapor for Mac or the CLI, import your accounts, and launch an agent that rotates at a limit.",
   ),
   item(
     "mac-app",
-    "Mac Menu Bar App",
+    "Vapor for Mac",
     "Overview",
-    "The Mac Menu Bar App",
-    "Send tasks with ⌘⇧V, watch usage for every subscription, add accounts and claim resets.",
+    "Vapor for Mac",
+    "Dispatch tasks with ⌘⇧V, manage sessions in the full ⌘O window, watch subscription meters, and claim resets.",
   ),
   item(
     "vapor-browser",
     "Vapor Browser",
     "Overview",
     "Vapor Browser",
-    "A browser your agents share: sign in once per site and take over when a site needs a human.",
+    "Isolated WebKit profiles for your agents, human two-factor handoffs, workflow teaching, and standalone browsing.",
   ),
   item(
     "in-place-rotation",
-    "Switching at a Limit",
+    "Switching at a limit",
     "Architecture",
-    "What Happens at a 5-Hour or Weekly Limit",
-    "How Vapor notices a limit, picks the next subscription and continues in the same pane.",
-  ),
-  item(
-    "reset-claiming",
-    "Reset Claiming",
-    "Architecture",
-    "Claiming Earned Resets",
-    "Codex resets are used automatically; Claude resets take one click.",
+    "What happens at a 5-hour or weekly limit",
+    "How Vapor detects a quota stop, selects the next subscription, and hands off context in the same pane.",
   ),
   item(
     "rex-task-dispatch",
-    "Sending Tasks",
+    "Sending tasks",
     "Architecture",
-    "Sending Tasks into Rex",
-    "How a task becomes an agent in its own Rex pane, and how to change where tasks go.",
+    "Sending tasks into Rex",
+    "How tasks tile into 2×2 Rex panes, reuse exited panes, and follow routing.toml rules or plugins.",
+  ),
+  item(
+    "reset-claiming",
+    "Reset claiming",
+    "Operations",
+    "Claiming earned resets",
+    "Redeem banked Codex resets automatically and claim eligible Claude resets in one click.",
   ),
   item(
     "pool-and-rex",
-    "Accounts & the Local Service",
+    "Accounts & local service",
     "Operations",
-    "Accounts and the Local Service",
-    "Account commands, where usage numbers come from, and sharing one list between two machines.",
+    "Accounts and the local service",
+    "Manage subscriptions with vapord, inspect vendor usage probes, and tunnel pools across two hosts.",
   ),
   item(
     "plugins",
     "Plugins",
     "Operations",
     "Plugins",
-    "Run your own program on a limit or a switch, or choose accounts in code.",
+    "Scaffold, hot-reload, and test JSON hooks and capability plugins in ~/.config/vapor/plugins/.",
   ),
   item(
     "cloud-relay",
-    "Several Machines (Pro)",
+    "Cloud Relay & iOS (Pro)",
     "Operations",
-    "Several Machines with Cloud Relay",
-    "Vapor Pro links your machines through vapor.town. $10 a month.",
+    "Multi-machine Cloud Relay and Vapor for iOS",
+    "Link Macs, Linux hosts, and iPhone over outbound Cloud Relay with managed SQLite-to-D1 sync.",
   ),
   item(
     "faq",
-    "Questions",
+    "Common questions",
     "Operations",
-    "Common Questions",
-    "Is it free, is it allowed, where do sign-ins go, what works without Rex.",
+    "Common questions",
+    "Pricing, vendor terms, credential storage, terminal compatibility, iOS pairing, and platform support.",
   ),
 ];

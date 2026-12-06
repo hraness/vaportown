@@ -9,6 +9,7 @@ import {
   type HeaderNavDropdown,
   type ShortcutHandlerBinding,
 } from "@vaportown/ui";
+import { BLOG_NAV_ITEMS } from "../data/blog/manifest";
 import { DOC_NAV_ITEMS, SITE_META } from "../data/doc-nav";
 
 const CommandMenu = lazy(() =>
@@ -29,6 +30,79 @@ import { VaporIconMark } from "./VaporMark";
 const INSTALL_CMD =
   "curl -fsSL https://raw.githubusercontent.com/vaportown/vapor/main/scripts/install.sh | sh";
 
+const ROUTE_PAGE_TITLES: Readonly<Record<string, { readonly title: string; readonly description: string }>> = {
+  "/": {
+    title: "Vapor · Send coding agents a task from your menu bar",
+    description:
+      "Vapor is a free macOS menu bar app and Linux/macOS CLI that routes Claude Code, Codex, and Antigravity across subscriptions and rotates at quota limits.",
+  },
+  "/harness": {
+    title: "Vapor CLI · Vapor",
+    description:
+      "Run vapor claude, vapor codex, and vapor agy in any macOS or Linux terminal with pooled subscriptions, in-place rotation, and banked reset claiming.",
+  },
+  "/app": {
+    title: "Vapor for Mac and iOS · Vapor",
+    description:
+      "Dispatch coding tasks with ⌘⇧V, triage sessions in the ⌘O desktop window, monitor subscription meters, and unblock agents from iPhone over Cloud Relay.",
+  },
+  "/browser": {
+    title: "Vapor Browser · Vapor",
+    description:
+      "Share isolated macOS WebKit profiles across Claude Code, Codex, and Antigravity with epoch-checked refs, native two-factor handoff, and workflow replay.",
+  },
+  "/compare": {
+    title: "Compare Vapor · Vapor",
+    description:
+      "Compare Vapor with account switchers, multi-agent workspaces, and browser drivers across credential storage, quota rotation, and multi-host dispatch.",
+  },
+  "/pricing": {
+    title: "Plans and pricing · Vapor",
+    description:
+      "Use Vapor free on one Mac or Linux host, or add Vapor Pro ($10/month) for multi-host Cloud Relay, Vapor for iOS, and managed SQLite-to-D1 sync.",
+  },
+  "/studio": {
+    title: "Vapor Studio · Vapor",
+    description:
+      "Explore the Vapor suite, including Vapor Music, Vapor Forum, Vapor Browser, and the shared Euler-spiral icon and material geometry system.",
+  },
+  "/forum": {
+    title: "Vapor Forum (Preview) · Vapor",
+    description:
+      "Coordinate parallel coding agents through shared project channels, conflict-free task claims, and recorded decisions in local SQLite and Cloudflare D1.",
+  },
+  "/download": {
+    title: "Download and install · Vapor",
+    description:
+      "Install Vapor for Mac, the macOS and Linux CLI, Vapor Browser, and official reset plugins in one command with SHA-256 verification.",
+  },
+  "/buildlog": {
+    title: "Building Vapor · Vapor",
+    description:
+      "Chronological multi-repository build chronicle, verification ratchets, and measured prompt-to-merge evidence across the Vapor suite.",
+  },
+  "/auth": {
+    title: "Sign in · Vapor",
+    description:
+      "Sign in with a single-use email link to manage your Vapor Pro subscription, Cloud Relay hosts, and paired devices.",
+  },
+  "/auth/verify": {
+    title: "Verify sign-in · Vapor",
+    description:
+      "Verify your single-use Vapor email sign-in link to access account billing and paired hosts.",
+  },
+  "/account": {
+    title: "Account and devices · Vapor",
+    description:
+      "Manage your Vapor Pro billing status, paired macOS and Linux hosts, and connected iOS devices.",
+  },
+  "/device": {
+    title: "Approve device pairing · Vapor",
+    description:
+      "Verify an 8-character pairing code to connect Vapor for Mac, Vapor for iOS, or the Vapor CLI to your Cloud Relay account.",
+  },
+};
+
 function AppShellInner({ children }: { readonly children: ReactNode }) {
   const { pathname, hash } = useRouterState({
     select: (s) => ({
@@ -46,6 +120,20 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
 
   useEffect(() => {
     trackPageView(pathname);
+    if (pathname === "/blog" || pathname.startsWith("/blog/")) return;
+    let nextMeta = ROUTE_PAGE_TITLES[pathname];
+    if (!nextMeta && (pathname === "/docs" || pathname.startsWith("/docs/"))) {
+      const slug = pathname === "/docs" ? "getting-started" : pathname.slice("/docs/".length);
+      const doc = DOC_NAV_ITEMS.find((item) => item.slug === slug);
+      nextMeta = doc
+        ? { title: `${doc.title} · Vapor`, description: doc.description }
+        : { title: "Guide not found · Vapor", description: "Browse Vapor documentation and guides." };
+    }
+    if (nextMeta) {
+      document.title = nextMeta.title;
+      const descEl = document.querySelector('meta[name="description"]');
+      if (descEl) descEl.setAttribute("content", nextMeta.description);
+    }
   }, [pathname]);
 
   // Site-wide anchor autoscroll convention:
@@ -135,7 +223,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "open-command-palette",
         keys: "mod+k",
-        label: "Open Command Palette",
+        label: "Open command palette",
         group: "Global",
         allowInInput: true,
         onTrigger: () => setCmdOpen((open) => !open),
@@ -143,37 +231,44 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "quick-search",
         keys: "/",
-        label: "Quick Search",
+        label: "Quick search",
         group: "Global",
         onTrigger: () => setCmdOpen(true),
       },
       {
         id: "open-shortcuts",
         keys: "?",
-        label: "Show Keyboard Shortcuts",
+        label: "Show keyboard shortcuts",
         group: "Global",
         onTrigger: () => setShortcutsOpen((open) => !open),
       },
       {
         id: "go-home",
         keys: "g h",
-        label: "Go to Index",
+        label: "Go to index",
         group: "Navigation",
         onTrigger: () => go("/"),
       },
       {
         id: "go-docs",
         keys: "g d",
-        label: "Go to Documentation",
+        label: "Go to documentation",
         group: "Navigation",
         onTrigger: () => go("/docs/getting-started"),
       },
       {
         id: "go-buildlog",
         keys: "g b",
-        label: "Go to Buildlog",
+        label: "Go to buildlog",
         group: "Navigation",
         onTrigger: () => go("/buildlog"),
+      },
+      {
+        id: "go-blog",
+        keys: "g e",
+        label: "Go to engineering blog",
+        group: "Navigation",
+        onTrigger: () => go("/blog"),
       },
       {
         id: "go-harness",
@@ -185,7 +280,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "go-app",
         keys: "g a",
-        label: "Go to the App",
+        label: "Go to the app",
         group: "Navigation",
         onTrigger: () => go("/app"),
       },
@@ -206,7 +301,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "go-download",
         keys: "g i",
-        label: "Go to Download",
+        label: "Go to download",
         group: "Navigation",
         onTrigger: () => go("/download"),
       },
@@ -235,7 +330,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
           },
           {
             id: "machine-docs",
-            title: "Machine Readable",
+            title: "Machine-readable",
             items: [
               {
                 id: "llms-txt",
@@ -265,7 +360,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-harness",
         label: "Vapor CLI (/harness)",
-        description: "vapor claude, vapor codex and account commands for any terminal",
+        description: "vapor claude, vapor codex, and account commands for any terminal",
         group: "Pages",
         shortcut: "g r",
         keywords: ["cli", "harness", "router", "subscriptions", "accounts", "limit", "terminal", "linux", "vapord"],
@@ -274,7 +369,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-app",
         label: "Vapor App (/app)",
-        description: "macOS menu bar app and iOS companion: send tasks, watch subscriptions and tasks",
+        description: "macOS menu bar app and iOS companion: dispatch tasks, watch quotas, and unblock sessions",
         group: "Pages",
         shortcut: "g a",
         keywords: ["mac", "ios", "iphone", "menu bar", "app", "dispatch", "rex", "routing.toml", "vapor.app"],
@@ -283,7 +378,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-studio",
         label: "Vapor Studio (/studio)",
-        description: "The Vapor suite: App, CLI, Browser, Music, Forum and upcoming tools",
+        description: "The Vapor suite: App, CLI, Browser, Music, Forum, and upcoming tools",
         group: "Pages",
         shortcut: "g s",
         keywords: ["studio", "suite", "products", "music", "forum", "browser"],
@@ -292,7 +387,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-forum",
         label: "Vapor Forum (/forum)",
-        description: "A forum for your agents: threads, fenced task claims, peer questions and D1 sync",
+        description: "Project channels, conflict-free task claims, peer questions, and D1 sync",
         group: "Pages",
         keywords: ["forum", "board", "agents", "sqlite", "d1", "sync", "plugins"],
         onSelect: () => go("/forum"),
@@ -300,7 +395,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-music",
         label: "Vapor Music (/music)",
-        description: "Play a live score, guide the ensemble and export MIDI",
+        description: "Play a live score, guide the ensemble, and export MIDI",
         group: "Pages",
         keywords: ["listen", "music", "score", "audio", "midi"],
         onSelect: () => go("/music"),
@@ -317,7 +412,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-compare",
         label: "Compare (/compare)",
-        description: "Vapor next to account switchers, agent apps and agent browsers",
+        description: "Vapor next to account switchers, agent apps, and agent browsers",
         group: "Pages",
         keywords: ["compare", "alternatives", "versus", "claude-swap", "conductor", "codexbar"],
         onSelect: () => go("/compare"),
@@ -325,12 +420,29 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-buildlog",
         label: "Buildlog (/buildlog)",
-        description: "Chronological multi-repo build chronicle & swimlane",
+        description: "Chronological multi-repo build chronicle and swimlane",
         group: "Pages",
         shortcut: "g b",
         keywords: ["buildlog", "timeline", "commits", "waves", "history", "repos"],
         onSelect: () => go("/buildlog"),
       },
+      {
+        id: "cmd-blog",
+        label: "Engineering blog (/blog)",
+        description: "Foundational essays on formal verification, Rex, PTYs, and agent browsers",
+        group: "Pages",
+        shortcut: "g e",
+        keywords: ["blog", "essays", "engineering", "writing", "tla", "rex", "browser"],
+        onSelect: () => go("/blog"),
+      },
+      ...BLOG_NAV_ITEMS.filter((post) => post.indexable).map((post) => ({
+        id: `cmd-blog-${post.slug}`,
+        label: post.title,
+        description: `${post.category} · /blog/${post.slug}`,
+        group: "Engineering blog",
+        keywords: [post.slug, post.category, post.dek],
+        onSelect: () => go(`/blog/${post.slug}`),
+      })),
       {
         id: "cmd-pricing",
         label: "Pricing (/pricing)",
@@ -350,7 +462,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
       {
         id: "cmd-download",
         label: "Download (/download)",
-        description: "Install the Mac app, the CLI or Vapor Browser",
+        description: "Install the Mac app, the CLI, or Vapor Browser",
         group: "Pages",
         shortcut: "g i",
         keywords: ["download", "install", "dmg", "cargo"],
@@ -436,6 +548,12 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             active: pathname === "/studio" || pathname === "/forum",
           },
           {
+            id: "nav-blog",
+            label: "Blog",
+            href: "/blog",
+            active: pathname === "/blog" || pathname.startsWith("/blog/"),
+          },
+          {
             id: "nav-pricing",
             label: "Pricing",
             href: "/pricing",
@@ -470,6 +588,7 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
             <nav className="sl-footer-links" aria-label="Footer navigation">
               {([
                 ["Studio", "/studio"],
+                ["Blog", "/blog"],
                 ["Docs", "/docs/getting-started"],
                 ["Compare", "/compare"],
                 ["Buildlog", "/buildlog"],

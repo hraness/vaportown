@@ -1,4 +1,4 @@
-# AGENTS.md — vaportown/vaportown
+# AGENTS.md: vaportown/vaportown
 
 ## Architecture Rules (Swarm-Safe Boundaries)
 - `packages/contracts/`: Frozen pure TypeScript types, runtime validators, and port interfaces. Zero I/O, zero Cloudflare imports.
@@ -6,7 +6,14 @@
 - `packages/db/`: Drizzle ORM schemas (split by domain file), additive D1 SQL migrations, and D1 safety helpers (100 bound-parameter chunker + `batch()`).
 - `packages/adapters/`: Thin Cloudflare runtime adapters (D1, Email Service, WebAuthn/Passkeys) implementing `packages/contracts/` ports.
 - `specs/tla/` & `specs/lean/`: Formal protocol models (TLA+) and pure algebraic proofs + JSON oracle (Lean 4, zero Mathlib).
-- `apps/web/`: React 19 + TanStack Router + Vite + `@cloudflare/vite-plugin` single-Worker app (landing, docs template with HTML + `/docs/*.md` + `/llms.txt` + `/sitemap.xml`, and auth UI).
+- `apps/web/`: React 19 + TanStack Router + Vite + `@cloudflare/vite-plugin` single-Worker app (landing, `/blog` engineering essays + `/blog/*.md` + `/blog/rss.xml`, docs template with HTML + `/docs/*.md` + `/llms.txt` + `/sitemap.xml`, and auth UI).
+
+## Writing & Documentation Standards (`WRITING.md` & `STYLE.md`)
+All marketing surfaces, documentation (`docs.ts`), READMEs, UI microcopy, and `/blog` engineering essays must obey the synced [`WRITING.md`](WRITING.md) and [`STYLE.md`](STYLE.md) guides from `vaportown/.github` (plus `ENGINEERING_ESSAYS.md` and `DOCUMENTATION_GUIDELINES.md`):
+- **Register:** Quiet, exact, builder-to-builder authority. Lead with the user capability in concrete developer English, state the mechanism in one sentence, and show an executable command or live rendered state immediately.
+- **Typography & Punctuation:** Sentence case on headings, buttons, tabs, and eyebrows (no `01 //` cyber-slashes, no `!`, no `VaporTown` CamelCase); Oxford comma everywhere; **zero authored em dashes** (`U+2014`) in prose, headings, bullets, captions, or table cells (use `Baseline`, `None`, or `n/a` in empty cells).
+- **Precision Floor & Anti-Slop:** Never leak internal `AGENTS.md` / TLA+ identifiers into marketing or README openings, and never overcorrect into folksy vagueness (*"works out the project"*, *"things on a page"*). Ban AI-slop words (*delve, tapestry, seamlessly, pivotal, underscore, showcase, supercharge, cutting-edge*) and self-grading adjectives (*honest, plain, calm, lightweight*).
+- **Tufte Evidence Discipline:** Every chart, benchmark, and comparison table states its denominator/scope, locks small multiples to shared axes, separates enforced CI budget bounds from measured runs, and includes an explicit *"Better than Vapor at"* trade-off column where comparing alternatives.
 
 ## Verification Policy (The 5% Rule & No Disconnected Specs)
 Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add formal-methods ceremony to CRUD, UI styling, copy, or glue code.
@@ -27,15 +34,15 @@ Keep verification high-signal and fast (<60s parallel CI wall-clock). Never add 
 - All GitHub Actions must pin third-party actions to full 40-char SHAs with `persist-credentials: false`.
 
 ## Verification Commands
-- `npm run typecheck` — strict TypeScript project references
-- `npm run test:unit` — pure domain & helper unit tests
-- `npm run test:pbt` — `fast-check` property-based tests & Lean-vs-TS differential oracle
-- `npm run test:dst` — seeded deterministic simulation tests (`DST_SEED=<n> npm run test:dst` to replay)
-- `npm run test:integration` — Miniflare / `workerd` integration tests
-- `npm run spec:lean` — Lean 4 proofs (`lake build`)
-- `npm run spec:tla` — TLA+ TLC model checker
-- `npm run verify:public` — public-repo hygiene & secret/ID leak check
-- `npm run buildlog:sync` / `buildlog:build` / `buildlog:check` — incremental multi-repo buildlog cache, compiler, and integrity check (see `buildlog/EDITORIAL.md` for the editorial process)
+- `npm run typecheck`: strict TypeScript project references
+- `npm run test:unit`: pure domain & helper unit tests
+- `npm run test:pbt`: `fast-check` property-based tests & Lean-vs-TS differential oracle
+- `npm run test:dst`: seeded deterministic simulation tests (`DST_SEED=<n> npm run test:dst` to replay)
+- `npm run test:integration`: Miniflare / `workerd` integration tests
+- `npm run spec:lean`: Lean 4 proofs (`lake build`)
+- `npm run spec:tla`: TLA+ TLC model checker
+- `npm run verify:public`: public-repo hygiene & secret/ID leak check
+- `npm run buildlog:sync` / `buildlog:build` / `buildlog:check`: incremental multi-repo buildlog cache, compiler, and integrity check (see `buildlog/EDITORIAL.md` for the editorial process)
 
 ## Site design foundation
 
@@ -51,7 +58,7 @@ Canvas and standalone SVG use `VAPOR_FONT_FAMILY` from `@vaportown/ui/typography
 2. **Vapor-native brand accents**:
    - Use `<VaporIconMark />` (canonical Euler Spiral) for brand identity (header, favicon, READMEs).
    - Use `<VaporPlume />` (single central Fresnel Clothoid stroke) sparingly as a quiet editorial fleuron (section eyebrows, diagram headers).
-   - Use `<VaporWatermark />` only on widely separated panels — **never on two adjacent panels**.
+   - Use `<VaporWatermark />` only on widely separated panels, **never on two adjacent panels**.
 3. **Optical icon scale**:
    - Single-cell OpenMono Nerd glyphs fill ~68% of the em-square. Keep the global scale at `sm` (`18px`) for compact pills/buttons, `md` (`22px`) default inline, and `lg` (`26px`) for callouts and toasts.
 4. **Surface-safe contrast tokens**:
@@ -82,6 +89,8 @@ For the DJ handoff, use the same loopback WebGL preview and browser lane with `r
 For the buildlog, use the pinned `ra map inspect-buildlog` and replay `ra walk inspect-buildlog` with `VAPOR_URL` set to a fresh loopback build under `host-run --lane=browser --mode=shared`. Inspect the desktop and 320px openings, foundations/ratchets, hourly code-change and repository-search checkpoints. The pinned Chromium journey compares the timeline marks with indexed commits, checks wave highlights and lane counts on a common clock, focuses the busiest rolling hour, and follows the selected wave to its instruction and receipts. On `#ratchet`, it steps through all five verification layers by keyboard and button controls, follows verified payoff receipts back to their chronicle waves without leaking historical claims into synthetic fixtures, and reconciles all six recorded CI ceiling and throughput-floor ratchets against their indexed commits and CI job clocks. The delivery-cycle checkpoint checks PR opening, merge, assistant report and the next captured request against their source timestamps. It exercises a PR already open at request time, missing feedback, keyboard case selection and measured CI jobs. For the work record, it recovers from an empty repository search, checks Escape and fuzzy selection by keyboard and touch, selects clock hours by keyboard and touch, reconciles the four quarter-hours and commit receipts against the raw changes, and checks the rendered OpenMono Nerd typeface. It also reconciles parent and worker token traffic and exercises source filters, prompt returns and empty-search recovery. A browser-only fixture covers a change of local date, future Claude activity, unmeasured usage and a failed capture retry. See `buildlog/EDITORIAL.md` for measurement definitions.
 
 Run `npm run buildlog:sync` in the private account environment for the normal incremental Trail index, scoped receipt publication and commit refresh, followed by `npm run buildlog:build` and `npm run buildlog:check`. CI verifies public projections from checked-in receipts. The publisher reads exact reviewed turn boundaries. The inspect-buildlog journey checks the fuel readout, opens the wave breakdown, reconciles the measured population, and exercises missing evidence using a synthetic capture. Use the same loopback server and pinned browser lane as the other buildlog checkpoints.
+
+- For the engineering blog (`/blog` and `/blog/$slug`), build with `npm run build` (which runs `prepareBlog()` and `emitStaticBlogHtmlPlugin()` to emit `public/blog/<slug>.md`, `public/blog/rss.xml`, and static OG `<head>` entries while keeping `worker_bundle_kb` and `client_index_gzip_kb` lazy-split), start `node scripts/serve-cloud-journeys.mjs` outside the browser lease, then run `VAPOR_URL=http://127.0.0.1:PORT RA_WALK_DIR=/tmp/vapor-blog-walk host-run --lane=browser --mode=shared --label=vapor-blog-journey -- npx --no-install ra walk read-vapor-blog` and inspect all six checkpoint PNGs before stopping the server.
 
 ## Cloud billing and device journeys
 

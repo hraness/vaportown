@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { emitStaticBlogHtmlPlugin, prepareBlog } from "./blog/build.mjs";
 import { prepareMusic } from "./music/build.mjs";
 
 /**
@@ -33,9 +34,9 @@ function compactGlslShaders(): Plugin {
 }
 
 export default defineConfig(async () => {
-  await prepareMusic();
+  await Promise.all([prepareMusic(), prepareBlog()]);
   return {
-    plugins: [compactGlslShaders(), react(), cloudflare()],
+    plugins: [compactGlslShaders(), react(), cloudflare(), emitStaticBlogHtmlPlugin()],
     // The Worker is a deployed ES module. Vite otherwise leaves SSR output uncompressed.
     environments: { vaportown: { build: { minify: true } } },
     // The standalone music templates have their own hashed module graph.

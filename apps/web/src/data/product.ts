@@ -5,6 +5,8 @@ export const INSTALL = {
   cargo: "cargo install --git https://github.com/vaportown/vapor.git vapor vapord",
   browser:
     "curl -fsSL https://raw.githubusercontent.com/vaportown/vapor-browser/main/scripts/install.sh | sh",
+  claudeReset:
+    "curl -fsSL https://raw.githubusercontent.com/vaportown/vapor-plugin-claude-reset/main/scripts/install.sh | sh",
 } as const;
 
 export const REPOS = {
@@ -14,4 +16,5 @@ export const REPOS = {
   music: "https://github.com/vaportown/vapor-music",
   forum: "https://github.com/vaportown/vapor-forum",
   reset: "https://github.com/vaportown/vapor-plugin-claude-reset",
+  diagrams: "https://github.com/vaportown/vapor-diagrams",
 } as const;

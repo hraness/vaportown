@@ -7,106 +7,102 @@ export const DOC_PAGES: readonly DocPage[] = [
     slug: "getting-started",
     path: "/docs/getting-started",
     mdPath: "/docs/getting-started.md",
-    navLabel: "Getting Started",
+    navLabel: "Getting started",
     group: "Overview",
-    eyebrow: "01 // START HERE",
-    title: "Getting Started with Vapor",
+    eyebrow: "Quickstart tutorial",
+    title: "Getting started with Vapor",
     description:
-      "Install the Mac menu bar app or the CLI, let Vapor find the accounts you are signed in to, and start an agent that switches subscriptions at a limit.",
+      "Install Vapor for Mac or the CLI, import your accounts, and launch an agent that rotates at a limit.",
     sections: [
       {
         id: "what-vapor-does",
-        heading: "What Vapor Does",
+        heading: "What Vapor does",
         paragraphs: [
-          "Vapor is a free Mac menu bar app and command-line tool for people who run Claude Code, Codex or Antigravity on more than one subscription.",
+          "Vapor is a free macOS app and cross-platform CLI for running Claude Code, Codex, and Antigravity across multiple subscriptions.",
         ],
         diagram: {
-          title: "How Vapor Works",
+          title: "How Vapor works",
           chart: "how-vapor-works",
         },
         bullets: [
-          "It starts each agent on the account with the most room left.",
-          "When a Claude Code or Codex account hits its 5-hour or weekly limit, the session carries on in the same terminal pane on another account.",
-          "It uses free resets your accounts have earned: Codex automatically, Claude in one click.",
-          "The menu bar app sends tasks to agents from anywhere with ⌘⇧V and shows what every subscription has left.",
-          "Vapor Browser gives all your agents one browser to share, kept apart from your own.",
+          "Launches each agent on the subscription with the most remaining headroom.",
+          "Continues Claude Code and Codex sessions in the same terminal pane when a 5-hour or weekly quota hits.",
+          "Redeems banked Codex resets automatically and claims eligible Claude resets in one click.",
+          "Dispatches tasks from anywhere on macOS via the ⌘⇧V menu bar popover or the ⌘O desktop window.",
+          "Bundles Vapor Browser so concurrent agents share isolated WebKit profiles apart from your personal browser.",
         ],
         callout:
-          "Each account stays signed in through its vendor's own CLI, with credentials wherever that CLI keeps them. Vapor runs no proxy, stores no tokens and needs no account of its own.",
-      },
-      {
-        id: "install",
-        heading: "Install",
-        paragraphs: [
-          "On an Apple silicon Mac with macOS 14 or later, one command installs Vapor.app, the vapor command and the local service they share. On Linux, or if you only want the command line, install the CLI alone. Then start the local service: it is what measures usage, claims resets and runs plugins.",
-        ],
-        terminal: {
-          title: "Pick one",
-          commands: [
-            "# Mac menu bar app + CLI (Apple silicon, macOS 14+)",
-            INSTALL.mac,
-            "# CLI only (Apple silicon Macs, Linux x86_64 and ARM64)",
-            INSTALL.cli,
-            "# From source (stable Rust)",
-            INSTALL.cargo,
-            "# Then start the local service. On a Mac:",
-            "vapor daemon install",
-            "# On Linux, run it under your service manager:",
-            "vapord --state ~/.config/vapor/pool.json",
-          ],
-        },
-        bullets: [
-          "In the Mac app, the same step is the Start Daemon button the menu shows when the service is not running.",
-          "Without the service, vapor claude still starts an agent and still switches at a limit, but it cannot see usage, so it cannot pick the account with the most room.",
-          "A session started by Vapor answers the agent's own question about working in the folder you started it in, and retries a turn that died because the API was overloaded. Both stop once you type. Switch them off with --no-auto-approve and --no-auto-continue, or VAPOR_AUTO_APPROVE=0 and VAPOR_AUTO_CONTINUE=0.",
-        ],
+          "Each subscription authenticates through its vendor CLI and keeps credentials in its own folder or Keychain. Vapor runs no proxy and needs no local account.",
       },
       {
         id: "quickstart",
-        heading: "First Five Minutes",
+        heading: "Quickstart in three commands",
         paragraphs: [
-          "Vapor looks for the accounts you are already signed in to: ~/.claude, ~/.codex, ~/.gemini/antigravity-cli, and anything in $CLAUDE_CONFIG_DIR, $CODEX_HOME or ~/.config/vapor/profiles/claude and profiles/codex.",
+          "On an Apple silicon Mac (macOS 14+), run three commands to install Vapor, import your existing sign-ins, and launch an agent.",
         ],
         codeBlocks: [
           {
             title: "quickstart.sh",
             lang: "bash",
-            code: `# 1. Find your existing sign-ins
-vapor pool import
-vapor pool ls          # the accounts it found
-vapor                  # full-screen view with usage; q quits
+            code: `# 1. Install Vapor.app, vapor, and vapord
+${INSTALL.mac}
 
-# 2. Start an agent. Use this wherever you would type claude or codex.
-vapor claude
-vapor codex
-vapor agy
+# 2. Start the background daemon and import signed-in accounts
+vapor daemon install && vapor pool import
+# -> Imported claude:default -> ~/.claude
+# -> Imported codex:default -> ~/.codex
 
-# 3. See every account, its usage and its sessions, full screen
-vapor
-
-# 4. With Rex installed: send a task into its own pane
-vapor dispatch --project api "fix the flaky sync test"
-vapor tasks
-
-# 5. Check that everything is healthy
-vapor doctor`,
+# 3. Launch an agent on your least-used account
+vapor claude`,
           },
+        ],
+        bullets: [
+          "Run vapor with no arguments to open the full-screen terminal UI showing 5-hour and weekly meters.",
+          "Press ⌘⇧V to toggle the menu bar popover, or press ⌘O to open the full desktop session window.",
+          "Run vapor doctor to verify vapord, Rex connectivity, Vapor Browser, and account sign-ins.",
+        ],
+      },
+      {
+        id: "install",
+        heading: "Linux, Cargo, and supervision flags",
+        paragraphs: [
+          "On Linux (x86_64 and ARM64) or headless macOS setups, install the CLI binary standalone or build from source with Cargo.",
+        ],
+        codeBlocks: [
+          {
+            title: "install-linux.sh",
+            lang: "bash",
+            code: `${INSTALL.cli}
+nohup vapord --state ~/.config/vapor/pool.json >/tmp/vapord.log 2>&1 &
+vapor pool import`,
+          },
+          {
+            title: "install-cargo.sh",
+            lang: "bash",
+            code: `${INSTALL.cargo}
+vapor pool import`,
+          },
+        ],
+        bullets: [
+          "Without vapord running, vapor claude still rotates accounts from ~/.config/vapor/pool.json, while usage probes and plugins stay off.",
+          "Vapor approves the startup folder prompt strictly for the launch directory. Disable it with --no-auto-approve or VAPOR_AUTO_APPROVE=0.",
+          "Vapor retries turns interrupted by transient API errors until you type. Disable retries with --no-auto-continue or VAPOR_AUTO_CONTINUE=0.",
         ],
       },
       {
         id: "second-account",
-        heading: "Add a Second Subscription",
+        heading: "Add a second subscription",
         paragraphs: [
-          "Vapor earns its keep once you have two accounts for the same agent. In the menu bar app choose Add account, pick Claude or Codex, and sign in. From the command line, make a separate sign-in folder and register it.",
+          "Vapor rotates sessions once two or more subscriptions are registered. Click Add account in Vapor.app, or sign in inside a dedicated folder from a terminal.",
         ],
         codeBlocks: [
           {
             title: "add-account.sh",
             lang: "bash",
-            code: `# Sign in to a second Claude account in its own folder
-CLAUDE_CONFIG_DIR=~/.config/vapor/profiles/claude/work claude   # then /login
+            code: `# 1. Sign in to a second Claude subscription in its own directory
+CLAUDE_CONFIG_DIR=~/.config/vapor/profiles/claude/work claude   # run /login
 
-# Tell Vapor about it
+# 2. Register the directory in Vapor's pool
 vapor pool add --id claude:work --provider claude --label work \\
   --config-dir ~/.config/vapor/profiles/claude/work
 vapor pool ls`,
@@ -114,20 +110,20 @@ vapor pool ls`,
         ],
       },
       {
-        id: "what-needs-what",
-        heading: "What Needs What",
+        id: "requirements",
+        heading: "System requirements by component",
         paragraphs: [
-          "Vapor is several pieces. Use one or all of them.",
+          "Install individual Vapor components standalone or run the full suite together.",
         ],
         table: {
-          headers: ["Piece", "What it is", "Needs"],
+          headers: ["Component", "Capability", "Requirements"],
           rows: [
-            ["vapor (CLI)", "vapor claude, vapor codex, vapor agy, account commands, full-screen view", "macOS or Linux. Any terminal."],
-            ["Vapor.app", "Menu bar app: send tasks, watch subscriptions and tasks", "Apple silicon Mac, macOS 14+. Sending tasks needs Rex."],
-            ["vapor dispatch", "Send a task into a pane from the command line", "Rex"],
-            ["Vapor Browser", "A shared browser for agents", "Apple silicon Mac, macOS 14+. Inside Vapor.app, or installed on its own."],
-            ["Claude reset helper", "Presses Claude's reset button for you", "Apple silicon Mac, macOS 14+. A separate install."],
-            ["Cloud Relay (Vapor Pro)", "See and reach several machines", "A Vapor account, $10 a month"],
+            ["vapor & vapord", "CLI wrapper, TUI dashboard, pool commands, and plugins", "macOS (Apple silicon) or Linux (x86_64, ARM64); any terminal"],
+            ["Vapor for Mac", "⌘⇧V menu bar popover and ⌘O desktop session window", "Apple silicon Mac, macOS 14+; pane dispatch uses Rex"],
+            ["vapor dispatch", "Place tasks into tiled 2×2 terminal panes from the shell", "Rex terminal and local vapord"],
+            ["Vapor Browser", "Isolated WebKit profiles, 18 CLI/MCP tools, and desktop browsing", "Apple silicon Mac, macOS 14+; bundled in Vapor.app or standalone"],
+            ["Claude reset helper", "One-click claude.ai Reset for free automation", "Apple silicon Mac, macOS 14+; optional standalone plugin"],
+            ["Vapor Pro ($10/mo)", "Multi-machine Cloud Relay, Vapor for iOS, and managed D1 sync", "Vapor account; outbound HTTPS only"],
           ],
         },
       },
@@ -137,88 +133,105 @@ vapor pool ls`,
     slug: "mac-app",
     path: "/docs/mac-app",
     mdPath: "/docs/mac-app.md",
-    navLabel: "Mac Menu Bar App",
+    navLabel: "Vapor for Mac",
     group: "Overview",
-    eyebrow: "02 // VAPOR.APP",
-    title: "The Mac Menu Bar App",
+    eyebrow: "Desktop and mobile",
+    title: "Vapor for Mac",
     description:
-      "Send tasks with ⌘⇧V, watch 5-hour and weekly usage for every subscription, add accounts, claim resets and see which agent needs you.",
+      "Dispatch tasks with ⌘⇧V, manage sessions in the full ⌘O window, watch subscription meters, and claim resets.",
     sections: [
       {
         id: "install-app",
-        heading: "Install and Open",
+        heading: "Install and launch",
         paragraphs: [
-          "Vapor.app runs on Apple silicon Macs with macOS 14 or later. It is signed and notarized and updates itself. The installer puts it in your Applications folder and adds the vapor command.",
+          "Vapor.app runs on Apple silicon Macs with macOS 14 or later. It is Developer ID signed, Apple notarized, and updated via Sparkle 2.",
+          "The installer places Vapor.app in /Applications and installs both vapor and vapord into ~/.local/bin.",
         ],
         terminal: {
           title: "Apple silicon, macOS 14+",
           commands: [INSTALL.mac, "open -a Vapor"],
         },
         bullets: [
-          "Press ⌘⇧V from any app to open or close the menu.",
-          "On first launch the menu says the local service is offline. Press Start Daemon once; it then starts at login.",
-          "Choose Sync Local Logins to bring in the accounts you already use.",
-          "The app is dark. There is no light theme yet.",
+          "Press ⌘⇧V from any application to toggle the menu bar popover.",
+          "Press ⌘O, Option-click the menu bar icon, or launch Vapor from Spotlight to open the full desktop window.",
+          "On first launch, click Start Daemon once so vapord starts now and at login, then click Sync Local Logins.",
+        ],
+      },
+      {
+        id: "desktop-window",
+        heading: "The full desktop window (⌘O)",
+        paragraphs: [
+          "Alongside the menu bar popover, Open Vapor opens a full macOS session browser built for keyboard triage across repositories and agents.",
+        ],
+        table: {
+          headers: ["Shortcut", "Action"],
+          rows: [
+            ["⌘O (or Option-click menu bar)", "Open the full Vapor desktop window"],
+            ["↑ / ↓ or J / K", "Move selection through active, blocked, and finished sessions"],
+            ["⌘K", "Filter sessions by repository, prompt, provider, or state"],
+            ["⌘R", "Rename the selected session inline"],
+            ["⌘N", "Focus the task composer to dispatch a new session"],
+            ["⌘,", "Open Settings and Cloud Relay host controls"],
+          ],
+        },
+        bullets: [
+          "When the desktop window is open, Vapor shows a Dock icon with a live badge count of blocked sessions.",
+          "Pressing Return (↩) on a selected session focuses its Rex terminal window and pane.",
         ],
       },
       {
         id: "send-a-task",
-        heading: "Send a Task",
+        heading: "Dispatching tasks",
         paragraphs: [
-          "Type a prompt in the field at the top. Choose a project or leave it on Auto, choose Claude or Codex, and press ⌘↩. Vapor picks the account with the most room, opens a pane in Rex and starts the agent with your prompt.",
+          "Type a prompt in the composer, choose a project (or leave it on Auto), pick Claude Code or Codex, and press ⌘↩.",
+          "Vapor selects your least-used subscription, opens or reuses a pane in Rex, and launches the agent.",
         ],
         bullets: [
-          "Auto works out the project from the prompt. Start the prompt with @name to say it yourself.",
-          "Sending tasks needs Rex and the local Vapor service. Without Rex the task fails with a message saying so; the rest of the menu still works.",
-          "Sessions are grouped by state. Needs you means the agent is waiting on a permission, an answer or a sign-in, or stopped at a limit or an error, and the row says which. The menu bar shows how many are waiting; this needs Vapor CLI 0.4.0 or later. Click a session to bring its pane forward.",
-          "Paste or drop files, folders and images into the prompt, or use the paperclip. They are sent to the agent as file paths. Return makes a new line; ⌘↩ sends.",
-          "Sessions you start yourself with vapor claude are listed too.",
-          "Hover a task and click the × to dismiss it from the list.",
+          "Auto infers the target repository from your prompt and open Rex workspaces. Prefix a prompt with @name to select a project inline.",
+          "Pane dispatch requires Rex and vapord. Without Rex, subscription meters, account management, and reset claiming continue to work.",
+          "Needs you lists agents blocked on a permission, question, sign-in, or error first and updates the menu bar badge.",
+          "Paste or drag files, folders, and images into the composer (or click the paperclip) to pass their local paths.",
+          "Sessions started manually in a shell with vapor claude or vapor codex appear in the same list.",
         ],
       },
       {
         id: "accounts",
-        heading: "Accounts and Usage",
+        heading: "Subscription meters and actions",
         paragraphs: [
-          "Each account has a line with its 5-hour and weekly usage and how many sessions it is running. Vapor asks Claude Code, Codex and Antigravity for these numbers directly.",
+          "Each account row displays 5-hour and weekly usage alongside active session counts, queried directly from Claude Code, Codex, and Antigravity.",
         ],
         table: {
-          headers: ["You see", "It means"],
+          headers: ["Indicator", "Meaning"],
           rows: [
-            ["Green dot", "Ready for work"],
-            ["Amber dot and a time", "At its limit; back at that time"],
-            ["N active", "Sessions running on the account now"],
-            ["Claim Reset", "A free reset is waiting; click to use it"],
-            ["⋯ menu", "Connect Reset Browser (Claude), Pause Routing, Remove Account"],
+            ["Green dot", "Account has available quota and accepts new sessions"],
+            ["Amber dot + countdown", "At 5-hour or weekly quota; shows remaining time until reset (for example, 44m)"],
+            ["N active", "Sessions currently running on this subscription"],
+            ["Claim Reset", "Banked Codex reset or eligible Claude reset ready to redeem"],
+            ["⋯ menu", "Connect Reset Browser (Claude), Pause Routing, or Remove Account"],
           ],
         },
       },
       {
         id: "add-account",
-        heading: "Add an Account",
+        heading: "Adding accounts",
         paragraphs: [
-          "Choose Add account, pick Claude or Codex, give it a nickname if you like and press Sign In. Vapor makes a separate folder for the account and opens the vendor's own sign-in. Sync local re-reads the sign-ins already on this Mac.",
+          "Choose Add account, select Claude or Codex, assign an optional label, and click Sign In.",
+          "Vapor creates an isolated folder under ~/.config/vapor/profiles/ and opens the vendor login. Sync Local Logins imports default accounts on your Mac.",
         ],
         callout:
-          "Antigravity is picked up by Sync local. Adding a second Antigravity account is not supported yet.",
+          "Sync Local Logins imports your primary Antigravity sign-in automatically. Multi-profile Antigravity creation from the UI is not yet supported.",
       },
       {
-        id: "activity-and-notifications",
-        heading: "Activity and Notifications",
+        id: "activity-and-settings",
+        heading: "Activity, notifications, and diagnostics",
         paragraphs: [
-          "The Activity tab lists limits, switches between accounts, resets and sessions starting and ending. Notifications are off by default. Turn them on in Settings to hear when an account hits a limit, a session moves to another account or a reset becomes available. Repeats are held back so a burst of limits does not flood you.",
-        ],
-      },
-      {
-        id: "settings",
-        heading: "Settings and Diagnostics",
-        paragraphs: [
-          "Settings holds Launch at Login, Notifications, Import Local Accounts, Check for Updates and Copy Diagnostics. The endpoint field points the menu at a Vapor service other than the one on this Mac.",
+          "The Activity tab logs quota hits, account handoffs, reset redemptions, and session exits in chronological order.",
+          "Enable macOS notifications in Settings for rate-limited alerts, or sign in to Vapor Pro to switch between paired Macs and Linux hosts.",
         ],
         bullets: [
-          "Copy Diagnostics puts a report on the clipboard for a bug report.",
-          "vapor doctor checks the service, Rex, Vapor Browser and your sign-ins from a terminal.",
-          "The app logs to ~/Library/Logs/vapor-mac.jsonl.",
+          "Copy Diagnostics places a redacted health snapshot onto your clipboard for bug reports.",
+          "vapor doctor --json runs the same health checks from any script or terminal.",
+          "Structured application logs write to ~/Library/Logs/vapor-mac.jsonl.",
         ],
       },
     ],
@@ -229,17 +242,17 @@ vapor pool ls`,
     mdPath: "/docs/vapor-browser.md",
     navLabel: "Vapor Browser",
     group: "Overview",
-    eyebrow: "03 // VAPOR BROWSER",
+    eyebrow: "Agent web profiles",
     title: "Vapor Browser",
     description:
-      "A browser your agents share: sign in once per site, reuse it from any agent on any subscription, and take over the window when a site needs a human.",
+      "Isolated WebKit profiles for your agents, human two-factor handoffs, workflow teaching, and standalone browsing.",
     sections: [
       {
         id: "why",
-        heading: "Why a Separate Browser",
+        heading: "Why isolate agent browsing",
         paragraphs: [
-          "Agents need to read dashboards, check deployments and test what they built. The usual way is to point them at Chrome: your own profile, where they can reach everything you are signed in to, or a fresh profile per agent, where you sign in again for each one.",
-          "Vapor Browser keeps sign-ins in named profiles that any number of agents can use at once. Nothing from your own browser is in it.",
+          "Agents inspect staging previews, read cloud dashboards, and test UI flows. Attaching to your personal Chrome exposes mail, banking, and production cookies.",
+          "Per-agent Chromium directories force repeated sign-ins and lock to one process. Vapor Browser shares named WebKit profiles across all your agents and subscriptions.",
         ],
         diagram: {
           title: "Vapor Browser",
@@ -248,60 +261,72 @@ vapor pool ls`,
       },
       {
         id: "install-browser",
-        heading: "Install",
+        heading: "Install and launch",
         paragraphs: [
-          "Vapor Browser runs on Apple silicon Macs with macOS 14 or later. It does not need the rest of Vapor. If you have Vapor.app you already have it: the browser comes inside the app, and Open VaporBrowser in the menu starts it. The command below is for using it on its own.",
+          "Vapor Browser runs on Apple silicon Macs (macOS 14+). It ships inside Vapor.app (press ⌘⇧B or choose Open VaporBrowser in the View menu) or installs standalone.",
+          "Launching Vapor Browser directly from /Applications opens a standalone desktop browser in its own isolated macOS data store.",
         ],
         terminal: {
           title: "Apple silicon, macOS 14+",
           commands: [
             INSTALL.browser,
-            "vapor-browser service install   # keep it running in the background",
+            "vapor-browser service install   # run daemon on 127.0.0.1:7846",
             "vapor-browser health",
           ],
         },
       },
       {
         id: "sign-in",
-        heading: "Sign In to a Site",
+        heading: "Sign in once per profile",
         paragraphs: [
-          "A profile is a name you choose, such as work or staging. Sign in to a site once per profile. The window has a footer that says which profile and site you are in.",
+          "Create named profiles such as work or staging and authenticate once per site. Every tab displays a bottom bar naming the active profile and handoff state.",
         ],
         codeBlocks: [
           {
             title: "sign-in.sh",
             lang: "bash",
-            code: `vapor-browser login work https://console.example.com
-# A window opens. Sign in, then press Return to agent.
+            code: `vapor-browser login work https://console.example.com --message "Sign in to the work console"
+# Complete sign-in in the window, then click Return to agent.
 
-vapor-browser profiles   # the profiles that exist and their open tabs`,
+vapor-browser profiles   # list named profiles and open tabs`,
           },
         ],
       },
       {
         id: "connect-agents",
-        heading: "Connect an Agent",
+        heading: "Connect CLI and MCP agents",
         paragraphs: [
-          "Terminal agents such as Claude Code and Codex use the commands directly; vapor-browser skill prints instructions to give them. Editors and other tools connect over MCP.",
+          "Terminal agents invoke vapor-browser directly via shell commands (run vapor-browser skill for the full reference).",
+          "Editors and desktop clients connect over stdio or Streamable HTTP MCP.",
         ],
         table: {
-          headers: ["Agent", "Setup"],
+          headers: ["Agent", "Configuration command"],
           rows: [
             ["Claude Code", "vapor-browser mcp-config --agent claude"],
             ["Codex CLI", "vapor-browser mcp-config --agent codex"],
             ["Antigravity", "vapor-browser mcp-config --agent antigravity"],
             ["OpenCode", "vapor-browser mcp-config --agent opencode"],
-            ["Cursor, Windsurf, Zed, Goose", "vapor-browser mcp-config --agent cursor (or windsurf, zed, goose)"],
-            ["Anything else", "vapor-browser mcp-config --agent generic --url http://127.0.0.1:7846"],
+            ["Cursor, Windsurf, Zed, or Goose", "vapor-browser mcp-config --agent cursor (or windsurf, zed, goose)"],
+            ["Any HTTP MCP client", "vapor-browser mcp-config --agent generic --url http://127.0.0.1:7846"],
           ],
         },
       },
       {
         id: "commands",
-        heading: "What an Agent Can Do",
+        heading: "18 CLI commands and MCP tools",
         paragraphs: [
-          "The commands that act on a page (tabs, open, navigate, snapshot, click, type, press, wait, back, reload, logs, eval, screenshot, close, show) are also MCP tools. A snapshot lists the things on a page that can be clicked or typed into, each with a short reference such as @e7, and a number called the epoch. The epoch goes up whenever the page changes, and a click must name the epoch it was planned against, so an agent cannot click a button that has moved.",
+          "All 18 page and workflow commands are exposed identically on the CLI and over MCP.",
+          "Running snapshot lists interactive elements with short @eN references and a monotonic epoch. Every click or type requires --epoch <N> so stale actions fail cleanly.",
         ],
+        table: {
+          headers: ["Group", "Commands / MCP tools"],
+          rows: [
+            ["Navigation & tabs", "tabs, open, navigate, back, reload, wait, close"],
+            ["Page interaction", "snapshot, click, type, press, eval"],
+            ["Inspection & handoff", "logs, screenshot, show"],
+            ["Workflows", "teach, capabilities, run"],
+          ],
+        },
         codeBlocks: [
           {
             title: "agent.sh",
@@ -312,50 +337,58 @@ vapor-browser click tab_1 @e7 --epoch 1
 vapor-browser type tab_1 @e3 "atlas-api" --epoch 2 --submit
 vapor-browser wait tab_1 --text "Deployed"
 vapor-browser screenshot tab_1 --out deploy.png
-vapor-browser logs tab_1          # console, failed requests, dialogs
+vapor-browser logs tab_1          # console errors, failed requests, and dialogs
 vapor-browser close tab_1`,
           },
         ],
       },
       {
-        id: "handoff",
-        heading: "Handing the Window to a Person",
+        id: "workflows",
+        heading: "Handing off prompts and teaching workflows",
         paragraphs: [
-          "When a site asks for a password, a code or a CAPTCHA, the agent shows the window with a message and waits. You do that step and press Return to agent, or Cancel. The agent receives done or cancelled, with the page's address and title. The page stays open after you return control.",
+          "When a page requires a password, OTP, or CAPTCHA, show --wait brings the window forward with a one-line message until you click Return to agent.",
+          "With teach, record a multi-step console demonstration once so agents can list it via capabilities and replay it with run.",
         ],
         codeBlocks: [
           {
-            title: "handoff.sh",
+            title: "handoff-and-teach.sh",
             lang: "bash",
-            code: `vapor-browser show tab_1 --wait --message "Enter the code from your authenticator"
-# → { "status": "done", "tabId": "tab_1", "url": "…", "title": "…" }`,
+            code: `# Hand the tab to a human for 2FA
+vapor-browser show tab_1 --wait --message "Enter the code from your authenticator"
+
+# Record a reusable workflow demonstration
+vapor-browser teach tab_1 --as check-staging
+
+# Inspect and replay saved capabilities in that tab
+vapor-browser capabilities tab_1
+vapor-browser run tab_1 check-staging`,
           },
         ],
       },
       {
         id: "who-can-call",
-        heading: "Who Can Control It",
+        heading: "Loopback access and request checks",
         paragraphs: [
-          "Controlling the browser means acting as you on the sites in its profiles, so the control port is strict.",
+          "Because driving a profile acts with that profile's cookies, the daemon accepts only local CLI and MCP requests by default.",
         ],
         bullets: [
-          "It listens on this Mac only (127.0.0.1:7846) unless you say otherwise.",
-          "Requests from web pages are refused. A page open in Safari or Chrome cannot drive it. This needs Vapor Browser 0.4.3 or later, which is inside Vapor.app from 0.9.1. A browser that was already running before an update keeps the old version until you run vapor-browser service install or log out and back in.",
-          "Requests addressed to any other host name are refused.",
-          "To reach it from another machine, forward the port over SSH or Rex, or listen on a private address with --auth-token-file. It refuses to listen beyond this Mac without a token unless you pass --allow-unauthenticated, which you should not.",
-          "Programs running on this Mac can use it, like any local developer tool. Add a token to require one from them too.",
+          "Listens on 127.0.0.1:7846 only by default.",
+          "Rejects requests carrying browser Origin or cross-site Sec-Fetch-Site headers so pages in Safari or Chrome cannot call the daemon.",
+          "Rejects non-loopback Host headers to block DNS rebinding.",
+          "Refuses non-loopback --listen addresses unless paired with --auth-token-file or VAPOR_BROWSER_SERVE_TOKEN.",
         ],
       },
       {
         id: "limits",
-        heading: "Limits",
+        heading: "Engine trade-offs and limits",
         paragraphs: [
-          "Vapor Browser uses WebKit, the engine in Safari. Sites that only work in Chrome will not work, there are no extensions, and there are no DevTools performance traces. Google restricts sign-in inside embedded web views, so a Google sign-in may be refused. Keeping agents in their own browser limits what a hostile page can reach; it does not stop a page from trying to mislead an agent.",
+          "Vapor Browser runs on macOS WKWebView (WebKit). Chromium-only pages, Chrome extensions, and DevTools performance traces are unsupported.",
+          "Hardware WebAuthn security keys without an OTP fallback and Google sign-ins that reject embedded web views are also unsupported.",
         ],
         bullets: [
-          "At most 16 tabs are open at once by default; the least recently used closes first.",
-          "Idle tabs close after 30 minutes. Change both with vapor-browser serve --max-tabs and --idle-ttl.",
-          "Use --ephemeral for a tab that keeps nothing.",
+          "Caps concurrent tabs at 16 by default, evicting the least recently used tab first.",
+          "Closes idle tabs after 30 minutes (configurable via vapor-browser serve --max-tabs and --idle-ttl).",
+          "Pass --ephemeral on open for a disposable non-persistent tab.",
         ],
       },
     ],
@@ -364,143 +397,73 @@ vapor-browser close tab_1`,
     slug: "in-place-rotation",
     path: "/docs/in-place-rotation",
     mdPath: "/docs/in-place-rotation.md",
-    navLabel: "Switching at a Limit",
+    navLabel: "Switching at a limit",
     group: "Architecture",
-    eyebrow: "04 // AT A LIMIT",
-    title: "What Happens at a 5-Hour or Weekly Limit",
+    eyebrow: "Account rotation",
+    title: "What happens at a 5-hour or weekly limit",
     description:
-      "How Vapor notices a limit, picks the next subscription, and continues the session in the same terminal pane, and what does not carry over.",
+      "How Vapor detects a quota stop, selects the next subscription, and hands off context in the same pane.",
     sections: [
       {
         id: "sequence",
-        heading: "The Sequence",
+        heading: "Sequence at a quota limit",
         paragraphs: [
-          "When you start an agent with vapor claude or vapor codex, Vapor runs it inside a thin wrapper and watches what it prints.",
+          "When you launch an agent with vapor claude or vapor codex, Vapor wraps the child PTY stream and watches output for quota stops.",
         ],
         diagram: {
-          title: "The CLI, the local service and your agents",
+          title: "The CLI, vapord, and native vendor CLIs",
           chart: "vapor",
         },
-        markdown: `1. **Limit seen.** Claude Code or Codex prints that the 5-hour or weekly limit is reached.
-2. **Reset tried.** If the account is a Codex account with a free reset banked, Vapor uses it. The session continues on the same account and nothing else happens.
-3. **Next account chosen.** Vapor asks its local service for the account with the most room, skipping accounts that are paused, at their own limit, or pinned to another machine.
-4. **Handoff written.** Vapor saves a handoff file with the last 20 turns of the conversation, and a copy of the full transcript, under ~/.local/state/vapor/handoffs.
-5. **New session started.** A fresh agent session starts on the new account, in the same pane. Its first message tells it to read the handoff file and carry on.`,
+        markdown: `1. **Quota detected.** Claude Code or Codex prints its 5-hour or weekly limit message.
+2. **Banked reset tried.** If the active Codex account has a banked reset, Vapor redeems it immediately and continues on the same account.
+3. **Next account selected.** Vapor queries \`vapord\` for the ready subscription with the highest remaining headroom, skipping paused, depleted, or host-pinned accounts.
+4. **Handoff file written.** Vapor writes the last 20 conversation turns and a copy of the full transcript under \`~/.local/state/vapor/handoffs\`.
+5. **Replacement started.** Once the stalled child process exits, Vapor starts a fresh session on the next account in the same pane.`,
       },
       {
         id: "what-carries-over",
-        heading: "What Carries Over and What Does Not",
+        heading: "What carries over across accounts",
         paragraphs: [
-          "The new session is a new conversation that has read the old one. It is not the vendor's own resume.",
+          "The replacement process starts a fresh vendor session from your transcript rather than mutating an active vendor session ID.",
         ],
         table: {
-          headers: ["Carries over", "Does not"],
+          headers: ["Preserved", "Reset at boundary"],
           rows: [
-            ["The pane, the window layout, the working directory", "A reply that was being written when the limit hit"],
-            ["The last 20 turns, in a handoff file the new session reads", "Text you had typed but not sent"],
-            ["A copy of the full transcript on disk", "The vendor's session ID and its internal state"],
-            ["Sign-ins in Vapor Browser", "Tool permissions granted for that session only"],
+            ["Terminal pane, window geometry, and working directory", "Any partial assistant turn interrupted mid-stream"],
+            ["Last 20 turns summarized in the handoff file", "Unsent keystrokes in the input buffer at the moment of the limit"],
+            ["Full conversation transcript saved on disk", "Vendor-internal session ID and ephemeral memory"],
+            ["Signed-in profiles in Vapor Browser", "One-time tool permissions granted only for the exited process"],
           ],
         },
       },
       {
         id: "other-provider",
-        heading: "Moving Between Claude and Codex",
+        heading: "Cross-provider fallback",
         paragraphs: [
-          "If every Claude account is at its limit, the session continues on another agent you have signed in, usually Codex, and the other way round. The same applies at the start: vapor claude with every Claude account spent starts the best account you have left. The handoff is plain text, so any agent can read it.",
+          "When every subscription for the current vendor is depleted, Vapor continues the task on another signed-in CLI such as Codex.",
+          "Because the handoff file is plain Markdown and text on disk, any supported agent can read it directly.",
         ],
       },
       {
         id: "what-does-not-switch",
-        heading: "What Does Not Switch",
+        heading: "Sessions that stay put",
         paragraphs: [
-          "Antigravity does not report a limit that Vapor can see, so vapor agy chooses an account at the start and stays on it. If no other account has room, the session stays where it is and the agent's own limit message stands.",
+          "Antigravity emits no machine-readable quota stop, so vapor agy picks your least-used account at launch and stays on it.",
+          "If every configured account across all providers is depleted, Vapor leaves the final quota message visible in the pane.",
         ],
         callout:
-          "Vapor does not raise or get around anyone's limits. It moves work between subscriptions you pay for.",
+          "Vapor never circumvents vendor quotas. Every rotation switches between paid subscriptions you own.",
       },
       {
         id: "watching",
-        heading: "Seeing It Happen",
+        heading: "Inspecting handoffs",
         paragraphs: [
-          "The menu bar app's Activity tab records each limit and switch. Plugins can run on the same events.",
+          "Every limit event and handoff is logged in Vapor.app's Activity tab and emitted to subscribed hook plugins.",
         ],
         terminal: {
-          title: "From a terminal",
+          title: "Inspect pool and plugin state",
           commands: ["vapor pool ls", "vapor pool status", "vapor plugin ls"],
         },
-      },
-    ],
-  },
-  {
-    slug: "reset-claiming",
-    path: "/docs/reset-claiming",
-    mdPath: "/docs/reset-claiming.md",
-    navLabel: "Reset Claiming",
-    group: "Architecture",
-    eyebrow: "05 // RESETS",
-    title: "Claiming Earned Resets",
-    description:
-      "Claude and Codex sometimes grant a free reset of your usage limit. Vapor uses Codex resets automatically and Claude resets in one click.",
-    sections: [
-      {
-        id: "what-a-reset-is",
-        heading: "What a Reset Is",
-        paragraphs: [
-          "Both vendors occasionally give eligible accounts a free reset of their usage limit. Codex banks it until you redeem it. Claude shows a Reset for free button in its web settings; that button is not available inside Claude Code.",
-        ],
-      },
-      {
-        id: "codex",
-        heading: "Codex: Automatic",
-        paragraphs: [
-          "When a Codex account hits its limit during a session and has a reset banked, Vapor redeems it and the session continues on the same account. This needs nothing beyond Vapor and its local service. You can also redeem one whenever you like. OpenAI grants these resets at its discretion; an account may not have one.",
-        ],
-        terminal: {
-          title: "On demand",
-          commands: ["vapor pool claim-reset codex:team"],
-        },
-      },
-      {
-        id: "claude",
-        heading: "Claude: One Click",
-        paragraphs: [
-          "Claude's reset has to be pressed on claude.ai. A small Mac helper does that for you. It keeps a separate claude.ai sign-in per account, apart from your own browser, checks that the signed-in address matches the account, and presses only a button that reads exactly Reset for free.",
-          "Vapor cannot see whether Claude is offering a reset. It shows Claim Reset on a Claude account whose weekly usage is at 98% or more with over a day left before it resets on its own. Claiming then opens claude.ai, and if no reset is on offer the helper says so and clicks nothing.",
-        ],
-        diagram: {
-          title: "Claude reset claim",
-          chart: "claude-reset",
-        },
-        codeBlocks: [
-          {
-            title: "claude-reset.sh",
-            lang: "bash",
-            code: `# Install the helper (Apple silicon, macOS 14+)
-curl -fsSL https://raw.githubusercontent.com/vaportown/vapor-plugin-claude-reset/main/scripts/install.sh | sh
-
-# Let the local service pick up the new plugin
-vapor daemon restart
-
-# Sign each Claude account in to claude.ai once
-vapor-plugin-claude-reset login claude:work
-
-# Claim when a reset is offered
-vapor pool claim-reset claude:work`,
-          },
-        ],
-        bullets: [
-          "In the menu bar app, Connect Reset Browser does the sign-in step and Claim Reset does the claim.",
-          "If the helper is signed out, sees a different address, or does not find the offer, it does nothing and says why.",
-          "Claude resets are claimed when you ask. They are not claimed in the background.",
-        ],
-      },
-      {
-        id: "your-call",
-        heading: "Your Call",
-        paragraphs: [
-          "The Claude helper operates claude.ai on your behalf. Anthropic's consumer terms restrict automated access to its services, so read them and decide whether this suits your account. That is why the helper is a separate install you can leave out.",
-        ],
       },
     ],
   },
@@ -508,35 +471,36 @@ vapor pool claim-reset claude:work`,
     slug: "rex-task-dispatch",
     path: "/docs/rex-task-dispatch",
     mdPath: "/docs/rex-task-dispatch.md",
-    navLabel: "Sending Tasks",
+    navLabel: "Sending tasks",
     group: "Architecture",
-    eyebrow: "06 // TASKS",
-    title: "Sending Tasks into Rex",
+    eyebrow: "Rex task routing",
+    title: "Sending tasks into Rex",
     description:
-      "How a task from the menu bar app or vapor dispatch becomes an agent in its own Rex pane, and how to change where tasks go.",
+      "How tasks tile into 2×2 Rex panes, reuse exited panes, and follow routing.toml rules or plugins.",
     sections: [
       {
         id: "rex-relationship",
         heading: "Vapor and Rex",
         paragraphs: [
-          "Rex is a terminal that keeps sessions alive and can be driven by other programs. Vapor uses it to open a pane for each task. This is the only part of Vapor that needs Rex: vapor claude, vapor codex, vapor agy and the account commands work in any terminal.",
+          "Rex is a programmable terminal multiplexer that persists sessions and exposes pane layout controls. Vapor uses Rex for menu dispatch and vapor dispatch.",
+          "All other commands (vapor claude, vapor codex, vapor agy, TUI, and pool commands) run in any terminal.",
         ],
         terminal: {
-          title: "Is Rex reachable?",
+          title: "Verify Rex connectivity",
           commands: ["vapor rex status", "vapor doctor"],
         },
       },
       {
         id: "deterministic-routing",
-        heading: "Where a Task Goes",
+        heading: "Deterministic 2×2 pane placement",
         paragraphs: [
-          "Every task is placed the same way, so the same prompt always lands in the same kind of place.",
+          "Vapor maps every prompt to a project, window, and pane deterministically so related work stays grouped without manual tab management.",
         ],
         bullets: [
-          "Project: the one you named with --project or --cwd, then an @name at the start of the prompt, then a match against projects Vapor knows and open Rex sessions, then a project called scratch.",
-          "Window: tasks about tests, builds, releases and lint go to a window called ci; interface work to ui; sign-in and account work to auth; everything else to main.",
-          "Pane: each window holds two panes by default. A third task for that window opens a new one (ci-2, ci-3).",
-          "State: launching, working, waiting, idle, then exited or failed. vapor tasks and the menu bar app show it.",
+          "Project: checks --project or --cwd first, then a leading @name token, then known repositories and Rex sessions, falling back to scratch.",
+          "Window: routes test, build, lint, and release prompts to ci; interface work to ui; auth work to auth; and general prompts to main.",
+          "Pane: tiles up to four panes per window in a 2×2 grid (max_panes_per_window = 4), reuses exited panes, and opens main-2 on the fifth task.",
+          "Lifecycle: tracks launching, working, waiting, idle, exited, and failed states. Rename sessions via vapor tasks rename <id> <name> (or --auto).",
         ],
         codeBlocks: [
           {
@@ -545,22 +509,24 @@ vapor pool claim-reset claude:work`,
             code: `vapor dispatch --project api "tighten the retry tests"
 vapor dispatch "@api audit the websocket backoff"
 vapor dispatch --provider codex --cwd ~/src/web "polish the settings page"
-vapor tasks`,
+vapor tasks
+vapor tasks rename task-4f9a "websocket backoff audit"
+vapor tasks rename task-4f9a --auto`,
           },
         ],
       },
       {
         id: "programmable-routing",
-        heading: "Routing Rules and Capability Hooks",
+        heading: "Routing rules and capability hooks",
         paragraphs: [
-          "Put routing.toml in ~/.config/vapor (routing.json works too). Rules match on project, cwd_prefix, prompt_contains and provider. Every matcher in a rule must match; prompt_contains matches any listed word. The first matching rule wins. Your own buckets are checked before the built-in ones. The file is read for each task, so saving it changes the next one.",
-          "A rule can set the project, working directory, window and pane names, the agent and the pane cap. A rule can override the agent you asked for, so check your rules if a task lands somewhere unexpected. A file that does not parse is ignored and the defaults apply.",
+          "Create ~/.config/vapor/routing.toml (or routing.json) to customize placement. Every field in a rule must match, and the first matching rule wins.",
+          "Custom buckets evaluate before built-in buckets, and changes apply on the next dispatch. Invalid TOML falls back to built-in defaults.",
         ],
         codeBlocks: [
           {
             title: "~/.config/vapor/routing.toml",
             lang: "toml",
-            code: `max_panes_per_window = 2
+            code: `max_panes_per_window = 4
 default_provider = "claude"
 
 [buckets]
@@ -574,16 +540,90 @@ set_provider = "codex"
 max_panes_per_window = 1`,
           },
           {
-            title: "See the rules and hooks in effect",
+            title: "Inspect active rules and capability plugins",
             lang: "bash",
             code: "curl -fsS http://127.0.0.1:7845/v1/routing",
           },
         ],
         bullets: [
-          "For decisions in code, install a plugin with the route_dispatch capability. It receives one JSON request on stdin, including the prompt and the plan the rules produced, and prints a JSON object with window_label, pane_label or provider.",
-          "route_dispatch has 1.5 seconds; select_account has 1 second. A plugin that fails, is slow or prints something invalid is ignored and the defaults apply.",
-          "A select_account plugin returns an account_id. The account must still be ready and have room.",
-          "Plugins are programs you install and trust. A routing plugin sees the prompt.",
+          "Install a route_dispatch plugin to decide in code. It reads the prompt and plan on stdin and prints window_label, pane_label, or provider.",
+          "vapord enforces a 1.5s timeout on route_dispatch and a 1.0s timeout on select_account. Slow or invalid responses fall back to defaults.",
+          "A select_account plugin returns an account_id that must still pass readiness and quota checks.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "reset-claiming",
+    path: "/docs/reset-claiming",
+    mdPath: "/docs/reset-claiming.md",
+    navLabel: "Reset claiming",
+    group: "Operations",
+    eyebrow: "Quota reset guide",
+    title: "Claiming earned resets",
+    description:
+      "Redeem banked Codex resets automatically and claim eligible Claude resets in one click.",
+    sections: [
+      {
+        id: "what-a-reset-is",
+        heading: "How vendor quota resets work",
+        paragraphs: [
+          "Both Anthropic and OpenAI occasionally grant eligible subscriptions a free quota reset.",
+          "Codex exposes banked resets through its local app server, whereas Claude places its Reset for free button inside claude.ai web settings.",
+        ],
+      },
+      {
+        id: "codex",
+        heading: "Codex: automatic redemption",
+        paragraphs: [
+          "When a Codex session hits a quota limit with a reset banked, vapord redeems it automatically so the session stays on the same account.",
+          "You can also redeem a banked Codex reset on demand from Vapor.app or the CLI.",
+        ],
+        terminal: {
+          title: "Redeem on demand",
+          commands: ["vapor pool claim-reset codex:team"],
+        },
+      },
+      {
+        id: "claude",
+        heading: "Claude: one-click WebKit helper",
+        paragraphs: [
+          "Claude's reset lives on claude.ai rather than in the CLI. The optional vapor-plugin-claude-reset helper keeps an isolated WebKit store per account, checks that the signed-in email matches, and clicks Reset for free.",
+          "Vapor shows Claim Reset on a Claude account when weekly usage reaches 98% with over 24 hours left. If no reset is offered, the helper clicks nothing.",
+        ],
+        diagram: {
+          title: "Claude reset claim",
+          chart: "claude-reset",
+        },
+        codeBlocks: [
+          {
+            title: "claude-reset.sh",
+            lang: "bash",
+            code: `# 1. Install the helper (Apple silicon, macOS 14+)
+${INSTALL.claudeReset}
+
+# vapord watches ~/.config/vapor/plugins/ and reloads within 1-2s
+vapor plugin ls
+
+# 2. Sign each Claude account in to claude.ai once
+vapor-plugin-claude-reset login claude:work
+
+# 3. Redeem when eligible
+vapor pool claim-reset claude:work`,
+          },
+        ],
+        bullets: [
+          "In Vapor for Mac, Connect Reset Browser runs the one-time claude.ai sign-in and Claim Reset triggers redemption.",
+          "If the profile is signed out, signed in to another email, or sees no offer, the helper aborts and reports why.",
+          "Claude resets run strictly on user action, never unattended in the background.",
+        ],
+      },
+      {
+        id: "your-call",
+        heading: "Terms of service note",
+        paragraphs: [
+          "The Claude helper clicks a button on claude.ai at your request. Anthropic's consumer terms restrict automated web access, so review your plan's terms first.",
+          "Vapor keeps this helper in an optional repository so standard CLI and Mac installs never touch claude.ai.",
         ],
       },
     ],
@@ -592,91 +632,93 @@ max_panes_per_window = 1`,
     slug: "pool-and-rex",
     path: "/docs/pool-and-rex",
     mdPath: "/docs/pool-and-rex.md",
-    navLabel: "Accounts & the Local Service",
+    navLabel: "Accounts & local service",
     group: "Operations",
-    eyebrow: "07 // ACCOUNTS",
-    title: "Accounts and the Local Service",
+    eyebrow: "Local daemon guide",
+    title: "Accounts and the local service",
     description:
-      "How Vapor tracks accounts and usage with vapord, the account commands, and how to share one list of accounts between two machines.",
+      "Manage subscriptions with vapord, inspect vendor usage probes, and tunnel pools across two hosts.",
     sections: [
       {
         id: "pool-topology",
-        heading: "The Local Service",
+        heading: "The vapord background service",
         paragraphs: [
-          "vapord is a small program that runs in the background on your machine. It keeps the list of accounts, asks each agent how much of its limits are used, and decides which account a new session gets. The CLI and the menu bar app both talk to it at 127.0.0.1:7845.",
+          "vapord runs locally on 127.0.0.1:7845 to maintain your subscription pool, poll usage meters, redeem resets, supervise tasks, and watch ~/.config/vapor/plugins/.",
+          "Both Vapor.app and the vapor CLI talk to the same local daemon.",
         ],
         terminal: {
-          title: "Manage it",
+          title: "Daemon management",
           commands: [
-            "vapor daemon install    # macOS: start it now and at login",
+            "vapor daemon install    # macOS LaunchAgent: start now and at login",
             "vapor daemon status",
             "vapor daemon restart",
             "vapor doctor --json",
           ],
         },
         bullets: [
-          "vapor daemon manages a macOS LaunchAgent. On Linux, run vapord --state ~/.config/vapor/pool.json under systemd or your own service manager.",
-          "If the service is not running, the CLI reads the account list from a file instead. Agents still start and still switch at a limit, but usage is not measured, resets are not claimed, and plugins and tasks are off.",
+          "On Linux, run vapord --state ~/.config/vapor/pool.json under systemd or your preferred supervisor.",
+          "If vapord is stopped, the CLI reads ~/.config/vapor/pool.json directly so agents still rotate at limits without live probes or plugins.",
         ],
       },
       {
         id: "account-commands",
-        heading: "Account Commands",
+        heading: "Pool commands",
         paragraphs: [
-          "An account ID is the agent and a name, such as claude:work or codex:team.",
+          "Account identifiers pair the provider and a short label, such as claude:work or codex:team.",
         ],
         table: {
-          headers: ["Command", "Does"],
+          headers: ["Command", "Behavior"],
           rows: [
-            ["vapor pool import", "Find the sign-ins on this machine"],
-            ["vapor pool add --id … --provider … --label … --config-dir …", "Register another sign-in folder"],
-            ["vapor pool ls", "List accounts, their state and their sign-in folders"],
-            ["vapor", "Full-screen view with 5-hour and weekly usage and reset times"],
-            ["vapor pool status", "Counts of accounts and sessions"],
-            ["vapor pool hold <id> --reason …", "Keep Vapor off an account"],
-            ["vapor pool unhold <id>", "Let it back on"],
-            ["vapor pool rm <id>", "Remove an account from Vapor"],
-            ["vapor pool claim-reset <id>", "Use a free reset"],
+            ["vapor pool import", "Import existing Claude Code, Codex, and Antigravity sign-ins on this machine"],
+            ["vapor pool add --id … --provider … --label … --config-dir …", "Register an isolated subscription directory"],
+            ["vapor pool ls", "List accounts, readiness state, and configuration paths"],
+            ["vapor", "Open the full-screen TUI with 5-hour and weekly meters and reset timers"],
+            ["vapor pool status", "Print summary counts of accounts and active sessions"],
+            ["vapor pool hold <id> --reason …", "Pause routing to an account"],
+            ["vapor pool unhold <id>", "Resume routing to a paused account"],
+            ["vapor pool rm <id>", "Remove an account entry from Vapor without deleting vendor files"],
+            ["vapor pool claim-reset <id>", "Redeem a banked Codex reset or invoke the Claude reset helper"],
           ],
         },
       },
       {
         id: "probing-and-resets",
-        heading: "Where the Numbers Come From",
+        heading: "How usage meters are read",
         paragraphs: [
-          "Vapor asks each agent's own tooling for usage, so the bars match what the vendor shows you.",
+          "vapord queries each vendor's own local CLI or app server so reported percentages and reset timers match first-party tools.",
         ],
         table: {
-          headers: ["Agent", "Source", "What Vapor learns"],
+          headers: ["Agent", "Probe source", "Metrics collected"],
           rows: [
-            ["Claude Code", "Claude Code's /usage", "5-hour and weekly usage and reset times"],
-            ["Codex", "Codex's app server", "Usage, reset times and banked resets"],
-            ["Antigravity", "agy usage --json", "Usage, for choosing an account at the start"],
+            ["Claude Code", "Claude Code /usage command", "5-hour and weekly utilization plus reset timestamps"],
+            ["Codex", "Codex local app server", "5-hour and weekly utilization, reset timestamps, and banked resets"],
+            ["Antigravity", "agy usage --json", "Remaining headroom used to select the best account at launch"],
           ],
         },
       },
       {
         id: "two-machines",
-        heading: "Two Machines, One List",
+        heading: "Sharing one pool across two hosts over SSH",
         paragraphs: [
-          "To have a laptop and a desktop draw on one list of accounts, point the CLI on one at the service on the other through an SSH tunnel. Each machine still needs its own sign-in for each account: Vapor shares the list and the counts, never credentials. Use --host when adding an account to keep it to one machine.",
+          "Without Cloud Relay, forward port 7845 over SSH in the background (-fN) so two machines share one vapord pool.",
+          "Each host still signs in to its own local vendor CLIs; pass --host when registering an account present on only one machine.",
         ],
         terminal: {
-          title: "On the second machine",
+          title: "Forward vapord over SSH",
           commands: [
-            "ssh -N -L 17845:127.0.0.1:7845 user@first-machine",
+            "ssh -fN -L 17845:127.0.0.1:7845 user@primary-host",
             "export VAPOR_DAEMON_URL=http://127.0.0.1:17845",
             "vapor pool status",
           ],
         },
         callout:
-          "On 127.0.0.1 the service trusts programs on this machine. It will not listen on any other address without a token (vapord --auth-token, or VAPOR_AUTH_TOKEN on both ends). The connection is plain HTTP, so a tunnel is the simpler and safer choice.",
+          "vapord trusts callers on 127.0.0.1 and refuses non-loopback binds without --auth-token. Use an SSH tunnel or Cloud Relay rather than raw HTTP.",
       },
       {
         id: "osc-7501",
-        heading: "Status in Your Terminal",
+        heading: "Terminal tab badges",
         paragraphs: [
-          "Vapor tells the terminal what the agent is doing using the OSC 7501 status sequence, which Rex shows as a badge: working, idle, blocked, done or error.",
+          "Vapor emits terminal status updates (working, idle, blocked, done, and error) so Rex displays live agent state on each tab and pane.",
         ],
       },
     ],
@@ -687,16 +729,17 @@ max_panes_per_window = 1`,
     mdPath: "/docs/plugins.md",
     navLabel: "Plugins",
     group: "Operations",
-    eyebrow: "08 // PLUGINS",
+    eyebrow: "Hooks and plugins",
     title: "Plugins",
     description:
-      "Run your own program when an account hits a limit or a session moves, choose accounts in code, or claim resets for another provider.",
+      "Scaffold, hot-reload, and test JSON hooks and capability plugins in ~/.config/vapor/plugins/.",
     sections: [
       {
         id: "manifest-format",
-        heading: "A Plugin Is a Folder with a Manifest",
+        heading: "Plugin directory and manifest",
         paragraphs: [
-          "Vapor reads ~/.config/vapor/plugins/<name>/plugin.toml (or plugin.json). The manifest names a command. When one of the listed events happens, Vapor runs the command and writes the event as JSON to its stdin. Any language works.",
+          "Each plugin lives in ~/.config/vapor/plugins/<name>/plugin.toml (or plugin.json) and points to an executable in any language.",
+          "vapord watches the directory and reloads added or modified manifests within 1 to 2 seconds without restarting the daemon.",
         ],
         codeBlocks: [
           {
@@ -704,11 +747,11 @@ max_panes_per_window = 1`,
             lang: "toml",
             code: `name = "notify"
 mode = "hook"
-events = ["limit_hit", "handoff_committed"]
+events = ["limit_hit", "handoff_committed", "task_lifecycle"]
 command = ["/usr/local/bin/notify-slack"]`,
           },
           {
-            title: "What the command receives on stdin",
+            title: "Sample handoff_committed payload on stdin",
             lang: "json",
             code: `{
   "type": "handoff_committed",
@@ -724,45 +767,53 @@ command = ["/usr/local/bin/notify-slack"]`,
       },
       {
         id: "events-and-cli",
-        heading: "Events",
+        heading: "Events and plugin CLI commands",
         paragraphs: [
-          "List the plugins Vapor found and send one a test event before you rely on it.",
+          "Scaffold a new plugin, trigger an immediate reload, send test payloads, or eject built-in plugins from the command line.",
         ],
         table: {
-          headers: ["Event", "When"],
+          headers: ["Event", "Emitted when"],
           rows: [
-            ["session_started", "An agent starts on an account"],
-            ["session_ended", "An agent exits"],
-            ["limit_hit", "An account reaches its limit"],
-            ["handoff_committed", "A session has moved to another account"],
-            ["reset_eligible", "An account has a free reset waiting"],
+            ["session_started", "A wrapped or dispatched agent session starts on an account"],
+            ["session_ended", "An agent process exits"],
+            ["limit_hit", "An account reaches a 5-hour or weekly quota stop"],
+            ["handoff_committed", "A stalled session rotates in place to another account"],
+            ["reset_eligible", "A banked or eligible free quota reset is detected"],
+            ["task_lifecycle", "A tracked task changes state (working, waiting, idle, exited, or renamed)"],
           ],
         },
         terminal: {
-          title: "Inspect and test",
-          commands: ["vapor plugin ls", "vapor plugin test notify"],
+          title: "Scaffold, reload, test, and eject",
+          commands: [
+            "vapor plugin new notify",
+            "vapor plugin ls",
+            "vapor plugin reload",
+            "vapor plugin test notify",
+            "vapor plugin eject session-namer",
+          ],
         },
         bullets: [
-          "Plugins are read when the local service starts. After adding or changing one, run vapor daemon restart.",
-          "A plugin has 60 seconds to answer unless its manifest sets timeout_secs. Use events = [\"*\"] to receive every event.",
+          "Hook plugins default to a 60s timeout (override via timeout_secs in plugin.toml). Set events = [\"*\"] to receive every event.",
+          "vapor plugin eject session-namer writes the built-in namer into ~/.config/vapor/plugins/session-namer/ so you can customize task titles.",
         ],
       },
       {
         id: "capabilities",
-        heading: "Capabilities",
+        heading: "Synchronous capabilities",
         paragraphs: [
-          "A plugin can also answer a question instead of only being told what happened. It declares a capability in its manifest, reads a request on stdin and prints a JSON answer.",
+          "Capability plugins read a JSON request on stdin and write a JSON decision to stdout.",
         ],
         table: {
-          headers: ["Capability", "Asked when", "Answers with"],
+          headers: ["Capability", "Invoked when", "JSON response"],
           rows: [
-            ["select_account", "A session needs an account", "account_id, from the accounts that are ready"],
-            ["route_dispatch", "A task is being placed in Rex", "window_label, pane_label, provider"],
-            ["claim_reset:<provider>", "A reset should be claimed", "submitted, not_offered, not_claimed or unavailable"],
+            ["select_account", "Choosing an account for a new or rotated session", "{ \"account_id\": \"claude:work\" } from ready candidates"],
+            ["route_dispatch", "Placing a dispatched task into Rex", "{ \"window_label\", \"pane_label\", \"provider\" }"],
+            ["name_task", "Generating a concise session title (default: builtin:session-namer)", "{ \"title\": \"websocket backoff audit\" }"],
+            ["claim_reset:<provider>", "Redeeming a provider quota reset", "submitted, not_offered, not_claimed, or unavailable"],
           ],
         },
         callout:
-          "A plugin that is slow, fails or prints something invalid is ignored and Vapor carries on with its defaults. The Claude reset helper is a public example of claim_reset.",
+          "If a capability plugin times out, exits non-zero, or prints invalid JSON, vapord logs the error and uses built-in defaults.",
       },
     ],
   },
@@ -770,60 +821,67 @@ command = ["/usr/local/bin/notify-slack"]`,
     slug: "cloud-relay",
     path: "/docs/cloud-relay",
     mdPath: "/docs/cloud-relay.md",
-    navLabel: "Several Machines (Pro)",
+    navLabel: "Cloud Relay & iOS (Pro)",
     group: "Operations",
-    eyebrow: "09 // VAPOR PRO",
-    title: "Several Machines with Cloud Relay",
+    eyebrow: "Multi-host Cloud Relay",
+    title: "Multi-machine Cloud Relay and Vapor for iOS",
     description:
-      "Vapor Pro links your machines through vapor.town so you can see accounts and tasks on all of them and send work to a chosen one. $10 a month.",
+      "Link Macs, Linux hosts, and iPhone over outbound Cloud Relay with managed SQLite-to-D1 sync.",
     sections: [
       {
         id: "what-it-is",
-        heading: "What Cloud Relay Does",
+        heading: "What Vapor Pro adds",
         paragraphs: [
-          "Everything on one machine is free. Cloud Relay is for when you have several: each one connects out to vapor.town, and you can list tasks and accounts on all of them and send a task to the machine that has the project.",
+          "Single-machine Vapor is free. Vapor Pro ($10/month) links Macs, Linux servers, and Vapor for iOS through vapor.town.",
+          "Inspect every machine's subscription pools, unblock waiting sessions, and dispatch tasks remotely without opening firewall ports.",
         ],
         bullets: [
-          "Each machine connects outward. You open no ports and need no VPN.",
-          "Sign-ins for Claude Code, Codex and Antigravity stay on each machine.",
-          "Limits are still counted per machine. Cloud Relay does not make two machines share one account's sessions.",
+          "Outbound-only WebSocket and HTTPS connections from each host with zero VPN setup.",
+          "Vapor for iOS companion app with Blocked session views, live 5-hour and weekly meters, remote dispatch, and push alerts.",
+          "Managed SQLite-to-D1 and R2 sync through your account's Cloudflare Durable Object for device state and local-first plugins.",
+          "Claude Code, Codex, and Antigravity credentials stay on each host.",
         ],
       },
       {
         id: "link",
-        heading: "Link a Machine",
+        heading: "Pair Macs, Linux hosts, and iPhone",
         paragraphs: [
-          "Start Vapor Pro at vapor.town/pricing, then link each machine. Approve the code shown at vapor.town/device.",
+          "Subscribe at vapor.town/pricing, then run vapor login on each workstation or tap Sign in with Vapor Cloud in Vapor for iOS.",
+          "Approve each 8-character device code at vapor.town/device.",
         ],
         codeBlocks: [
           {
-            title: "link.sh",
+            title: "pair-host.sh",
             lang: "bash",
-            code: `vapor login
+            code: `# Pair this workstation and verify Cloud Relay status
+vapor login
 vapor cloud status
 
-# macOS: turn the relay on in the background service
-vapor daemon install
-vapor daemon restart
+# macOS: enable relay in the LaunchAgent
+vapor daemon install && vapor daemon restart
 
-# Linux: run the service with the relay under your service manager
+# Linux: start vapord with --relay under systemd
 vapord --relay --state ~/.config/vapor/pool.json`,
           },
           {
-            title: "Use it from any linked machine",
+            title: "Query all paired hosts from the CLI",
             lang: "bash",
             code: "VAPOR_DAEMON_URL=https://vapor.town/api/relay vapor tasks",
           },
         ],
+        bullets: [
+          "Revoke any paired Mac, Linux host, or iPhone immediately from vapor.town/account.",
+        ],
       },
       {
         id: "what-is-sent",
-        heading: "What Leaves Your Machine",
+        heading: "Data transmitted over Cloud Relay",
         paragraphs: [
-          "To show tasks and accounts elsewhere, the relay carries task prompts, project names and folders, account labels and usage numbers through vapor.town. It does not carry terminal output or any agent sign-in. If your prompts must not leave the machine, do not link it.",
+          "Cloud Relay carries task prompts, session states, repository names, directory labels, account nicknames, and usage percentages.",
+          "Full PTY terminal transcripts and vendor API credentials never leave the host.",
         ],
         terminal: {
-          title: "Unlink",
+          title: "Unpair this machine",
           commands: ["vapor logout", "vapor daemon restart"],
         },
       },
@@ -833,55 +891,61 @@ vapord --relay --state ~/.config/vapor/pool.json`,
     slug: "faq",
     path: "/docs/faq",
     mdPath: "/docs/faq.md",
-    navLabel: "Questions",
+    navLabel: "Common questions",
     group: "Operations",
-    eyebrow: "10 // QUESTIONS",
-    title: "Common Questions",
+    eyebrow: "Reference and FAQ",
+    title: "Common questions",
     description:
-      "Is it free, is it allowed, where do my sign-ins go, what works without Rex, and how Vapor compares with other tools.",
+      "Pricing, vendor terms, credential storage, terminal compatibility, iOS pairing, and platform support.",
     sections: [
       {
         id: "cost",
-        heading: "Is Vapor Free?",
+        heading: "What is free vs. paid in Vapor Pro?",
         paragraphs: [
-          "Yes, on one machine: the Mac app, the CLI, Vapor Browser, the Claude reset helper, plugins, switching at a limit and Codex reset claiming. No account, no telemetry. Vapor Pro is $10 a month and adds Cloud Relay for several machines.",
-          "The source is public under FSL-1.1-MIT: you can read it, change it and run it, but not sell a competing product from it. Each release becomes plain MIT two years after it ships.",
+          "Single-machine Vapor is free with zero telemetry and no Vapor account.",
+          "Local installs include Vapor.app (⌘⇧V menu bar and ⌘O window), the macOS/Linux CLI, Vapor Browser, hot-reloaded plugins, in-place rotation, and reset helpers.",
+          "Vapor Pro ($10/month) adds multi-machine Cloud Relay, Vapor for iOS with push alerts, and SQLite-to-D1 sync. Source is FSL-1.1-MIT (MIT after two years).",
         ],
       },
       {
         id: "allowed",
-        heading: "Is Using Several Subscriptions Allowed?",
+        heading: "How does multi-subscription switching interact with vendor terms?",
         paragraphs: [
-          "Anthropic documents giving each account its own configuration folder with CLAUDE_CONFIG_DIR, which is what Vapor does; Codex keeps its state under CODEX_HOME, which Vapor sets the same way. Vapor signs in through the vendors' own unmodified CLIs, runs no proxy and stores no credentials. It does not raise a limit: each subscription still has its own.",
-          "We have not found a published rule about switching between your own paid accounts, but that is not a promise: the vendors' terms can change and are enforced at their discretion, and some tools avoid automatic switching for that reason. Read the terms for your plan. Vapor is not affiliated with or endorsed by Anthropic, OpenAI or Google.",
+          "Anthropic documents isolating accounts via CLAUDE_CONFIG_DIR, and OpenAI Codex isolates state via CODEX_HOME.",
+          "Vapor launches unmodified vendor CLIs against those folders without proxying traffic, spoofing headers, or altering per-account rate limits.",
+          "Review your plan's terms before use, especially before installing the optional vapor-plugin-claude-reset helper. Vapor is independent of Anthropic, OpenAI, and Google.",
         ],
       },
       {
         id: "credentials",
-        heading: "Where Do My Sign-Ins Go?",
+        heading: "Where are my model credentials stored?",
         paragraphs: [
-          "Nowhere. Each agent keeps its own credentials where it always has: on a Mac, Claude Code uses the Keychain, one entry per configuration folder; Codex uses a file in its folder or the system keyring. Vapor tells the agent which configuration folder to use (~/.claude, ~/.codex, ~/.gemini/antigravity-cli, or one under ~/.config/vapor/profiles for accounts you add). It reads the account email from that folder to label the account, and does not copy, store or send the credentials.",
+          "Inside each vendor CLI's own storage: Keychain entries per CLAUDE_CONFIG_DIR for Claude Code, CODEX_HOME files for Codex, and ~/.gemini/antigravity-cli for Antigravity.",
+          "Vapor reads only the account email to label pool rows and never copies or uploads tokens, even when Cloud Relay is enabled.",
         ],
       },
       {
         id: "without-rex",
-        heading: "What Works Without Rex?",
+        heading: "What works without Rex?",
         paragraphs: [
-          "Everything except sending tasks into panes. vapor claude, vapor codex and vapor agy, switching at a limit, Codex reset claiming, the account commands, the full-screen view, Vapor Browser and the menu bar app's usage display all work in any terminal. vapor dispatch and the menu's Dispatch need Rex.",
+          "Everything works without Rex except managed pane dispatch.",
+          "You can run vapor claude, vapor codex, vapor agy, in-place rotation, reset claiming, the TUI, Vapor Browser, and Vapor.app meters in Ghostty, iTerm2, tmux, VS Code, or SSH.",
         ],
       },
       {
         id: "platforms",
-        heading: "What Does It Run On?",
+        heading: "Which platforms are supported?",
         paragraphs: [
-          "The CLI runs on Apple silicon Macs and on Linux (x86_64 and ARM64). The menu bar app, Vapor Browser and the Claude reset helper need an Apple silicon Mac with macOS 14 or later. There is no Windows version and no Intel Mac build.",
+          "The vapor CLI and vapord run on Apple silicon Macs (macOS 14+) and Linux (x86_64 and ARM64).",
+          "Vapor for Mac, Vapor Browser, and vapor-plugin-claude-reset require an Apple silicon Mac (macOS 14+). Vapor for iOS pairs over Vapor Pro Cloud Relay.",
         ],
       },
       {
         id: "compare",
-        heading: "How Is It Different from Other Tools?",
+        heading: "How does Vapor differ from Conductor, T3 Code, or claude-swap?",
         paragraphs: [
-          "Several tools switch Claude accounts, and several run agents side by side. Vapor covers Claude Code, Codex and Antigravity, continues in the same pane, leaves sign-ins where the vendors' CLIs keep them and claims Codex resets without being asked. It is not an editor: it has no git worktrees or diff review. The comparison page at vapor.town/compare goes tool by tool.",
+          "Vapor routes Claude Code, Codex, and Antigravity across subscriptions, rotates in place, claims resets, and isolates agent web profiles without touching default Keychain slots.",
+          "It leaves git worktrees and pull-request diff viewers to workspaces like Conductor and T3 Code. See vapor.town/compare for the full matrix.",
         ],
       },
     ],

@@ -9,7 +9,8 @@ export async function verifySiteTypography(page, origin) {
     ["/docs", ".docs-nav-list"], ["/harness", ".hero-claim"],
     ["/app", ".hero-claim"], ["/studio", ".hero-claim"], ["/forum", ".hero-claim"],
     ["/browser", ".hero-claim"], ["/download", "h1"], ["/compare", "h1"],
-    ["/buildlog", "#volume-title"], ["/pricing", "h1"], ["/pricing?checkout=canceled", ".status-banner"],
+    ["/buildlog", "#volume-title"], ["/blog", ".vb-title"], ["/blog/no-such-essay", ".vb-title"],
+    ["/pricing", "h1"], ["/pricing?checkout=canceled", ".status-banner"],
     ["/account", "h1"], ["/device", "h1"], ["/auth", "h1"], ["/auth/verify", "h1"],
     ["/music/transfer", "#file"],
     ["/docs/no-such-guide", ".docs-title"], ["/no-such-route", ".docs-title"],
@@ -27,6 +28,11 @@ export async function verifySiteTypography(page, origin) {
       const guides = await page.locator(".docs-nav-list a").evaluateAll(links => links.map(a => a.pathname));
       assert.ok(guides.length, "The documentation index must expose guides to check.");
       for (const guide of guides) routes.set(guide, ".docs-nav-list");
+    }
+    if (path === "/blog") {
+      const posts = await page.locator(".vb-index-list h2 a").evaluateAll(links => links.map(a => a.pathname));
+      assert.ok(posts.length >= 3, "The blog index must expose published essays to check.");
+      for (const post of posts) routes.set(post, ".vb-title");
     }
     const result = await page.evaluate(async () => {
       const expected = "OpenMono Nerd";

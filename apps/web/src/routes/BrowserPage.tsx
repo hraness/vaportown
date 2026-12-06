@@ -18,45 +18,45 @@ const SUPPORTED_AGENTS = [
   { agent: "Windsurf", transport: "stdio MCP", cmd: "vapor-browser mcp-config --agent windsurf" },
   { agent: "Zed", transport: "stdio MCP", cmd: "vapor-browser mcp-config --agent zed" },
   { agent: "Goose", transport: "stdio MCP", cmd: "vapor-browser mcp-config --agent goose" },
-  { agent: "Anything else", transport: "Streamable HTTP MCP", cmd: "vapor-browser mcp-config --agent generic --url http://127.0.0.1:7846" },
+  { agent: "Any MCP client", transport: "Streamable HTTP MCP", cmd: "vapor-browser mcp-config --agent generic --url http://127.0.0.1:7846" },
 ] as const;
 
-/** What people do today, and what each choice costs. Sources are linked in the section below. */
 const CHROME_PROBLEMS = [
   {
-    title: "Attach to your own Chrome",
-    body: "The agent gets every site you are signed in to: mail, bank, cloud console. Google's own guide says the agent inherits your active session and to use it only with agents you trust.",
+    title: "Attach to your personal Chrome",
+    body: "Exposes every signed-in tab to the agent: mail, banking, and production consoles. Google's guide warns that the agent inherits your active session.",
     source: "Chrome DevTools: agent configuration",
     href: "https://developer.chrome.com/docs/devtools/agents/get-started/configuration",
   },
   {
-    title: "Open a debugging port",
-    body: "Since Chrome 136 the debugging port only works on a separate profile, because malware used it to copy cookies. Newer Chrome can connect a tool to your everyday profile again after you approve a dialog, which is the first case.",
+    title: "Open a remote-debugging port",
+    body: "Since Chrome 136, remote debugging requires a separate profile because infostealers abused it. Approving Chrome's live-attach dialog still exposes personal tabs.",
     source: "Chrome: remote debugging changes",
     href: "https://developer.chrome.com/blog/remote-debugging-port",
   },
   {
-    title: "A separate profile for agents",
-    body: "A Chrome profile can be open in one browser at a time. Most tools make their own profile per tool or per project, so you sign in again in each. Sharing one means launching a browser yourself and pointing every agent at it.",
+    title: "Per-agent Chromium profiles",
+    body: "A Chrome profile locks to one process at a time. Spawning a directory per tool forces repeat sign-ins unless you run a shared browser manually.",
     source: "Playwright MCP: user profile",
     href: "https://github.com/microsoft/playwright-mcp",
   },
   {
-    title: "Hope the page is friendly",
-    body: "A web page can carry instructions aimed at the agent reading it. Nobody has a complete defence, so what matters is how much a tricked agent can reach.",
+    title: "Prompt injection blast radius",
+    body: "When an untrusted page embeds instructions aimed at the agent reading it, isolating which accounts the browser holds limits what a tricked run can touch.",
     source: "Anthropic: prompt injection defenses",
     href: "https://www.anthropic.com/research/prompt-injection-defenses",
   },
 ] as const;
 
 const COMPARISON = [
-  ["Kept apart from your personal sign-ins", "Yes", "No", "Yes"],
-  ["One sign-in, used by several agents at once", "Yes", "Yes", "Only if they all attach to one browser you keep running"],
-  ["Still signed in after switching account or vendor", "Yes", "Depends on the tool; a vendor's extension serves that vendor", "If every agent uses the same profile"],
-  ["You are asked, in the window, when a human is needed", "Yes", "Varies by tool", "Varies by tool"],
-  ["Setup", "One install", "None", "A profile to create, launch and keep signed in"],
-  ["Chromium engine, extensions, DevTools traces", "No: WebKit", "Yes", "Yes"],
-  ["Runs on", "Apple silicon Macs, macOS 14+", "Wherever Chrome runs", "Wherever Chrome runs"],
+  ["Isolated from your personal browser sessions", "Yes", "No", "Yes"],
+  ["Shared simultaneously across concurrent agents", "Yes", "Yes", "Only if every agent attaches to one process you keep running"],
+  ["Stays signed in across account or vendor switches", "Yes", "Depends on the extension or wrapper", "Only if every agent points at the same profile"],
+  ["Native window handoff for passwords, OTP, and workflows", "Yes", "Varies by tool", "Varies by tool"],
+  ["Standalone desktop browsing in its own isolated store", "Yes (from Applications)", "Shares personal profile", "Manual launch flags"],
+  ["Setup", "One install (or bundled in Vapor.app)", "None", "Create, launch, and maintain a separate profile"],
+  ["Chromium engine, extensions, and DevTools traces", "No (WebKit)", "Yes", "Yes"],
+  ["Supported OS", "Apple silicon Macs, macOS 14+", "macOS, Linux, Windows", "macOS, Linux, Windows"],
 ] as const;
 
 export function BrowserPage() {
@@ -67,36 +67,36 @@ export function BrowserPage() {
         <div className="panel-inner">
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">
-                Vapor Browser · free · Apple silicon, macOS 14+ · CLI and MCP
-              </div>
+              <div className="eyebrow-quiet">Isolated WebKit browser</div>
               <h1 className="hero-claim">
-                A browser for your agents to share. Not your Chrome.
+                Share isolated web profiles across your coding agents
               </h1>
               <p className="hero-sub">
-                Sign in to a site once. Every agent you run, on any
-                subscription, uses that sign-in, in a browser that holds
-                nothing else of yours. When a site needs a human, the agent
-                hands you the window and waits.
+                Sign in to a site once per named profile. Every agent across
+                every subscription reuses that session, hands you the window for
+                two-factor prompts, and stays apart from your personal Chrome.
               </p>
               <div className="cta-row">
                 <a href="#install" className="btn btn-primary">
-                  <span>Install</span>
+                  <span>Install Vapor Browser</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </a>
                 <a href="#teach" className="btn">
-                  <span>Try a workflow</span>
+                  <span>Try workflow recording</span>
                 </a>
                 <a
                   href={REPOS.browser}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn"
+                  className="sl-link"
+                  style={{ alignSelf: "center", marginLeft: 6 }}
                 >
-                  <span>GitHub</span>
-                  <NerdGlyph name="external" size="sm" />
+                  GitHub ↗
                 </a>
               </div>
+              <p className="ps-note" style={{ marginTop: 10 }}>
+                Free on Apple silicon Macs (macOS 14+) · Bundled in Vapor.app or standalone
+              </p>
             </div>
 
             <div className="hero-term-col">
@@ -108,10 +108,10 @@ export function BrowserPage() {
                     label: "Sign in once",
                     content: (
                       <TerminalFrame
-                        title="You, one time per site"
+                        title="One time per site and profile"
                         commands={[
                           "vapor-browser login work https://console.example.com --message \"Sign in to the work console\"",
-                          "# a window opens; sign in; press Return to agent",
+                          "# a window opens; sign in; click Return to agent",
                         ]}
                       />
                     ),
@@ -124,7 +124,7 @@ export function BrowserPage() {
                         title="Any agent, any subscription"
                         commands={[
                           "vapor-browser open https://console.example.com --profile work",
-                          "vapor-browser snapshot tab_1        # compact list of @e1, @e2 …",
+                          "vapor-browser snapshot tab_1        # compact @e1, @e2 refs + epoch",
                           "vapor-browser click tab_1 @e7 --epoch 1",
                           "vapor-browser screenshot tab_1 --out deploy.png",
                         ]}
@@ -133,13 +133,14 @@ export function BrowserPage() {
                   },
                   {
                     id: "handoff",
-                    label: "Ask for a human",
+                    label: "Human handoff & teach",
                     content: (
                       <TerminalFrame
-                        title="The agent, when a site wants a code"
+                        title="Handoff a prompt or record a reusable workflow"
                         commands={[
                           'vapor-browser show tab_1 --wait --message "Enter the code from your authenticator"',
-                          '# → { "status": "done", "url": "…", "title": "…" }',
+                          "vapor-browser teach tab_1 --as check-staging",
+                          "vapor-browser run tab_1 check-staging",
                         ]}
                       />
                     ),
@@ -154,8 +155,9 @@ export function BrowserPage() {
               <BrowserHandoffDemo />
             </Suspense>
             <p className="ps-note">
-              Try a sign-in with Fernhill’s sample account, verify the example code, then return the window to the agent.{" "}
-              <a href="#teach">Try recording a workflow in this workspace.</a>
+              Step through a sample sign-in on Fernhill, enter the verification
+              code, and return control to the agent.{" "}
+              <a href="#teach">Record and replay a workflow below.</a>
             </p>
           </div>
         </div>
@@ -163,12 +165,17 @@ export function BrowserPage() {
 
       <section className="panel t-light" id="teach">
         <div className="panel-inner">
+          <div className="eyebrow-quiet">Workflow teaching</div>
           <div className="section-head">
-            <h2 className="section-title">Show the browser a workflow.</h2>
+            <h2 className="section-title">
+              Demonstrate a workflow once and replay it anywhere
+            </h2>
             <p className="section-lead">
-              Try the recorder on Fernhill, a sample deployment console. Choose Staging and open
-              deployment #184 to see its checks. Save the demonstration, then run it again
-              and review each click in the same work profile.
+              Run <code>vapor-browser teach &lt;tabId&gt; --as &lt;name&gt;</code>{" "}
+              to record a console sequence as a verified capability. Agents
+              inspect saved workflows via <code>capabilities &lt;tabId&gt;</code>{" "}
+              and execute them with <code>run &lt;tabId&gt; &lt;name&gt;</code>.
+              Try recording Staging deployment #184 below.
             </p>
           </div>
           <Suspense fallback={<p>Loading the example workspace…</p>}><WorkflowDemo /></Suspense>
@@ -178,14 +185,15 @@ export function BrowserPage() {
       {/* 2. Why */}
       <section className="panel t-paper" id="why">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">The usual way</div>
+          <div className="eyebrow-quiet">Why isolate agent browsing</div>
           <div className="section-head">
             <h2 className="section-title">
-              Chrome profiles were not built for a room full of agents.
+              Chrome profiles were not built for concurrent agents
             </h2>
             <p className="section-lead">
-              With one agent and one subscription you can get away with it.
-              With several of each, every option leaks or multiplies.
+              Running multiple agents across multiple subscriptions either
+              exposes your personal cookies or multiplies locked profile
+              directories.
             </p>
           </div>
 
@@ -213,20 +221,22 @@ export function BrowserPage() {
       {/* 3. What Vapor Browser does instead */}
       <section className="panel t-light" id="how">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">What Vapor Browser does instead</div>
+          <div className="eyebrow-quiet">Profile isolation</div>
           <div className="section-head" style={{ marginBottom: 10 }}>
             <h2 className="section-title">
-              Sign-ins belong to a profile. Agents come and go.
+              Persist named profiles and browse standalone
             </h2>
             <p className="section-lead">
-              One small background app holds the profiles. Agents talk to it
-              with a command or over MCP.
+              One local daemon manages isolated <code>WKWebView</code> data
+              stores for your agents, and launching Vapor Browser from
+              Applications opens a standalone desktop browser in its own separate
+              data store.
             </p>
           </div>
 
           <FeatureRow
             wide
-            title="A sign-in outlives the agent that used it."
+            title="Sessions survive account switches and new terminals"
             figure={
               <BrowserShot
                 name="returned"
@@ -236,22 +246,22 @@ export function BrowserPage() {
             }
           >
             <p>
-              A profile is a name: <code>work</code>, <code>staging</code>,{" "}
-              <code>personal</code>. Each has its own cookies and storage, kept
-              by macOS apart from Safari, from Chrome and from each other.
+              Each named profile (<code>work</code>, <code>staging</code>,{" "}
+              <code>docs</code>) keeps its own cookies and site storage in
+              macOS, separated from Safari, Chrome, and standalone desktop
+              windows.
             </p>
             <p>
-              Claude Code on your first account, Claude Code on your third,
-              Codex in another terminal: they all open tabs in{" "}
-              <code>work</code> at the same time. When Vapor moves a session to
-              another subscription, the new session is already signed in.
+              Claude Code on your primary subscription, Claude Code after an
+              in-place rotation, and Codex in a second pane can all drive tabs
+              in <code>work</code> concurrently without profile-lock errors.
             </p>
           </FeatureRow>
 
           <FeatureRow
             wide
             flip
-            title="When a human is needed, it says so."
+            title="Explicit window handoff for passwords, OTP, and CAPTCHAs"
             figure={
               <BrowserShot
                 name="sign-in"
@@ -261,20 +271,21 @@ export function BrowserPage() {
             }
           >
             <p>
-              Passwords, one-time codes and CAPTCHAs are yours. The
-              agent brings the window forward with a line saying what it needs.
-              You do it and press <strong>Return to agent</strong>, or{" "}
-              <strong>Cancel</strong>, and the agent gets a clear answer either
-              way. <a href="/product/browser-two-factor.webp">View the native two-factor handoff.</a>
+              Agents never handle your passwords, one-time codes, or CAPTCHAs.
+              Running <code>show --wait</code> brings the tab forward with a
+              one-line status banner. Complete the prompt and click{" "}
+              <strong>Return to agent</strong> or <strong>Cancel</strong> to
+              return a structured status.{" "}
+              <a href="/product/browser-two-factor.webp">View the native two-factor handoff.</a>
             </p>
             <p>
-              The page stays open after you return control, so you can see what
-              the agent does next.
+              The tab remains open after you return control so you can watch
+              subsequent agent actions live.
             </p>
           </FeatureRow>
 
           <FeatureRow
-            title="A tricked agent reaches less."
+            title="Isolated from personal cookies and cross-site calls"
             figure={
               <PanelShot
                 name="browser"
@@ -283,21 +294,21 @@ export function BrowserPage() {
             }
           >
             <p>
-              The browser holds only the sites you signed in to there. Your
-              mail, your bank and your password manager are in a different
-              browser. That does not stop a hostile page from trying; it limits
-              what trying can get.
+              Agent profiles hold only the staging apps and dashboards you sign
+              in to there, keeping personal mail, banking, and password managers
+              out of reach.
             </p>
             <ul>
-              <li>No debugging port and no extension.</li>
+              <li>Zero browser extensions and zero CDP remote-debugging ports.</li>
               <li>
-                The control port listens on your Mac only and refuses requests
-                that come from a web page. Other programs on your Mac can
-                still call it, as they can call any local service.
+                Binds to <code>127.0.0.1:7846</code> by default and rejects
+                web-page requests carrying <code>Origin</code> or cross-site{" "}
+                <code>Sec-Fetch-Site</code> headers, as well as non-loopback{" "}
+                <code>Host</code> headers.
               </li>
               <li>
-                Open tabs show in the Vapor menu, where you can close them.
-                Idle tabs close on their own after 30 minutes.
+                Inspect or close active tabs from Vapor.app; idle tabs close
+                automatically after 30 minutes.
               </li>
             </ul>
           </FeatureRow>
@@ -307,12 +318,16 @@ export function BrowserPage() {
       {/* 4. Comparison */}
       <section className="panel t-paper" id="compare">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Side by side</div>
+          <div className="eyebrow-quiet">Engine trade-offs</div>
           <div className="section-head">
-            <h2 className="section-title">What you give up and what you get.</h2>
+            <h2 className="section-title">
+              Compare Vapor Browser with Chrome setups
+            </h2>
             <p className="section-lead">
-              If you need Chrome extensions or performance traces, use Chrome
-              DevTools MCP or Playwright for that job. They are better at it.
+              When a task requires Chrome extensions or Chromium DevTools
+              performance traces, use Chrome DevTools MCP or Playwright. For
+              authenticated multi-agent workflows, Vapor Browser avoids profile
+              sprawl and cookie exposure.
             </p>
           </div>
           <div className="doc-table-wrap">
@@ -321,8 +336,8 @@ export function BrowserPage() {
                 <tr>
                   <th />
                   <th>Vapor Browser</th>
-                  <th>Your own Chrome</th>
-                  <th>A separate Chrome profile</th>
+                  <th>Your personal Chrome</th>
+                  <th>Separate Chrome profile</th>
                 </tr>
               </thead>
               <tbody>
@@ -332,18 +347,20 @@ export function BrowserPage() {
                       <strong>{label}</strong>
                     </td>
                     <td data-label="Vapor Browser">{vapor}</td>
-                    <td data-label="Your own Chrome">{own}</td>
-                    <td data-label="A separate Chrome profile">{perAgent}</td>
+                    <td data-label="Your personal Chrome">{own}</td>
+                    <td data-label="Separate Chrome profile">{perAgent}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="ps-note">
-            Limits worth knowing: it is WebKit, so a site that only works in
-            Chrome will not work here, and Google restricts sign-in inside
-            embedded web views, so a Google sign-in may be refused. It runs on
-            a Mac; agents on Linux reach it over a forwarded port.
+            Known engine limits: Vapor Browser runs on macOS{" "}
+            <code>WKWebView</code> (WebKit), so Chromium-only sites, Chrome
+            extensions, hardware WebAuthn security keys without an OTP fallback,
+            and Google sign-ins that block embedded web views are unsupported.
+            Linux hosts can connect to a Mac daemon over an SSH tunnel with{" "}
+            <code>--auth-token-file</code>.
           </p>
         </div>
       </section>
@@ -351,14 +368,21 @@ export function BrowserPage() {
       {/* 5. For agents */}
       <section className="panel t-dark" id="agents">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Built for agents</div>
+          <div className="eyebrow-quiet">CLI and MCP tools</div>
           <div className="section-head">
             <h2 className="section-title">
-              Small answers, and no clicking on a page that has changed.
+              Guard clicks with epochs and replay saved workflows
             </h2>
             <p className="section-lead">
-              Agents can inspect and interact with tabs, ask for a handoff, and use
-              teach, capabilities and run to work with a demonstrated workflow.
+              All 18 page and workflow actions ship identically on the CLI and
+              over MCP:{" "}
+              <code>tabs</code>, <code>open</code>, <code>navigate</code>,{" "}
+              <code>snapshot</code>, <code>click</code>, <code>type</code>,{" "}
+              <code>press</code>, <code>wait</code>, <code>back</code>,{" "}
+              <code>reload</code>, <code>logs</code>, <code>eval</code>,{" "}
+              <code>screenshot</code>, <code>show</code>, <code>close</code>,{" "}
+              <code>teach</code>, <code>capabilities</code>, and{" "}
+              <code>run</code>.
             </p>
           </div>
 
@@ -366,8 +390,8 @@ export function BrowserPage() {
             <div className="sl-cli-list">
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  A snapshot lists what can be clicked or typed into, each with
-                  a short reference.
+                  Snapshots list interactive elements with short{" "}
+                  <code>@eN</code> identifiers and a monotonic page epoch.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
@@ -375,14 +399,14 @@ export function BrowserPage() {
                   <span className="sl-code-flag">tab_1</span>
                   {"\n"}
                   <span className="sl-code-out">
-                    epoch 3 · @e1 link "Deployments" · @e2 button "Redeploy" …
+                    epoch 3 · @e1 link &quot;Deployments&quot; · @e2 button &quot;Redeploy&quot; …
                   </span>
                 </pre>
               </div>
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  References expire when the page changes, so a stale click
-                  fails instead of landing on the wrong button.
+                  DOM mutations advance the epoch, rejecting stale clicks before
+                  they hit a shifted button.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
@@ -392,20 +416,29 @@ export function BrowserPage() {
               </div>
               <div className="sl-cli-item">
                 <div className="sl-cli-caption">
-                  Console messages, failed requests and dialogs are recorded
-                  per tab.
+                  Record a human demonstration once, then list or replay saved
+                  workflows in that tab.
+                </div>
+                <pre className="sl-code-surface">
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor-browser capabilities</span>{" "}
+                  <span className="sl-code-flag">tab_1</span>
+                  {"\n"}
+                  <span className="sl-code-prompt">$ </span>
+                  <span className="sl-code-cmd">vapor-browser run</span>{" "}
+                  <span className="sl-code-flag">tab_1 check-staging</span>
+                </pre>
+              </div>
+              <div className="sl-cli-item">
+                <div className="sl-cli-caption">
+                  Capture console errors, network failures, and dialog events,
+                  or print the CLI skill reference.
                 </div>
                 <pre className="sl-code-surface">
                   <span className="sl-code-prompt">$ </span>
                   <span className="sl-code-cmd">vapor-browser logs</span>{" "}
                   <span className="sl-code-flag">tab_1</span>
-                </pre>
-              </div>
-              <div className="sl-cli-item">
-                <div className="sl-cli-caption">
-                  Teach a terminal agent the commands in one step.
-                </div>
-                <pre className="sl-code-surface">
+                  {"\n"}
                   <span className="sl-code-prompt">$ </span>
                   <span className="sl-code-cmd">vapor-browser skill</span>
                 </pre>
@@ -425,15 +458,15 @@ export function BrowserPage() {
       {/* 6. Install and connect */}
       <section className="panel t-light" id="install">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Install</div>
+          <div className="eyebrow-quiet">Install and connect</div>
           <div className="section-head">
             <h2 className="section-title">
-              Works on its own. Better with Vapor.
+              Run bundled inside Vapor.app or install standalone
             </h2>
             <p className="section-lead">
-              You do not need the rest of Vapor to use the browser. Vapor.app
-              already contains it, and its menu shows the browser's tabs and
-              profiles.
+              Vapor for Mac includes Vapor Browser out of the box. Install it
+              standalone to launch it from Applications or connect any CLI or
+              MCP client directly.
             </p>
           </div>
 
@@ -441,7 +474,7 @@ export function BrowserPage() {
             title="Apple silicon, macOS 14+"
             commands={[
               INSTALL.browser,
-              "vapor-browser service install   # keep it running in the background",
+              "vapor-browser service install   # run daemon in the background",
               "vapor-browser login work https://your-site.example",
             ]}
           />
@@ -451,8 +484,8 @@ export function BrowserPage() {
               <thead>
                 <tr>
                   <th>Agent</th>
-                  <th>How it connects</th>
-                  <th>Setup</th>
+                  <th>Transport</th>
+                  <th>Configuration command</th>
                 </tr>
               </thead>
               <tbody>
@@ -461,8 +494,8 @@ export function BrowserPage() {
                     <td>
                       <strong>{row.agent}</strong>
                     </td>
-                    <td data-label="How it connects">{row.transport}</td>
-                    <td data-label="Setup">
+                    <td data-label="Transport">{row.transport}</td>
+                    <td data-label="Configuration command">
                       <code>{row.cmd}</code>
                     </td>
                   </tr>
@@ -477,14 +510,18 @@ export function BrowserPage() {
               params={{ slug: "vapor-browser" }}
               className="btn btn-primary"
             >
-              <span>Vapor Browser guide</span>
+              <span>Read browser guide</span>
               <NerdGlyph name="arrowRight" size="sm" />
-            </Link>
-            <Link to="/app" className="btn">
-              <span>The Mac app</span>
             </Link>
             <Link to="/download" className="btn">
               <span>Download Vapor</span>
+            </Link>
+            <Link
+              to="/app"
+              className="sl-link"
+              style={{ alignSelf: "center", marginLeft: 6 }}
+            >
+              See Mac &amp; iOS apps →
             </Link>
           </div>
         </div>

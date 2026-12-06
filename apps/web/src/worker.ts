@@ -18,11 +18,11 @@ import type {
 import type { D1DatabaseLike } from "@vaportown/db";
 import {
   createAuthService,
-  renderDocMarkdown,
   renderLlmsTxt,
   renderSitemapXml,
 } from "@vaportown/domain";
-import { DOC_PAGES, SITE_META, getDocBySlug } from "./data/docs";
+import { BLOG_NAV_ITEMS, blogLlmsSection, blogSitemapPaths } from "./data/blog/manifest";
+import { DOC_NAV_ITEMS, SITE_META } from "./data/doc-nav";
 import { musicDocument, musicLlmsSection } from "./music-route";
 import {
   createD1BillingStore,
@@ -347,7 +347,13 @@ export default {
 
     // 2. Machine-Readable Docs & Discovery
     if (pathname === "/llms.txt" && method === "GET") {
-      return new Response(renderLlmsTxt(DOC_PAGES, siteForOrigin) + "\n" + musicLlmsSection(siteForOrigin.url), {
+      const body =
+        renderLlmsTxt(DOC_NAV_ITEMS, siteForOrigin) +
+        "\n" +
+        blogLlmsSection(siteForOrigin.url) +
+        "\n" +
+        musicLlmsSection(siteForOrigin.url);
+      return new Response(body, {
         status: 200,
         headers: {
           "content-type": "text/plain; charset=utf-8",
@@ -358,7 +364,7 @@ export default {
 
     if (pathname === "/sitemap.xml" && method === "GET") {
       return new Response(
-        renderSitemapXml(DOC_PAGES, siteForOrigin, [
+        renderSitemapXml(DOC_NAV_ITEMS, siteForOrigin, [
           "/",
           "/pricing",
           "/harness",
@@ -372,6 +378,7 @@ export default {
           "/compare",
           "/download",
           "/buildlog",
+          ...blogSitemapPaths(),
           "/docs",
           "/llms.txt",
         ]),
@@ -385,20 +392,73 @@ export default {
       );
     }
 
-    if (pathname.startsWith("/docs/") && pathname.endsWith(".md") && method === "GET") {
-      const slug = pathname.slice("/docs/".length, -".md".length);
-      const doc = getDocBySlug(slug);
-      if (!doc) {
+    if (
+      (pathname === "/blog/rss.xml" ||
+        (pathname.startsWith("/blog/") && pathname.endsWith(".md"))) &&
+      (method === "GET" || method === "HEAD")
+    ) {
+      if (pathname.endsWith(".md")) {
+        const slug = pathname.slice("/blog/".length, -".md".length);
+        if (!BLOG_NAV_ITEMS.some((item) => item.slug === slug)) {
+          return new Response("Not Found\n", {
+            status: 404,
+            headers: { "content-type": "text/plain; charset=utf-8" },
+          });
+        }
+      }
+      if (!env.ASSETS) {
+        return new Response("Blog assets unavailable\n", { status: 503 });
+      }
+      const assetRes = await env.ASSETS.fetch(new URL(pathname, url.origin));
+      if (!assetRes.ok) {
         return new Response("Not Found\n", {
           status: 404,
           headers: { "content-type": "text/plain; charset=utf-8" },
         });
       }
-      return new Response(renderDocMarkdown(doc, siteForOrigin), {
+      const headers = new Headers(assetRes.headers);
+      headers.set(
+        "content-type",
+        pathname.endsWith(".xml")
+          ? "application/rss+xml; charset=utf-8"
+          : "text/markdown; charset=utf-8",
+      );
+      headers.set("cache-control", "public, max-age=300");
+      headers.set("access-control-allow-origin", "*");
+      return new Response(method === "HEAD" ? null : assetRes.body, {
+        status: 200,
+        headers,
+      });
+    }
+
+    if (pathname.startsWith("/docs/") && pathname.endsWith(".md") && (method === "GET" || method === "HEAD")) {
+      const slug = pathname.slice("/docs/".length, -".md".length);
+      if (!DOC_NAV_ITEMS.some((item) => item.slug === slug)) {
+        return new Response("Not Found\n", {
+          status: 404,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+      }
+      if (!env.ASSETS) {
+        return new Response("Docs assets unavailable\n", { status: 503 });
+      }
+      const assetRes = await env.ASSETS.fetch(new URL(pathname, url.origin));
+      if (!assetRes.ok) {
+        return new Response("Not Found\n", {
+          status: 404,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+      }
+      let body: BodyInit | null = method === "HEAD" ? null : assetRes.body;
+      if (method === "GET" && siteForOrigin.url !== SITE_META.url) {
+        body = (await assetRes.text()).replaceAll(SITE_META.url, siteForOrigin.url);
+      }
+      return new Response(body, {
         status: 200,
         headers: {
           "content-type": "text/markdown; charset=utf-8",
           "cache-control": "public, max-age=300",
+          "access-control-allow-origin": "*",
         },
       });
     }

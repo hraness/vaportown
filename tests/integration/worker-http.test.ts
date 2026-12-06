@@ -1,14 +1,30 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { describe, it } from "node:test";
+import { before, describe, it } from "node:test";
 import type {
   D1DatabaseLike,
   D1PreparedStatementLike,
   D1ResultLike,
 } from "@vaportown/db";
-import worker, { type WorkerEnv } from "../../apps/web/src/worker.ts";
+import { prepareBlog } from "../../apps/web/blog/build.mjs";
+import worker, { type AssetsBinding, type WorkerEnv } from "../../apps/web/src/worker.ts";
+
+function createPublicAssetsShim(): AssetsBinding {
+  const publicRoot = resolve(process.cwd(), "apps/web/public");
+  return {
+    async fetch(input: RequestInfo | URL): Promise<Response> {
+      const reqUrl = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      const rel = reqUrl.pathname.replace(/^\/+/, "");
+      const filePath = resolve(publicRoot, rel);
+      if (!filePath.startsWith(publicRoot) || !existsSync(filePath)) {
+        return new Response("Not Found", { status: 404 });
+      }
+      return new Response(readFileSync(filePath), { status: 200 });
+    },
+  };
+}
 
 function createSqliteD1Shim(): { db: DatabaseSync; d1: D1DatabaseLike } {
   const db = new DatabaseSync(":memory:");
@@ -74,11 +90,16 @@ function createSqliteD1Shim(): { db: DatabaseSync; d1: D1DatabaseLike } {
   return { db, d1 };
 }
 
-describe("Worker HTTP integration (D1 + docs + auth)", () => {
-  it("serves /api/health, /llms.txt, /sitemap.xml, and /docs/:slug.md", async () => {
+describe("Worker HTTP integration (D1 + docs + blog + auth)", () => {
+  before(async () => {
+    await prepareBlog();
+  });
+
+  it("serves /api/health, /llms.txt, /sitemap.xml, /docs/:slug.md, and /blog/*", async () => {
     const { db, d1 } = createSqliteD1Shim();
     try {
       const env: WorkerEnv = {
+        ASSETS: createPublicAssetsShim(),
         DB: d1,
         APP_ORIGIN: "https://vapor.town",
         EMAIL_FROM: "auth@vapor.town",
@@ -94,7 +115,12 @@ describe("Worker HTTP integration (D1 + docs + auth)", () => {
 
       const llmsRes = await worker.fetch(new Request("https://vapor.town/llms.txt"), env);
       assert.equal(llmsRes.status, 200);
-      assert.ok((await llmsRes.text()).includes("# VAPOR.TOWN"));
+      const llmsText = await llmsRes.text();
+      assert.ok(llmsText.includes("# VAPOR.TOWN"));
+      assert.ok(llmsText.includes("## Engineering Blog"));
+      assert.ok(llmsText.includes("https://vapor.town/blog/formal-verification-and-testing.md"));
+      assert.ok(llmsText.includes("https://vapor.town/blog/rex-and-the-layer-above-the-harness.md"));
+      assert.ok(llmsText.includes("https://vapor.town/blog/agent-browsers-and-vapor-browser.md"));
 
       const sitemapRes = await worker.fetch(new Request("https://vapor.town/sitemap.xml"), env);
       assert.equal(sitemapRes.status, 200);
@@ -108,13 +134,33 @@ describe("Worker HTTP integration (D1 + docs + auth)", () => {
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/compare</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/docs/vapor-browser</loc>"));
       assert.ok(sitemapXml.includes("<loc>https://vapor.town/docs/rex-task-dispatch</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/formal-verification-and-testing</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/rex-and-the-layer-above-the-harness</loc>"));
+      assert.ok(sitemapXml.includes("<loc>https://vapor.town/blog/agent-browsers-and-vapor-browser</loc>"));
 
       const docMdRes = await worker.fetch(new Request("https://vapor.town/docs/rex-task-dispatch.md"), env);
       assert.equal(docMdRes.status, 200);
-      assert.ok((await docMdRes.text()).includes("Sending Tasks into Rex"));
+      assert.ok((await docMdRes.text()).includes("Sending tasks into Rex"));
 
       const missingMdRes = await worker.fetch(new Request("https://vapor.town/docs/nope.md"), env);
       assert.equal(missingMdRes.status, 404);
+
+      const blogMdRes = await worker.fetch(
+        new Request("https://vapor.town/blog/formal-verification-and-testing.md"),
+        env,
+      );
+      assert.equal(blogMdRes.status, 200);
+      assert.match(blogMdRes.headers.get("content-type") ?? "", /text\/markdown/);
+      assert.ok((await blogMdRes.text()).includes("# Formal verification and testing"));
+
+      const blogRssRes = await worker.fetch(new Request("https://vapor.town/blog/rss.xml"), env);
+      assert.equal(blogRssRes.status, 200);
+      assert.match(blogRssRes.headers.get("content-type") ?? "", /application\/rss\+xml/);
+      assert.ok((await blogRssRes.text()).includes("<rss version=\"2.0\""));
+
+      const missingBlogMdRes = await worker.fetch(new Request("https://vapor.town/blog/nope.md"), env);
+      assert.equal(missingBlogMdRes.status, 404);
 
       // Analytics config must stay disabled when POSTHOG_TOKEN is absent
       const analyticsOff = await worker.fetch(

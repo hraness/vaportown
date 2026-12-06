@@ -7,8 +7,16 @@ const DOC_GROUP_ORDER: readonly DocPage["group"][] = [
   "Operations",
 ];
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 function joinUrl(baseUrl: string, path: string): string {
-  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  const normalizedBase = trimTrailingSlashes(baseUrl);
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${normalizedBase}${normalizedPath}`;
 }
@@ -97,7 +105,12 @@ export function renderDocMarkdown(page: DocPage, site: SiteMeta): string {
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
-export function renderLlmsTxt(pages: readonly DocPage[], site: SiteMeta): string {
+export type DocNavSummary = Pick<
+  DocPage,
+  "group" | "title" | "path" | "mdPath" | "description"
+>;
+
+export function renderLlmsTxt(pages: readonly DocNavSummary[], site: SiteMeta): string {
   const lines: string[] = [
     `# ${site.name}`,
     "",
@@ -127,7 +140,7 @@ export function renderLlmsTxt(pages: readonly DocPage[], site: SiteMeta): string
 }
 
 export function renderSitemapXml(
-  pages: readonly DocPage[],
+  pages: readonly Pick<DocPage, "path" | "mdPath">[],
   site: SiteMeta,
   extraPaths: readonly string[] = [],
 ): string {

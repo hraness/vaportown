@@ -2,9 +2,7 @@ import { rememberAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Guides } from "../components/Guides";
 import { NerdGlyph } from "../components/NerdGlyph";
-import { VaporPlume } from "../components/VaporMark";
 
 interface SessionResponse {
   readonly authenticated: boolean;
@@ -33,26 +31,35 @@ interface MagicLinkResponse {
   };
 }
 
-const VALUE_PROPS = [
+const FREE_FEATURES = [
+  "Unlimited local Claude Code, Codex, and Antigravity subscriptions",
+  "In-place account rotation at 5-hour and weekly limits",
+  "Automatic Codex reset claiming and one-click Claude reset helper",
+  "Vapor for Mac (⌘⇧V menu bar + ⌘O session window) and cross-platform CLI",
+  "Vapor Browser with 18 CLI/MCP commands, workflow teaching, and desktop mode",
+  "Hot-reloaded lifecycle hooks and routing plugins in ~/.config/vapor/plugins/",
+] as const;
+
+const PRO_FEATURES = [
   {
-    title: "Cloud Relay across your machines",
+    title: "Multi-machine Cloud Relay",
     detail:
-      "Sign in from the Mac app's Settings, or with vapor login on a Mac or Linux machine. A picker in the menu, or the vapor command, then shows the accounts, tasks and projects on any of your machines and sends tasks there. No tunnels or open ports.",
+      "Sign in from Vapor for Mac or run vapor login on any Mac or Linux host. Inspect pools, monitor active sessions, and dispatch tasks across machines over outbound HTTPS with zero open ports.",
   },
   {
-    title: "iPhone companion & push alerts",
+    title: "Vapor for iOS & push notifications",
     detail:
-      "Pair Vapor for iOS with a short device code to inspect tasks across all your Macs, see 5-hour and weekly pools, dispatch work away from your desk, and get push alerts when an agent needs you.",
+      "Pair your iPhone with an 8-character code to view blocked sessions across every Mac, check 5-hour and weekly pools, dispatch work away from your desk, and receive push alerts.",
   },
   {
-    title: "Managed SQLite-to-D1 sync for plugins",
+    title: "Managed SQLite-to-D1 sync engine",
     detail:
-      "Plugins like Vapor Forum store data locally in SQLite first; Vapor Pro syncs your structured tables across every Mac, Linux host and iPhone via Cloudflare D1 and your account's Durable Object.",
+      "Syncs structured device state and local-first plugin tables across paired Macs, Linux hosts, and iPhone through Cloudflare D1 and your account's Durable Object (powers Vapor Forum, currently in design preview).",
   },
   {
-    title: "Provider credentials stay local",
+    title: "Vendor credentials stay on your machines",
     detail:
-      "Your Claude Code and Codex credentials stay on your machines. The relay carries task prompts, project names, account labels and usage numbers, not terminal output or sign-ins.",
+      "Claude Code, Codex, and Antigravity credentials remain in their native local directories and Keychain entries. Cloud Relay carries only task prompts, project names, account labels, and usage readings.",
   },
 ] as const;
 
@@ -168,7 +175,7 @@ export function PricingPage() {
       } else {
         setStatusMsg(
           data.message ??
-            "Check your inbox for a sign-in link. Once verified, you will continue straight to Checkout.",
+            "Check your inbox for a sign-in link. Once verified, you will continue directly to Stripe Checkout.",
         );
         rememberAuthReturn("/pricing?checkout=resume");
         setDevPreview(data.devPreview);
@@ -217,23 +224,17 @@ export function PricingPage() {
 
   return (
     <section className="panel t-dark">
-      <Guides />
       <div className="panel-inner">
-        <div className="meta bottom-rule">
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <VaporPlume size={14} />
-            <strong>PRICING // VAPOR PRO</strong>
-          </span>
-          <span>LOCAL CLI &amp; MAC APP: FREE</span>
-          <span>CLOUD RELAY: $10/MO</span>
-        </div>
+        <div className="eyebrow-quiet">Plans and pricing</div>
 
         <div className="section-head" style={{ marginBottom: 24 }}>
-          <h1 className="section-title">Free on one machine. $10 a month across several.</h1>
+          <h1 className="section-title">
+            Use Vapor free locally or link hosts for $10/month
+          </h1>
           <p className="section-lead">
-            The CLI, the Mac app and Vapor Browser are free. Vapor Pro adds
-            Cloud Relay, which links your machines so each can see and send
-            tasks to the others.
+            The Vapor CLI, Vapor for Mac, and Vapor Browser are free with
+            unlimited local subscriptions. Vapor Pro adds Cloud Relay, Vapor for
+            iOS, and managed D1 sync across all your machines.
           </p>
         </div>
 
@@ -244,20 +245,82 @@ export function PricingPage() {
           </div>
         )}
 
-        <div className="auth-grid">
+        <div className="auth-grid" style={{ alignItems: "start" }}>
+          {/* Free Tier Card */}
           <div
-            className="auth-col-12"
+            className="auth-col-6"
             style={{
-              maxWidth: 680,
               border: "1px solid var(--rule)",
               borderRadius: "var(--radius)",
               padding: "28px 28px 24px",
-              background: "var(--surface-sub, rgba(0, 0, 0, 0.22))",
+              background: "var(--surface-sub, rgba(0, 0, 0, 0.16))",
             }}
           >
             <div className="meta bottom-rule" style={{ marginBottom: 18 }}>
               <span>
-                <strong>VAPOR PRO</strong>
+                <strong>Local</strong>
+              </span>
+              <span style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                $0<span style={{ fontWeight: 400, opacity: 0.72 }}> · local</span>
+              </span>
+            </div>
+
+            <div className="cta-row">
+              <Link to="/download" className="btn">
+                <span>Download Vapor</span>
+                <NerdGlyph name="arrowRight" />
+              </Link>
+            </div>
+
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: "0.82rem",
+                marginTop: 18,
+                marginBottom: 0,
+              }}
+            >
+              No Vapor account required. Source available under FSL-1.1-MIT.
+            </p>
+
+            <div
+              style={{
+                display: "grid",
+                gap: 12,
+                marginTop: 24,
+                marginBottom: 0,
+              }}
+            >
+              {FREE_FEATURES.map((feature) => (
+                <div
+                  key={feature}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "22px 1fr",
+                    gap: 10,
+                    alignItems: "start",
+                  }}
+                >
+                  <NerdGlyph name="check" className="glyph-accent" />
+                  <div style={{ fontSize: "0.9rem" }}>{feature}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Vapor Pro Card */}
+          <div
+            className="auth-col-6"
+            style={{
+              border: "1px solid var(--rule)",
+              borderRadius: "var(--radius)",
+              padding: "28px 28px 24px",
+              background: "var(--surface-sub, rgba(0, 0, 0, 0.28))",
+            }}
+          >
+            <div className="meta bottom-rule" style={{ marginBottom: 18 }}>
+              <span>
+                <strong>Vapor Pro</strong>
               </span>
               <span style={{ fontSize: "1.25rem", fontWeight: 700 }}>
                 $10<span style={{ fontWeight: 400, opacity: 0.72 }}>/month</span>
@@ -273,7 +336,7 @@ export function PricingPage() {
                   </span>
                 </span>
                 <Link to="/account" className="btn btn-primary">
-                  <span>Manage Billing &amp; Devices</span>
+                  <span>Manage billing and devices</span>
                   <NerdGlyph name="arrowRight" />
                 </Link>
               </div>
@@ -288,8 +351,8 @@ export function PricingPage() {
                   >
                     <span>
                       {busy
-                        ? "Preparing Checkout..."
-                        : "Start Vapor Pro — $10/mo"}
+                        ? "Preparing checkout…"
+                        : "Start Vapor Pro · $10/mo"}
                     </span>
                     <NerdGlyph name="arrowRight" />
                   </button>
@@ -315,8 +378,8 @@ export function PricingPage() {
                         marginBottom: 12,
                       }}
                     >
-                      We will send a single-use magic link — no password
-                      required.
+                      Enter your email to receive a single-use sign-in link. No
+                      password required.
                     </p>
                     <form
                       onSubmit={handleRequestMagicLink}
@@ -324,7 +387,7 @@ export function PricingPage() {
                       style={{ gap: 12 }}
                     >
                       <div className="field">
-                        <label htmlFor="pricing-email">Email Address</label>
+                        <label htmlFor="pricing-email">Email address</label>
                         <input
                           id="pricing-email"
                           type="email"
@@ -340,7 +403,7 @@ export function PricingPage() {
                         className="btn btn-primary"
                         disabled={busy || !email.trim()}
                       >
-                        <span>Send Sign-In Link &amp; Continue</span>
+                        <span>Send sign-in link</span>
                         <NerdGlyph name="arrowRight" />
                       </button>
                     </form>
@@ -363,8 +426,8 @@ export function PricingPage() {
             {devPreview && (
               <div className="dev-preview-box" style={{ marginTop: 16 }}>
                 <div>
-                  <strong>DEV MODE</strong> — Verify magic link inline and
-                  continue to Checkout:
+                  <strong>Dev mode:</strong> verify sign-in link inline and
+                  continue to checkout:
                 </div>
                 <div className="cta-row" style={{ marginTop: 10 }}>
                   <button
@@ -374,7 +437,7 @@ export function PricingPage() {
                     onClick={() => void verifyAndCheckout(devPreview.token)}
                   >
                     <NerdGlyph name="check" />
-                    <span>Verify &amp; Start Checkout</span>
+                    <span>Verify and start checkout</span>
                   </button>
                 </div>
               </div>
@@ -398,7 +461,7 @@ export function PricingPage() {
                 marginBottom: 0,
               }}
             >
-              {VALUE_PROPS.map((item) => (
+              {PRO_FEATURES.map((item) => (
                 <div
                   key={item.title}
                   style={{
@@ -420,7 +483,6 @@ export function PricingPage() {
                 </div>
               ))}
             </div>
-
           </div>
         </div>
       </div>

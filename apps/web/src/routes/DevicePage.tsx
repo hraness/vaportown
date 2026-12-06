@@ -2,7 +2,6 @@ import { rememberAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Guides } from "../components/Guides";
 import { NerdGlyph } from "../components/NerdGlyph";
 
 interface SessionResponse {
@@ -100,7 +99,7 @@ export function DevicePage() {
       } else {
         setDevPreview(undefined);
         consumeAuthReturn();
-        setStatusMsg("Signed in. Click Approve Device below.");
+        setStatusMsg("Signed in. Click Approve device below.");
         await refreshSession();
       }
     } finally {
@@ -141,24 +140,17 @@ export function DevicePage() {
 
   return (
     <section className="panel t-dark">
-      <Guides />
       <div className="panel-inner">
-        <div className="meta bottom-rule">
-          <span>
-            <strong>DEVICE PAIRING // VAPOR CLOUD RELAY</strong>
-          </span>
-          <span>
-            {session?.authenticated
-              ? `SIGNED IN: ${session.user?.email}`
-              : "SIGN IN REQUIRED"}
-          </span>
-        </div>
+        <div className="eyebrow-quiet">Device pairing</div>
 
         <div className="section-head" style={{ marginBottom: 20 }}>
-          <h1 className="section-title">Approve Device</h1>
+          <h1 className="section-title">Approve a device</h1>
           <p className="section-lead">
-            Confirm the 8-character pairing code shown in{" "}
-            <code>vapor login</code> or the Vapor iOS app.
+            Confirm the 8-character pairing code shown by{" "}
+            <code>vapor login</code> or Vapor for iOS.{" "}
+            {session?.authenticated
+              ? `Signed in as ${session.user?.email}.`
+              : "Sign in below first."}
           </p>
         </div>
 
@@ -170,13 +162,13 @@ export function DevicePage() {
                   <NerdGlyph name="pass" />
                   <span>
                     Approved <strong>{approvedDevice.name}</strong> (
-                    {approvedDevice.kind}). You can return to your Mac or iPhone
-                    now.
+                    {approvedDevice.kind}). You can return to your Mac, Linux
+                    host, or iPhone now.
                   </span>
                 </div>
                 <div className="cta-row">
                   <Link to="/account" className="btn btn-primary">
-                    <span>View Connected Devices</span>
+                    <span>View connected devices</span>
                     <NerdGlyph name="arrowRight" />
                   </Link>
                 </div>
@@ -185,7 +177,7 @@ export function DevicePage() {
               <div style={{ display: "grid", gap: 16 }}>
                 {code && (
                   <div className="kv-item">
-                    <div className="kv-key">Pending Pairing Code</div>
+                    <div className="kv-key">Pending pairing code</div>
                     <div
                       className="kv-val"
                       style={{ fontSize: "1.35rem", letterSpacing: "0.12em" }}
@@ -202,7 +194,7 @@ export function DevicePage() {
                 >
                   <div className="field">
                     <label htmlFor="device-email">
-                      Sign in first to approve this device
+                      Sign in with email to approve this device
                     </label>
                     <input
                       id="device-email"
@@ -219,7 +211,7 @@ export function DevicePage() {
                     className="btn btn-primary"
                     disabled={busy || !email.trim()}
                   >
-                    <span>Send Magic Link</span>
+                    <span>Send sign-in link</span>
                     <NerdGlyph name="arrowRight" />
                   </button>
                 </form>
@@ -227,7 +219,7 @@ export function DevicePage() {
                 {devPreview && (
                   <div className="dev-preview-box">
                     <div>
-                      <strong>DEV MODE</strong> — Verify sign-in link inline:
+                      <strong>Dev mode:</strong> verify sign-in link inline:
                     </div>
                     <div className="cta-row" style={{ marginTop: 10 }}>
                       <button
@@ -237,7 +229,7 @@ export function DevicePage() {
                         onClick={() => void handleVerifyToken(devPreview.token)}
                       >
                         <NerdGlyph name="check" />
-                        <span>Verify &amp; Continue</span>
+                        <span>Verify and continue</span>
                       </button>
                     </div>
                   </div>
@@ -250,7 +242,7 @@ export function DevicePage() {
                 style={{ gap: 14 }}
               >
                 <div className="field">
-                  <label htmlFor="device-code">Pairing Code (XXXX-XXXX)</label>
+                  <label htmlFor="device-code">Pairing code (XXXX-XXXX)</label>
                   <input
                     id="device-code"
                     type="text"
@@ -272,7 +264,7 @@ export function DevicePage() {
                   disabled={busy || code.trim().length < 8}
                 >
                   <NerdGlyph name="check" />
-                  <span>{busy ? "Approving..." : "Approve Device"}</span>
+                  <span>{busy ? "Approving…" : "Approve device"}</span>
                 </button>
               </form>
             )}

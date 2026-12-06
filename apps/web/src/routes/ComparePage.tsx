@@ -9,10 +9,10 @@ interface Row {
 
 const LIMIT_COLUMNS = [
   "Agents",
-  "At a limit",
-  "Where your sign-ins live",
+  "At a quota limit",
+  "Credential storage",
   "Claims resets",
-  "Better than Vapor at",
+  "Where it beats Vapor",
 ] as const;
 
 const LIMIT_ROWS: readonly Row[] = [
@@ -20,11 +20,11 @@ const LIMIT_ROWS: readonly Row[] = [
     name: "Vapor",
     href: "/",
     cells: [
-      "Claude Code, Codex, Antigravity",
-      "Continues in the same pane on another account (Claude Code and Codex)",
-      "Wherever each vendor's CLI keeps them",
-      "Codex automatically; Claude with a helper and one click",
-      "",
+      "Claude Code, Codex, and Antigravity",
+      "Continues in the same terminal pane on the next ready account (Claude Code and Codex)",
+      "Leaves credentials inside each vendor CLI's native directory or Keychain entry",
+      "Codex automatically; Claude in one click with optional helper",
+      "Baseline",
     ],
   },
   {
@@ -32,10 +32,10 @@ const LIMIT_ROWS: readonly Row[] = [
     href: "https://github.com/realiti4/claude-swap",
     cells: [
       "Claude Code",
-      "Switches when you run its auto mode",
-      "It rewrites the one Claude credential slot; its session mode keeps accounts apart",
+      "Switches accounts when running in its auto mode",
+      "Rewrites the default Claude credential slot; session mode isolates folders",
       "No",
-      "Windows; a running session picks up the new account without restarting",
+      "Windows support; swaps credentials under a running process without restarting",
     ],
   },
   {
@@ -43,63 +43,63 @@ const LIMIT_ROWS: readonly Row[] = [
     href: "https://github.com/inulute/cux",
     cells: [
       "Claude Code",
-      "Swaps credentials and relaunches with resume",
-      "It swaps the stored credentials (the Keychain on a Mac)",
+      "Swaps stored credentials and relaunches with native resume",
+      "Overwrites the active credential entry (macOS Keychain)",
       "No",
-      "Native resume of the same conversation",
+      "Resumes the exact Claude session ID in place",
     ],
   },
   {
     name: "AgentsRoom",
     href: "https://agentsroom.dev/features/account-auto-switch",
     cells: [
-      "Claude, Codex, Grok",
-      "Hands off once you write a rule for it",
-      "Per-account folders, as Vapor does",
+      "Claude, Codex, and Grok",
+      "Hands off after you configure an explicit switch rule",
+      "Isolated per-account directories",
       "No",
-      "Windows, Linux desktop and mobile apps",
+      "Windows, Linux desktop, and Android apps",
     ],
   },
   {
     name: "Auto",
     href: "https://auto.sh/subscriptions",
     cells: [
-      "Plans from several vendors",
-      "Uses another plan for the next request",
-      "Requests go through its servers",
+      "Subscriptions across multiple model vendors",
+      "Routes the next API turn to another connected plan",
+      "Proxies requests and credentials through hosted servers",
       "No",
-      "Picking a model per turn inside one session",
+      "Per-turn model routing inside a single conversation",
     ],
   },
   {
     name: "CodexBar",
     href: "https://github.com/steipete/CodexBar",
     cells: [
-      "Many providers",
-      "Shows the limit; switching accounts is a menu action you take",
-      "Reads local data",
+      "Claude, Codex, Cursor, Gemini, and API keys",
+      "Displays quota meters; switching accounts is manual",
+      "Reads local CLI state",
       "No",
-      "How many providers it can show",
+      "Wider provider coverage for menu bar usage meters",
     ],
   },
   {
     name: "Conductor",
     href: "https://www.conductor.build",
     cells: [
-      "Claude Code, Codex and others",
-      "Can wait and resume on the same account, if you turn that on",
-      "Local; its cloud workspaces take an uploaded token",
+      "Claude Code, Codex, and others",
+      "Optional wait-and-resume on the same account when the timer resets",
+      "Local CLI state; hosted cloud workspaces accept an uploaded token",
       "No",
-      "Git worktrees, diff review, cloud workspaces",
+      "Managed git worktrees, pull-request diff review, and cloud sandboxes",
     ],
   },
 ];
 
 const TASK_COLUMNS = [
   "Agents",
-  "Terminal",
-  "Knows about limits",
-  "Better than Vapor at",
+  "Interface & terminal",
+  "Quota & multi-host support",
+  "Where it beats Vapor",
 ] as const;
 
 const TASK_ROWS: readonly Row[] = [
@@ -107,20 +107,20 @@ const TASK_ROWS: readonly Row[] = [
     name: "Vapor",
     href: "/app",
     cells: [
-      "Claude Code, Codex, Antigravity",
-      "Rex for tasks from the menu; any terminal for the CLI",
-      "Yes: picks the account with the most room and switches at a limit",
-      "",
+      "Claude Code, Codex, and Antigravity",
+      "Menu bar + ⌘O Mac window (Rex panes), iOS companion, or any terminal via CLI",
+      "Selects your least-used account, rotates in place, claims resets, and links hosts via Cloud Relay",
+      "Baseline",
     ],
   },
   {
-    name: "Claude Code agent view (research preview)",
+    name: "Claude Code agent view (preview)",
     href: "https://code.claude.com/docs/en/agent-view",
     cells: [
       "Claude Code",
-      "Any",
-      "Each session draws on the one signed-in subscription",
-      "It is built in; worktree isolation",
+      "Any terminal",
+      "Uses a single signed-in subscription per session",
+      "Built directly into Claude Code with native worktree isolation",
     ],
   },
   {
@@ -128,29 +128,29 @@ const TASK_ROWS: readonly Row[] = [
     href: "https://developers.openai.com/codex/app",
     cells: [
       "Codex",
-      "Its own app",
-      "Can use a banked reset automatically, if you turn that on",
-      "Worktrees, scheduled tasks, in-app browser",
+      "Dedicated macOS app",
+      "Optional automatic redemption of banked Codex resets; single active login",
+      "Managed git worktrees, scheduled background runs, and built-in Chromium view",
     ],
   },
   {
     name: "T3 Code",
     href: "https://github.com/pingdotgg/t3code",
     cells: [
-      "Claude Code, Codex and more",
-      "Its own app",
-      "Shows pooled limits and can redeem a banked reset; switching accounts is manual",
-      "Every desktop and phone, remote access, diff review",
+      "Claude Code, Codex, and others",
+      "Dedicated desktop and mobile app",
+      "Displays pooled usage and redeems banked resets; account switching is manual",
+      "Windows and Linux desktop UI, built-in diff review",
     ],
   },
   {
     name: "Paseo",
     href: "https://github.com/getpaseo/paseo",
     cells: [
-      "Several",
-      "Its own app and CLI",
-      "Shows usage; does not switch",
-      "Phone app with an encrypted relay, built-in browser",
+      "Claude Code, Codex, and OpenCode",
+      "Dedicated desktop app, mobile app, and CLI",
+      "Displays usage meters; does not switch accounts at a limit",
+      "End-to-end encrypted relay streaming full terminal transcripts",
     ],
   },
   {
@@ -158,9 +158,9 @@ const TASK_ROWS: readonly Row[] = [
     href: "https://github.com/manaflow-ai/cmux",
     cells: [
       "Any terminal agent",
-      "Its own terminal",
-      "No",
-      "Notifications, built-in browser, an iOS app in beta",
+      "Dedicated Ghostty-based macOS terminal",
+      "No subscription pool or quota rotation",
+      "Vertical tab sidebar and embedded split-pane web inspector",
     ],
   },
 ];
@@ -218,39 +218,40 @@ export function ComparePage() {
     <>
       <section className="panel t-dark">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Compare · checked 5 December 2026</div>
+          <div className="eyebrow-quiet">Tool comparison</div>
           <div className="section-head">
             <h1 className="section-title">
-              Vapor next to the tools you might use instead.
+              Compare Vapor with the tools you might use instead
             </h1>
             <p className="section-lead">
-              Plenty of tools switch accounts, and plenty run agents side by
-              side. This page says what each does and where it beats Vapor,
-              from each project's own pages and changelogs.
+              Compare Vapor with account switchers and agent workspaces across
+              credential storage, quota rotation, reset claiming, and multi-host
+              dispatch.
             </p>
           </div>
           <div className="cols-3">
             <article className="col-card">
-              <h3>What Vapor puts together</h3>
+              <h3>Where Vapor fits</h3>
               <p>
-                Three agents, the same pane at a limit, sign-ins left where the
-                vendors' CLIs keep them, and Codex resets claimed without
-                asking. Each tool below does part of this.
+                Routes Claude Code, Codex, and Antigravity by remaining
+                headroom, rotates in the same pane at quota limits, claims Codex
+                resets, and leaves tokens in vendor CLIs.
               </p>
             </article>
             <article className="col-card">
-              <h3>What Vapor is not</h3>
+              <h3>Scope boundaries</h3>
               <p>
-                It is not an editor or a review tool. It has no git worktrees
-                and no diff view. If you want those, Conductor and T3 Code are
-                built for them.
+                Vapor is not an editor or diff viewer. It leaves git worktrees
+                and pull-request review to workspaces like Conductor and T3
+                Code.
               </p>
             </article>
             <article className="col-card">
-              <h3>What it costs</h3>
+              <h3>Pricing</h3>
               <p>
-                Free on one machine, with the source public. $10 a month for
-                several. No account is needed until then.
+                Local CLI, Vapor.app, and Vapor Browser are free under
+                FSL-1.1-MIT with no account. Vapor Pro ($10/mo) adds Cloud
+                Relay, iOS, and D1 sync.
               </p>
             </article>
           </div>
@@ -259,31 +260,38 @@ export function ComparePage() {
 
       <section className="panel t-paper" id="limits">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Several subscriptions</div>
+          <div className="eyebrow-quiet">Subscription pools</div>
           <div className="section-head">
-            <h2 className="section-title">When a subscription hits its limit.</h2>
+            <h2 className="section-title">
+              Compare credential storage and quota rotation
+            </h2>
             <p className="section-lead">
-              The real difference between these tools is where your sign-ins
-              end up, not whether switching is automatic.
+              Account switchers differ primarily in how they store credentials:
+              overwriting a single keychain slot, proxying requests through
+              hosted servers, or isolating per-account CLI configuration
+              folders.
             </p>
           </div>
           <CompareTable columns={LIMIT_COLUMNS} rows={LIMIT_ROWS} />
           <p className="ps-note">
-            Vapor does not raise or get around anyone's limits. It moves work
-            between subscriptions you pay for, each signed in through the
-            vendor's own CLI.
+            Vapor never bypasses or inflates vendor rate limits. It routes work
+            across paid subscriptions you own, each authenticated through its
+            vendor&apos;s unmodified CLI.
           </p>
         </div>
       </section>
 
       <section className="panel t-light" id="tasks">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Running several agents</div>
+          <div className="eyebrow-quiet">Multi-agent dispatch</div>
           <div className="section-head">
-            <h2 className="section-title">Sending tasks and keeping track.</h2>
+            <h2 className="section-title">
+              Dispatch tasks across agents and devices
+            </h2>
             <p className="section-lead">
-              The vendors' own tools are good and stop at their own agent.
-              Independent ones span vendors and mostly leave limits to you.
+              First-party apps integrate tightly with a single vendor.
+              Multi-vendor workspaces add worktrees and diff views while leaving
+              multi-account quota rotation manual.
             </p>
           </div>
           <CompareTable columns={TASK_COLUMNS} rows={TASK_ROWS} />
@@ -292,20 +300,20 @@ export function ComparePage() {
 
       <section className="panel t-dark" id="browsers">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Browsers for agents</div>
+          <div className="eyebrow-quiet">Agent browsers</div>
           <div className="section-head" style={{ marginBottom: 22 }}>
             <h2 className="section-title">
-              Vapor Browser against Chrome profiles, extensions and debugging
-              ports.
+              Compare Vapor Browser with Chrome agent setups
             </h2>
             <p className="section-lead">
-              That comparison, with its sources and its limits, has its own
-              page.
+              See how isolated WebKit profiles compare with attaching agents to
+              your personal Chrome session, opening CDP debugging ports, or
+              managing per-agent Chromium directories.
             </p>
           </div>
           <div className="cta-row">
             <Link to="/browser" hash="compare" className="btn btn-primary">
-              <span>Vapor Browser compared</span>
+              <span>Compare Vapor Browser</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
             <Link to="/download" className="btn">
