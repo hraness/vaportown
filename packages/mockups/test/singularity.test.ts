@@ -7,6 +7,7 @@ import {
   SINGULARITY_ERAS,
   SINGULARITY_STORAGE_KEY,
   SINGULARITY_VERSION,
+  TRANSIENT_CRISIS_INDICES,
   UNLOCK_IDS,
   advanceSingularityBeat,
   createInitialSingularityState,
@@ -33,17 +34,21 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     assert.ok(!/Math\.random\s*\(/.test(code), "must not call Math.random()");
   });
 
-  it("defines 10 eras and 40 narrative beats mapped 1:1 to UNLOCK_IDS", () => {
+  it("defines 12 eras and 48 narrative beats mapped 1:1 to UNLOCK_IDS", () => {
     assert.equal(SINGULARITY_STORAGE_KEY, "vapor.singularity.v1");
     assert.equal(SINGULARITY_VERSION, 1);
     assert.equal(SINGULARITY_BEAT_DURATION_SEC, 14);
 
-    assert.equal(SINGULARITY_ERAS.length, 10);
-    assert.equal(UNLOCK_IDS.length, 40);
-    assert.equal(new Set(UNLOCK_IDS).size, 40);
-    assert.equal(SINGULARITY_BEATS.length, 40);
+    assert.equal(SINGULARITY_ERAS.length, 12);
+    assert.equal(UNLOCK_IDS.length, 48);
+    assert.equal(new Set(UNLOCK_IDS).size, 48);
+    assert.equal(SINGULARITY_BEATS.length, 48);
+    assert.deepEqual(TRANSIENT_CRISIS_INDICES, [12, 32]);
+    assert.equal(UNLOCK_IDS[12], "ridge_wildfire");
+    assert.equal(UNLOCK_IDS[32], "incoming_meteor");
+    assert.equal(UNLOCK_IDS[47], "sandwich_monument");
 
-    for (let e = 0; e < 10; e++) {
+    for (let e = 0; e < 12; e++) {
       const era = SINGULARITY_ERAS[e]!;
       assert.equal(era.id, e + 1);
       assert.deepEqual(era.beatRange, [e * 4, e * 4 + 3]);
@@ -51,7 +56,7 @@ describe("Singularity Narrative & Simulation Kernel", () => {
 
     let prevK = 0;
     let prevMissed = 0;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 48; i++) {
       const beat = SINGULARITY_BEATS[i]!;
       assert.equal(beat.index, i);
       assert.equal(beat.unlockId, UNLOCK_IDS[i]);
@@ -68,17 +73,17 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     }
   });
 
-  it("distributes ~30 escalating corporate notifications across both macbook and iphone", () => {
+  it("distributes 36+ escalating notifications across both macbook and iphone", () => {
     const notifications = SINGULARITY_BEATS.map((b) => b.notification).filter((n) => n !== null);
-    assert.ok(notifications.length >= 25 && notifications.length <= 35, `expected ~30 notifications, got ${notifications.length}`);
+    assert.ok(notifications.length >= 36, `expected >= 36 notifications, got ${notifications.length}`);
 
     const ids = new Set(notifications.map((n) => n.id));
     assert.equal(ids.size, notifications.length, "notification ids must be unique");
 
     const macbookCount = notifications.filter((n) => n.device === "macbook").length;
     const iphoneCount = notifications.filter((n) => n.device === "iphone").length;
-    assert.ok(macbookCount >= 10, `expected >= 10 macbook notifications, got ${macbookCount}`);
-    assert.ok(iphoneCount >= 10, `expected >= 10 iphone notifications, got ${iphoneCount}`);
+    assert.ok(macbookCount >= 14, `expected >= 14 macbook notifications, got ${macbookCount}`);
+    assert.ok(iphoneCount >= 14, `expected >= 14 iphone notifications, got ${iphoneCount}`);
 
     const apps = new Set<NotificationApp>(notifications.map((n) => n.app));
     for (const app of ["Calendar", "Slack", "iMessage", "Mail", "Alert"] as const) {
@@ -86,7 +91,7 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     }
   });
 
-  it("steps cleanly, respects pause & speed, counts dismissals once at 0.78, and completes at beat 39", () => {
+  it("steps cleanly, respects pause & speed, counts dismissals once at 0.78, and completes at beat 47", () => {
     let state = createInitialSingularityState();
     assert.equal(state.beatIndex, 0);
     assert.equal(state.beatElapsedSec, 0);
@@ -145,13 +150,13 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     assert.equal(noNotif.beatIndex, 8);
     assert.equal(noNotif.dismissedCount, 0);
 
-    // Step all the way through the entire arc to completion.
+    // Step all the way through the entire 48-beat arc (672s) to completion.
     let full = createInitialSingularityState();
     const totalNotifBeats = SINGULARITY_BEATS.filter((b) => b.notification !== null).length;
-    for (let step = 0; step < 600; step++) {
+    for (let step = 0; step < 720; step++) {
       full = stepSingularity(full, 1);
     }
-    assert.equal(full.beatIndex, 39);
+    assert.equal(full.beatIndex, 47);
     assert.equal(full.beatElapsedSec, SINGULARITY_BEAT_DURATION_SEC);
     assert.equal(full.completed, true);
     assert.equal(full.dismissedCount, totalNotifBeats);
@@ -168,12 +173,12 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     assert.equal(state.completed, false);
 
     state = jumpSingularityBeat(state, 999, 0.5);
-    assert.equal(state.beatIndex, 39);
+    assert.equal(state.beatIndex, 47);
     assert.equal(state.beatElapsedSec, 0.5 * SINGULARITY_BEAT_DURATION_SEC);
     assert.equal(state.completed, false);
 
     state = advanceSingularityBeat(state);
-    assert.equal(state.beatIndex, 39);
+    assert.equal(state.beatIndex, 47);
     assert.equal(state.beatElapsedSec, SINGULARITY_BEAT_DURATION_SEC);
     assert.equal(state.completed, true);
 
@@ -206,16 +211,16 @@ describe("Singularity Narrative & Simulation Kernel", () => {
         dismissedCount: -5,
       }),
     );
-    assert.equal(clamped.beatIndex, 39);
+    assert.equal(clamped.beatIndex, 47);
     assert.equal(clamped.beatElapsedSec, 0);
     assert.equal(clamped.paused, false);
     assert.equal(clamped.speed, 1);
     assert.equal(clamped.dismissedCount, 0);
     assert.equal(clamped.readOnlyFuture, false);
 
-    // Completed cannot be true before beat 39.
-    const earlyCompleted = parseSingularityState(JSON.stringify({ v: 1, beatIndex: 5, completed: true }));
-    assert.equal(earlyCompleted.beatIndex, 5);
+    // Completed cannot be true before beat 47.
+    const earlyCompleted = parseSingularityState(JSON.stringify({ v: 1, beatIndex: 39, completed: true }));
+    assert.equal(earlyCompleted.beatIndex, 39);
     assert.equal(earlyCompleted.completed, false);
 
     // Prototype pollution defense.
@@ -238,12 +243,14 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     assert.deepEqual(parseSingularityState(serializeSingularityState(live)), live);
   });
 
-  it("evaluates view choreography, notification phases, build weights, history, and HUD status", () => {
-    // Beat 22 is Era 6 ("The Arcology Skyline", K 0.94) and has a notification.
+  it("evaluates view choreography, >=0.38 notification phases, transient crisis fade-outs, and HUD status", () => {
+    // Beat 22 is Era 6 ("Sunken Atlantis Rises", K 0.93) and has a notification.
     const at = (beatIndex: number, progress: number) =>
       evaluateSingularityView(jumpSingularityBeat(createInitialSingularityState(), beatIndex, progress));
 
     const v0 = at(22, 0);
+    assert.equal(v0.totalBeats, 48);
+    assert.equal(v0.totalEras, 12);
     assert.equal(v0.typedPrompt, "");
     assert.equal(v0.typingDone, false);
     assert.equal(v0.agentVisible, false);
@@ -252,15 +259,16 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     assert.equal(v0.notificationSlide, 0);
     assert.equal(v0.activeNotification, null);
     assert.equal(v0.dismissHighlight, false);
-    assert.equal(v0.buildWeights.length, 40);
+    assert.equal(v0.buildWeights.length, 48);
     assert.equal(v0.buildWeights[21], 1);
     assert.equal(v0.buildWeights[22], 0);
     assert.equal(v0.buildWeights[23], 0);
+    assert.equal(v0.buildWeights[12], 0, "wildfire slot 12 must be 0 by beat 22");
     assert.deepEqual(
       v0.history.map((b) => b.index),
       [20, 21, 22],
     );
-    assert.equal(describeSingularityStatus(v0), "Era 6/10 · The Arcology Skyline · K 0.94");
+    assert.equal(describeSingularityStatus(v0), "Era 6/12 · Sunken Atlantis Rises · K 0.93");
 
     // Mid-typing (0.12)
     const vTyping = at(22, 0.12);
@@ -277,14 +285,20 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     const vAgent = at(22, 0.26);
     assert.equal(vAgent.agentVisible, true);
 
-    // Notification entering (0.38)
-    const vEnter = at(22, 0.38);
+    // Notifications must remain strictly "none" before 0.38 so they never overlap popover closing at 0.34.
+    const vPreNotif = at(22, 0.37);
+    assert.equal(vPreNotif.notificationPhase, "none");
+    assert.equal(vPreNotif.notificationSlide, 0);
+    assert.equal(vPreNotif.activeNotification, null);
+
+    // Notification entering (0.38..0.46)
+    const vEnter = at(22, 0.42);
     assert.equal(vEnter.notificationPhase, "entering");
     assert.ok(vEnter.notificationSlide > 0 && vEnter.notificationSlide < 1);
     assert.ok(vEnter.activeNotification !== null);
     assert.ok(vEnter.buildWeights[22]! > 0 && vEnter.buildWeights[22]! < 1);
 
-    // Notification shown (0.55)
+    // Notification shown (0.46..0.72)
     const vShown = at(22, 0.55);
     assert.equal(vShown.notificationPhase, "shown");
     assert.equal(vShown.notificationSlide, 1);
@@ -294,14 +308,14 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     const vHighlight = at(22, 0.70);
     assert.equal(vHighlight.dismissHighlight, true);
 
-    // Notification dismissing (0.76)
+    // Notification dismissing (0.72..0.84)
     const vDismissing = at(22, 0.76);
     assert.equal(vDismissing.notificationPhase, "dismissing");
     assert.ok(vDismissing.notificationSlide > 0 && vDismissing.notificationSlide < 1);
     assert.equal(vDismissing.dismissHighlight, true);
     assert.equal(vDismissing.buildWeights[22], 1);
 
-    // Notification dismissed (0.90)
+    // Notification dismissed (>= 0.84)
     const vDismissed = at(22, 0.90);
     assert.equal(vDismissed.notificationPhase, "dismissed");
     assert.equal(vDismissed.notificationSlide, 0);
@@ -311,6 +325,26 @@ describe("Singularity Narrative & Simulation Kernel", () => {
     // Wonder banner visibility on beat 3 (which has a wonderBanner).
     assert.equal(at(3, 0.30).wonderVisible, false);
     assert.equal(at(3, 0.34).wonderVisible, true);
+
+    // Transient crisis #1: slot 12 (ridge_wildfire) rises on beat 12, fades 1 -> 0 on beat 13, stays 0 >= 14.
+    assert.equal(at(11, 0.99).buildWeights[12], 0);
+    assert.equal(at(12, 0.0).buildWeights[12], 0);
+    assert.ok(at(12, 0.5).buildWeights[12]! > 0 && at(12, 0.5).buildWeights[12]! < 1);
+    assert.equal(at(12, 0.9).buildWeights[12], 1);
+    assert.equal(at(13, 0.0).buildWeights[12], 1);
+    assert.ok(at(13, 0.5).buildWeights[12]! > 0 && at(13, 0.5).buildWeights[12]! < 1);
+    assert.equal(at(13, 0.8).buildWeights[12], 0);
+    assert.equal(at(14, 0.0).buildWeights[12], 0);
+
+    // Transient crisis #2: slot 32 (incoming_meteor) rises on beat 32, fades 1 -> 0 on beat 33, stays 0 >= 34.
+    assert.equal(at(31, 0.99).buildWeights[32], 0);
+    assert.equal(at(32, 0.0).buildWeights[32], 0);
+    assert.ok(at(32, 0.5).buildWeights[32]! > 0 && at(32, 0.5).buildWeights[32]! < 1);
+    assert.equal(at(32, 0.9).buildWeights[32], 1);
+    assert.equal(at(33, 0.0).buildWeights[32], 1);
+    assert.ok(at(33, 0.5).buildWeights[32]! > 0 && at(33, 0.5).buildWeights[32]! < 1);
+    assert.equal(at(33, 0.8).buildWeights[32], 0);
+    assert.equal(at(34, 0.0).buildWeights[32], 0);
 
     // History at beat 0 has length 1, at beat 1 has length 2.
     assert.deepEqual(
@@ -322,11 +356,14 @@ describe("Singularity Narrative & Simulation Kernel", () => {
       [0, 1],
     );
 
-    // Completed state has all 40 buildWeights === 1 and beatProgress === 1.
-    const completedView = at(39, 1);
+    // Completed state has all 46 cumulative buildWeights === 1 and the 2 transient crisis slots === 0.
+    const completedView = at(47, 1);
     assert.equal(completedView.state.completed, true);
     assert.equal(completedView.beatProgress, 1);
     assert.equal(completedView.overallProgress, 1);
-    assert.ok(completedView.buildWeights.every((w) => w === 1));
+    for (let i = 0; i < 48; i++) {
+      const expected = TRANSIENT_CRISIS_INDICES.includes(i) ? 0 : 1;
+      assert.equal(completedView.buildWeights[i], expected, `completed buildWeight[${i}] mismatch`);
+    }
   });
 });

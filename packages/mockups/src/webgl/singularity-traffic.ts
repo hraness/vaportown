@@ -1,14 +1,17 @@
 /**
- * 3D Solarpunk Metropolis Dynamic Traffic & Orbital Swarms Renderer.
+ * 3D Solarpunk Metropolis — Sculpted Dynamic Maritime, Aerial & Star-Galleon Traffic.
  *
- * Compiled into 3 lightweight draw calls:
- *   1. Autonomous Hydrofoils & Culture Ferries (`InstancedMesh`, 14 high / 7 low)
- *   2. 3D Flying Cars / Aerodynes (`InstancedMesh`, 140 high / 55 low)
- *   3. Dynamic Particle Swarms (`THREE.Points`, 100% GPU-animated vertex shader):
- *      - Pollinator micro-drones (`buildWeights[20]`)
- *      - Space elevator climber carriages (`buildWeights[31]`)
- *      - Ascending star-sails (`buildWeights[33]`)
- *      - Von Neumann garden probes (`buildWeights[36]`)
+ * Compiled into 4 lightweight draw calls (7 total with the 3 architecture meshes):
+ *   1. Autonomous Hydrofoils & Atlantean Catamarans (`InstancedMesh`, 14 high / 7 low)
+ *      Unlocks with `buildWeights[7]`, `[10]`, `[15]` (including sailing through the Sea-Gate).
+ *   2. 3D Sculpted Flying Cars / Aerodynes (`InstancedMesh`, 120 high / 50 low)
+ *      Unlocks with `buildWeights[28]` along 5 laminar skyways across `y = -4..+24`.
+ *   3. 3D Sculpted Golden Solar-Sail Star-Galleons (`InstancedMesh`, 12 high / 6 low)
+ *      Unlocks with `buildWeights[35]` / `[39]` — sleek hulls + tall masts + unfurled
+ *      golden solar sails ascending from the drydock and gliding around the Mothership & Stargate.
+ *   4. Minimal Tasteful Atmospheric Accents (`THREE.Points`, 1 draw call):
+ *      ONLY golden space-elevator climber lights on the tether (`buildWeights[35]`)
+ *      and subtle waterfall mist spray at the Sea-Ziggurat (`[22]`) & Sky-Park (`[27]`).
  */
 import * as THREE from "three";
 import { SEA_LEVEL_Y, type QualityTier } from "./ocean-deck.js";
@@ -18,6 +21,7 @@ import { townToWorld } from "./village-site.js";
 export interface SingularityTrafficStats {
   readonly waterCraft: number;
   readonly aerodynes: number;
+  readonly starGalleons: number;
   readonly particles: number;
   readonly drawCalls: number;
 }
@@ -50,6 +54,9 @@ const IVORY = hexLinear(0xf2ece0, 0.72);
 const IVORY_BRIGHT = hexLinear(0xfffaf0, 0.86);
 const CEDAR = hexLinear(0x9b6d46, 0.58);
 const BRONZE = hexLinear(0xc89b54, 0.68);
+const BRONZE_DARK = hexLinear(0x8e6a32, 0.58);
+const GOLD_LEAF = hexLinear(0xf0c248, 0.84);
+const GOLD_SAIL = hexLinear(0xf6d570, 0.88);
 const SEAFOAM = hexLinear(0x5da89b, 0.66);
 const SOLAR_SLATE = hexLinear(0x263b4d, 0.56);
 // High-value marker colors for glowing headlight/taillight/engine trails (> 0.92 triggers emissive)
@@ -101,17 +108,17 @@ void main() {
   float ndl = max(dot(N, L), 0.0);
   vec3 lit = vColor * (propKeyRadiance() * ndl + propSkyFill(N));
   float spec = pow(max(dot(N, normalize(L + V)), 0.0), 48.0);
-  lit += propKeyRadiance() * spec * 0.24;
+  lit += propKeyRadiance() * spec * 0.26;
   gl_FragColor = propFinish(lit, vWorldPos);
 }
 `;
 
 // ---------------------------------------------------------------------------
-// GPU-Animated Particle Swarm Shaders (1 Draw Call for all 4 Swarm Types!)
+// Minimal Atmospheric Accents Shader (Elevator Climbers + Waterfall Mist ONLY)
 // ---------------------------------------------------------------------------
 
-const SWARM_VERT = /* glsl */ `
-// aKind: 0 = pollinator drone, 1 = space elevator climber, 2 = star-sail, 3 = von neumann probe
+const ACCENT_VERT = /* glsl */ `
+// aKind: 0 = space elevator climber light on tether, 1 = ziggurat waterfall mist, 2 = sky-park waterfall mist
 attribute float aKind;
 // aParams: (phase, speed, radius, altOffset)
 attribute vec4 aParams;
@@ -120,21 +127,19 @@ attribute float aSize;
 
 uniform float uTime;
 uniform float uViewportHeight;
-uniform vec4 uWeights; // (w20_drones, w31_elevator, w33_starsails, w36_probes)
+uniform vec3 uAccentWeights; // (w35_elevator, w22_ziggurat, w27_skypark)
 uniform vec3 uElevatorAnchor;
-uniform vec3 uLaunchPad;
-uniform vec3 uSpireCrown;
-uniform vec3 uTerraceCenter;
+uniform vec3 uZigguratBase;
+uniform vec3 uSkyParkMist;
 
 varying vec4 vColor;
 
 void main() {
   int kind = int(aKind + 0.5);
   float w = 0.0;
-  if (kind == 0) w = uWeights.x;
-  else if (kind == 1) w = uWeights.y;
-  else if (kind == 2) w = uWeights.z;
-  else w = uWeights.w;
+  if (kind == 0) w = uAccentWeights.x;
+  else if (kind == 1) w = uAccentWeights.y;
+  else w = uAccentWeights.z;
 
   if (w <= 0.002) {
     gl_Position = vec4(0.0, -9999.0, 0.0, 1.0);
@@ -152,53 +157,41 @@ void main() {
   float alpha = w;
 
   if (kind == 0) {
-    // Golden pollinator micro-drones swirling around citrus groves & biodome
-    float t = uTime * speed + phase;
-    pos.x = uTerraceCenter.x + cos(t) * rad + sin(t * 2.3 + phase) * 3.8;
-    pos.z = uTerraceCenter.z + sin(t * 0.85) * rad * 0.82 + cos(t * 1.9) * 3.2;
-    pos.y = uTerraceCenter.y + alt + sin(t * 1.7 + phase) * 2.4;
-    alpha *= 0.72 + 0.28 * sin(t * 5.0 + phase);
-  } else if (kind == 1) {
-    // Space elevator climber carriages riding visibly from y = -18 to y = +45
-    float cyc = fract(uTime * speed * 0.095 + phase);
-    // Half ascend, half descend on opposite faces of the ribbon
+    // Golden space elevator climber lights strictly on the vertical tether
+    float cyc = fract(uTime * speed * 0.09 + phase);
     float dir = mod(floor(phase * 10.0), 2.0) < 0.5 ? 1.0 : -1.0;
     float frac = dir > 0.0 ? cyc : (1.0 - cyc);
-    float sideOff = dir * 1.9;
-    pos.x = uElevatorAnchor.x + sideOff;
-    pos.z = uElevatorAnchor.z + cos(phase * 6.28) * 1.2;
-    pos.y = uElevatorAnchor.y + 10.0 + frac * 63.0;
+    pos.x = uElevatorAnchor.x + dir * 1.5;
+    pos.z = uElevatorAnchor.z + cos(phase * 6.2831) * 0.8;
+    pos.y = uElevatorAnchor.y + 12.0 + frac * 62.0;
     alpha *= smoothstep(0.0, 0.08, frac) * (1.0 - smoothstep(0.92, 1.0, frac));
-  } else if (kind == 2) {
-    // Ascending gossamer star-sails spiraling gracefully through y = -10 .. +65 across the visible sky
-    float frac = fract(uTime * speed * 0.052 + phase);
-    float ease = pow(frac, 1.2);
-    float ang = frac * 4.8 + phase * 6.2831;
-    float spiralR = mix(4.0, rad, frac);
-    pos.x = uLaunchPad.x + cos(ang) * spiralR - frac * 52.0;
-    pos.z = uLaunchPad.z + sin(ang) * spiralR - frac * 115.0;
-    pos.y = uLaunchPad.y + 17.0 + ease * 75.0;
-    alpha *= smoothstep(0.0, 0.08, frac) * (1.0 - smoothstep(0.86, 1.0, frac));
+  } else if (kind == 1) {
+    // Subtle turquoise-white waterfall mist spray rising at the Sea-Ziggurat splash base
+    float cyc = fract(uTime * speed * 0.22 + phase);
+    float ang = phase * 6.2831;
+    pos.x = uZigguratBase.x + cos(ang) * (15.5 + cyc * rad);
+    pos.z = uZigguratBase.z + sin(ang) * (15.5 + cyc * rad);
+    pos.y = uZigguratBase.y + 0.5 + cyc * alt;
+    alpha *= 0.35 * sin(cyc * 3.14159);
   } else {
-    // Von Neumann garden probes streaking outward in graceful visible arcs (y ≈ +22 .. +65)
-    float frac = fract(uTime * speed * 0.055 + phase);
-    float az = phase * 6.28318;
-    float dist = frac * rad;
-    pos.x = uSpireCrown.x + cos(az) * dist - frac * 80.0;
-    pos.z = uSpireCrown.z - abs(sin(az)) * dist * 0.55 - frac * 95.0;
-    pos.y = uSpireCrown.y + frac * 22.0 + sin(frac * 3.14159) * 9.0 + alt * frac;
-    alpha *= smoothstep(0.0, 0.06, frac) * (1.0 - smoothstep(0.84, 1.0, frac));
+    // Subtle waterfall mist spray below the Suspended Sky-Park cascades
+    float cyc = fract(uTime * speed * 0.24 + phase);
+    float ang = phase * 6.2831;
+    pos.x = uSkyParkMist.x + cos(ang) * rad;
+    pos.z = uSkyParkMist.z + sin(ang) * rad * 0.6;
+    pos.y = uSkyParkMist.y + cyc * alt;
+    alpha *= 0.32 * sin(cyc * 3.14159);
   }
 
   vec4 mv = viewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
   float px = aSize * projectionMatrix[1][1] * uViewportHeight * 0.5 / max(-mv.z, 0.1);
-  gl_PointSize = clamp(max(px, 2.2 * uViewportHeight / 600.0), 0.0, 44.0);
+  gl_PointSize = clamp(max(px, 2.0 * uViewportHeight / 600.0), 0.0, 34.0);
   vColor = vec4(aColor, alpha);
 }
 `;
 
-const SWARM_FRAG = /* glsl */ `
+const ACCENT_FRAG = /* glsl */ `
 uniform float uTrafficNight;
 uniform float uGolden;
 varying vec4 vColor;
@@ -207,14 +200,14 @@ void main() {
   vec2 d = gl_PointCoord * 2.0 - 1.0;
   float r2 = dot(d, d);
   if (r2 > 1.0) discard;
-  float core = exp(-r2 * 6.5) + exp(-r2 * 1.9) * 0.32;
-  float boost = 0.85 + 0.45 * uTrafficNight + 0.25 * uGolden;
+  float core = exp(-r2 * 5.2) + exp(-r2 * 1.8) * 0.25;
+  float boost = 0.78 + 0.38 * uTrafficNight + 0.22 * uGolden;
   gl_FragColor = vec4(vColor.rgb * core * vColor.a * boost, 1.0);
 }
 `;
 
 // ---------------------------------------------------------------------------
-// Geometry Builders for Craft
+// Geometry Builders for Sculpted 3D Craft
 // ---------------------------------------------------------------------------
 
 function buildHydrofoilGeometry(): THREE.BufferGeometry {
@@ -222,7 +215,7 @@ function buildHydrofoilGeometry(): THREE.BufferGeometry {
   // Twin slender catamaran hulls aligned along +Z (forward)
   b.box(-0.72, 0.22, 0, 0.34, 0.42, 4.4, IVORY, 0.65, 0.72);
   b.box(0.72, 0.22, 0, 0.34, 0.42, 4.4, IVORY, 0.65, 0.72);
-  // Cedar cross-deck & streamlined cabin
+  // Cedar cross-deck & streamlined Atlantean cabin
   b.box(0, 0.52, -0.1, 1.75, 0.24, 2.6, CEDAR, 0.9, 0.85);
   b.box(0, 0.88, -0.2, 1.25, 0.52, 1.9, IVORY, 0.72, 0.68);
   // Seafoam solar canopy roof
@@ -238,7 +231,7 @@ function buildHydrofoilGeometry(): THREE.BufferGeometry {
 
 function buildAerodyneGeometry(): THREE.BufferGeometry {
   const b = new PropMeshBuilder();
-  // Bolder (~1.35x) sleek tapered bright warm ivory fuselage (+Z forward)
+  // Bold sleek tapered bright warm ivory fuselage (+Z forward)
   b.box(0, 0, 0, 1.24, 0.62, 4.15, IVORY_BRIGHT, 0.64, 0.7);
   // Panoramic dark-solar canopy
   b.box(0, 0.36, 0.2, 0.92, 0.36, 2.05, SOLAR_SLATE, 0.56, 0.64);
@@ -251,6 +244,67 @@ function buildAerodyneGeometry(): THREE.BufferGeometry {
   b.box(0, 0.04, -2.55, 0.54, 0.22, 1.35, GOLD_TRAIL, 0.75, 0.75);
   b.box(-1.18, -0.02, -2.15, 0.32, 0.16, 1.9, SEAFOAM_TRAIL, 0.65, 0.65);
   b.box(1.18, -0.02, -2.15, 0.32, 0.16, 1.9, SEAFOAM_TRAIL, 0.65, 0.65);
+  return b.build();
+}
+
+/**
+ * Builds an unmistakable 3D Sculpted Golden Solar-Sail Star-Galleon (+Z forward):
+ * carved ivory-and-gold galleon hull, raised quarterdeck, twin tall bronze masts,
+ * horizontal yardarms, billowing golden mainsail + topsail, and wide swept solar wings!
+ */
+function buildStarGalleonGeometry(): THREE.BufferGeometry {
+  const b = new PropMeshBuilder();
+
+  // Carved ivory & gilded-bronze galleon hull (+Z bow, -Z stern)
+  b.box(0, 0, 0, 2.2, 1.15, 7.6, IVORY_BRIGHT, 1.12, 0.82);
+  b.box(0, -0.62, 0, 1.4, 0.45, 6.2, BRONZE_DARK, 1.2, 0.9);
+  // Swept golden bowsprit prow
+  b.box(0, 0.35, 4.4, 0.45, 0.32, 2.4, GOLD_LEAF, 0.45, 0.7);
+  // Raised gilded stern quarterdeck cabin
+  b.box(0, 0.95, -2.6, 2.1, 0.95, 2.4, GOLD_LEAF, 0.92, 0.9);
+  // Luminous turquoise-gold solar propulsion wake at stern
+  b.box(0, 0.1, -4.15, 1.1, 0.45, 1.1, SEAFOAM_TRAIL, 0.7, 0.7);
+
+  // Tall central bronze mainmast & foremast
+  b.box(0, 3.6, 0.3, 0.26, 6.4, 0.26, BRONZE, 0.65, 0.65);
+  b.box(0, 2.7, 2.5, 0.2, 4.4, 0.2, BRONZE, 0.65, 0.65);
+  // Horizontal bronze yardarms
+  b.box(0, 4.8, 0.35, 6.2, 0.18, 0.18, GOLD_LEAF);
+  b.box(0, 6.3, 0.35, 4.2, 0.14, 0.14, GOLD_LEAF);
+  b.box(0, 3.6, 2.55, 4.0, 0.16, 0.16, GOLD_LEAF);
+
+  // Billowing unfurled Golden Solar Mainsail (curved quad strip bulging forward +Z)
+  const addBillowingSail = (
+    zMast: number,
+    yBot: number,
+    yTop: number,
+    halfWBot: number,
+    halfWTop: number,
+    bulgeZ: number,
+    col: Rgb,
+  ): void => {
+    const yMid = (yBot + yTop) * 0.5;
+    const hwMid = (halfWBot + halfWTop) * 0.5;
+    const bl = b.vertex(-halfWBot, yBot, zMast + 0.12, col);
+    const br = b.vertex(halfWBot, yBot, zMast + 0.12, col);
+    const ml = b.vertex(-hwMid, yMid, zMast + bulgeZ, col);
+    const mr = b.vertex(hwMid, yMid, zMast + bulgeZ, col);
+    const tl = b.vertex(-halfWTop, yTop, zMast + 0.12, col);
+    const tr = b.vertex(halfWTop, yTop, zMast + 0.12, col);
+    b.quad(bl, br, mr, ml);
+    b.quad(ml, mr, tr, tl);
+  };
+
+  addBillowingSail(0.35, 1.6, 4.8, 2.7, 3.0, 1.05, GOLD_SAIL);
+  addBillowingSail(0.35, 4.9, 6.3, 2.2, 1.9, 0.72, GOLD_LEAF);
+  addBillowingSail(2.55, 1.4, 3.6, 1.8, 1.95, 0.75, GOLD_SAIL);
+
+  // Twin vast swept lateral golden solar-collector wing sails
+  b.box(-3.6, 0.55, -0.3, 4.6, 0.14, 2.4, GOLD_SAIL, 0.85, 0.72);
+  b.box(3.6, 0.55, -0.3, 4.6, 0.14, 2.4, GOLD_SAIL, 0.85, 0.72);
+  // Bright golden prow lantern
+  b.box(0, 0.52, 5.5, 0.36, 0.36, 0.36, GOLD_TRAIL);
+
   return b.build();
 }
 
@@ -278,8 +332,9 @@ export function buildSingularityTraffic(
 ): SingularityTrafficAssembly {
   const high = qualityTier === "high";
   const waterCount = high ? 14 : 7;
-  const aeroCount = high ? 140 : 55;
-  const rand = mulberry32(0x501a4901);
+  const aeroCount = high ? 120 : 50;
+  const galleonCount = high ? 12 : 6;
+  const rand = mulberry32(0x501a4902);
 
   const uTrafficNight = { value: 0 };
   const craftUniforms: Record<string, THREE.IUniform> = {
@@ -297,12 +352,14 @@ export function buildSingularityTraffic(
   });
 
   // -------------------------------------------------------------------------
-  // 1. Autonomous Hydrofoils & Culture Ferries
+  // 1. Autonomous Hydrofoils & Atlantean Catamarans (slots 7, 10, 15)
   // -------------------------------------------------------------------------
   const hydroGeo = buildHydrofoilGeometry();
   const hydroMesh = new THREE.InstancedMesh(hydroGeo, craftMat, waterCount);
   hydroMesh.frustumCulled = false;
   hydroMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+  const [gateX, gateZ] = townToWorld(16, -44);
 
   interface WaterRoute {
     readonly cx: number;
@@ -313,34 +370,35 @@ export function buildSingularityTraffic(
     readonly speed: number;
     readonly phase: number;
     readonly scale: number;
-    readonly slot: 7 | 10 | 18;
+    readonly slot: 7 | 10 | 15;
   }
 
-  // All bay loops stay cleanly outside the sailboat circuit at (74, -189) (23 x 6)
+  // All bay loops stay cleanly outside the sailboat circuit at (74, -189)
   const waterRoutes: WaterRoute[] = [];
   for (let i = 0; i < waterCount; i++) {
     const frac = i / waterCount;
-    const slot: 7 | 10 | 18 = frac < 0.28 ? 7 : frac < 0.65 ? 10 : 18;
+    const slot: 7 | 10 | 15 = frac < 0.28 ? 7 : frac < 0.65 ? 10 : 15;
     const band = i % 3;
-    const cx = band === 0 ? 156 : band === 1 ? 186 : 138;
-    const cz = band === 0 ? -198 : band === 1 ? -214 : -174;
-    const rx = 18 + (i % 4) * 7.5;
-    const rz = 9 + (i % 3) * 4.5;
+    // Band 2 routes glide cleanly past/through the Great Harbor Sea-Gate!
+    const cx = band === 0 ? 156 : band === 1 ? 186 : gateX + 12;
+    const cz = band === 0 ? -198 : band === 1 ? -214 : gateZ + 8;
+    const rx = 16 + (i % 4) * 6.5;
+    const rz = 8.5 + (i % 3) * 4.2;
     waterRoutes.push({
       cx,
       cz,
       rx,
       rz,
-      tilt: 0.25 + (i % 3) * 0.18,
-      speed: (slot === 10 ? 0.26 : slot === 18 ? 0.16 : 0.13) * (i % 2 === 0 ? 1 : -1),
+      tilt: 0.25 + (i % 3) * 0.16,
+      speed: (slot === 10 ? 0.26 : slot === 15 ? 0.17 : 0.13) * (i % 2 === 0 ? 1 : -1),
       phase: rand() * Math.PI * 2,
-      scale: slot === 18 ? 1.32 : slot === 10 ? 0.96 : 0.82,
+      scale: slot === 15 ? 1.28 : slot === 10 ? 0.96 : 0.84,
       slot,
     });
   }
 
   // -------------------------------------------------------------------------
-  // 2. 3D Flying Cars / Aerodynes along 5 stacked laminar skyways
+  // 2. 3D Sculpted Flying Cars / Aerodynes along 5 laminar skyways (slot 28)
   // -------------------------------------------------------------------------
   const aeroGeo = buildAerodyneGeometry();
   const aeroMesh = new THREE.InstancedMesh(aeroGeo, craftMat, aeroCount);
@@ -356,22 +414,21 @@ export function buildSingularityTraffic(
     readonly radialOff: number;
     readonly yOff: number;
     readonly scale: number;
-    readonly slot: 24 | 29;
+    readonly upperTier: boolean;
   }
 
   const aeroSpecs: AeroSpec[] = [];
   for (let i = 0; i < aeroCount; i++) {
     const lane = i % 5;
-    const slot: 24 | 29 = i < Math.floor(aeroCount * 0.45) ? 24 : 29;
     const dir = lane % 2 === 0 ? 1 : -1;
     aeroSpecs.push({
       lane,
       phase: (i / aeroCount) * Math.PI * 2 + rand() * 0.4,
-      speed: (0.14 + lane * 0.026 + rand() * 0.024) * dir,
-      radialOff: (rand() - 0.5) * 9.0,
-      yOff: (rand() - 0.5) * 3.0,
-      scale: 0.98 + rand() * 0.42,
-      slot,
+      speed: (0.14 + lane * 0.025 + rand() * 0.024) * dir,
+      radialOff: (rand() - 0.5) * 8.5,
+      yOff: (rand() - 0.5) * 2.8,
+      scale: 1.0 + rand() * 0.42,
+      upperTier: lane >= 3,
     });
   }
 
@@ -384,7 +441,6 @@ export function buildSingularityTraffic(
     out: THREE.Vector3,
   ): void => {
     if (lane === 0) {
-      // Low harbor-and-bay sweeping expressway across front of Pine Island (y ≈ -4..+3)
       const rx = 68 + radOff;
       const rz = 26 + radOff * 0.5;
       out.set(
@@ -393,7 +449,6 @@ export function buildSingularityTraffic(
         spireCz + 42 + Math.sin(t) * rz,
       );
     } else if (lane === 1) {
-      // Mid-low figure-8 weaving right through the 3 arcology spires & sky-park (y ≈ +5..+11)
       const rx = 60 + radOff;
       const rz = 30 + radOff * 0.55;
       out.set(
@@ -402,7 +457,6 @@ export function buildSingularityTraffic(
         spireCz + 10 + Math.sin(t * 2) * rz * 0.55,
       );
     } else if (lane === 2) {
-      // Grand cross-ocean commuter corridor from Pine Island spires over to left floating sanctuaries (y ≈ +11..+17)
       const rx = 148 + radOff * 1.2;
       const rz = 26 + radOff * 0.5;
       out.set(
@@ -411,7 +465,6 @@ export function buildSingularityTraffic(
         -302 + Math.sin(t) * rz,
       );
     } else if (lane === 3) {
-      // Observatory-to-sanctuary skyline circuit around Pine Island (y ≈ +16..+21)
       const r = 64 + radOff;
       out.set(
         spireCx - 12 + Math.cos(t) * r * 1.2,
@@ -419,7 +472,6 @@ export function buildSingularityTraffic(
         spireCz - 4 + Math.sin(t) * r * 0.62,
       );
     } else {
-      // Upper spire-crown & left-sanctuary expressway (y ≈ +20..+24)
       const rx = 128 + radOff;
       const rz = 22 + radOff * 0.45;
       out.set(
@@ -431,13 +483,81 @@ export function buildSingularityTraffic(
   };
 
   // -------------------------------------------------------------------------
-  // 3. Dynamic Particle Swarms (1 Draw Call, GPU-animated!)
+  // 3. 3D Sculpted Golden Solar-Sail Star-Galleons (slots 35 & 39)
+  // Ascending from drydock (195, -28, -172), gliding around Mothership & Stargate!
   // -------------------------------------------------------------------------
-  const droneCount = high ? 160 : 65;
-  const climberCount = high ? 36 : 18;
-  const sailCount = high ? 70 : 32;
-  const probeCount = high ? 150 : 65;
-  const totalParticles = droneCount + climberCount + sailCount + probeCount;
+  const galleonGeo = buildStarGalleonGeometry();
+  const galleonMesh = new THREE.InstancedMesh(galleonGeo, craftMat, galleonCount);
+  galleonMesh.frustumCulled = false;
+  galleonMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+  interface GalleonSpec {
+    readonly routeKind: 0 | 1 | 2; // 0 = ascending from drydock, 1 = orbiting Mothership, 2 = Stargate approach
+    readonly phase: number;
+    readonly speed: number;
+    readonly altOff: number;
+    readonly radOff: number;
+    readonly scale: number;
+    readonly earlyUnlock: boolean; // unlocks with slot 35 space elevator; rest unlock with slot 39
+  }
+
+  const galleonSpecs: GalleonSpec[] = [];
+  for (let i = 0; i < galleonCount; i++) {
+    const routeKind = (i % 3) as 0 | 1 | 2;
+    galleonSpecs.push({
+      routeKind,
+      phase: (i / galleonCount) * Math.PI * 2 + rand() * 0.35,
+      speed: 0.085 + rand() * 0.04,
+      altOff: (rand() - 0.5) * 6.0,
+      radOff: (rand() - 0.5) * 14.0,
+      scale: 1.25 + rand() * 0.45,
+      earlyUnlock: i < Math.ceil(galleonCount / 3),
+    });
+  }
+
+  const evalGalleonRoute = (
+    sp: GalleonSpec,
+    t: number,
+    out: THREE.Vector3,
+  ): void => {
+    if (sp.routeKind === 0) {
+      // Graceful spiral ascent from the offshore golden drydock (195, SEA_LEVEL_Y, -172) across the sky
+      const frac = ((t * 0.32 + sp.phase / (Math.PI * 2)) % 1 + 1) % 1;
+      const ang = frac * Math.PI * 2.2 + sp.phase;
+      const spiralR = 14 + frac * (34 + sp.radOff);
+      out.set(
+        195 - frac * 220 + Math.cos(ang) * spiralR,
+        SEA_LEVEL_Y + 6.0 + frac * 62.0 + sp.altOff * 0.4,
+        -172 - frac * 185 + Math.sin(ang) * spiralR * 0.65,
+      );
+    } else if (sp.routeKind === 1) {
+      // Majestic grand circuit around the Alien Mothership Ark (-128, +32, -430)
+      const rx = 56 + sp.radOff;
+      const rz = 40 + sp.radOff * 0.6;
+      out.set(
+        -128 + Math.cos(t) * rx,
+        28 + sp.altOff + Math.sin(t * 2) * 5.0,
+        -430 + Math.sin(t) * rz,
+      );
+    } else {
+      // Diplomatic sailing loop linking the Atlantean Stargate (-152, -14, -255) & Embassy Atoll (-76, -28, -220)
+      const rx = 52 + sp.radOff * 0.7;
+      const rz = 28 + sp.radOff * 0.5;
+      out.set(
+        -112 + Math.cos(t) * rx,
+        4.0 + sp.altOff + Math.sin(t) * 8.5,
+        -260 + Math.sin(t) * rz,
+      );
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // 4. Minimal Tasteful Atmospheric Accents (Elevator Climbers + Waterfall Mist ONLY)
+  // -------------------------------------------------------------------------
+  const climberCount = high ? 24 : 12;
+  const zigMistCount = high ? 20 : 10;
+  const skyMistCount = high ? 16 : 8;
+  const totalParticles = climberCount + zigMistCount + skyMistCount;
 
   const pPos = new Float32Array(totalParticles * 3);
   const pKind = new Float32Array(totalParticles);
@@ -446,7 +566,7 @@ export function buildSingularityTraffic(
   const pSize = new Float32Array(totalParticles);
 
   let idx = 0;
-  const pushParticle = (
+  const pushAccent = (
     kind: number,
     phase: number,
     speed: number,
@@ -469,88 +589,42 @@ export function buildSingularityTraffic(
     idx++;
   };
 
-  // Kind 0: Golden pollinator micro-drones
-  for (let i = 0; i < droneCount; i++) {
-    pushParticle(
-      0,
-      rand() * Math.PI * 2,
-      0.35 + rand() * 0.55,
-      8 + rand() * 26,
-      (rand() - 0.3) * 14,
-      1.0,
-      0.82 + rand() * 0.14,
-      0.32 + rand() * 0.18,
-      1.1 + rand() * 0.85,
-    );
-  }
-  // Kind 1: Space elevator climber carriages
+  // Kind 0: Golden space elevator climber carriage lights on tether
   for (let i = 0; i < climberCount; i++) {
-    pushParticle(
-      1,
-      i / climberCount + rand() * 0.02,
-      0.7 + rand() * 0.45,
-      0,
-      0,
-      1.0,
-      0.9,
-      0.56,
-      3.8 + rand() * 2.2,
-    );
+    pushAccent(0, i / climberCount + rand() * 0.02, 0.75 + rand() * 0.35, 0, 0, 1.0, 0.9, 0.56, 3.2 + rand() * 1.4);
   }
-  // Kind 2: Ascending gossamer star-sails
-  for (let i = 0; i < sailCount; i++) {
-    pushParticle(
-      2,
-      i / sailCount + rand() * 0.03,
-      0.65 + rand() * 0.5,
-      18 + rand() * 48,
-      0,
-      1.0,
-      0.88 + rand() * 0.1,
-      0.62 + rand() * 0.22,
-      4.2 + rand() * 3.0,
-    );
+  // Kind 1: Subtle turquoise-white waterfall mist spray at Sea-Ziggurat (-46, SEA_LEVEL_Y, -235)
+  for (let i = 0; i < zigMistCount; i++) {
+    pushAccent(1, rand(), 0.7 + rand() * 0.5, 4.5 + rand() * 4.0, 4.0 + rand() * 3.5, 0.78, 0.94, 0.98, 4.2 + rand() * 2.4);
   }
-  // Kind 3: Von Neumann garden probes streaking outward in visible sky arcs
-  for (let i = 0; i < probeCount; i++) {
-    pushParticle(
-      3,
-      rand(),
-      0.6 + rand() * 0.75,
-      110 + rand() * 185,
-      (rand() - 0.35) * 18,
-      0.98,
-      0.92 + rand() * 0.08,
-      0.72 + rand() * 0.25,
-      3.2 + rand() * 2.4,
-    );
+  // Kind 2: Subtle waterfall mist spray below Suspended Sky-Park
+  for (let i = 0; i < skyMistCount; i++) {
+    pushAccent(2, rand(), 0.65 + rand() * 0.5, 8.0 + rand() * 10.0, 5.5 + rand() * 3.5, 0.8, 0.95, 0.98, 4.0 + rand() * 2.2);
   }
 
-  const swarmGeo = new THREE.BufferGeometry();
-  swarmGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-  swarmGeo.setAttribute("aKind", new THREE.BufferAttribute(pKind, 1));
-  swarmGeo.setAttribute("aParams", new THREE.BufferAttribute(pParams, 4));
-  swarmGeo.setAttribute("aColor", new THREE.BufferAttribute(pColor, 3));
-  swarmGeo.setAttribute("aSize", new THREE.BufferAttribute(pSize, 1));
+  const accentGeo = new THREE.BufferGeometry();
+  accentGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+  accentGeo.setAttribute("aKind", new THREE.BufferAttribute(pKind, 1));
+  accentGeo.setAttribute("aParams", new THREE.BufferAttribute(pParams, 4));
+  accentGeo.setAttribute("aColor", new THREE.BufferAttribute(pColor, 3));
+  accentGeo.setAttribute("aSize", new THREE.BufferAttribute(pSize, 1));
 
   const [elevX, elevZ] = townToWorld(74, 12);
-  const [terrX, terrZ] = townToWorld(-36, 18);
   const uViewportHeight = { value: 600 };
-  const uWeights = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const uAccentWeights = { value: new THREE.Vector3(0, 0, 0) };
 
-  const swarmMat = new THREE.ShaderMaterial({
-    vertexShader: SWARM_VERT,
-    fragmentShader: SWARM_FRAG,
+  const accentMat = new THREE.ShaderMaterial({
+    vertexShader: ACCENT_VERT,
+    fragmentShader: ACCENT_FRAG,
     uniforms: {
       uTime: lightUniforms.uTime,
       uGolden: lightUniforms.uGolden,
       uTrafficNight,
       uViewportHeight,
-      uWeights,
+      uAccentWeights,
       uElevatorAnchor: { value: new THREE.Vector3(elevX, SEA_LEVEL_Y, elevZ) },
-      uLaunchPad: { value: new THREE.Vector3(195, SEA_LEVEL_Y + 1.0, -172) },
-      uSpireCrown: { value: new THREE.Vector3(spireCx, 34, spireCz) },
-      uTerraceCenter: { value: new THREE.Vector3(terrX, -8, terrZ) },
+      uZigguratBase: { value: new THREE.Vector3(-46, SEA_LEVEL_Y, -235) },
+      uSkyParkMist: { value: new THREE.Vector3(spireCx, 2.5, spireCz + 6) },
     },
     transparent: true,
     depthWrite: false,
@@ -559,17 +633,17 @@ export function buildSingularityTraffic(
     toneMapped: false,
   });
 
-  const swarmPoints = new THREE.Points(swarmGeo, swarmMat);
-  swarmPoints.frustumCulled = false;
-  swarmPoints.renderOrder = 4;
+  const accentPoints = new THREE.Points(accentGeo, accentMat);
+  accentPoints.frustumCulled = false;
+  accentPoints.renderOrder = 4;
   const vpSize = new THREE.Vector2();
-  swarmPoints.onBeforeRender = (renderer) => {
+  accentPoints.onBeforeRender = (renderer) => {
     uViewportHeight.value = renderer.getDrawingBufferSize(vpSize).y;
   };
 
   const group = new THREE.Group();
   group.name = "SingularityTraffic";
-  group.add(hydroMesh, aeroMesh, swarmPoints);
+  group.add(hydroMesh, aeroMesh, galleonMesh, accentPoints);
 
   // Scratch objects reused every frame (zero GC pressure)
   const dummy = new THREE.Object3D();
@@ -580,8 +654,9 @@ export function buildSingularityTraffic(
   const stats: SingularityTrafficStats = {
     waterCraft: waterCount,
     aerodynes: aeroCount,
+    starGalleons: galleonCount,
     particles: totalParticles,
-    drawCalls: 3,
+    drawCalls: 4,
   };
 
   const update = (
@@ -592,17 +667,17 @@ export function buildSingularityTraffic(
     uTrafficNight.value = nightFactor;
     const t = Number.isFinite(elapsedSec) ? elapsedSec : 0;
 
-    // 1. Update water craft (hydrofoils & Culture ferries)
+    // 1. Update water craft (hydrofoils & Atlantean catamarans)
     const w7 = buildWeights[7] ?? 0;
     const w10 = buildWeights[10] ?? 0;
-    const w18 = buildWeights[18] ?? 0;
-    const anyWater = w7 > 0.002 || w10 > 0.002 || w18 > 0.002;
+    const w15 = buildWeights[15] ?? 0;
+    const anyWater = w7 > 0.002 || w10 > 0.002 || w15 > 0.002;
     hydroMesh.visible = anyWater;
 
     if (anyWater) {
       for (let i = 0; i < waterCount; i++) {
         const r = waterRoutes[i]!;
-        const w = r.slot === 7 ? w7 : r.slot === 10 ? w10 : w18;
+        const w = r.slot === 7 ? w7 : r.slot === 10 ? w10 : w15;
         if (w <= 0.002) {
           hydroMesh.setMatrixAt(i, zeroMat);
           continue;
@@ -622,7 +697,7 @@ export function buildSingularityTraffic(
         const x1 = r.cx + lx1 * ct - lz1 * st;
         const z1 = r.cz + lx1 * st + lz1 * ct;
 
-        const y = SEA_LEVEL_Y + (r.slot === 10 ? 0.36 : 0.14) + Math.sin(t * 2.1 + r.phase) * 0.1;
+        const y = SEA_LEVEL_Y + (r.slot === 10 ? 0.36 : 0.16) + Math.sin(t * 2.1 + r.phase) * 0.1;
         const s = r.scale * (1 - Math.pow(1 - Math.min(1, w), 3));
 
         dummy.position.set(x0, y, z0);
@@ -634,16 +709,16 @@ export function buildSingularityTraffic(
       hydroMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Update 3D flying cars / aerodynes
-    const w24 = buildWeights[24] ?? 0;
+    // 2. Update 3D sculpted flying cars / aerodynes (unlocks with slot 28, densifies with 29)
+    const w28 = buildWeights[28] ?? 0;
     const w29 = buildWeights[29] ?? 0;
-    const anyAero = w24 > 0.002 || w29 > 0.002;
+    const anyAero = w28 > 0.002 || w29 > 0.002;
     aeroMesh.visible = anyAero;
 
     if (anyAero) {
       for (let i = 0; i < aeroCount; i++) {
         const sp = aeroSpecs[i]!;
-        const w = sp.slot === 24 ? w24 : w29;
+        const w = sp.upperTier ? Math.max(w28 * 0.65, w29) : w28;
         if (w <= 0.002) {
           aeroMesh.setMatrixAt(i, zeroMat);
           continue;
@@ -664,23 +739,54 @@ export function buildSingularityTraffic(
       aeroMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Update GPU particle swarm weights
-    const w20 = Math.min(1, Math.max(0, buildWeights[20] ?? 0));
-    const w31 = Math.min(1, Math.max(0, buildWeights[31] ?? 0));
-    const w33 = Math.min(1, Math.max(0, buildWeights[33] ?? 0));
-    const w36 = Math.min(1, Math.max(0, buildWeights[36] ?? 0));
-    uWeights.value.set(w20, w31, w33, w36);
-    swarmPoints.visible = w20 > 0.002 || w31 > 0.002 || w33 > 0.002 || w36 > 0.002;
+    // 3. Update 3D Sculpted Golden Solar-Sail Star-Galleons (unlocks with slots 35 & 39)
+    const w35 = buildWeights[35] ?? 0;
+    const w39 = buildWeights[39] ?? 0;
+    const anyGalleon = w35 > 0.002 || w39 > 0.002;
+    galleonMesh.visible = anyGalleon;
 
-    group.visible = hydroMesh.visible || aeroMesh.visible || swarmPoints.visible;
+    if (anyGalleon) {
+      for (let i = 0; i < galleonCount; i++) {
+        const sp = galleonSpecs[i]!;
+        const w = sp.earlyUnlock ? Math.max(w35, w39) : w39;
+        if (w <= 0.002) {
+          galleonMesh.setMatrixAt(i, zeroMat);
+          continue;
+        }
+        const a0 = t * sp.speed + sp.phase;
+        const a1 = a0 + 0.05;
+        evalGalleonRoute(sp, a0, posNow);
+        evalGalleonRoute(sp, a1, posAhead);
+
+        const s = sp.scale * (1 - Math.pow(1 - Math.min(1, w), 3));
+        dummy.position.copy(posNow);
+        dummy.lookAt(posAhead);
+        dummy.rotateZ(Math.sin(t * 0.7 + sp.phase) * 0.08);
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        galleonMesh.setMatrixAt(i, dummy.matrix);
+      }
+      galleonMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // 4. Update minimal atmospheric accents (elevator climber lights + waterfall mist ONLY)
+    const w22 = Math.min(1, Math.max(0, buildWeights[22] ?? 0));
+    const w27 = Math.min(1, Math.max(0, buildWeights[27] ?? 0));
+    const w35Clamped = Math.min(1, Math.max(0, w35));
+    uAccentWeights.value.set(w35Clamped, w22, w27);
+    accentPoints.visible = w35Clamped > 0.002 || w22 > 0.002 || w27 > 0.002;
+
+    group.visible =
+      hydroMesh.visible || aeroMesh.visible || galleonMesh.visible || accentPoints.visible;
   };
 
   const dispose = (): void => {
     hydroGeo.dispose();
     aeroGeo.dispose();
+    galleonGeo.dispose();
     craftMat.dispose();
-    swarmGeo.dispose();
-    swarmMat.dispose();
+    accentGeo.dispose();
+    accentMat.dispose();
   };
 
   return { group, stats, update, dispose };
