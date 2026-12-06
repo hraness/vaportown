@@ -79,9 +79,10 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     assert.equal((await request(pages + "/a%2Fb?host_id=mac1")).status, 404);
     for (const suffix of ["", "/review-changes"]) {
       const incoming = messageWhere(agent, event => event.type === "rpc_request");
-      const loading = request(pages + suffix + "?host_id=mac1");
+      const owner = suffix ? "&plugin_id=example%2Freview" : "";
+      const loading = request(pages + suffix + "?host_id=mac1" + owner);
       const rpc = await incoming;
-      assert.equal(rpc.method,"GET"); assert.equal(rpc.path,"/v1/ui/pages"+suffix);
+      assert.equal(rpc.method,"GET"); assert.equal(rpc.path,"/v1/ui/pages"+suffix+(suffix ? "?plugin_id=example%2Freview" : ""));
       const body = suffix ? {kind:"badge_pill",label:"Reviewed",accent_hex:"#22aa88"} : [{id:"review-changes",title:"Review changes",plugin_id:"example/review"}];
       agent.send(JSON.stringify({type:"rpc_response",request_id:rpc.request_id,status:200,body}));
       assert.deepEqual(await (await loading).json(),body);

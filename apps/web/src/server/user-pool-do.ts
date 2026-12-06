@@ -1625,7 +1625,12 @@ export class UserPoolDO {
       if (method !== "GET") return jsonResponse({ error: "Workspace pages require GET" }, 405);
       const host = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (!host || !this.accountId) return jsonResponse({ error: "Select a workspace host" }, 400);
-      return this.dispatchToAuthorizedHost(this.accountId, host, method, relaySubPath, null);
+      const owners = url.searchParams.getAll("plugin_id");
+      if (owners.length > 1 || (owners.length === 1 && (relaySubPath === "/v1/ui/pages" || !/^[!-~]{1,128}$/.test(owners[0]!)))) {
+        return jsonResponse({ error: "Invalid page owner" }, 400);
+      }
+      const target = owners.length ? relaySubPath + "?" + new URLSearchParams({plugin_id: owners[0]!}) : relaySubPath;
+      return this.dispatchToAuthorizedHost(this.accountId, host, method, target, null);
     }
     if (relaySubPath === "/v1/ui/session-visuals" || relaySubPath === "/v1/ui/session-slots") {
       if (method !== "POST") return jsonResponse({ error: "Session projections require POST" }, 405);
