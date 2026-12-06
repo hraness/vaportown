@@ -8,7 +8,8 @@ This document encodes how `vapor.town/buildlog` is maintained so any future edit
 buildlog/repos.json                   Tracked repositories, GitHub slugs, layers, and lane colors
 buildlog/commits.cache.json           Machine-owned incremental commit cache + per-repo watermarks
 buildlog/prompts.cache.json           Machine-owned anonymous provider timing/count telemetry cache
-buildlog/tokens.cache.json            Optional provider usage ledger, bound to the exact captured events
+buildlog/tokens.cache.json            Frozen historical provider and worker traffic census
+buildlog/trail.cache.json             Scoped normalized receipt, reference fuel, and tool-duration measurements
 buildlog/chapters.json                Editor-owned narrative chapters, curated prompt quotes & habits
 scripts/buildlog.mjs                  Zero-dependency incremental sync, compiler, and integrity checker
 apps/web/src/data/buildlog.generated.json  Compiled lazy-loaded dataset for /buildlog
@@ -22,8 +23,18 @@ apps/web/public/buildlog.md           Static edge Markdown feed for humans & LLM
 
 ```sh
 npm run buildlog:sync -- --fetch
-npm run buildlog:sync-prompts
 ```
+
+The current repository catalog includes `vaportown/vapor-trail`. A repository appears in the published timeline and repository count once the capture includes its first indexed commit. The original 233-commit, eight-repository window predates Trail’s first release.
+
+The default `buildlog:sync` command runs `trail sync`, publishes from the local SQLite index, and updates the commit cache. It indexes appended transcript bytes and queries previously reviewed parent turns, including new Trail admissions. `buildlog:sync-trail` refreshes from an existing index. `buildlog:sync-commits` updates only Git metadata. CI checks the exact public export without access to the private database. A digest binds the public export to this capture. The compiler accepts only known anonymous prompt IDs and numeric measurements. Local paths, account IDs, tool names, tool arguments, conversation text and private task history never enter the export. CI and the public site build from the checked-in projection. A short SQLite write lock serializes admission updates and capture replacement. The publisher verifies the scope again under that lock. An interrupted process automatically releases it.
+
+A normal refresh preserves previously matched usage, price and tool-interval coverage. For a reviewed correction that legitimately reduces these counts, first inspect the change in an isolated worktree against the complete private index and retain the previous Git revision. Compute the SHA-256 of the previous ledger with `shasum -a 256 buildlog/trail.cache.json`, then use `npm run buildlog:sync-trail -- --replace-sha256 <exact-previous-ledger-sha256>`. The publisher rejects a different previous file. Verify the changed public values, explain the correction in the PR and rerun the build and check.
+
+To add a completed turn, index its native transcript with `trail sync --project <repo-id>` and the appropriate explicit source path. Review the exchange locally using `trail list --project <repo-id>` and `trail show <exchange-id>`. Run `npm run buildlog:admit-trail -- --repo <repo-id> --exchange <exchange-id>` (repeat `--exchange` for a batch), then refresh Trail and rebuild. Admission requires a published repository, a matching explicit project binding and a completed parent turn. The public file contains anonymous counts and clock boundaries. GitHub merge attribution remains independently evidenced. An Antigravity turn whose final prose is inferred remains eligible for the historical, manually bounded recovery process below. The legacy raw importer also serves historical repairs and native-source delivery references. The archival token census retains its original event membership and digest when new turns are added. A routine refresh needs no full replay of that census.
+
+Fuel uses Trail’s versioned standard API reference prices. One fuel equals USD 0.01. Each observed call contributes its measured fresh input, cache reads/writes and reported output exactly once. A missing model or price leaves that record unpriced. A measurable zero costs zero fuel, while no priced records display a dash. Worker measurements qualify only when both the parent session and root turn match. Timing sums paired parent tool intervals ending inside the admitted turn. Parallel calls may overlap. Each measured turn with verified PRs in one editorial wave appears once in that wave. Unlinked or cross-wave turns stay in Other captured work.
+
 
 - `buildlog:sync-prompts` scans scoped local Antigravity, Codex, and Claude transcripts incrementally by source watermark, writing **only anonymous timing, counts, and public delivery references** (`sessionKey`, `timestamp`, `words`, `chars`, observed spans, tool-call counts, and repo/PR references) to `buildlog/prompts.cache.json`. Raw transcript bodies are never committed; verbatim quotes are explicitly curated and sanitized in `buildlog/chapters.json`.
 
@@ -71,7 +82,7 @@ npm run budgets
 ## Adding a New Repository to the Suite
 
 1. Append the new repository entry to `buildlog/repos.json` with a distinct, high-contrast lane `color`.
-2. Run `npm run buildlog:sync -- --fetch` to pull its history once into `buildlog/commits.cache.json`.
+2. Run `npm run buildlog:sync-commits -- --fetch` to pull its history once into `buildlog/commits.cache.json`.
 3. Assign its commits to existing or new chapters in `buildlog/chapters.json`, then run `npm run buildlog:build && npm run buildlog:check`.
 
 ## Delivery metrics and transcript evidence
@@ -83,8 +94,6 @@ Refresh the source evidence before compiling:
 ```sh
 npm run buildlog:sync -- --fetch
 npm run buildlog:sync-pulls
-npm run buildlog:sync-prompts
-npm run buildlog:sync-tokens
 npm run buildlog:build
 npm run buildlog:check
 ```

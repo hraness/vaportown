@@ -13,6 +13,9 @@ specs/lean/.lake/
 specs/tla/states/
 .DS_Store
 buildlog/.transcripts.local.json
+buildlog/.trail-local.sqlite*
+buildlog/.trail-*/
+buildlog/.admissions-*/
 
 # Prepared from the installed vapor-music release and the site-owned player.
 apps/web/public/music/

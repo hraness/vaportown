@@ -13,11 +13,21 @@ export function loadBuildlogTokenUsage(root, events) {
   if (!existsSync(path)) return [[], []];
   const cache = JSON.parse(readFileSync(path, "utf8"));
   const keys = Object.keys(cache).sort().join(",");
-  const validVersion = cache.schemaVersion === 1 && keys === "eventsSha256,schemaVersion,scope,tokenUsage" ||
-    cache.schemaVersion === 2 && keys === "eventsSha256,schemaVersion,scope,tokenUsage,workerTokenUsage" && isBuildlogWorkerUsageLedger(cache.workerTokenUsage, events);
-  if (!validVersion || cache.scope !== "captured-parent-turns" ||
-      !isBuildlogTokenUsageLedger(cache.tokenUsage, events)) throw new Error("Invalid frozen token ledger.");
-  if (cache.eventsSha256 !== buildlogEventsDigest(events)) {
+  // The historical census stays bound to its exact original event set. Later
+  // reviewed turns can be added to the Trail ledger without rereading old logs.
+  let frozen = events;
+  if (cache.schemaVersion === 3) {
+    const ids = new Set(cache.eventIds);
+    if (!Array.isArray(cache.eventIds) || ids.size !== cache.eventIds.length) throw new Error("Invalid frozen event manifest.");
+    frozen = events.filter(event => ids.has(event.id));
+    if (frozen.length !== ids.size) throw new Error("A historical turn is missing from the frozen ledger scope.");
+  }
+  const validLegacy = cache.schemaVersion === 1 && keys === "eventsSha256,schemaVersion,scope,tokenUsage";
+  const validWorkerKeys = cache.schemaVersion === 2 && keys === "eventsSha256,schemaVersion,scope,tokenUsage,workerTokenUsage" ||
+    cache.schemaVersion === 3 && keys === "eventIds,eventsSha256,schemaVersion,scope,tokenUsage,workerTokenUsage";
+  if (!validLegacy && !(validWorkerKeys && isBuildlogWorkerUsageLedger(cache.workerTokenUsage, frozen)) ||
+      cache.scope !== "captured-parent-turns" || !isBuildlogTokenUsageLedger(cache.tokenUsage, frozen)) throw new Error("Invalid frozen token ledger.");
+  if (cache.eventsSha256 !== buildlogEventsDigest(frozen)) {
     throw new Error("Stale frozen token ledger: run buildlog sync-tokens for the exact captured events.");
   }
   return [cache.tokenUsage, cache.workerTokenUsage ?? []];

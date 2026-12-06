@@ -18,6 +18,7 @@
  *  - Zero runtime Worker bloat: compiles static JSON & Markdown outputs.
  */
 
+import { admitBuildlogTrail, loadBuildlogTrail, syncBuildlogTrail, withTrailAdmissions, withTrailPublicationLock } from "./buildlog-trail.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
@@ -524,10 +525,13 @@ function cmdSyncPrompts(args) {
   const changed = JSON.stringify(events) !== JSON.stringify(cache.events);
   if (changed || JSON.stringify(nextWatermarks) !== JSON.stringify(cache.watermarks) || commitCacheChanged || cutoffChanged ||
       JSON.stringify(sources) !== JSON.stringify(cache.sources) || !existsSync(PROMPTS_CACHE_PATH)) {
-    writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed && !recoveryOnly ? new Date().toISOString() : cache.updatedAt,
+    withTrailPublicationLock(ROOT, () => {
+      if (JSON.stringify(loadPromptsCache().events) !== JSON.stringify(cache.events)) throw new Error("Prompt capture changed while scanning. Refresh again.");
+      writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed && !recoveryOnly ? new Date().toISOString() : cache.updatedAt,
       commitCacheUpdatedAt: commitCache.updatedAt, minimumTimestampMs,
       ...(expectedMaxProp !== undefined ? { maximumTimestampMs: expectedMaxProp } : {}),
       watermarks: nextWatermarks, events, sources });
+    });
   }
   const admittedSessions = [...admitted].sort();
   const nextLocal = { schemaVersion: 2, watermarks: localWatermarks, admissions, admittedSessions };
@@ -599,6 +603,11 @@ function loadCiExamples() {
   return ledger.examples;
 }
 
+function loadReviewedPrompts() {
+  const cache = loadPromptsCache(), events = withTrailAdmissions(ROOT, cache.events);
+  return { ...cache, events, sources: events === cache.events ? cache.sources : summarizeBuildlogProviders(events) };
+}
+
 async function tokenUsageFor(events) {
   if (!existsSync(resolve(BUILDLOG_DIR, "tokens.cache.json"))) return [[], []];
   return (await import("./buildlog-tokens.mjs")).loadBuildlogTokenUsage(ROOT, events);
@@ -607,7 +616,7 @@ async function tokenUsageFor(events) {
 async function cmdBuild() {
   const { repos } = readJson(REPOS_PATH);
   const cache = loadCache();
-  const promptsCache = loadPromptsCache();
+  const promptsCache = loadReviewedPrompts();
   const chaptersFile = readJson(CHAPTERS_PATH);
 
   const { dataset, errors, unsummarized } = compileBuildlogDataset(
@@ -620,6 +629,7 @@ async function cmdBuild() {
     promptsCache.sources ?? [],
     ...await tokenUsageFor(promptsCache.events),
     loadCiExamples(),
+    loadBuildlogTrail(ROOT, promptsCache.events),
   );
 
   if (errors.length > 0) {
@@ -647,7 +657,7 @@ async function cmdBuild() {
 async function cmdCheck() {
   const { repos } = readJson(REPOS_PATH);
   const cache = loadCache();
-  const promptsCache = loadPromptsCache();
+  const promptsCache = loadReviewedPrompts();
   const chaptersFile = readJson(CHAPTERS_PATH);
   const { dataset, errors, unsummarized } = compileBuildlogDataset(
     repos,
@@ -659,6 +669,7 @@ async function cmdCheck() {
     promptsCache.sources ?? [],
     ...await tokenUsageFor(promptsCache.events),
     loadCiExamples(),
+    loadBuildlogTrail(ROOT, promptsCache.events),
   );
 
   const checkErrors = [...errors];
@@ -698,7 +709,15 @@ async function cmdCheck() {
 
 const [, , command = "status", ...rest] = process.argv;
 switch (command) {
-  case "sync":
+  case "sync": {
+    const trail = optionValue(rest, "--trail-bin") ?? "trail";
+    // Incremental indexing and publication are local. CI verifies the resulting static capture.
+    execFileSync(trail, ["sync"], { stdio: "inherit" });
+    syncBuildlogTrail(ROOT, () => loadReviewedPrompts().events, trail, optionValue(rest, "--replace-sha256"));
+    cmdSync(rest);
+    break;
+  }
+  case "sync-commits":
     cmdSync(rest);
     break;
   case "sync-prompts":
@@ -706,6 +725,12 @@ switch (command) {
     break;
   case "sync-pulls":
     cmdSyncPulls();
+    break;
+  case "admit-trail":
+    admitBuildlogTrail(ROOT, optionValue(rest, "--repo"), rest.flatMap((value, index) => value === "--exchange" ? [rest[index + 1]] : []), optionValue(rest, "--trail-bin"));
+    break;
+  case "sync-trail":
+    syncBuildlogTrail(ROOT, () => loadReviewedPrompts().events, optionValue(rest, "--trail-bin"), optionValue(rest, "--replace-sha256"));
     break;
   case "sync-tokens":
     (await import("./buildlog-tokens.mjs")).syncBuildlogTokens(ROOT, rest);
@@ -720,6 +745,6 @@ switch (command) {
     await cmdCheck();
     break;
   default:
-    console.error(`Unknown command "${command}". Expected: sync | sync-prompts | sync-pulls | sync-tokens | status | build | check`);
+    console.error(`Unknown command "${command}". Expected: sync | sync-commits | sync-prompts | sync-pulls | sync-tokens | admit-trail | sync-trail | status | build | check`);
     process.exit(1);
 }

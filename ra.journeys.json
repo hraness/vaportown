@@ -89,6 +89,11 @@
           "action": "Read the token breakdown and inspect the separate parent and worker records.",
           "expect": "Input plus output agrees with the headline. Cache reads count once inside input. Measured parents and discovered workers have distinct coverage, and the fixture preserves unavailable counters.",
           "image": "09-token-ledger.png"
+        },
+        {
+          "action": "Read the Trail fuel total and open its delivery-wave breakdown.",
+          "expect": "Priced records sum to the reference fuel total. Every matched turn appears in one group. A capture without Trail measurements preserves its existing token record.",
+          "image": "10-trail-fuel.png"
         }
       ],
       "run": [
@@ -107,6 +112,8 @@
         "packages/domain/src/buildlog-cycle.ts",
         "packages/domain/src/buildlog-foundations.ts",
         "apps/web/src/components/buildlog/EssayTokens.tsx",
+        "apps/web/src/components/buildlog/EssayTrail.tsx",
+        "packages/domain/src/buildlog-trail.ts",
         "apps/web/src/components/buildlog/EssayChronicle.tsx",
         "apps/web/src/components/buildlog/EssayVolume.tsx",
         "apps/web/src/components/buildlog/EssayDistributions.tsx",

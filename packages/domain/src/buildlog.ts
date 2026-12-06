@@ -14,12 +14,14 @@ import type {
   BuildlogRepoSummary,
   BuildlogSeriesPoint,
   BuildlogTokenUsage,
+  BuildlogTrailCapture,
   BuildlogWorkerTokenUsage,
   BuildlogVelocityBucket,
 } from "@vaportown/contracts";
 import { attributeBuildlogDeliveries, commitKey } from "./buildlog-attribution.js";
 import { analyzeBuildlogCycles } from "./buildlog-cycle.js";
 import { createBuildlogEssayAnalysis } from "./buildlog-essay.js";
+import { formatBuildlogFuel, summarizeBuildlogTrail } from "./buildlog-trail.js";
 import { resolveBuildlogFoundations } from "./buildlog-foundations.js";
 
 export { attributeBuildlogDeliveries, commitKey };
@@ -416,6 +418,7 @@ export function compileBuildlogDataset(
   tokenUsage: readonly BuildlogTokenUsage[] = [],
   workerTokenUsage: readonly BuildlogWorkerTokenUsage[] = [],
   ciCandidates: readonly unknown[] = [],
+  trail?: BuildlogTrailCapture,
 ): CompileBuildlogResult {
   const errors: string[] = [];
   const repoMap = new Map<string, BuildlogRepo>();
@@ -515,7 +518,9 @@ export function compileBuildlogDataset(
     });
   }
 
+  const capturedRepoIds = new Set(sortedCommits.map(commit => commit.repo));
   const repoSummaries: BuildlogRepoSummary[] = repos
+    .filter(repo => capturedRepoIds.has(repo.id))
     .map((repo) => {
       const repoCommits = sortedCommits.filter((c) => c.repo === repo.id);
       let insertions = 0;
@@ -580,7 +585,7 @@ export function compileBuildlogDataset(
     ...(ciExamples.length ? { ciExamples } : {}),
     stats: {
       totalCommits: sortedCommits.length,
-      totalRepos: repos.length,
+      totalRepos: repoSummaries.length,
       totalChapters: compiledChapters.length,
       coveredCommits: assignedCommits.size,
       unsummarizedCommits: unsummarized.length,
@@ -600,6 +605,7 @@ export function compileBuildlogDataset(
     ...(promptEvents.length > 0
       ? {
           operator: {
+            ...(trail ? { trail } : {}),
             stats: computeOperatorStats(sortedCommits, promptEvents, pullRequests),
             events: [...promptEvents].sort((a, b) => a.timestampMs - b.timestampMs),
             habits: chaptersFile.habits ?? [],
@@ -764,6 +770,16 @@ export function renderBuildlogMarkdown(
         }
         metrics.push("", "Worker usage follows Antigravity launch receipts, Codex response IDs, and Claude sidechain transcripts rooted in a measured parent turn. A worker can finish after its parent replies. The cutoff is the last observation in the capture. Independent projects, approval reviewers and system compaction fall outside the measurement.", "");
       }
+    }
+    if (dataset.operator.trail) {
+      const trail = summarizeBuildlogTrail(dataset.operator.trail, dataset.chapters, attribution);
+      metrics.push("### Fuel for captured work", "",
+        `Trail matched ${trail.total.exchanges} of ${dataset.operator.events.length} reviewed turns. The matched receipts contain ${trail.total.calls} model usage records and ${trail.total.pricedCalls} have a reference price. One fuel equals one cent of standard API token usage. Price basis: \`${dataset.operator.trail.basis}\`.`,
+        "", "| Work | Matched turns | Priced / observed records | Reference fuel | Timed tool calls |", "| :--- | ---: | ---: | ---: | ---: |");
+      for (const row of [trail.total, ...trail.waves]) {
+        metrics.push(`| ${row.title} | ${row.exchanges} | ${row.pricedCalls} / ${row.calls} | ${formatBuildlogFuel(row.microfuel)} | ${row.timedTools} / ${row.toolCalls} |`);
+      }
+      metrics.push("", "Each turn enters one wave when its verified deliveries belong to that wave. Other measured turns appear in Other captured work. Tool time sums paired parent tool calls and can overlap. Unpriced usage remains outside the fuel sum.", "");
     }
     metrics.push("### Reading the Capture", "",
       `The median linked return reaches a merged PR in ${minutes(stats.medianPromptToMergeMin)}. The middle half spans ${minutes(stats.p25PromptToMergeMin)} to ${minutes(stats.p75PromptToMergeMin)}, and the 90th percentile reaches ${minutes(stats.p90PromptToMergeMin)}. The distribution preserves those differences alongside its sample size.`,
