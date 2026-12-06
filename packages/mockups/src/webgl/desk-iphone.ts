@@ -9,8 +9,7 @@ export function buildDeskIPhone() {
   canvas.height = PHONE_HEIGHT;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = false;
-  texture.minFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
 
   const group = new THREE.Group();
   group.position.set(-2, 0, -0.9);
@@ -63,16 +62,20 @@ export function buildDeskIPhone() {
   group.add(stand);
 
   let lastStep: CoastalStep | undefined;
+  let releasePaint: (() => void) | undefined;
   return {
     group,
     update(step: CoastalStep | undefined) {
       group.visible = step !== undefined;
-      if (!step || lastStep === step) return;
+      if (lastStep === step) return;
+      releasePaint?.();
       lastStep = step;
-      paintCoastalPhone(canvas, step);
-      texture.needsUpdate = true;
+      releasePaint = step && paintCoastalPhone(canvas, step, 0, () => {
+        texture.needsUpdate = true;
+      });
     },
     dispose() {
+      releasePaint?.();
       texture.dispose();
       shellGeometry.dispose();
       shellMaterial.dispose();

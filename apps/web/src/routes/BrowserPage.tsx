@@ -1,9 +1,13 @@
+import { lazy, Suspense } from "react";
 import { Link } from "@tanstack/react-router";
 import { NerdGlyph, Tabs } from "@vaportown/ui";
 import { BrowserShot, FeatureRow, PanelShot } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { VaporDiagram } from "../components/VaporDiagram";
 import { INSTALL, REPOS } from "../data/product";
+
+const BrowserHandoffDemo = lazy(() => import("../components/BrowserHandoffDemo"));
+const WorkflowDemo = lazy(() => import("../components/WorkflowDemo"));
 
 const SUPPORTED_AGENTS = [
   { agent: "Claude Code", transport: "CLI skill or stdio MCP", cmd: "vapor-browser mcp-config --agent claude" },
@@ -80,8 +84,8 @@ export function BrowserPage() {
                   <span>Install</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </a>
-                <a href="#why" className="btn">
-                  <span>Why not a Chrome profile</span>
+                <a href="#teach" className="btn">
+                  <span>Try a workflow</span>
                 </a>
                 <a
                   href={REPOS.browser}
@@ -106,7 +110,7 @@ export function BrowserPage() {
                       <TerminalFrame
                         title="You, one time per site"
                         commands={[
-                          "vapor-browser login work https://console.example.com",
+                          "vapor-browser login work https://console.example.com --message \"Sign in to the work console\"",
                           "# a window opens; sign in; press Return to agent",
                         ]}
                       />
@@ -146,16 +150,28 @@ export function BrowserPage() {
           </div>
 
           <div style={{ paddingBottom: "var(--pad-y)" }}>
-            <BrowserShot
-              name="two-factor"
-              shot="browser-two-factor"
-              alt="A Vapor Browser window on a two-step verification page. The footer reads: Enter the code from your authenticator, then choose Return to agent. It names the profile, work, and the site, and has Cancel and Return to agent buttons."
-            />
+            <Suspense fallback={<p>Opening the example work profile…</p>}>
+              <BrowserHandoffDemo />
+            </Suspense>
             <p className="ps-note">
-              A screenshot of the real window. The page is a made-up service;
-              the footer is the one Vapor Browser ships.
+              Try a sign-in with Fernhill’s sample account, verify the example code, then return the window to the agent.{" "}
+              <a href="#teach">Try recording a workflow in this workspace.</a>
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="panel t-light" id="teach">
+        <div className="panel-inner">
+          <div className="section-head">
+            <h2 className="section-title">Show the browser a workflow.</h2>
+            <p className="section-lead">
+              Try the recorder on Fernhill, a sample deployment console. Choose Staging and open
+              deployment #184 to see its checks. Save the demonstration, then run it again
+              and review each click in the same work profile.
+            </p>
+          </div>
+          <Suspense fallback={<p>Loading the example workspace…</p>}><WorkflowDemo /></Suspense>
         </div>
       </section>
 
@@ -249,7 +265,7 @@ export function BrowserPage() {
               agent brings the window forward with a line saying what it needs.
               You do it and press <strong>Return to agent</strong>, or{" "}
               <strong>Cancel</strong>, and the agent gets a clear answer either
-              way.
+              way. <a href="/product/browser-two-factor.webp">View the native two-factor handoff.</a>
             </p>
             <p>
               The page stays open after you return control, so you can see what
@@ -341,9 +357,8 @@ export function BrowserPage() {
               Small answers, and no clicking on a page that has changed.
             </h2>
             <p className="section-lead">
-              Fifteen commands, each also an MCP tool: tabs, open, navigate,
-              snapshot, click, type, press, wait, back, reload, logs, eval,
-              screenshot, show, close.
+              Agents can inspect and interact with tabs, ask for a handoff, and use
+              teach, capabilities and run to work with a demonstrated workflow.
             </p>
           </div>
 

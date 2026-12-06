@@ -127,14 +127,61 @@ try {
   // The browser page and the comparison page.
   await page.goto(`${origin}/browser`);
   await page.getByRole("heading", { level: 1, name: "A browser for your agents to share. Not your Chrome." }).waitFor();
-  const handoff = page.locator(".ps-win img").first();
+  const example = page.getByRole("region", { name: "Browser sign-in example" });
+  const clickHandoff = (name) => example.getByRole("button", { name, exact: true }).click();
+  await clickHandoff("Continue");
+  await example.getByRole("heading", { name: "Two-step verification" }).waitFor();
+  await clickHandoff("Cancel");
+  await example.getByRole("heading", { name: "Handoff cancelled" }).waitFor();
+  await clickHandoff("Retry handoff");
+  await example.getByRole("heading", { name: "Sign in to Fernhill" }).waitFor();
+  await clickHandoff("Continue");
+  await clickHandoff("Verify code");
+  await example.getByRole("cell", { name: /web #184/ }).waitFor();
+  await clickHandoff("Return to agent");
+  assert.match(await example.getByRole("status").innerText(), /Control returned/);
+  await example.getByRole("heading", { name: "Deployments" }).waitFor();
+  await clickHandoff("Hide");
+  await clickHandoff("Replay example");
+  await example.getByRole("heading", { name: "Sign in to Fernhill" }).waitFor();
+  const handoff = page.locator("#how .ps-win img").first();
   await handoff.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
-    const image = document.querySelector(".ps-win img");
+    const image = document.querySelector("#how .ps-win img");
     return image && image.complete && image.naturalWidth === 2080;
   });
   await fits(page);
   await checkpoint(page, "04-browser.png");
+  const workflow = page.getByRole("region", { name: "Workflow recording example" });
+  const workflowCheckpoint = async (file) => {
+    if (!output) return;
+    await workflow.evaluate(el => scrollTo({top: scrollY + el.getBoundingClientRect().top - 90, behavior: "instant"}));
+    await workflow.screenshot({ path: join(output, file), animations: "disabled" });
+  };
+  const action = (name) => workflow.getByRole("button", { name, exact: true });
+  await action("Start teaching").click();
+  await action("Production").click();
+  await action("Cancel").click();
+  assert.match(await workflow.getByRole("status").innerText(), /discarded/);
+  assert.equal(await workflow.locator(".wf-trace li").count(), 0);
+  await action("Start teaching").click();
+  await action("Staging").click();
+  await action("Deployment #184").click();
+  assert.equal(await workflow.locator(".wf-checks li").count(), 4);
+  await action("Return to agent").click();
+  assert.deepEqual(await workflow.locator(".wf-trace li b").allTextContents(), ["Staging", "Deployment #184"]);
+  await workflowCheckpoint("04-workflow-saved.png");
+  await action("Replay workflow").click();
+  for (const target of ["Staging", "Deployment #184"]) {
+    assert.equal(await action(target).isEnabled(), false);
+    await action("Approve once").click();
+    assert.equal(await action("Return to agent").isEnabled(), false);
+    assert.equal(await action(target).evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Enter");
+    assert.equal(await action("Return to agent").evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Enter");
+  }
+  assert.match(await workflow.getByRole("status").innerText(), /2 verified actions/);
   await page.goto(`${origin}/studio`);
   await page.getByRole("heading", { level: 1, name: "One Euler spiral, sculpted for every tool in VaporTown." }).waitFor();
   await fits(page);
@@ -180,7 +227,17 @@ try {
       await fits(page);
       await checkpoint(page, "07-home-phone.png");
     }
-    if (path === "/browser") await checkpoint(page, "08-browser-phone.png");
+    if (path === "/browser") {
+      await clickHandoff("Continue");
+      await example.getByRole("heading", { name: "Two-step verification" }).waitFor();
+      await fits(page);
+      if (output) await example.screenshot({ path: join(output, "08-handoff-phone.png"), animations: "disabled" });
+      await checkpoint(page, "08-browser-phone.png");
+      await action("Start teaching").click();
+      await action("Staging").click();
+      await fits(page);
+      await workflowCheckpoint("08-workflow-phone.png");
+    }
   }
   assert.deepEqual(errors, [], "Uncaught page errors.");
   console.log("Home, CLI, Mac app, browser, compare and download passed on desktop and a 320px phone; docs and unknown-route recovery passed.");

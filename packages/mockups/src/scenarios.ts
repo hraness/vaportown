@@ -970,8 +970,10 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
     age: "now",
   };
   const stage = coastalStep.id;
-  const running = stage === "resume" || (stage === "dispatch" && !typing);
-  const status = stage === "done" ? "done" : stage === "handoff" ? "blocked" : running ? "working" : "idle";
+  const waiting = stage === "handoff" || stage === "verify";
+  const recording = stage === "teach";
+  const running = stage === "resume" || recording || (stage === "dispatch" && !typing);
+  const status = stage === "done" ? "done" : waiting ? "blocked" : running ? "working" : "idle";
   const codex = base.panes.find((pane) => pane.tui.kind === "codex");
   return {
     ...base,
@@ -1001,7 +1003,7 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
               { kind: "add", text: "✓ API responds" },
               { kind: "add", text: "✓ Export completes" },
             ]
-          : [{ kind: "ctx", text: stage === "handoff" ? "Waiting for browser sign-in" : running ? "Running smoke checks…" : "Ready for dispatch" }],
+          : [{ kind: "ctx", text: waiting ? "Waiting for browser sign-in" : recording ? "Teaching the staging checks workflow" : running ? "Running smoke checks…" : "Ready for dispatch" }],
         prompt: "",
       },
     } : pane),
@@ -1014,7 +1016,7 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
       needsYou: undefined,
       working: typing ? base.menubar!.working.slice(1) : [{ ...task, justArrived: true }, ...base.menubar!.working.slice(1)],
     } : undefined,
-    revisionKey: ["coastal", stage, promptDraft.length, cursorVisible, typing, timeMs >= 5550 && timeMs < 5900].join(":"),
+    revisionKey: ["coastal", stage, recording || stage === "verify" ? Math.min(3, Math.floor((timeMs - coastalStep.start) / 900)) : 0, promptDraft.length, cursorVisible, typing, timeMs >= 5550 && timeMs < 5900].join(":"),
   };
 }
 

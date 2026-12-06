@@ -1,4 +1,5 @@
 import { drawNotification } from "@vaportown/phonemock";
+import { drawCoastalBrowser } from "./coastal-browser.js";
 import { coastalNotification } from "../coastal-story.js";
 import { wrapPrompt } from "./prompt-layout.js";
 import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
@@ -648,6 +649,7 @@ function drawMacMenuBarAndNotch(
   ctx: CanvasRenderingContext2D,
   theme: TerminalTheme,
   menubarOpen: boolean,
+  frontApp: string,
 ): number {
   const isDark = theme.mode === "dark";
 
@@ -672,11 +674,11 @@ function drawMacMenuBarAndNotch(
     : "rgba(15, 23, 42, 0.88)";
   const midY = MENU_BAR_H / 2 + 0.5;
 
-  // Left: Apple logo + Rex File Edit View Window Help
+  // Left-side menus follow the frontmost Mac application.
   drawAppleLogoIcon(ctx, 18, midY - 0.5, textColor);
 
   const menuItems: readonly { readonly label: string; readonly bold?: boolean }[] = [
-    { label: "Rex", bold: true },
+    { label: frontApp, bold: true },
     { label: "File" },
     { label: "Edit" },
     { label: "View" },
@@ -1161,6 +1163,7 @@ function drawTrafficLights(
   ctx: CanvasRenderingContext2D,
   startX: number,
   cy: number,
+  active: boolean,
 ): void {
   const lights: readonly { readonly fill: string; readonly rim: string }[] = [
     { fill: "#ff5f57", rim: "#d93d37" },
@@ -1176,13 +1179,13 @@ function drawTrafficLights(
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = light.fill;
+    ctx.fillStyle = active ? light.fill : "#808184";
     ctx.fill();
 
     // Subtle 0.5px inner rim
     ctx.beginPath();
     ctx.arc(cx, cy, r - 0.25, 0, Math.PI * 2);
-    ctx.strokeStyle = hexToRgba(light.rim, 0.68);
+    ctx.strokeStyle = active ? hexToRgba(light.rim, 0.68) : "#67686b";
     ctx.lineWidth = 0.5;
     ctx.stroke();
   }
@@ -1271,6 +1274,7 @@ function drawRexTitlebar(
   win: Rect,
   scene: EvaluatedScene,
   theme: TerminalTheme,
+  active: boolean,
 ): void {
   const isDark = theme.mode === "dark";
   const divCol = dividerColor(theme);
@@ -1286,7 +1290,7 @@ function drawRexTitlebar(
   const midY = win.y + TITLEBAR_H / 2;
 
   // Left: traffic lights + collapsed sidebar toggle icon
-  drawTrafficLights(ctx, win.x + 18, midY);
+  drawTrafficLights(ctx, win.x + 18, midY, active);
 
   const iconColor = hexToRgba(theme.muted, 0.88);
   const toggleX = win.x + 76;
@@ -2635,54 +2639,6 @@ function drawPane(
  * Public Entrypoint
  * ========================================================================== */
 
-function drawCoastalBrowser(
-  ctx: CanvasRenderingContext2D,
-  returned: boolean,
-): void {
-  const x = 388;
-  const y = 144;
-  const w = 536;
-  const h = 359;
-  fillRoundRect(ctx, x - 4, y + 6, w + 8, h + 4, 16, "#0008");
-  fillRoundRect(ctx, x, y, w, h, 13, "#17202b");
-  strokeRoundRect(ctx, x, y, w, h, 13, "#899bad85");
-  ctx.textBaseline = "middle";
-  for (const [index, color] of ["#ec706a", "#e0b966", "#68bb8a"].entries()) {
-    drawStatusDot(ctx, x + 17 + index * 14, y + 18, 4, color, false);
-  }
-  ctx.fillStyle = "#f3f5f8";
-  ctx.font = monoFont(12, 600);
-  ctx.fillText("Vapor Browser  ·  Work", x + 70, y + 18);
-  fillRoundRect(ctx, x + 12, y + 34, w - 24, 26, 7, "#263443");
-  ctx.fillStyle = "#cad5df";
-  ctx.font = monoFont(11, 500);
-  ctx.fillText("staging.example / deployments", x + 23, y + 47);
-
-  fillRoundRect(ctx, x + 12, y + 69, w - 24, 235, 7, "#f0f3f5");
-  ctx.fillStyle = "#385067";
-  ctx.font = monoFont(12, 600);
-  ctx.fillText("FERNHILL   /   STAGING", x + 34, y + 99);
-  ctx.fillStyle = "#17202b";
-  ctx.font = monoFont(27, 700);
-  ctx.fillText(returned ? "Deployments" : "Sign in to staging", x + 34, y + 144);
-  ctx.fillStyle = "#415670";
-  ctx.font = monoFont(13, 500);
-  ctx.fillText(returned ? "Latest build is live on staging." : "This workspace uses your work account.", x + 34, y + 180);
-  fillRoundRect(ctx, x + 34, y + 209, 159, 35, 7, returned ? "#205f48" : "#28527c");
-  ctx.fillStyle = "#fff";
-  ctx.font = monoFont(12, 600);
-  ctx.fillText(returned ? "Signed in" : "Continue to sign in", x + 46, y + 227);
-
-  ctx.fillStyle = "#e2e9ef";
-  ctx.font = monoFont(11, 500);
-  ctx.fillText(returned ? "Control returned · agent is running checks" : "Agent paused · sign in to continue", x + 17, y + 330);
-  if (!returned) {
-    fillRoundRect(ctx, x + 376, y + 316, 144, 28, 6, "#375b8c");
-    ctx.fillStyle = "#fff";
-    ctx.fillText("Return to agent", x + 398, y + 331);
-  }
-}
-
 /**
  * Renders an EvaluatedScene at HiDPI 2x (1920x1160 backing store) onto a 2D
  * canvas simulating a real macOS desktop with Menu Bar, MacBook Pro Camera
@@ -2722,7 +2678,9 @@ export function renderSceneToCanvas(
 
   // 1. Real macOS Desktop Backdrop + Translucent Menu Bar (26px) + Camera Notch
   drawMacWallpaper(ctx, theme);
-  const vaporTrayX = drawMacMenuBarAndNotch(ctx, theme, Boolean(scene.menubar));
+  const step = scene.coastalStep;
+  const browserInFront = step && step.id !== "dispatch" && step.id !== "done";
+  const vaporTrayX = drawMacMenuBarAndNotch(ctx, theme, Boolean(scene.menubar), browserInFront ? "Vapor Browser" : "Rex");
 
   // 2. Full-width Rex Window cleanly filling below the menu bar (14px rounded corners)
   const winRect: Rect = {
@@ -2759,7 +2717,7 @@ export function renderSceneToCanvas(
   ctx.clip();
 
   // Real Rex Titlebar (no open sidebar by default)
-  drawRexTitlebar(ctx, winRect, scene, theme);
+  drawRexTitlebar(ctx, winRect, scene, theme, !browserInFront);
 
   // Unified terminal workspace with 1px hairline dividers between split panes
   const contentRect: Rect = {
@@ -2790,12 +2748,12 @@ export function renderSceneToCanvas(
     drawVaporMenubarPopover(ctx, scene.menubar, vaporTrayX);
   }
 
-  if (scene.coastalStep) {
-    const { id } = scene.coastalStep;
-    if (id === "handoff" || id === "resume") {
-      drawCoastalBrowser(ctx, id === "resume");
+  if (step) {
+    if (browserInFront) {
+      const beat = Math.min(3, Math.floor((scene.timeMs - step.start) / 900));
+      drawCoastalBrowser(ctx, step.id, beat);
     }
-    const notification = coastalNotification(scene.coastalStep);
+    const notification = coastalNotification(step);
     if (notification) {
       ctx.textBaseline = "alphabetic";
       drawNotification(ctx, notification, 609, 37, 315, 0.88);

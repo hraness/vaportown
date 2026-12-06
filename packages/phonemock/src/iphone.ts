@@ -1,3 +1,4 @@
+import { drawHomeScreen, type CatalogHomeScreenApp, type HomeScreenApp } from "./home-screen.js";
 import { drawNotification, type MockNotification } from "./notifications.js";
 
 // Display geometry referenced against Textmock's simulator measurements, in points.
@@ -12,16 +13,12 @@ export const IPHONE = {
 export const PHONE_WIDTH = IPHONE.width + 2 * IPHONE.bezel + 8;
 export const PHONE_HEIGHT = IPHONE.height + 2 * IPHONE.bezel;
 
-export interface HomeScreenApp {
-  readonly name: string;
-  readonly symbol: string;
-  readonly color: string;
-}
-
 export interface PhoneScreen {
   readonly time?: string;
   readonly notification?: MockNotification;
-  readonly homeApps?: readonly HomeScreenApp[];
+  /** Zero-based page in the stock Home Screen. A custom homeApps grid takes precedence. */
+  readonly homePage?: number;
+  readonly homeApps?: readonly (HomeScreenApp | CatalogHomeScreenApp)[];
   /** Draw custom app content in the phone's coordinate system, below the status bar. */
   readonly drawApp?: (ctx: CanvasRenderingContext2D) => void;
 }
@@ -80,40 +77,6 @@ function drawStatusBar(ctx: CanvasRenderingContext2D, time: string): void {
   rounded(ctx, cameraX - 8, cameraY - 8, 16, 16, 8, lens);
 }
 
-export function drawHomeScreen(
-  ctx: CanvasRenderingContext2D,
-  apps: readonly HomeScreenApp[],
-): void {
-  const wallpaper = ctx.createLinearGradient(0, 0, IPHONE.width, IPHONE.height);
-  wallpaper.addColorStop(0, "#141c33");
-  wallpaper.addColorStop(0.54, "#174f61");
-  wallpaper.addColorStop(1, "#402a59");
-  ctx.fillStyle = wallpaper;
-  ctx.fillRect(0, 0, IPHONE.width, IPHONE.height);
-  ctx.strokeStyle = "#a9c7ca4d";
-  ctx.lineWidth = 2;
-  for (let line = 0; line < 14; line++) {
-    const y = 200 + line * 39;
-    ctx.beginPath();
-    ctx.moveTo(-30, y + 75);
-    ctx.bezierCurveTo(136, y - 250, 240, y + 144, IPHONE.width + 35, y - 95);
-    ctx.stroke();
-  }
-
-  ctx.textAlign = "center";
-  apps.slice(0, 16).forEach((app, index) => {
-    const x = 21 + (index % 4) * 95;
-    const y = 101 + Math.floor(index / 4) * 104;
-    rounded(ctx, x, y, 68, 68, 18, app.color);
-    ctx.fillStyle = "#fff";
-    ctx.font = "600 28px system-ui";
-    ctx.fillText(app.symbol, x + 34, y + 44, 54);
-    ctx.font = "500 13px system-ui";
-    ctx.fillText(app.name, x + 34, y + 86, 85);
-  });
-  ctx.textAlign = "left";
-}
-
 /** Draw a complete phone at logical size, including rails, buttons and status bar. */
 export function drawIPhone(ctx: CanvasRenderingContext2D, screen: PhoneScreen): void {
   const { width, height, bezel, radius } = IPHONE;
@@ -132,7 +95,22 @@ export function drawIPhone(ctx: CanvasRenderingContext2D, screen: PhoneScreen): 
   rounded(ctx, 0, 274, 8, 58, 3, rail);
   rounded(ctx, PHONE_WIDTH - 8, 233, 8, 93, 3, rail);
   rounded(ctx, bodyX, 0, bodyWidth, PHONE_HEIGHT, radius + bezel, rail);
-  rounded(ctx, bodyX + 4, 4, bodyWidth - 8, PHONE_HEIGHT - 8, radius + bezel - 4, "#080a10");
+  // A polished bevel catches the light at the left shoulder. The glass sits
+  // inside a darker, hairline gasket visible even on the smaller desk render.
+  const bevel = ctx.createLinearGradient(bodyX, 0, bodyX + bodyWidth, 0);
+  bevel.addColorStop(0, "#85919f");
+  bevel.addColorStop(0.026, "#edf0f2");
+  bevel.addColorStop(0.11, "#343c46");
+  bevel.addColorStop(0.54, "#8b95a2");
+  bevel.addColorStop(0.94, "#333b48");
+  bevel.addColorStop(1, "#aeb6bf");
+  rounded(ctx, bodyX + 1.3, 1.3, bodyWidth - 2.6, PHONE_HEIGHT - 2.6, radius + bezel - 1.3, bevel);
+  rounded(ctx, bodyX + 3.6, 3.6, bodyWidth - 7.2, PHONE_HEIGHT - 7.2, radius + bezel - 3.6, "#23262c");
+  rounded(ctx, bodyX + 5.1, 5.1, bodyWidth - 10.2, PHONE_HEIGHT - 10.2, radius + bezel - 5.1, "#07090d");
+  for (const antennaY of [109, PHONE_HEIGHT - 118]) {
+    rounded(ctx, bodyX + 0.6, antennaY, 2.6, 3.6, 0.4, "#646a75");
+    rounded(ctx, bodyX + bodyWidth - 3.2, antennaY, 2.6, 3.6, 0.4, "#646a75");
+  }
 
   ctx.translate(bodyX + bezel, bezel);
   ctx.beginPath();
@@ -145,7 +123,7 @@ export function drawIPhone(ctx: CanvasRenderingContext2D, screen: PhoneScreen): 
     screen.drawApp(ctx);
     ctx.restore();
   } else {
-    drawHomeScreen(ctx, screen.homeApps ?? []);
+    drawHomeScreen(ctx, screen.homeApps, screen.homePage);
   }
   drawStatusBar(ctx, screen.time ?? "9:41");
   if (screen.notification) {
