@@ -136,6 +136,9 @@ describe("HLC & Sync Engine pure kernel", () => {
   });
 
   it("scrubs secrets and validates additive-only plugin schemas", () => {
+    for (const prefix of ["cfat", "cfut", "cfk"]) {
+      assert.equal(containsSyncSecret({ prompt: prefix + "_" + "x".repeat(46) }), true);
+    }
     const tok = ["vpt", "secret123456"].join("_");
     assert.equal(containsSyncSecret({ nested: { note: tok } }), true);
     assert.equal(containsSyncSecret({ config_dir: "/Users/me/.claude" }), true);

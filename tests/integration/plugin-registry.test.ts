@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import { buildDeployWranglerConfig } from "../../scripts/deploy-config.mjs";
+import { publishRegistry } from "../../apps/registry/worker.mjs";
+
+const require = createRequire(import.meta.url);
+const wrangler = createRequire(require.resolve("wrangler/package.json"));
+const { Miniflare, convertV4MiniflareOptions } = wrangler("miniflare");
+
+test("publishes verified bytes to real R2 before advancing or replacing the sparse index", async () => {
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: "export default {}", compatibilityDate: "2026-04-01", r2Buckets: ["PUBLIC_REGISTRY"] }));
+  try {
+    const bucket = await mf.getR2Bucket("PUBLIC_REGISTRY");
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const publisher = publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex");
+    const permissions = { storage: false, facets_read: [], facets_write: [], ml: [], network: [], ui_slots: [] };
+    const id = "@vapor/forum";
+    const version = "1.0.0";
+    const source = "export default {}";
+    const signed = Buffer.from(JSON.stringify(["vapor-vpkg-v1", id, version, permissions, source]));
+    const signature = sign(null, signed, privateKey).toString("hex");
+    const makeBundle = (sig: string) => Buffer.from(JSON.stringify({ id, version, permissions, source, signature: sig }));
+    const good = makeBundle(signature);
+    const bad = makeBundle("00".repeat(64));
+    const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
+    const index = (buf: Buffer) => JSON.stringify({ schema: 1, packages: [{ id, version, publisher, sha256: sha(buf), bytes: buf.length }] });
+    let revision = "a".repeat(40);
+    let bundle = bad;
+    let withdrawn = false;
+    const fromMain = (url: string) => {
+      const immutable = `https://raw.githubusercontent.com/vaportown/vapor/${revision}/registry`;
+      if (url === "https://api.github.com/repos/vaportown/vapor/commits?sha=main&path=registry%2Findex.json&per_page=1") {
+        return new Response(JSON.stringify([{ sha: revision }]));
+      }
+      if (url === immutable + "/index.json") return new Response(withdrawn ? JSON.stringify({ schema: 1, packages: [] }) : index(bundle));
+      assert.equal(url, immutable + `/blobs/${sha(bundle)}.vpkg`);
+      return new Response(bundle);
+    };
+    await assert.rejects(publishRegistry(bucket, fromMain, publisher), /signature mismatch/);
+    assert.equal(await bucket.get("index.json"), null);
+    assert.equal(await bucket.get(`blobs/${sha(bad)}.vpkg`), null);
+    bundle = good;
+    assert.equal(await publishRegistry(bucket, fromMain, publisher), "published");
+    const pointer = await bucket.get("index.json");
+    assert.equal(await pointer.text(), index(good));
+    assert.equal(pointer.customMetadata.source, revision);
+    const content = await bucket.get(`blobs/${sha(good)}.vpkg`);
+    assert.deepEqual(Buffer.from(await content.arrayBuffer()), good);
+    assert.equal(Buffer.from(content.checksums.sha256).toString("hex"), sha(good));
+    assert.match(content.httpMetadata.cacheControl, /immutable/);
+    assert.equal(await publishRegistry(bucket, fromMain, publisher), "current");
+    revision = "b".repeat(40);
+    assert.equal(await publishRegistry(bucket, fromMain, publisher), "published");
+    withdrawn = true;
+    revision = "c".repeat(40);
+    await assert.rejects(publishRegistry(bucket, fromMain, publisher), /cannot be removed/);
+    assert.equal(await (await bucket.get("index.json")).text(), index(good));
+    withdrawn = false;
+    bundle = bad;
+    revision = "d".repeat(40);
+    await assert.rejects(publishRegistry(bucket, fromMain, publisher), /changed digest/);
+    assert.equal((await bucket.head("index.json")).customMetadata.source, "b".repeat(40));
+  } finally {
+    await mf.dispose();
+  }
+});
+
+test("private account blob binding rejects the registry bucket", () => {
+  assert.throws(() => buildDeployWranglerConfig({}, { r2BucketName: "vaportown-public-plugin-registry" }, "synthetic"), /public plugin registry/);
+});

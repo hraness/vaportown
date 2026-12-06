@@ -1004,6 +1004,20 @@ export class UserPoolDO {
     return first.done ? null : first.value;
   }
 
+  private async dispatchRegistryOrIcon(
+    accountId: string, hostId: string, method: string, path: string, body: unknown,
+  ): Promise<Response> {
+    const host = this.hosts.get(hostId);
+    if (!host) return jsonResponse({ error: "Selected host is offline" }, 503);
+    const [device, active] = await Promise.all([
+      this.resolveStore()?.getDeviceById(host.deviceId), this.syncAuthorized(accountId),
+    ]);
+    if (!active) return jsonResponse({ error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
+    if (!device || device.accountId !== accountId || device.hostId !== hostId || device.revokedAtMs !== null ||
+        this.hosts.get(hostId) !== host) return jsonResponse({ error: "Selected host is offline" }, 503);
+    return this.dispatchRpcToHost(host, method, path, body);
+  }
+
   private async dispatchRpcToHost(
     host: HostConnection,
     method: string,
@@ -1353,12 +1367,7 @@ export class UserPoolDO {
       const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
       const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
       if (method === "GET" && selectedHost && iconMatch) {
-        const host = this.hosts.get(selectedHost);
-        const device = host && await this.resolveStore()?.getDeviceById(host.deviceId);
-        if (!host || !device || device.accountId !== accountId || device.hostId !== selectedHost || device.revokedAtMs !== null) {
-          return jsonResponse({ error: "Selected host is offline" }, 503);
-        }
-        const reply = await this.dispatchRpcToHost(host, "GET", `/v1/blobs/${iconMatch[1]}`, null);
+        const reply = await this.dispatchRegistryOrIcon(accountId, selectedHost, "GET", `/v1/blobs/${iconMatch[1]}`, null);
         if (!reply.ok) return reply;
         const payload = asObj(await reply.json());
         const encoded = payload?.["png_base64"];
@@ -1608,6 +1617,33 @@ export class UserPoolDO {
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    if (relaySubPath === "/v1/registry" || relaySubPath.startsWith("/v1/registry/")) {
+      const list = method === "GET" && relaySubPath === "/v1/registry";
+      const preview = method === "POST" && relaySubPath === "/v1/registry/preview";
+      const install = method === "POST" && relaySubPath === "/v1/registry/install";
+      if (!list && !preview && !install) return jsonResponse({ error: "Unknown registry endpoint" }, 404);
+      if (!this.accountId || !await this.syncAuthorized(this.accountId)) {
+        return jsonResponse({ error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
+      }
+      const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+      if (!hostId) return jsonResponse({ error: "Select a registry host" }, 400);
+      if (list) return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, null);
+      const encoded = await readLimitedBody(request, 4096);
+      if (!encoded) return jsonResponse({ error: "Registry request exceeds 4 KiB" }, 413);
+      let input: Record<string, unknown> | null;
+      try { input = asObj(JSON.parse(new TextDecoder().decode(encoded))); }
+      catch { input = null; }
+      const allowed = install ? ["id", "version", "sha256", "approval_token", "approve_permissions"] : ["id", "version", "sha256"];
+      if (!input || Object.keys(input).some(key => !allowed.includes(key)) ||
+          typeof input["id"] !== "string" || !/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(input["id"]) ||
+          typeof input["version"] !== "string" || !/^\d+\.\d+\.\d+$/.test(input["version"]) ||
+          typeof input["sha256"] !== "string" || !/^[0-9a-f]{64}$/.test(input["sha256"]) ||
+          (install && (input["approve_permissions"] !== true || typeof input["approval_token"] !== "string" ||
+                       !input["approval_token"].length || input["approval_token"].length > 512))) {
+        return jsonResponse({ error: "Invalid registry request" }, 400);
+      }
+      return this.dispatchRegistryOrIcon(this.accountId, hostId, method, relaySubPath, input);
+    }
     const rpcPath = url.searchParams.get("force") === "true" ? `${relaySubPath}?force=true` : relaySubPath;
 
     let body: unknown = null;

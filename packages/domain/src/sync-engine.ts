@@ -69,7 +69,7 @@ const SECRET_VALUE_PATTERNS: readonly RegExp[] = [
   new RegExp("\\bclaude_?session_?key\\b", "i"),
   new RegExp("-----BEGIN " + "(?:[A-Z0-9 ]+ )?PRIVATE KEY-----"),
   new RegExp("\\b" + "AKIA" + "[0-9A-Z]{16}\\b"),
-  new RegExp("\\b" + "cfut" + "_[A-Za-z0-9_-]{16,}\\b"),
+  new RegExp("\\b" + "cf(?:ut|at|k)" + "_[A-Za-z0-9_-]{16,}\\b"),
 ];
 
 const JSON_KEY_SECRET_RE =
