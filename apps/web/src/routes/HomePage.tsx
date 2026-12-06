@@ -39,81 +39,68 @@ function MockupFallback({
 
 const PIECES = [
   {
-    name: "Vapor App",
-    what: "The macOS menu bar app and iOS companion. Send tasks, watch every subscription, see which agent is waiting on you.",
-    needs: "Apple silicon Mac (macOS 14+) + iPhone over Cloud Relay.",
+    name: "Vapor for Mac",
+    what: "Menu bar popover and ⌘O session window to dispatch tasks, monitor quotas, and focus blocked agents.",
+    needs: "Apple silicon Mac, macOS 14+ · Optional iOS companion",
     to: "/app" as const,
-    cta: "The app",
+    cta: "See Mac & iOS apps",
   },
   {
-    name: "vapor",
-    what: "The command-line harness. Run vapor claude, vapor codex or vapor agy in any terminal and it switches accounts at a limit.",
-    needs: "macOS or Linux. No app, no Rex.",
+    name: "Vapor CLI",
+    what: "Wrap claude, codex, or agy in any terminal to pick your least-used account and rotate in place at a limit.",
+    needs: "macOS (Apple silicon) and Linux (x86_64, ARM64)",
     to: "/harness" as const,
-    cta: "The CLI",
+    cta: "Inspect CLI commands",
   },
   {
     name: "Vapor Browser",
-    what: "One browser your agents share. Sign in once per site; every agent on every subscription reuses it.",
-    needs: "Apple silicon Mac, macOS 14+. Comes inside Vapor.app, or installs on its own.",
+    what: "Shared WebKit profiles for agents plus standalone desktop browsing, two-factor handoffs, and saved workflows.",
+    needs: "Apple silicon Mac, macOS 14+ · Bundled or standalone",
     to: "/browser" as const,
-    cta: "The browser",
+    cta: "See browser isolation",
   },
   {
     name: "Vapor Studio",
-    what: "The full Vapor suite: Vapor Music's live WebGL score desk, Vapor Forum for agent coordination & D1 sync, and plugins.",
-    needs: "Standalone tools and installable app extensions.",
+    what: "Vapor Music's live WebGL score desk, Vapor Forum's local-first coordination preview, and icon geometry.",
+    needs: "Web instruments, plugins, and architecture previews",
     to: "/studio" as const,
-    cta: "Explore Studio",
+    cta: "Open Vapor Studio",
   },
 ] as const;
 
 export function HomePage() {
   return (
     <>
-      {/* 1. What Vapor is, with the real menu over a live terminal */}
+      {/* 1. Hero + CoastalDemo */}
       <section className="panel t-dark hero-panel">
         <div className="panel-inner">
           <div className="hero-grid" style={{ marginTop: 8 }}>
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">
-                Free menu bar app + CLI · macOS, Linux and iOS companion
-              </div>
+              <div className="eyebrow-quiet">Menu bar app &amp; CLI</div>
               <h1 className="hero-claim">
-                Send coding agents a task from your menu bar.
+                Send coding agents a task from your menu bar
               </h1>
               <p className="hero-sub">
-                Vapor starts <code>Claude Code</code> or <code>Codex</code> on
-                whichever of your subscriptions has the most room. When one
-                hits its limit, the work carries on in the same terminal pane
-                on another. Codex resets you have banked are claimed for you,
-                the CLI runs <code>Antigravity</code> too, and the iPhone
-                companion keeps every Mac&apos;s tasks and pools in reach.
+                Vapor launches Claude Code, Codex, or Antigravity on your
+                least-used subscription. When an account hits a quota limit, the
+                session continues in the same terminal pane on the next account
+                and claims banked Codex resets.
               </p>
               <div className="cta-row">
                 <Link to="/download" className="btn btn-primary">
-                  <span>Download</span>
+                  <span>Download Vapor</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
-                <Link to="/app" className="btn">
-                  <span>The app</span>
-                </Link>
                 <Link to="/harness" className="btn">
-                  <span>The CLI</span>
+                  <span>Explore the CLI</span>
                 </Link>
-                <Link to="/studio" className="btn">
-                  <span>Studio</span>
+                <Link to="/app" className="sl-link" style={{ alignSelf: "center", marginLeft: 6 }}>
+                  See Mac &amp; iOS apps →
                 </Link>
-                <a
-                  href={SITE_META.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn"
-                >
-                  <span>GitHub</span>
-                  <NerdGlyph name="external" size="sm" />
-                </a>
               </div>
+              <p className="ps-note" style={{ marginTop: 10 }}>
+                Free on macOS 14+ (Apple silicon) and Linux · FSL-1.1-MIT
+              </p>
             </div>
 
             <div className="hero-term-col">
@@ -128,23 +115,38 @@ export function HomePage() {
                         title="Apple silicon, macOS 14+"
                         commands={[
                           INSTALL.mac,
-                          "vapor daemon install   # start the local service",
-                          "vapor pool import      # find the accounts you're signed in to",
+                          "vapor daemon install",
+                          "vapor pool import",
                         ]}
                       />
                     ),
                   },
                   {
-                    id: "curl",
-                    label: "CLI only",
+                    id: "cli-macos",
+                    label: "CLI (macOS)",
                     content: (
                       <TerminalFrame
-                        title="macOS (Apple silicon) and Linux"
+                        title="macOS (Apple silicon)"
                         commands={[
                           INSTALL.cli,
-                          "vapor daemon install   # Linux: vapord --state ~/.config/vapor/pool.json",
+                          "vapor daemon install",
                           "vapor pool import",
-                          "vapor claude   # or vapor codex, vapor agy",
+                          "vapor claude",
+                        ]}
+                      />
+                    ),
+                  },
+                  {
+                    id: "cli-linux",
+                    label: "CLI (Linux)",
+                    content: (
+                      <TerminalFrame
+                        title="Linux x86_64 and ARM64"
+                        commands={[
+                          INSTALL.cli,
+                          "nohup vapord --state ~/.config/vapor/pool.json >/tmp/vapord.log 2>&1 &",
+                          "vapor pool import",
+                          "vapor claude",
                         ]}
                       />
                     ),
@@ -155,7 +157,7 @@ export function HomePage() {
                     content: (
                       <TerminalFrame
                         title="From source (stable Rust)"
-                        commands={[INSTALL.cargo, "vapor daemon install", "vapor pool import", "vapor"]}
+                        commands={[INSTALL.cargo, "vapor pool import", "vapor"]}
                       />
                     ),
                   },
@@ -172,22 +174,23 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. The menu, feature by feature */}
+      {/* 2. Vapor for Mac */}
       <section className="panel t-paper" id="menu">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">The menu bar app</div>
+          <div className="eyebrow-quiet">Vapor for Mac</div>
           <div className="section-head" style={{ marginBottom: 10 }}>
             <h2 className="section-title">
-              One small window for every agent and every subscription.
+              Dispatch from the menu bar or full desktop window
             </h2>
             <p className="section-lead">
-              Press <code>⌘⇧V</code> anywhere. Vapor.app is free, signed and
-              notarized, and updates itself.
+              Press <code>⌘⇧V</code> anywhere to dispatch from the menu bar, or{" "}
+              <code>⌘O</code> to open the full session browser. Developer ID
+              signed, Apple notarized, and updated via Sparkle 2.
             </p>
           </div>
 
           <FeatureRow
-            title="Type a task. Press ⌘↩."
+            title="Type a task and press ⌘↩"
             figure={
               <PanelShot
                 name="tasks"
@@ -196,8 +199,9 @@ export function HomePage() {
             }
           >
             <p>
-              Pick a project, or leave it on Auto, and choose Claude or Codex.
-              Vapor chooses the account, opens a pane in{" "}
+              Pick a repository, or leave it on Auto so Vapor infers it from
+              your prompt, and choose Claude Code or Codex. Vapor selects your
+              highest-remaining 5h/7d window, tiles up to four panes per tab in{" "}
               <a
                 href="https://www.superlogical.com/rex"
                 target="_blank"
@@ -206,57 +210,62 @@ export function HomePage() {
               >
                 Rex
               </a>
-              , a terminal other programs can drive, and starts the agent with
-              your prompt. You never touch a tab.
+              , and launches the agent.
             </p>
             <ul>
               <li>
-                A session that needs a permission, an answer or a sign-in is
-                listed first, with what it is asking, and counted in the menu
-                bar. Then working, then finished.
+                Sessions waiting on a permission, an answer, or a sign-in appear
+                first under <strong>Needs you</strong> and increment the menu
+                bar and Dock badge counts.
               </li>
               <li>
-                Paste or drop files and images to send them with the prompt.
+                Press <code>⌘O</code> (or Option-click the menu bar icon) for
+                the full Vapor window with <code>J</code>/<code>K</code> list
+                navigation, <code>⌘K</code> filtering, <code>⌘R</code> inline
+                renaming, and <code>⌘N</code> task creation.
               </li>
               <li>
-                Click a task to jump to its pane. Sessions you start yourself
-                with <code>vapor claude</code> are listed too.
+                Paste or drop files and images to attach their paths, or click
+                any session to focus its Rex pane.
               </li>
               <li>
-                The same thing from a terminal:{" "}
-                <code>vapor dispatch --project api "fix the flaky sync test"</code>
+                Run the same dispatch from a shell:{" "}
+                <code>vapor dispatch --project api &quot;fix the flaky sync test&quot;</code>
               </li>
             </ul>
           </FeatureRow>
 
           <FeatureRow
             flip
-            title="See what is left on every subscription."
+            title="Track 5-hour and weekly quotas"
             figure={
               <PanelShot
                 name="accounts"
-                alt="Four accounts in the Vapor menu, one line each. One Claude account is at its 5-hour limit and comes back in 44 minutes, two show green meters, and the Codex account has a Claim Reset button."
+                alt="Four accounts in the Vapor menu, one line each. One Claude account is at its 5-hour limit and resets in 44 minutes, two show green meters, and the Codex account has a Claim Reset button."
               />
             }
           >
             <p>
-              Each account shows its 5-hour and weekly usage, when a spent one
-              comes back, and how many sessions are on it right now. Vapor's
-              local service asks the vendors' own tools for the numbers; it
-              does not estimate them.
+              Every row shows 5-hour and weekly usage, remaining reset
+              countdowns when an account is depleted, and active session counts.
+              The local <code>vapord</code> service queries Claude Code, Codex,
+              and Antigravity directly rather than estimating token usage.
             </p>
             <ul>
               <li>
-                Add a second or third Claude or Codex account from the menu.
-                Sign-in happens in the vendor's own CLI; Vapor does not copy
-                or store your credentials.
+                Add a second or third Claude or Codex subscription from the
+                menu. Sign-in runs inside the vendor&apos;s own CLI, leaving
+                credentials in their native directory or Keychain slot.
               </li>
-              <li>Pause an account to keep Vapor off it.</li>
+              <li>
+                Pause routing to any account when you want to reserve its quota
+                for later.
+              </li>
             </ul>
           </FeatureRow>
 
           <FeatureRow
-            title="Know what happened while you were away."
+            title="Review limits, handoffs, and resets"
             figure={
               <PanelShot
                 name="activity"
@@ -265,16 +274,15 @@ export function HomePage() {
             }
           >
             <p>
-              Activity is a plain log: which account hit a limit, where the
-              session went next, which reset became available, which session
-              ended. Turn on notifications to hear about limits, switches and
-              resets.
+              The Activity tab logs every quota hit, account handoff, newly
+              eligible reset, and completed session. Enable macOS notifications
+              in Settings to get rate-limited alerts for switches and resets.
             </p>
           </FeatureRow>
 
           <div className="cta-row" style={{ marginTop: 8 }}>
             <Link to="/app" className="btn btn-primary">
-              <span>Everything in the Mac &amp; iOS app</span>
+              <span>See Mac &amp; iOS apps</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
           </div>
@@ -284,14 +292,14 @@ export function HomePage() {
       {/* 3. What happens at a limit */}
       <section className="panel t-dark" id="limits">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">At a 5-hour or weekly limit</div>
+          <div className="eyebrow-quiet">In-place rotation</div>
           <div className="section-head">
             <h2 className="section-title">
-              The session moves to your next subscription. The pane stays put.
+              Rotate subscriptions in place without closing your pane
             </h2>
             <p className="section-lead">
-              Most tools wait for the limit to reset, or make you log out and
-              back in. Vapor carries on.
+              Vapor detects 5-hour and weekly quota stops on the PTY stream and
+              swaps accounts in place.
             </p>
           </div>
 
@@ -311,26 +319,25 @@ export function HomePage() {
             <article className="col-card">
               <h3>Same pane, next account</h3>
               <p>
-                When Claude Code or Codex prints its limit message, Vapor picks
-                the account with the most room and starts a session there, in
-                the same pane. Your layout does not move.
+                When Claude Code or Codex prints a quota stop, Vapor confirms
+                the stalled process exited and launches the next ready account
+                in the same pane.
               </p>
             </article>
             <article className="col-card">
-              <h3>It starts with the context</h3>
+              <h3>20-turn handoff file</h3>
               <p>
-                The new session is told to read a handoff file: the last 20
-                turns, plus a copy of the full transcript. It is a new session,
-                not a resume, and a reply that was mid-stream stops at the
-                limit.
+                Reads a handoff file containing the last 20 turns and full
+                transcript path on disk. Any partial turn interrupted mid-stream
+                stops at the quota boundary.
               </p>
             </article>
             <article className="col-card">
-              <h3>Out of Claude? Carry on in Codex.</h3>
+              <h3>Cross-provider fallback</h3>
               <p>
-                If every account for one agent is spent, the work continues on
-                another agent you have signed in. Antigravity does not report a
-                limit, so its sessions are never switched.
+                When every account for one vendor is depleted, Vapor continues
+                in another signed-in CLI such as Codex. Antigravity emits no
+                quota signal, so its sessions stay put.
               </p>
             </article>
           </div>
@@ -343,11 +350,11 @@ export function HomePage() {
           <div className="eyebrow-quiet">Earned resets</div>
           <div className="section-head">
             <h2 className="section-title">
-              A reset you have earned should not sit unused.
+              Claim banked quota resets before switching accounts
             </h2>
             <p className="section-lead">
-              Claude and Codex sometimes grant a free reset of your limit.
-              Vapor uses Codex's on its own and Claude's when you say so.
+              Vapor claims banked Codex resets automatically and redeems
+              eligible Claude resets in one click.
             </p>
           </div>
 
@@ -365,34 +372,33 @@ export function HomePage() {
 
           <div className="cols-3" style={{ marginTop: 28 }}>
             <article className="col-card">
-              <h3>Codex: claimed automatically</h3>
+              <h3>Codex: automatic redemption</h3>
               <p>
-                When a Codex account hits its limit and has a reset banked,
-                Vapor redeems it and the session keeps going on the same
-                account. Nothing to install, nothing to click.
+                When a Codex account hits its quota with a reset banked, Vapor
+                redeems it immediately so the active session continues on the
+                same account.
               </p>
             </article>
             <article className="col-card">
-              <h3>Claude: one click</h3>
+              <h3>Claude: one-click helper</h3>
               <p>
-                Claude's reset button lives on claude.ai, not in Claude Code.
-                The menu shows <strong>Claim Reset</strong> on an account that
-                looks eligible, and a small helper, installed separately,
-                presses the button for you in a sign-in kept apart from your
-                everyday browser.
+                Claude&apos;s reset button lives on claude.ai. At 98% weekly
+                usage with over 24h left, Vapor shows{" "}
+                <strong>Claim Reset</strong> and clicks it in an isolated WebKit
+                store.
               </p>
             </article>
             <article className="col-card">
-              <h3>From the terminal</h3>
+              <h3>CLI parity</h3>
               <p>
-                <code>vapor pool claim-reset &lt;account&gt;</code> does the
-                same for either agent.{" "}
+                Run <code>vapor pool claim-reset &lt;account&gt;</code> from any
+                terminal to redeem a reset on demand.{" "}
                 <Link
                   to="/docs/$slug"
                   params={{ slug: "reset-claiming" }}
                   className="sl-link"
                 >
-                  How reset claiming works
+                  Read the reset claiming guide
                 </Link>
                 .
               </p>
@@ -407,17 +413,18 @@ export function HomePage() {
           <div className="eyebrow-quiet">Vapor Browser</div>
           <div className="section-head" style={{ marginBottom: 10 }}>
             <h2 className="section-title">
-              One browser for all your agents, and none of it is your Chrome.
+              Isolate agent web sessions from your Chrome
             </h2>
             <p className="section-lead">
-              It comes inside Vapor.app, and installs on its own without it.
-              Any agent that can run a command or speak MCP can use it.
+              Bundled inside Vapor.app and available standalone for macOS. Any
+              agent that runs shell commands or speaks MCP can share its named
+              profiles.
             </p>
           </div>
 
           <FeatureRow
             wide
-            title="Sign in once. Every agent reuses it."
+            title="Sign in once and reuse across every agent"
             figure={
               <BrowserShot
                 name="two-factor"
@@ -427,19 +434,20 @@ export function HomePage() {
             }
           >
             <p>
-              Sign-ins belong to a named profile such as <code>work</code>, not
-              to an agent or a subscription. When a session moves from one
-              Claude account to another, or from Claude to Codex, the browser
-              is still signed in.
+              Cookies and storage belong to a named profile such as{" "}
+              <code>work</code>, isolated from Safari and Chrome. When a task
+              rotates from one Claude subscription to another, or moves from
+              Claude Code to Codex, the profile stays signed in.
             </p>
             <p>
-              When a site wants a password or a code, the agent opens the
-              window and tells you what it needs. You do that part
-              and press <strong>Return to agent</strong>.
+              When a site requests a password, OTP, or CAPTCHA, the agent brings
+              the window forward with a one-line prompt. Complete the step and
+              click <strong>Return to agent</strong>, or demonstrate a workflow
+              with <code>vapor-browser teach</code>.
             </p>
             <div className="cta-row" style={{ marginTop: 14 }}>
               <Link to="/browser" className="btn btn-primary">
-                <span>Why not a Chrome profile</span>
+                <span>Compare with Chrome profiles</span>
                 <NerdGlyph name="arrowRight" size="sm" />
               </Link>
             </div>
@@ -450,13 +458,13 @@ export function HomePage() {
       {/* 6. Modular */}
       <section className="panel t-paper" id="pieces">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Use one piece or all of them</div>
+          <div className="eyebrow-quiet">Modular tools</div>
           <div className="section-head">
             <h2 className="section-title">
-              Best with Rex. Fine in any terminal.
+              Run one tool or the full suite
             </h2>
             <p className="section-lead">
-              The menu bar app opens its panes in{" "}
+              Vapor for Mac dispatches tasks into{" "}
               <a
                 href="https://www.superlogical.com/rex"
                 target="_blank"
@@ -464,9 +472,9 @@ export function HomePage() {
                 className="sl-link"
               >
                 Rex
-              </a>
-              . The CLI needs nothing: Ghostty, iTerm2, tmux, VS Code, an SSH
-              session on a Linux box.
+              </a>{" "}
+              panes. The <code>vapor</code> CLI runs in Ghostty, iTerm2, tmux,
+              VS Code, or an SSH session on Linux.
             </p>
           </div>
 
@@ -485,11 +493,11 @@ export function HomePage() {
             ))}
           </div>
           <p className="ps-note">
-            Underneath is <code>vapord</code>, a small local service that
-            tracks your accounts and their usage. The app and the CLI both talk
-            to it, so they always agree.{" "}
+            Both Vapor.app and the CLI talk to <code>vapord</code> on{" "}
+            <code>127.0.0.1:7845</code>, so pool meters, task states, and
+            hot-reloaded plugins stay synchronized.{" "}
             <Link to="/compare" className="sl-link">
-              How Vapor compares with other tools
+              Compare Vapor with other tools
             </Link>
             .
           </p>
@@ -499,72 +507,71 @@ export function HomePage() {
       {/* 7. Price and trust */}
       <section className="panel t-dark" id="price">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Price</div>
+          <div className="eyebrow-quiet">Plans and credentials</div>
           <div className="section-head">
             <h2 className="section-title">
-              Free on your Mac. $10 a month across several.
+              Use Vapor free locally or link hosts for $10/month
             </h2>
             <p className="section-lead">
-              Everything on this page is free and needs no Vapor account. The
-              source is on GitHub.
+              Local account switching, Vapor for Mac, the CLI, and Vapor Browser
+              are free with no Vapor account required. Vapor Pro adds multi-host
+              Cloud Relay and the iOS companion.
             </p>
           </div>
           <div className="cols-3">
             <article className="col-card">
-              <h3>Free</h3>
+              <h3>Free locally</h3>
               <p>
-                The Mac app with Vapor Browser inside, the CLI, the Claude
-                reset helper, plugins, automatic switching and reset claiming.
-                No sign-up, no telemetry.
+                Includes unlimited local accounts, Vapor.app (<code>⌘O</code>{" "}
+                window and Vapor Browser), the macOS/Linux CLI, hot-reloaded
+                plugins, and zero telemetry.
               </p>
             </article>
             <article className="col-card">
-              <h3>Vapor Pro · $10 a month</h3>
+              <h3>Vapor Pro · $10/month</h3>
               <p>
-                For more than one machine. Sign in from the app's Settings
-                and pick any of your machines in the menu, or from the{" "}
-                <code>vapor</code> command, to see and send tasks there. No
-                tunnels to set up.{" "}
+                Links Macs, Linux hosts, and Vapor for iOS over outbound Cloud
+                Relay with push alerts and SQLite-to-D1 sync.{" "}
                 <Link to="/pricing" className="sl-link">
-                  Pricing
+                  See pricing
                 </Link>
                 .
               </p>
             </article>
             <article className="col-card">
-              <h3>Your sign-ins stay where they are</h3>
+              <h3>Credentials stay local</h3>
               <p>
-                Each account signs in through the vendor's own CLI and its
-                credentials stay where that CLI keeps them. Vapor runs no proxy and
-                stores no tokens. The code is{" "}
+                Each account signs in through its vendor CLI and keeps tokens in
+                its own folder or Keychain. Vapor runs no proxy; source is{" "}
                 <a
                   href={SITE_META.repoUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="sl-link"
                 >
-                  public
-                </a>{" "}
-                under FSL-1.1-MIT, which becomes MIT after two years.
+                  FSL-1.1-MIT on GitHub
+                </a>
+                .
               </p>
             </article>
           </div>
         </div>
       </section>
 
-      <section className="panel t-dark">
+      {/* 8. Install CTA */}
+      <section className="panel t-light">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Install</div>
+          <div className="eyebrow-quiet">Get started</div>
           <div className="section-head" style={{ marginBottom: 22 }}>
-            <h2 className="section-title">A minute to install. No account.</h2>
+            <h2 className="section-title">Install Vapor in under a minute</h2>
             <p className="section-lead">
-              Vapor finds the Claude Code, Codex and Antigravity accounts you
-              are already signed in to.
+              Vapor imports the Claude Code, Codex, and Antigravity accounts
+              already signed in on your machine.
             </p>
           </div>
           <div className="cta-row">
             <Link to="/download" className="btn btn-primary">
-              <span>Download</span>
+              <span>Download Vapor</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
             <Link
@@ -572,10 +579,14 @@ export function HomePage() {
               params={{ slug: "getting-started" }}
               className="btn"
             >
-              <span>Getting started</span>
+              <span>Read getting started</span>
             </Link>
-            <Link to="/buildlog" className="btn">
-              <span>Buildlog</span>
+            <Link
+              to="/buildlog"
+              className="sl-link"
+              style={{ alignSelf: "center", marginLeft: 6 }}
+            >
+              Read the buildlog →
             </Link>
           </div>
         </div>

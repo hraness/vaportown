@@ -17,6 +17,12 @@ const AuthPage = lazy(() =>
 const BuildlogPage = lazy(() =>
   import("./routes/BuildlogPage").then((m) => ({ default: m.BuildlogPage })),
 );
+const BlogIndexPage = lazy(() =>
+  import("./data/blog").then((m) => ({ default: m.BlogIndexRoutePage })),
+);
+const BlogPostPage = lazy(() =>
+  import("./data/blog").then((m) => ({ default: m.BlogPostRoutePage })),
+);
 const DocsPage = lazy(() =>
   import("./routes/DocsPage").then((m) => ({ default: m.DocsPage })),
 );
@@ -226,6 +232,21 @@ const buildlogRoute = createRoute({
   component: BuildlogPage,
 });
 
+const blogIndexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/blog",
+  component: BlogIndexPage,
+});
+
+const blogSlugRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/blog/$slug",
+  component: function BlogSlugView() {
+    const { slug } = blogSlugRoute.useParams();
+    return <BlogPostPage slug={slug} />;
+  },
+});
+
 const authRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth",
@@ -275,6 +296,8 @@ const routeTree = rootRoute.addChildren([
   vaporBrowserRoute,
   docsIndexRoute,
   docsSlugRoute,
+  blogIndexRoute,
+  blogSlugRoute,
   buildlogRoute,
   updatesRoute,
   visionRoute,

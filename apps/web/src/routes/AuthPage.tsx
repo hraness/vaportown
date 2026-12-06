@@ -1,8 +1,8 @@
 import { consumeAuthReturn } from "../lib/auth-return";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import type { PasskeyRecord, SessionRecord, UserRecord } from "@vaportown/contracts";
-import { Guides } from "../components/Guides";
 import { NerdGlyph } from "../components/NerdGlyph";
 
 interface SessionPayload {
@@ -92,14 +92,14 @@ export function AuthPage() {
       const data = (await res.json()) as MagicLinkResponse;
       if (!res.ok || !data.ok) {
         setMagicLinkError(
-          data.error ? `${data.error.code}: ${data.error.message}` : "Request failed",
+          data.error ? `${data.error.code}: ${data.error.message}` : "Request failed.",
         );
       } else {
-        setMagicLinkStatus(data.message ?? "Magic link dispatched.");
+        setMagicLinkStatus(data.message ?? "Sign-in link sent. Check your inbox.");
         setDevPreview(data.devPreview);
       }
     } catch {
-      setMagicLinkError("Network error while requesting magic link.");
+      setMagicLinkError("Network error while requesting sign-in link.");
     } finally {
       setBusy(false);
     }
@@ -119,17 +119,17 @@ export function AuthPage() {
       const data = (await res.json()) as GenericAuthResponse;
       if (!res.ok || !data.ok) {
         setMagicLinkError(
-          data.error ? `${data.error.code}: ${data.error.message}` : "Verification failed",
+          data.error ? `${data.error.code}: ${data.error.message}` : "Verification failed.",
         );
       } else {
-        setMagicLinkStatus("Token verified atomically. Session active.");
+        setMagicLinkStatus("Sign-in link verified. Your session is active.");
         setDevPreview(undefined);
         await refreshSession();
         const returnTo = consumeAuthReturn();
         if (returnTo) window.location.assign(returnTo);
       }
     } catch {
-      setMagicLinkError("Network error while verifying token.");
+      setMagicLinkError("Network error while verifying sign-in link.");
     } finally {
       setBusy(false);
     }
@@ -142,7 +142,7 @@ export function AuthPage() {
         method: "POST",
         credentials: "same-origin",
       });
-      setMagicLinkStatus("Session revoked.");
+      setMagicLinkStatus("Signed out.");
       setPasskeyStatus(null);
       setPasskeyError(null);
       await refreshSession();
@@ -172,17 +172,17 @@ export function AuthPage() {
         body: JSON.stringify({
           credentialId,
           publicKeyBase64Url,
-          label: passkeyLabel.trim() || "Primary Passkey",
+          label: passkeyLabel.trim() || "Primary passkey",
         }),
       });
       const data = (await res.json()) as GenericAuthResponse;
       if (!res.ok || !data.ok) {
         setPasskeyError(
-          data.error ? `${data.error.code}: ${data.error.message}` : "Passkey registration failed",
+          data.error ? `${data.error.code}: ${data.error.message}` : "Passkey registration failed.",
         );
       } else {
         setPasskeyStatus(
-          `Registered passkey ${data.passkey?.credentialId ?? credentialId} (counter = 0).`,
+          `Registered passkey ${data.passkey?.credentialId ?? credentialId}.`,
         );
         setVerifyCredentialId(data.passkey?.credentialId ?? credentialId);
         setVerifyCounter("1");
@@ -214,11 +214,11 @@ export function AuthPage() {
       const data = (await res.json()) as GenericAuthResponse;
       if (!res.ok || !data.ok) {
         setPasskeyError(
-          data.error ? `${data.error.code}: ${data.error.message}` : "Passkey verification failed",
+          data.error ? `${data.error.code}: ${data.error.message}` : "Passkey verification failed.",
         );
       } else {
         setPasskeyStatus(
-          `Passkey verified with monotonic counter ${nextCounter}. Fresh session minted.`,
+          `Passkey verified at counter ${nextCounter}. Session active.`,
         );
         setVerifyCounter(String(nextCounter + 1));
         await refreshSession();
@@ -232,25 +232,14 @@ export function AuthPage() {
 
   return (
     <section className="panel t-dark">
-      <Guides />
       <div className="panel-inner">
-        <div className="meta bottom-rule">
-          <span>
-            <NerdGlyph name="lock" />{" "}
-            <strong>02 // AUTH SANDBOX (PLACEHOLDER)</strong>
-          </span>
-          <span>MODE: {(sessionState?.authMode ?? "dev").toUpperCase()}</span>
-          <span>
-            STATE: {sessionState?.authenticated ? "AUTHENTICATED" : "ANONYMOUS"}
-          </span>
-        </div>
+        <div className="eyebrow-quiet">Account sign-in</div>
 
-        <div className="section-head" style={{ marginBottom: 12 }}>
-          <h1 className="section-title">Auth Foundation Placeholder</h1>
+        <div className="section-head" style={{ marginBottom: 18 }}>
+          <h1 className="section-title">Sign in to Vapor</h1>
           <p className="section-lead">
-            Account features for vapor.town are still being scoped. Meanwhile,
-            the underlying Magic Link &amp; Passkey state machine is live below
-            for testing SHA-256 single-use tokens and monotonic counters.
+            Sign in with a single-use email link to manage your Vapor Pro
+            subscription, Cloud Relay hosts, and paired iOS devices.
           </p>
         </div>
 
@@ -258,25 +247,37 @@ export function AuthPage() {
           <div className="auth-col-12">
             <div className="meta">
               <span>
-                <NerdGlyph name="shield" /> <strong>ACTIVE SESSION</strong>
+                <NerdGlyph name="shield" />{" "}
+                <strong>
+                  {sessionState?.authenticated ? "Active session" : "Session status"}
+                </strong>
               </span>
               {sessionState?.authenticated && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={handleLogout}
-                  disabled={busy}
-                >
-                  <NerdGlyph name="lock" />
-                  <span>Revoke &amp; Sign Out</span>
-                </button>
+                <div className="cta-row" style={{ margin: 0 }}>
+                  <Link to="/account" className="btn btn-primary">
+                    <span>Account &amp; billing</span>
+                    <NerdGlyph name="arrowRight" />
+                  </Link>
+                  <Link to="/device" className="btn">
+                    <span>Pair a device</span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void handleLogout()}
+                    disabled={busy}
+                  >
+                    <NerdGlyph name="lock" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
               )}
             </div>
 
             {sessionState?.authenticated && sessionState.user && sessionState.session ? (
               <div className="kv-grid">
                 <div className="kv-item">
-                  <div className="kv-key">Account Email</div>
+                  <div className="kv-key">Email</div>
                   <div className="kv-val">{sessionState.user.email}</div>
                 </div>
                 <div className="kv-item">
@@ -288,7 +289,7 @@ export function AuthPage() {
                   <div className="kv-val">{sessionState.session.id}</div>
                 </div>
                 <div className="kv-item">
-                  <div className="kv-key">Version / Expires</div>
+                  <div className="kv-key">Expires</div>
                   <div className="kv-val">
                     v{sessionState.session.version} ·{" "}
                     {new Date(sessionState.session.expiresAtMs).toISOString()}
@@ -299,28 +300,29 @@ export function AuthPage() {
               <div className="status-banner status-banner-icon">
                 <NerdGlyph name="info" className="glyph-accent" />
                 <span>
-                  No active session cookie. Request a magic link or verify a
-                  registered passkey below to mint a sandbox session.
+                  Not signed in. Local Vapor CLI, Vapor for Mac, and Vapor
+                  Browser require no account; sign in below only for Vapor Pro
+                  billing and Cloud Relay pairing.
                 </span>
               </div>
             )}
           </div>
 
           <div className="auth-col-6">
-            <div className="idx">
-              <span className="idx-num">02.1</span>
-              <NerdGlyph name="key" />
-              <span>MAGIC LINK SIGN-IN</span>
+            <div className="meta" style={{ marginBottom: 12 }}>
+              <span>
+                <NerdGlyph name="key" /> <strong>Email sign-in link</strong>
+              </span>
             </div>
             <form onSubmit={handleRequestMagicLink} className="field" style={{ gap: 14 }}>
               <div className="field">
-                <label htmlFor="auth-email">Email Address</label>
+                <label htmlFor="auth-email">Email address</label>
                 <input
                   id="auth-email"
                   type="email"
                   required
                   className="input"
-                  placeholder="operator@vapor.town"
+                  placeholder="you@domain.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -330,8 +332,8 @@ export function AuthPage() {
                 className="btn btn-primary"
                 disabled={busy || !email.trim()}
               >
-                <NerdGlyph name="rocket" />
-                <span>Send Magic Link</span>
+                <NerdGlyph name="arrowRight" />
+                <span>Send sign-in link</span>
               </button>
             </form>
 
@@ -345,8 +347,8 @@ export function AuthPage() {
             {devPreview && (
               <div className="dev-preview-box">
                 <div>
-                  <strong>AUTH_MODE=dev PREVIEW</strong> — Single-use token
-                  generated without external SMTP:
+                  <strong>Dev mode:</strong> single-use token generated locally
+                  without external SMTP:
                 </div>
                 <div>Token: {devPreview.token}</div>
                 <div>URL: {devPreview.verifyUrl}</div>
@@ -358,106 +360,106 @@ export function AuthPage() {
                     onClick={() => void verifyToken(devPreview.token)}
                   >
                     <NerdGlyph name="check" />
-                    <span>Verify Magic Link Now</span>
+                    <span>Verify sign-in link</span>
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="auth-col-6">
-            <div className="idx">
-              <span className="idx-num">02.2</span>
-              <NerdGlyph name="octKey" />
-              <span>PASSKEY REGISTER &amp; VERIFY</span>
-            </div>
-
-            <form onSubmit={handleRegisterPasskey} className="field" style={{ gap: 10 }}>
-              <div className="field">
-                <label htmlFor="passkey-label">New Passkey Label (Requires Session)</label>
-                <input
-                  id="passkey-label"
-                  type="text"
-                  className="input"
-                  value={passkeyLabel}
-                  onChange={(e) => setPasskeyLabel(e.target.value)}
-                />
+          {sessionState?.authMode === "dev" && (
+            <div className="auth-col-6">
+              <div className="meta" style={{ marginBottom: 12 }}>
+                <span>
+                  <NerdGlyph name="octKey" /> <strong>Dev mode · counter harness</strong>
+                </span>
               </div>
-              <button
-                type="submit"
-                className="btn"
-                disabled={busy || !sessionState?.authenticated}
-              >
-                <NerdGlyph name="octKey" />
-                <span>Register Passkey</span>
-              </button>
-            </form>
 
-            <form
-              onSubmit={handleVerifyPasskey}
-              className="field top-rule"
-              style={{ gap: 10 }}
-            >
-              <div className="field">
-                <label htmlFor="passkey-id">Credential ID</label>
-                <input
-                  id="passkey-id"
-                  type="text"
-                  className="input"
-                  placeholder="cred_..."
-                  value={verifyCredentialId}
-                  onChange={(e) => setVerifyCredentialId(e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="passkey-counter">
-                  Next Signature Counter (Try Replaying Same Value)
-                </label>
-                <input
-                  id="passkey-counter"
-                  type="number"
-                  min={0}
-                  className="input"
-                  value={verifyCounter}
-                  onChange={(e) => setVerifyCounter(e.target.value)}
-                />
-              </div>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={busy || !verifyCredentialId.trim()}
-              >
-                <NerdGlyph name="verified" />
-                <span>Verify Passkey Assertion</span>
-              </button>
-            </form>
-
-            {passkeyStatus && (
-              <div className="status-banner status-ok">{passkeyStatus}</div>
-            )}
-            {passkeyError && (
-              <div className="status-banner status-err">{passkeyError}</div>
-            )}
-
-            {sessionState && sessionState.passkeys.length > 0 && (
-              <div className="top-rule">
-                <div className="kv-key" style={{ marginBottom: 8 }}>
-                  Registered Passkeys ({sessionState.passkeys.length})
+              <form onSubmit={handleRegisterPasskey} className="field" style={{ gap: 10 }}>
+                <div className="field">
+                  <label htmlFor="passkey-label">Passkey label (requires active session)</label>
+                  <input
+                    id="passkey-label"
+                    type="text"
+                    className="input"
+                    value={passkeyLabel}
+                    onChange={(e) => setPasskeyLabel(e.target.value)}
+                  />
                 </div>
-                <div className="kv-grid">
-                  {sessionState.passkeys.map((pk) => (
-                    <div className="kv-item" key={pk.credentialId}>
-                      <div className="kv-key">{pk.label}</div>
-                      <div className="kv-val">{pk.credentialId}</div>
-                      <div className="kv-key" style={{ marginTop: 4 }}>
-                        Counter: {pk.counter}
+                <button
+                  type="submit"
+                  className="btn"
+                  disabled={busy || !sessionState?.authenticated}
+                >
+                  <NerdGlyph name="octKey" />
+                  <span>Register passkey</span>
+                </button>
+              </form>
+
+              <form
+                onSubmit={handleVerifyPasskey}
+                className="field top-rule"
+                style={{ gap: 10 }}
+              >
+                <div className="field">
+                  <label htmlFor="passkey-id">Credential ID</label>
+                  <input
+                    id="passkey-id"
+                    type="text"
+                    className="input"
+                    placeholder="cred_…"
+                    value={verifyCredentialId}
+                    onChange={(e) => setVerifyCredentialId(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="passkey-counter">Next signature counter</label>
+                  <input
+                    id="passkey-counter"
+                    type="number"
+                    min={0}
+                    className="input"
+                    value={verifyCounter}
+                    onChange={(e) => setVerifyCounter(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={busy || !verifyCredentialId.trim()}
+                >
+                  <NerdGlyph name="verified" />
+                  <span>Verify passkey</span>
+                </button>
+              </form>
+
+              {passkeyStatus && (
+                <div className="status-banner status-ok">{passkeyStatus}</div>
+              )}
+              {passkeyError && (
+                <div className="status-banner status-err">{passkeyError}</div>
+              )}
+
+              {sessionState.passkeys.length > 0 && (
+                <div className="top-rule">
+                  <div className="kv-key" style={{ marginBottom: 8 }}>
+                    Registered passkeys ({sessionState.passkeys.length})
+                  </div>
+                  <div className="kv-grid">
+                    {sessionState.passkeys.map((pk) => (
+                      <div className="kv-item" key={pk.credentialId}>
+                        <div className="kv-key">{pk.label}</div>
+                        <div className="kv-val">{pk.credentialId}</div>
+                        <div className="kv-key" style={{ marginTop: 4 }}>
+                          Counter: {pk.counter}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

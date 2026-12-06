@@ -20,3 +20,6 @@ buildlog/.admissions-*/
 # Prepared from the installed vapor-music release and the site-owned player.
 apps/web/public/music/
 apps/web/public/music-assets/
+apps/web/public/blog/
+apps/web/public/docs/
+apps/web/public/llms.txt

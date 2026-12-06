@@ -71,7 +71,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
             })}
 
             <div className="docs-machine-box">
-              <div className="docs-group-label">Machine Readable</div>
+              <div className="docs-group-label">Machine-readable</div>
               <a href={doc.mdPath} className="btn">
                 <span>Raw .md</span>
               </a>
@@ -84,7 +84,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
           <article className="docs-article">
             <header className="docs-header">
               <div className="eyebrow-quiet">
-                {doc.group} · {doc.path}
+                {doc.eyebrow} · {doc.path}
               </div>
               <h1 className="docs-title">{doc.title}</h1>
               <p className="docs-desc">{doc.description}</p>
@@ -96,7 +96,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   }
                   onClick={() => setViewMode("editorial")}
                 >
-                  <span>Structured</span>
+                  <span>Structured view</span>
                 </button>
                 <button
                   type="button"
@@ -105,7 +105,7 @@ export function DocsPage({ slug = "getting-started" }: DocsPageProps) {
                   }
                   onClick={() => setViewMode("markdown")}
                 >
-                  <span>Full Markdown</span>
+                  <span>Markdown view</span>
                 </button>
                 <a href={doc.mdPath} className="btn">
                   <span>Raw .md</span>

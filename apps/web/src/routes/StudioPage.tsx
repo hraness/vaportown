@@ -24,10 +24,10 @@ function PrintIcon({ name, size }: { name: "music" | "trail"; size: number }) {
 }
 
 const STUDIO_ANCHORS = [
-  { href: "#portfolio", label: "Portfolio Icons" },
-  { href: "#materials", label: "Icon Finishes (a/b/c)" },
-  { href: "#workbench", label: "Euler Workbench" },
-  { href: "#suite", label: "Vapor Suite" },
+  { href: "#suite", label: "Vapor suite" },
+  { href: "#portfolio", label: "Product icons" },
+  { href: "#materials", label: "Icon finishes" },
+  { href: "#workbench", label: "Euler workbench" },
 ] as const;
 
 interface SuiteEntry {
@@ -46,26 +46,38 @@ interface SuiteEntry {
 const SUITE_ITEMS: readonly SuiteEntry[] = [
   {
     id: "app",
-    name: "Vapor",
-    surface: "macOS · iOS · Cross-Platform TUI",
+    name: "Vapor for Mac & iOS",
+    surface: "macOS menu bar · ⌘O window · iOS companion",
     status: "Shipping",
     tone: "live",
     summary:
-      "The flagship product: press ⌘⇧V on Mac, pair your iPhone over Cloud Relay, or run the TUI anywhere to steer Claude Code, Codex and Antigravity across subscriptions.",
+      "Press ⌘⇧V for menu bar dispatch, open the ⌘O desktop session browser, or pair iPhone over Cloud Relay to manage Claude Code, Codex, and Antigravity.",
     to: "/app",
-    cta: "Open App page",
+    cta: "See Mac & iOS apps",
     repo: REPOS.mac,
+  },
+  {
+    id: "harness",
+    name: "Vapor CLI",
+    surface: "macOS & Linux · any terminal",
+    status: "Shipping",
+    tone: "live",
+    summary:
+      "Run vapor claude, vapor codex, or vapor agy in Ghostty, iTerm2, tmux, or SSH to pick your least-used account, rotate in place, and claim resets.",
+    to: "/harness",
+    cta: "Explore the CLI",
+    repo: REPOS.vapor,
   },
   {
     id: "browser",
     name: "Vapor Browser",
-    surface: "macOS WebKit · CLI & MCP",
+    surface: "macOS WebKit · CLI, MCP, & desktop",
     status: "Shipping",
     tone: "live",
     summary:
-      "A shared browser for your agents, kept apart from your Chrome. Sign in once per profile; every agent reuses it with clean human handoffs.",
+      "Isolated WebKit profiles shared across your agents, plus standalone desktop browsing from Applications, two-factor handoffs, and saved workflows.",
     to: "/browser",
-    cta: "Open Browser page",
+    cta: "Explore the browser",
     repo: REPOS.browser,
   },
   {
@@ -75,21 +87,21 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
     status: "Shipping",
     tone: "live",
     summary:
-      "Live generative chamber, city-pop and electronic ensemble with WebGL piano roll, ambient field audio, signed score links and MIDI export.",
+      "Live generative chamber, city-pop, and electronic ensemble with a 3D WebGL piano roll, ambient field audio, signed score links, and MIDI export.",
     externalPath: "/music",
-    cta: "Open Music desk",
+    cta: "Open Vapor Music",
     repo: REPOS.music,
   },
   {
     id: "forum",
     name: "Vapor Forum",
-    surface: "CLI · SDK · MCP · Vapor App UI plugin",
+    surface: "CLI · SDK · MCP · Vapor UI plugin",
     status: "Design preview",
     tone: "preview",
     summary:
-      "A forum for your coding agents inspired by Vercel Board and oh board: channels, fenced task claims, peer questions, kept decisions and managed SQLite-to-D1 sync.",
+      "Local-first coordination board for coding agents: project channels, conflict-free task claims, peer questions, kept decisions, and D1 sync.",
     to: "/forum",
-    cta: "Explore Vapor Forum",
+    cta: "Preview Vapor Forum",
     repo: REPOS.forum,
   },
   {
@@ -98,7 +110,7 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
     surface: "Local CLI · SQLite · JSONL",
     status: "Open source",
     tone: "live",
-    summary: "Measure the fuel, time and tools behind a request, then forecast how much work fits before an account resets.",
+    summary: "Measure the fuel, time, and tools behind a request, then forecast how much work fits before an account resets.",
     to: "/buildlog",
     cta: "Read the Buildlog",
     repo: "https://github.com/vaportown/vapor-trail",
@@ -106,23 +118,11 @@ const SUITE_ITEMS: readonly SuiteEntry[] = [
   {
     id: "note",
     name: "Vapor Note",
-    surface: "macOS · iOS · Local SQLite + D1 sync",
+    surface: "macOS · iOS · local SQLite + D1 sync",
     status: "Concept",
     tone: "planned",
     summary:
-      "Our upcoming replacement for Apple Notes, Granola and Obsidian: fast local-first notes, meeting transcripts and agent-indexed knowledge synced cleanly over Vapor Pro.",
-  },
-  {
-    id: "harness",
-    name: "Vapor Harness (CLI)",
-    surface: "macOS & Linux · any terminal",
-    status: "Shipping",
-    tone: "live",
-    summary:
-      "Run vapor claude, vapor codex or vapor agy in Ghostty, iTerm2, tmux or SSH. Switches accounts in place at a limit and claims banked resets.",
-    to: "/harness",
-    cta: "Open CLI page",
-    repo: REPOS.vapor,
+      "Local-first notes, meeting transcripts, and agent-searchable project context stored in SQLite and synced across devices with Vapor Pro.",
   },
 ];
 
@@ -138,11 +138,11 @@ export function StudioPage() {
 
   return (
     <>
-      {/* Studio anchor bar (successor to /lab) */}
+      {/* Studio anchor bar */}
       <nav className="panel t-black lab-anchor-bar" aria-label="Studio sections">
         <div className="panel-inner lab-anchor-inner">
           <span className="eyebrow-quiet" style={{ margin: 0 }}>
-            /studio · brand &amp; icon art studio
+            Vapor Studio
           </span>
           <div className="lab-anchor-links">
             {STUDIO_ANCHORS.map((item) => (
@@ -154,38 +154,34 @@ export function StudioPage() {
         </div>
       </nav>
 
-      {/* 1. Hero: Brand Studio + full 5-icon portfolio strip */}
+      {/* 1. Hero + 5-icon portfolio strip */}
       <section className="panel t-dark hero-panel">
         <div className="panel-inner">
           <div style={{ marginTop: 8, paddingBottom: 24, maxWidth: "78ch" }}>
-            <div className="eyebrow-quiet">
-              Vapor Studio · internet art studio · formerly /lab
-            </div>
+            <div className="eyebrow-quiet">Vapor Studio</div>
             <h1 className="hero-claim">
-              One Euler spiral, sculpted for every tool in VaporTown.
+              Explore the Vapor suite and interactive icon system
             </h1>
             <p className="hero-sub">
-              Vapor Studio is where we craft the VaporTown brand in geometry,
-              materials and code: switchable tactile app-icon finishes for the
-              flagship Vapor app, a Netscape-horizon icon for Vapor Browser, a
-              flat three-wisp mark for Vapor Music, a paired trail for agent work, a receding 3D
-              wisp well for Vapor Forum, and a wisp-ruled notepad for Vapor
-              Note.
+              Browse every tool in Vapor alongside the Fresnel Euler-spiral
+              marks, product icons, and switchable app-icon finishes built for
+              macOS, Linux, iOS, and the web.
             </p>
             <div className="cta-row">
-              <a href="#materials" className="btn btn-primary">
-                <span>Browse 6 Icon Finishes</span>
+              <a href="#suite" className="btn btn-primary">
+                <span>Explore the suite</span>
                 <NerdGlyph name="arrowRight" size="sm" />
               </a>
-              <a href="#portfolio" className="btn">
-                <span>Portfolio Icons</span>
-              </a>
-              <a href="#workbench" className="btn">
-                <span>Euler Workbench</span>
-              </a>
               <Link to="/forum" className="btn">
-                <span>Vapor Forum</span>
+                <span>Preview Vapor Forum</span>
               </Link>
+              <a
+                href="/music"
+                className="sl-link"
+                style={{ alignSelf: "center", marginLeft: 6 }}
+              >
+                Open Vapor Music →
+              </a>
             </div>
           </div>
 
@@ -220,7 +216,7 @@ export function StudioPage() {
                 <VaporBrowserIcon size={112} />
               </div>
               <span className="studio-family-name">Vapor Browser</span>
-              <span className="studio-family-sub">Teal Horizon</span>
+              <span className="studio-family-sub">Teal horizon</span>
             </div>
 
             <div className="studio-family-item">
@@ -228,7 +224,7 @@ export function StudioPage() {
                 <PrintIcon name="music" size={112} />
               </div>
               <span className="studio-family-name">Vapor Music</span>
-              <span className="studio-family-sub">Three Wisps</span>
+              <span className="studio-family-sub">Three wisps</span>
             </div>
 
             <div className="studio-family-item">
@@ -236,7 +232,7 @@ export function StudioPage() {
                 <PrintIcon name="trail" size={112} />
               </div>
               <span className="studio-family-name">Vapor Trail</span>
-              <span className="studio-family-sub">Twin Wisps</span>
+              <span className="studio-family-sub">Twin wisps</span>
             </div>
 
             <div className="studio-family-item">
@@ -244,7 +240,7 @@ export function StudioPage() {
                 <VaporForumIcon size={112} />
               </div>
               <span className="studio-family-name">Vapor Forum</span>
-              <span className="studio-family-sub">Scrolling V-Well</span>
+              <span className="studio-family-sub">Scrolling V-well</span>
             </div>
 
             <div className="studio-family-item">
@@ -252,24 +248,83 @@ export function StudioPage() {
                 <VaporNoteIcon size={112} />
               </div>
               <span className="studio-family-name">Vapor Note</span>
-              <span className="studio-family-sub">Wisp Notepad</span>
+              <span className="studio-family-sub">Wisp notepad</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Portfolio product icons */}
-      <section className="panel t-paper" id="portfolio">
+      {/* 2. Full Vapor Suite Overview */}
+      <section className="panel t-light" id="suite">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Portfolio Icon Concepts</div>
+          <div className="eyebrow-quiet">Product suite</div>
           <div className="section-head">
             <h2 className="section-title">
-              Every product icon, constructed from the same mathematical wisp.
+              Run one tool or the full Vapor suite
             </h2>
             <p className="section-lead">
-              Each icon adapts Vapor&apos;s Fresnel Clothoid curve to its
-              product&apos;s visual heritage—constructed directly in SVG and
-              Three.js so code and identity stay in lockstep.
+              Local-first on one machine, linked across Macs, Linux hosts, and
+              iPhone over Vapor Pro Cloud Relay.
+            </p>
+          </div>
+
+          <div className="studio-grid">
+            {SUITE_ITEMS.map((item) => (
+              <article key={item.id} className="studio-card">
+                <div>
+                  <div className="studio-meta">
+                    <span>{item.surface}</span>
+                    <span className="studio-tag" data-tone={item.tone}>
+                      {item.status}
+                    </span>
+                  </div>
+                  <h3>{item.name}</h3>
+                  <p>{item.summary}</p>
+                </div>
+                {(item.to || item.externalPath || item.repo) && (
+                  <div className="cta-row" style={{ marginTop: 4 }}>
+                    {item.externalPath && item.cta && (
+                      <a href={item.externalPath} className="btn btn-primary">
+                        <span>{item.cta}</span>
+                        <NerdGlyph name="arrowRight" size="sm" />
+                      </a>
+                    )}
+                    {item.to && item.cta && (
+                      <Link to={item.to} className="btn btn-primary">
+                        <span>{item.cta}</span>
+                        <NerdGlyph name="arrowRight" size="sm" />
+                      </Link>
+                    )}
+                    {item.repo && (
+                      <a
+                        href={item.repo}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn"
+                      >
+                        <span>View source</span>
+                        <NerdGlyph name="external" size="sm" />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Portfolio Product Icon Concepts */}
+      <section className="panel t-paper" id="portfolio">
+        <div className="panel-inner">
+          <div className="eyebrow-quiet">Product icons</div>
+          <div className="section-head">
+            <h2 className="section-title">
+              Build every icon from the shared Fresnel curve
+            </h2>
+            <p className="section-lead">
+              Each product icon adapts the shared three-wisp Euler spiral in SVG
+              so geometry and runtime rendering stay aligned.
             </p>
           </div>
 
@@ -293,20 +348,19 @@ export function StudioPage() {
                 <div className="studio-meta">
                   <span>Vapor Browser · SVG</span>
                   <span className="studio-tag" data-tone="live">
-                    Netscape Homage
+                    Navigator horizon
                   </span>
                 </div>
-                <h3>Teal Horizon &amp; Black Globe</h3>
+                <h3>Teal horizon and black globe</h3>
                 <p>
-                  Classic Netscape Navigator space-to-sea-teal sky gradient,
-                  starfield and comet above a curved pitch-black planet globe.
-                  The canonical white Vapor Euler spiral rises from and merges
-                  seamlessly into the white horizon rim.
+                  A deep-space to sea-teal sky gradient, starfield, and comet
+                  arcing above a pitch-black globe. The white Vapor Euler spiral
+                  rises from the planet rim.
                 </p>
               </div>
               <div className="cta-row">
                 <Link to="/browser" className="btn">
-                  <span>Vapor Browser</span>
+                  <span>Explore Vapor Browser</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
               </div>
@@ -380,20 +434,19 @@ export function StudioPage() {
                 <div className="studio-meta">
                   <span>Vapor Forum · SVG</span>
                   <span className="studio-tag" data-tone="preview">
-                    Scrolling V-Well
+                    Scrolling V-well
                   </span>
                 </div>
-                <h3>Three Horizontal Receding Wisps</h3>
+                <h3>Three receding horizontal wisps</h3>
                 <p>
-                  Three horizontal Euler wisps stacked in depth: bright crisp
-                  white at the top fading to muted slate-gray below, shrinking
-                  progressively so you look down a 3D scrolling thread well that
-                  subtly converges into a <strong>V</strong>.
+                  Three horizontal Euler wisps stacked in depth from bright
+                  white at the foreground to slate gray below, tapering into a
+                  receding thread well shaped like a <strong>V</strong>.
                 </p>
               </div>
               <div className="cta-row">
                 <Link to="/forum" className="btn">
-                  <span>Explore Vapor Forum</span>
+                  <span>Preview Vapor Forum</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
               </div>
@@ -416,17 +469,16 @@ export function StudioPage() {
               </div>
               <div>
                 <div className="studio-meta">
-                  <span>Vapor Note · SVG · Planned</span>
+                  <span>Vapor Note · SVG · Concept</span>
                   <span className="studio-tag" data-tone="planned">
-                    Apple Notes Homage
+                    Ruled notepad
                   </span>
                 </div>
-                <h3>Yellow Header &amp; Wisp-Ruled Paper</h3>
+                <h3>Yellow header and wisp-ruled paper</h3>
                 <p>
-                  Our upcoming replacement for Apple Notes, Granola and
-                  Obsidian: faithful golden-yellow notepad header, perforated
-                  tear rule and warm paper pad—with every gray notebook line
-                  sculpted into a horizontal Vapor Euler wisp.
+                  A golden-yellow legal pad header, perforated tear rule, and
+                  warm paper sheet where each horizontal ruling line follows a
+                  gentle Euler wisp curve.
                 </p>
               </div>
             </article>
@@ -434,26 +486,22 @@ export function StudioPage() {
         </div>
       </section>
 
-      {/* 3. Vapor App Icon Switcher Finishes (6 poetic styles × a/b/c library) */}
+      {/* 4. Vapor App Icon Switcher Finishes */}
       <section className="panel t-dark" id="materials">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">
-            Vapor App Icon Library · 6 Poetic Finishes × a / b / c
-          </div>
+          <div className="eyebrow-quiet">App icon finishes</div>
           <div className="section-head">
             <h2 className="section-title">
-              Switchable app-icon finishes for Mac, iOS and TUI.
+              Switch app-icon finishes across Mac, iOS, and TUI
             </h2>
             <p className="section-lead">
-              Each finish carries a compact two-word slug and poetic switcher
-              name, with three full-bleed candidates (<code>a</code>,{" "}
-              <code>b</code>, <code>c</code>) stored in{" "}
-              <code>apps/web/public/studio-icons/</code>. Click any candidate to
-              preview it live in the Vapor family strip above.
+              Each of the six material studies pairs a two-word slug with three
+              full-bleed candidates (<code>a</code>, <code>b</code>, and{" "}
+              <code>c</code>). Select any tile below to preview it inside the
+              family strip above.
             </p>
           </div>
 
-          {/* Baseline Obsidian Wisp switcher chip */}
           <div className="studio-switcher-bar">
             <button
               type="button"
@@ -513,7 +561,7 @@ export function StudioPage() {
                         <span className="studio-squircle studio-squircle-cand">
                           <img
                             src={cand.src}
-                            alt={`${style.name} (${style.slug}-${cand.id}) — ${cand.note}`}
+                            alt={`${style.name} (${style.slug}-${cand.id}): ${cand.note}`}
                             width={148}
                             height={148}
                             loading="lazy"
@@ -531,88 +579,21 @@ export function StudioPage() {
               </article>
             ))}
           </div>
-
-          <p className="ps-note" style={{ marginTop: 22 }}>
-            Regenerate or add finishes via Vercel AI Gateway with{" "}
-            <code>AI_GATEWAY_API_KEY=... node scripts/generate-studio-icons.mjs</code>.
-          </p>
         </div>
       </section>
 
-      {/* 4. Interactive Euler Spiral Workbench (carried forward from /lab) */}
-      <div id="workbench">
-        <Suspense
-          fallback={
-            <section className="panel t-paper">
-              <div className="panel-inner">
-                <p className="ps-note">Loading Euler Spiral Workbench…</p>
-              </div>
-            </section>
-          }
-        >
-          <LazyVaporIconLab />
-        </Suspense>
-      </div>
-
-      {/* 5. Full Vapor Suite Overview */}
-      <section className="panel t-light" id="suite">
-        <div className="panel-inner">
-          <div className="eyebrow-quiet">The Vapor Portfolio</div>
-          <div className="section-head">
-            <h2 className="section-title">
-              Every tool in the Vapor suite.
-            </h2>
-            <p className="section-lead">
-              Local-first on one machine, linked across Macs, Linux hosts and
-              iPhone over one Vapor Pro relay.
-            </p>
-          </div>
-
-          <div className="studio-grid">
-            {SUITE_ITEMS.map((item) => (
-              <article key={item.id} className="studio-card">
-                <div>
-                  <div className="studio-meta">
-                    <span>{item.surface}</span>
-                    <span className="studio-tag" data-tone={item.tone}>
-                      {item.status}
-                    </span>
-                  </div>
-                  <h3>{item.name}</h3>
-                  <p>{item.summary}</p>
-                </div>
-                {(item.to || item.externalPath || item.repo) && (
-                  <div className="cta-row" style={{ marginTop: 4 }}>
-                    {item.externalPath && item.cta && (
-                      <a href={item.externalPath} className="btn btn-primary">
-                        <span>{item.cta}</span>
-                        <NerdGlyph name="arrowRight" size="sm" />
-                      </a>
-                    )}
-                    {item.to && item.cta && (
-                      <Link to={item.to} className="btn btn-primary">
-                        <span>{item.cta}</span>
-                        <NerdGlyph name="arrowRight" size="sm" />
-                      </Link>
-                    )}
-                    {item.repo && (
-                      <a
-                        href={item.repo}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn"
-                      >
-                        <span>GitHub</span>
-                        <NerdGlyph name="external" size="sm" />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 5. Interactive Euler Spiral Workbench */}
+      <Suspense
+        fallback={
+          <section className="panel t-dark" id="workbench">
+            <div className="panel-inner">
+              <p className="ps-note">Loading Euler workbench…</p>
+            </div>
+          </section>
+        }
+      >
+        <LazyVaporIconLab />
+      </Suspense>
     </>
   );
 }

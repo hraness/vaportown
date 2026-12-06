@@ -12,40 +12,80 @@ const LiveMockupFrame = lazy(() =>
 );
 
 const COMMANDS = [
-  ["vapor claude · vapor codex · vapor agy", "Start an agent on the account with the most room. Claude Code and Codex sessions switch accounts at a limit."],
-  ["vapor", "A full-screen view of every account, its usage and its sessions."],
-  ["vapor pool import", "Find the accounts you are already signed in to."],
-  ["vapor pool add … --config-dir <dir>", "Add another subscription from its own sign-in folder."],
-  ["vapor pool ls · status", "List accounts and their state. Usage and reset times are in the full-screen view."],
-  ["vapor pool hold · unhold", "Keep Vapor off an account, then let it back on."],
-  ["vapor pool claim-reset <account>", "Use a free reset the account has earned."],
-  ["vapor dispatch", "Send a task into a Rex pane, like the menu bar app does. Needs Rex."],
-  ["vapor tasks", "List tasks and their state, including sessions you started by hand."],
-  ["vapor plugin ls · test", "See installed plugins and try one."],
-  ["vapor daemon install · start · stop · status", "Manage the local service on a Mac. On Linux, run vapord --state ~/.config/vapor/pool.json under your own service manager."],
-  ["vapor doctor", "Check the service, Rex, Vapor Browser and your sign-ins. Add --json for scripts."],
+  [
+    "vapor claude · vapor codex · vapor agy",
+    "Launch an agent on your least-used subscription. Claude Code and Codex rotate in place when a limit hits.",
+  ],
+  [
+    "vapor",
+    "Open the full-screen terminal UI showing 5-hour and weekly usage, reset timers, and active sessions.",
+  ],
+  [
+    "vapor pool import",
+    "Discover Claude Code, Codex, and Antigravity accounts already signed in on this machine.",
+  ],
+  [
+    "vapor pool add … --config-dir <dir>",
+    "Register an additional subscription stored in its own CLI configuration folder.",
+  ],
+  [
+    "vapor pool ls · status",
+    "List configured accounts, routing states, and active session counts.",
+  ],
+  [
+    "vapor pool hold · unhold",
+    "Pause routing to an account, then return it to the rotation pool.",
+  ],
+  [
+    "vapor pool claim-reset <account>",
+    "Redeem a banked Codex reset or trigger the Claude reset helper.",
+  ],
+  [
+    "vapor dispatch",
+    "Place a task into a dedicated Rex pane using deterministic rules or plugins.",
+  ],
+  [
+    "vapor tasks · vapor tasks rename <id> <name>",
+    "List dispatched and manual sessions, or rename a session (pass --auto to generate a title from its transcript).",
+  ],
+  [
+    "vapor plugin new · ls · reload · test · eject",
+    "Scaffold a plugin, list active manifests, hot-reload ~/.config/vapor/plugins/, send a test event, or eject builtin:session-namer.",
+  ],
+  [
+    "vapor login · vapor cloud status · vapor logout",
+    "Pair this machine with Vapor Pro Cloud Relay or inspect connected hosts.",
+  ],
+  [
+    "vapor daemon install · start · stop · status",
+    "Manage the macOS LaunchAgent. On Linux, run vapord --state ~/.config/vapor/pool.json under systemd.",
+  ],
+  [
+    "vapor doctor",
+    "Verify vapord, Rex, Vapor Browser, and account sign-ins. Pass --json for automation.",
+  ],
 ] as const;
 
 const SETUPS = [
   {
-    setup: "Any terminal on a Mac",
+    setup: "Any macOS terminal",
     where: "Ghostty, iTerm2, Kitty, Alacritty, VS Code, Terminal",
-    how: "Run vapor claude where you would run claude. Nothing else changes.",
+    how: "Run vapor claude wherever you normally run claude. Keybindings, themes, and shell aliases stay untouched.",
   },
   {
-    setup: "Linux, SSH, tmux",
-    where: "A dev box, a tmux pane, a mosh session",
-    how: "Builds for x86_64 and ARM64. No Mac and no window needed.",
+    setup: "Linux, SSH, and tmux",
+    where: "Remote dev boxes, tmux panes, mosh sessions",
+    how: "Native static binaries for Linux x86_64 and ARM64. Runs headlessly over SSH without a desktop session.",
   },
   {
-    setup: "With Rex",
-    where: "Rex",
-    how: "Everything above, plus vapor dispatch and the menu bar app, which open a pane per task.",
+    setup: "Paired with Rex",
+    where: "Rex terminal",
+    how: "Adds vapor dispatch, tab status badges, and 2×2 pane tiling shared with Vapor for Mac.",
   },
   {
     setup: "Several machines",
-    where: "A laptop and a desktop, or a Mac and a build box",
-    how: "Point the CLI on one machine at the service on another through an SSH tunnel, so both draw on one list of accounts. Each machine still signs in to its own agents.",
+    where: "Laptop, desktop, and Linux build hosts",
+    how: "Link hosts over Vapor Pro Cloud Relay with vapor login, or forward 127.0.0.1:7845 over SSH for a two-host pool.",
   },
 ] as const;
 
@@ -57,18 +97,15 @@ export function HarnessPage() {
         <div className="panel-inner">
           <div className="hero-grid" style={{ marginTop: 8, paddingBottom: "var(--pad-y)" }}>
             <div className="hero-claim-col">
-              <div className="eyebrow-quiet">
-                The vapor CLI · free · macOS and Linux
-              </div>
+              <div className="eyebrow-quiet">Cross-platform CLI</div>
               <h1 className="hero-claim">
-                Type <code>vapor claude</code> instead of <code>claude</code>.
-                Keep your terminal.
+                Run <code>vapor claude</code> in the terminal you already use
               </h1>
               <p className="hero-sub">
-                Vapor starts the agent on whichever of your subscriptions has
-                the most room. When that one hits its 5-hour or weekly limit,
-                the session carries on in the same pane on the next. No Mac
-                app, no special terminal, no account with us.
+                Vapor launches Claude Code, Codex, or Antigravity on your
+                least-used subscription. When a session reaches a 5-hour or
+                weekly quota, it swaps to your next ready account in the same
+                pane.
               </p>
               <div className="cta-row">
                 <Link
@@ -76,22 +113,25 @@ export function HarnessPage() {
                   params={{ slug: "getting-started" }}
                   className="btn btn-primary"
                 >
-                  <span>Get started</span>
+                  <span>Read quickstart</span>
                   <NerdGlyph name="arrowRight" size="sm" />
                 </Link>
                 <Link to="/app" className="btn">
-                  <span>The app</span>
+                  <span>Explore the app</span>
                 </Link>
                 <a
                   href={REPOS.vapor}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn"
+                  className="sl-link"
+                  style={{ alignSelf: "center", marginLeft: 6 }}
                 >
-                  <span>GitHub</span>
-                  <NerdGlyph name="external" size="sm" />
+                  View on GitHub ↗
                 </a>
               </div>
+              <p className="ps-note" style={{ marginTop: 10 }}>
+                Free on macOS (Apple silicon) and Linux (x86_64, ARM64) · FSL-1.1-MIT
+              </p>
             </div>
 
             <div className="hero-term-col">
@@ -106,7 +146,7 @@ export function HarnessPage() {
                         title="macOS and Linux"
                         commands={[
                           INSTALL.cli,
-                          "vapor daemon install   # Linux: vapord --state ~/.config/vapor/pool.json",
+                          '[ "$(uname -s)" = "Darwin" ] && vapor daemon install || (vapord --state ~/.config/vapor/pool.json >/tmp/vapord.log 2>&1 &)',
                           "vapor pool import",
                           "vapor claude   # or vapor codex, vapor agy",
                         ]}
@@ -118,9 +158,9 @@ export function HarnessPage() {
                     label: "Your accounts",
                     content: (
                       <TerminalFrame
-                        title="See them, add one, pause one"
+                        title="Inspect, add, pause, or claim a reset"
                         commands={[
-                          "vapor   # full-screen: usage and resets for every account",
+                          "vapor   # full-screen TUI: usage and resets per account",
                           "vapor pool add --id claude:work --provider claude --label work --config-dir ~/.config/vapor/profiles/claude/work",
                           "vapor pool hold claude:personal --reason \"saving it for tonight\"",
                           "vapor pool claim-reset codex:team",
@@ -133,11 +173,10 @@ export function HarnessPage() {
                     label: "Two machines",
                     content: (
                       <TerminalFrame
-                        title="One list of accounts, through an SSH tunnel"
+                        title="Share one account pool over an SSH tunnel"
                         commands={[
                           "# Replace pool-host with the machine running vapord",
-                          "ssh -N -L 17845:127.0.0.1:7845 user@pool-host",
-                          "# In another terminal on this machine:",
+                          "ssh -fN -L 17845:127.0.0.1:7845 user@pool-host",
                           "export VAPOR_DAEMON_URL=http://127.0.0.1:17845",
                           "vapor pool status",
                         ]}
@@ -154,14 +193,14 @@ export function HarnessPage() {
       {/* 2. What happens at a limit */}
       <section className="panel t-paper" id="limits">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">At a limit</div>
+          <div className="eyebrow-quiet">In-place rotation</div>
           <div className="section-head">
             <h2 className="section-title">
-              What Vapor does when a subscription runs out.
+              How Vapor rotates accounts when a quota runs out
             </h2>
             <p className="section-lead">
-              A replay of the sequence: a Claude Code session hits its 5-hour
-              limit and continues on a second account.
+              When Claude Code or Codex hits a 5-hour or weekly quota, Vapor
+              hands the work to your next subscription without closing the pane.
             </p>
           </div>
 
@@ -186,77 +225,73 @@ export function HarnessPage() {
 
           <div className="cols-4" style={{ marginTop: 28 }}>
             <article className="col-card">
-              <h3>1. It sees the limit</h3>
+              <h3>1. Detect the limit</h3>
               <p>
-                Vapor reads what the agent prints. When Claude Code or Codex
-                says the 5-hour or weekly limit is reached, it acts.
+                Inspects the PTY output stream and catches 5-hour or weekly
+                quota stops printed by Claude Code or Codex.
               </p>
             </article>
             <article className="col-card">
-              <h3>2. It tries a reset</h3>
+              <h3>2. Redeem a reset</h3>
               <p>
-                If a Codex account has a free reset banked, Vapor uses it and
-                the session stays where it is.
+                When a Codex account has a free reset banked, Vapor redeems it
+                first so the active session stays on the same account.
               </p>
             </article>
             <article className="col-card">
-              <h3>3. It picks the next account</h3>
+              <h3>3. Pick the next account</h3>
               <p>
-                Otherwise it chooses the account with the most room left,
-                skipping any you paused. If that agent is spent everywhere, it
-                moves to another agent you have signed in.
+                Selects the ready account with the highest remaining 5h/7d
+                window, or falls back to another signed-in provider if needed.
               </p>
             </article>
             <article className="col-card">
-              <h3>4. It hands over</h3>
+              <h3>4. Hand off context</h3>
               <p>
-                A new session starts in the same pane and reads a handoff file:
-                the last 20 turns, plus a copy of the transcript. A reply that
-                was mid-stream stops at the limit; the next one picks up from
-                there.
+                Confirms the stalled process exited, starts the replacement in
+                the same pane, and passes the last 20 turns plus transcript
+                path.
               </p>
             </article>
           </div>
           <p className="ps-note">
-            Antigravity does not report a limit, so <code>vapor agy</code>{" "}
-            chooses an account at the start and stays on it.
+            Antigravity does not print a machine-readable quota stop, so{" "}
+            <code>vapor agy</code> selects your least-used account at launch and
+            stays on it.
           </p>
 
           <div className="section-head" style={{ marginTop: 44 }}>
-            <h2 className="section-title">And while a session runs.</h2>
+            <h2 className="section-title">
+              Supervise running sessions without stealing control
+            </h2>
             <p className="section-lead">
-              A session started by Vapor is looked after, so it does not sit
-idle on something small. The first two stop the moment you type,
-              and each has a switch.
+              Vapor handles routine startup prompts and transient network drops
+              automatically, and disables auto-actions the moment you type.
             </p>
           </div>
           <div className="cols-3">
             <article className="col-card">
-              <h3>The folder question</h3>
+              <h3>Workspace trust prompt</h3>
               <p>
-                When the agent asks whether to work in the folder you started
-                it in, Vapor says yes. It answers only for that folder (for
-                Codex, its repository) and never approves anything wider. Off
-                with{" "}
-                <code>--no-auto-approve</code>.
+                Approves the startup directory prompt strictly for the folder
+                where you launched the agent (or its git repo in Codex). Disable
+                with <code>--no-auto-approve</code>.
               </p>
             </article>
             <article className="col-card">
-              <h3>A turn that died</h3>
+              <h3>Transient API errors</h3>
               <p>
-                If a turn fails because the API was overloaded or unreachable,
-                Vapor waits, then asks the agent to continue from its last
-                confirmed result. Claude Code and Codex. Off with{" "}
-                <code>--no-auto-continue</code>.
+                When an API turn fails on an overloaded or unreachable endpoint,
+                Vapor waits and prompts Claude Code or Codex to continue.
+                Disable with <code>--no-auto-continue</code>.
               </p>
             </article>
             <article className="col-card">
-              <h3>Waiting on you</h3>
+              <h3>Blocked-session status</h3>
               <p>
-                When the agent needs a permission, an answer or a sign-in, the
-                session is marked as waiting, in any terminal.{" "}
-                <code>vapor tasks</code> shows the state, and the menu bar app
-                lists it first.
+                Marks sessions waiting on a permission, question, or sign-in in
+                any terminal. Run <code>vapor tasks</code> to inspect states or
+                view them in Vapor.app.
               </p>
             </article>
           </div>
@@ -266,12 +301,15 @@ idle on something small. The first two stop the moment you type,
       {/* 3. Commands */}
       <section className="panel t-dark" id="commands">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Commands</div>
+          <div className="eyebrow-quiet">CLI reference</div>
           <div className="section-head">
-            <h2 className="section-title">The whole command line.</h2>
+            <h2 className="section-title">
+              Automate every pool and task action from the shell
+            </h2>
             <p className="section-lead">
-              Everything the menu bar app does is here too, so scripts and
-              agents can drive it.
+              Vapor.app and the <code>vapor</code> CLI drive the same local{" "}
+              <code>vapord</code> HTTP API, so scripts and agents can automate
+              every pool, task, and plugin operation.
             </p>
           </div>
           <div className="sl-cli-layout">
@@ -293,7 +331,7 @@ idle on something small. The first two stop the moment you type,
               <VaporDiagram
                 diagram="vapor"
                 theme="dark"
-                title="How the pieces fit: the CLI, the local service and your agents' own sign-ins"
+                title="How the pieces fit: the CLI, vapord, and each agent's native sign-in"
               />
             </div>
           </div>
@@ -303,12 +341,15 @@ idle on something small. The first two stop the moment you type,
       {/* 4. Where it runs */}
       <section className="panel t-light" id="setups">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Where it runs</div>
+          <div className="eyebrow-quiet">Supported terminals</div>
           <div className="section-head">
-            <h2 className="section-title">It fits the setup you have.</h2>
+            <h2 className="section-title">
+              Run Vapor in the terminal setup you already use
+            </h2>
             <p className="section-lead">
-              Accounts stay signed in through each vendor's own CLI, wherever it
-              keeps its credentials. Stop using Vapor and nothing needs undoing.
+              Each subscription authenticates through its vendor&apos;s own CLI
+              and leaves credentials in their native directory. Uninstalling
+              Vapor requires zero credential cleanup.
             </p>
           </div>
 
@@ -329,39 +370,43 @@ idle on something small. The first two stop the moment you type,
       {/* 5. Extend */}
       <section className="panel t-paper" id="extend">
         <div className="panel-inner">
-          <div className="eyebrow-quiet">Extend it</div>
+          <div className="eyebrow-quiet">Rules and plugins</div>
           <div className="section-head">
             <h2 className="section-title">
-              Rules in a file. Plugins in any language.
+              Route in TOML and hot-reload plugins in any language
             </h2>
             <p className="section-lead">
-              A plugin is a program that reads JSON on stdin. Vapor runs it
-              when something happens.
+              <code>vapord</code> watches <code>~/.config/vapor/plugins/</code>{" "}
+              and reloads manifests within 1 to 2 seconds (or on{" "}
+              <code>vapor plugin reload</code>). Plugins read JSON on stdin and
+              write JSON on stdout.
             </p>
           </div>
           <div className="cols-3">
             <article className="col-card">
-              <h3>Events</h3>
+              <h3>Lifecycle and quota hooks</h3>
               <p>
-                Run a script when an account hits a limit, when a session moves
-                to another account, or when a reset becomes available. Post to
-                Slack, log usage, ring a bell.
+                Subscribe to <code>session_started</code>,{" "}
+                <code>session_ended</code>, <code>limit_hit</code>,{" "}
+                <code>handoff_committed</code>, <code>reset_eligible</code>, and{" "}
+                <code>task_lifecycle</code>. Scaffold with{" "}
+                <code>vapor plugin new &lt;name&gt;</code>.
               </p>
             </article>
             <article className="col-card">
-              <h3>Choosing accounts</h3>
+              <h3>Account and session naming</h3>
               <p>
-                A <code>select_account</code> plugin can prefer one
-                subscription for a project or keep another for the evening,
-                within the accounts that are ready.
+                Use <code>select_account</code> to prefer specific subscriptions
+                per repo, or <code>name_task</code> to title sessions (eject
+                defaults via <code>vapor plugin eject session-namer</code>).
               </p>
             </article>
             <article className="col-card">
-              <h3>Routing tasks</h3>
+              <h3>Programmable dispatch</h3>
               <p>
-                <code>routing.toml</code> sends tasks to a project, window and
-                agent by prompt or folder. A <code>route_dispatch</code> plugin
-                can decide in code.
+                Configure <code>routing.toml</code> to assign repos, Rex
+                windows, and providers by prompt keywords, or compute placement
+                in code with <code>route_dispatch</code>.
               </p>
             </article>
           </div>
@@ -371,17 +416,18 @@ idle on something small. The first two stop the moment you type,
               params={{ slug: "plugins" }}
               className="btn btn-primary"
             >
-              <span>Plugin guide</span>
+              <span>Read plugin guide</span>
               <NerdGlyph name="arrowRight" size="sm" />
             </Link>
             <Link to="/app" className="btn">
-              <span>The app</span>
+              <span>Explore the app</span>
             </Link>
-            <Link to="/studio" className="btn">
-              <span>Vapor Studio</span>
-            </Link>
-            <Link to="/download" className="btn">
-              <span>Download</span>
+            <Link
+              to="/download"
+              className="sl-link"
+              style={{ alignSelf: "center", marginLeft: 6 }}
+            >
+              Download Vapor →
             </Link>
           </div>
         </div>
