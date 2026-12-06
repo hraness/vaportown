@@ -1,113 +1,254 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T02:37:51.756Z",
-  "commitCacheUpdatedAt": "2026-12-05T02:00:27.046Z",
+  "updatedAt": "2026-12-06T00:55:52.341Z",
+  "commitCacheUpdatedAt": "2026-12-06T00:54:58.276Z",
   "minimumTimestampMs": 1796399400000,
+  "maximumTimestampMs": 1796517280000,
   "watermarks": {
+    "371718": {
+      "mtimeMs": 1796482601314.07,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796481785000,
+      "promptCount": 5
+    },
+    "564723": {
+      "mtimeMs": 1796478521778.4346,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796477115000,
+      "promptCount": 2
+    },
     "5413f3": {
       "mtimeMs": 1796430768316.0059,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796430691000,
       "promptCount": 3
     },
     "8172e9": {
       "mtimeMs": 1796428974132.3733,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796428541000,
       "promptCount": 37
     },
     "9672ac": {
       "mtimeMs": 1796406052117.815,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796405582000,
       "promptCount": 12
     },
     "d22e9f": {
       "mtimeMs": 1796430549471.2112,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796430041000,
       "promptCount": 32
     },
     "e6f043": {
       "mtimeMs": 1796430545013.6926,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796430171000,
       "promptCount": 26
     },
     "e78567": {
       "mtimeMs": 1796430796554.2527,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796429109000,
       "promptCount": 8
     },
     "efb899": {
       "mtimeMs": 1796428836650.176,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "antigravity",
       "lastTimestampMs": 1796428384000,
       "promptCount": 5
     },
     "397b50": {
-      "mtimeMs": 1796437988613.4695,
-      "parserVersion": 4,
+      "mtimeMs": 1796448175101.0188,
+      "parserVersion": 5,
       "provider": "antigravity",
-      "lastTimestampMs": 1796437806000,
-      "promptCount": 2
-    },
-    "codex:818c3a6a2ac222e91b19d748": {
-      "mtimeMs": 1796437034802,
-      "parserVersion": 4,
-      "provider": "codex",
-      "lastTimestampMs": 1796435745683,
-      "promptCount": 2
+      "lastTimestampMs": 1796445184000,
+      "promptCount": 7
     },
     "codex:fe633e6f3155c3be305a0f4f": {
       "mtimeMs": 1796432072905.619,
-      "parserVersion": 4,
+      "parserVersion": 5,
       "provider": "codex",
       "lastTimestampMs": 1796432071667,
       "promptCount": 1
     },
     "codex:308684d6c2b877fbfd2ffb99": {
-      "mtimeMs": 1796437975000,
-      "parserVersion": 4,
+      "mtimeMs": 1796438620059.152,
+      "parserVersion": 5,
       "provider": "codex",
       "lastTimestampMs": 1796432395603,
       "promptCount": 1
     },
     "codex:405b646e14587ffbb94e6034": {
-      "mtimeMs": 1796437975000,
-      "parserVersion": 4,
+      "mtimeMs": 1796434239392.9739,
+      "parserVersion": 5,
       "provider": "codex",
       "lastTimestampMs": 1796434038412,
       "promptCount": 1
     },
     "codex:6221dc932f7e83aaeb819c99": {
-      "mtimeMs": 1796437975000,
-      "parserVersion": 4,
+      "mtimeMs": 1796477137180.4465,
+      "parserVersion": 5,
       "provider": "codex",
-      "lastTimestampMs": 1796437930276,
-      "promptCount": 5
+      "lastTimestampMs": 1796477134792,
+      "promptCount": 14
     },
     "codex:df27c2444983621fab977259": {
-      "mtimeMs": 1796437975000,
-      "parserVersion": 4,
+      "mtimeMs": 1796443538362.5444,
+      "parserVersion": 5,
       "provider": "codex",
       "lastTimestampMs": 1796437926421,
       "promptCount": 3
     },
     "codex:fc49e90ed71a192d9fc7033e": {
-      "mtimeMs": 1796437975000,
-      "parserVersion": 4,
+      "mtimeMs": 1796439917673.004,
+      "parserVersion": 5,
       "provider": "codex",
-      "lastTimestampMs": 1796432504746,
+      "lastTimestampMs": 1796439504001,
+      "promptCount": 4
+    },
+    "33d323": {
+      "mtimeMs": 1796478084891.3467,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796477117000,
+      "promptCount": 2
+    },
+    "4f0153": {
+      "mtimeMs": 1796518439947.769,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796514544000,
       "promptCount": 1
+    },
+    "7de07d": {
+      "mtimeMs": 1796479340606.5461,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796477055000,
+      "promptCount": 2
+    },
+    "a62c34": {
+      "mtimeMs": 1796518541575.8936,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796516970000,
+      "promptCount": 1
+    },
+    "claude:0b1a8d03156deef5e8da1a08": {
+      "mtimeMs": 1796480576741.2673,
+      "parserVersion": 5,
+      "provider": "claude",
+      "lastTimestampMs": 1796477894685,
+      "promptCount": 1
+    },
+    "claude:3bdee0cdb058a63850c7fc1a": {
+      "mtimeMs": 1796509857473.7075,
+      "parserVersion": 5,
+      "provider": "claude",
+      "lastTimestampMs": 1796488276736,
+      "promptCount": 2
+    },
+    "claude:58eb367fad14abc11670d9d7": {
+      "mtimeMs": 1796509793746.9353,
+      "parserVersion": 5,
+      "provider": "claude",
+      "lastTimestampMs": 1796488587741,
+      "promptCount": 2
+    },
+    "claude:8b3fef06b76d409ef65725c0": {
+      "mtimeMs": 1796509804193.8115,
+      "parserVersion": 5,
+      "provider": "claude",
+      "lastTimestampMs": 1796479550568,
+      "promptCount": 1
+    },
+    "db5f50": {
+      "mtimeMs": 1796518531321.4097,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796516752000,
+      "promptCount": 1
+    },
+    "2c776c": {
+      "mtimeMs": 1796518124403.5437,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796517209000,
+      "promptCount": 5
+    },
+    "7389f3": {
+      "mtimeMs": 1796518542009.9912,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796512581000,
+      "promptCount": 2
+    },
+    "8e33a8": {
+      "mtimeMs": 1796482756791.727,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796478748000,
+      "promptCount": 1
+    },
+    "bf12f3": {
+      "mtimeMs": 1796516240227.7334,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796514932000,
+      "promptCount": 4
+    },
+    "claude:35362fcd9bd84715220155a5": {
+      "mtimeMs": 1796509835794.2322,
+      "parserVersion": 5,
+      "provider": "claude",
+      "lastTimestampMs": 1796488310979,
+      "promptCount": 2
+    },
+    "claude:52a4f14345454e268410cdbd": {
+      "mtimeMs": 1796510348275.2188,
+      "parserVersion": 5,
+      "provider": "claude",
+      "lastTimestampMs": 1796480899600,
+      "promptCount": 1
+    },
+    "codex:5e4a15a341b7f5c7c765b27a": {
+      "mtimeMs": 1796448371171.8594,
+      "parserVersion": 5,
+      "provider": "codex",
+      "lastTimestampMs": 1796445647588,
+      "promptCount": 13
+    },
+    "codex:818c3a6a2ac222e91b19d748": {
+      "mtimeMs": 1796437034802,
+      "parserVersion": 5,
+      "provider": "codex",
+      "lastTimestampMs": 1796445194684,
+      "promptCount": 6
+    },
+    "ed3179": {
+      "mtimeMs": 1796518540213.7903,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796512654000,
+      "promptCount": 2
+    },
+    "fe1fe1": {
+      "mtimeMs": 1796518536232.5085,
+      "parserVersion": 5,
+      "provider": "antigravity",
+      "lastTimestampMs": 1796516788000,
+      "promptCount": 4
     }
   },
   "events": [
@@ -2274,6 +2415,18 @@
       "turnDurationSec": 1631
     },
     {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796429197174:15067",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T00:06:37.174Z",
+      "timestampMs": 1796429197174,
+      "words": 118,
+      "chars": 649,
+      "provider": "codex",
+      "toolCalls": 17,
+      "observedEndMs": 1796429681737,
+      "turnDurationSec": 484.563
+    },
+    {
       "id": "d22e9f:1796429904000:1024",
       "sessionKey": "d22e9f",
       "timestamp": "2026-12-04T20:18:24-04:00",
@@ -2315,6 +2468,18 @@
           "observedAtMs": 1796430530000
         }
       ]
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796430239889:15234",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T00:23:59.889Z",
+      "timestampMs": 1796430239889,
+      "words": 7,
+      "chars": 37,
+      "provider": "codex",
+      "toolCalls": 182,
+      "observedEndMs": 1796432675548,
+      "turnDurationSec": 2435.659
     },
     {
       "id": "5413f3:1796430691000:208",
@@ -2396,9 +2561,9 @@
       "words": 10,
       "chars": 60,
       "provider": "codex",
-      "toolCalls": 174,
-      "observedEndMs": 1796437974204,
-      "turnDurationSec": 5578.601
+      "toolCalls": 188,
+      "observedEndMs": 1796438620059,
+      "turnDurationSec": 6224.456
     },
     {
       "id": "codex:fc49e90ed71a192d9fc7033e:1796432504746:11",
@@ -2408,9 +2573,33 @@
       "words": 20,
       "chars": 105,
       "provider": "codex",
-      "toolCalls": 166,
-      "observedEndMs": 1796437972166,
-      "turnDurationSec": 5467.42
+      "toolCalls": 192,
+      "observedEndMs": 1796438552160,
+      "turnDurationSec": 6047.414
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796432681655:16840",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T01:04:41.655Z",
+      "timestampMs": 1796432681655,
+      "words": 1,
+      "chars": 4,
+      "provider": "codex",
+      "toolCalls": 38,
+      "observedEndMs": 1796433090285,
+      "turnDurationSec": 408.63
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796433104243:17155",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T01:11:44.243Z",
+      "timestampMs": 1796433104243,
+      "words": 269,
+      "chars": 1573,
+      "provider": "codex",
+      "toolCalls": 193,
+      "observedEndMs": 1796435757634,
+      "turnDurationSec": 2653.391
     },
     {
       "id": "codex:405b646e14587ffbb94e6034:1796434038412:11",
@@ -2451,9 +2640,50 @@
       "words": 74,
       "chars": 434,
       "provider": "codex",
+      "toolCalls": 96,
+      "observedEndMs": 1796439265688,
+      "turnDurationSec": 3520.005,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 67,
+          "observedAtMs": 1796439265672
+        }
+      ]
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796435758733:18737",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T01:55:58.733Z",
+      "timestampMs": 1796435758733,
+      "words": 1,
+      "chars": 4,
+      "provider": "codex",
+      "toolCalls": 43,
+      "observedEndMs": 1796436421251,
+      "turnDurationSec": 662.518
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796436426362:19090",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T02:07:06.362Z",
+      "timestampMs": 1796436426362,
+      "words": 3,
+      "chars": 12,
+      "provider": "codex",
+      "toolCalls": 0
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796436431537:19094",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T02:07:11.537Z",
+      "timestampMs": 1796436431537,
+      "words": 3,
+      "chars": 16,
+      "provider": "codex",
       "toolCalls": 21,
-      "observedEndMs": 1796437029682,
-      "turnDurationSec": 1283.999
+      "observedEndMs": 1796436814101,
+      "turnDurationSec": 382.564
     },
     {
       "id": "397b50:1796436924000:0",
@@ -2465,7 +2695,19 @@
       "provider": "antigravity",
       "toolCalls": 110,
       "observedEndMs": 1796437737000,
-      "turnDurationSec": 813
+      "turnDurationSec": 813,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 21,
+          "observedAtMs": 1796437737000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 21,
+          "observedAtMs": 1796437737000
+        }
+      ]
     },
     {
       "id": "codex:df27c2444983621fab977259:1796437760740:1852",
@@ -2487,9 +2729,16 @@
       "words": 31,
       "chars": 154,
       "provider": "antigravity",
-      "toolCalls": 20,
-      "observedEndMs": 1796437975000,
-      "turnDurationSec": 169
+      "toolCalls": 24,
+      "observedEndMs": 1796438696000,
+      "turnDurationSec": 890,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 22,
+          "observedAtMs": 1796438696000
+        }
+      ]
     },
     {
       "id": "codex:6221dc932f7e83aaeb819c99:1796437812879:1632",
@@ -2523,9 +2772,16 @@
       "words": 33,
       "chars": 179,
       "provider": "codex",
-      "toolCalls": 5,
-      "observedEndMs": 1796437970657,
-      "turnDurationSec": 44.236
+      "toolCalls": 175,
+      "observedEndMs": 1796443538362,
+      "turnDurationSec": 5611.941,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 68,
+          "observedAtMs": 1796443538283
+        }
+      ]
     },
     {
       "id": "codex:6221dc932f7e83aaeb819c99:1796437930276:1747",
@@ -2535,29 +2791,1146 @@
       "words": 15,
       "chars": 78,
       "provider": "codex",
-      "toolCalls": 7,
-      "observedEndMs": 1796437972107,
-      "turnDurationSec": 41.831
+      "toolCalls": 116,
+      "observedEndMs": 1796441985495,
+      "turnDurationSec": 4055.219
+    },
+    {
+      "id": "codex:fc49e90ed71a192d9fc7033e:1796438677128:2194",
+      "sessionKey": "codex:fc49e90ed71a192d9fc7033e",
+      "timestamp": "2026-12-05T02:44:37.128Z",
+      "timestampMs": 1796438677128,
+      "words": 38,
+      "chars": 209,
+      "provider": "codex",
+      "toolCalls": 3,
+      "observedEndMs": 1796438806138,
+      "turnDurationSec": 129.01
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796438694540:19264",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T02:44:54.540Z",
+      "timestampMs": 1796438694540,
+      "words": 1,
+      "chars": 8,
+      "provider": "codex",
+      "toolCalls": 14,
+      "observedEndMs": 1796438962788,
+      "turnDurationSec": 268.248
+    },
+    {
+      "id": "397b50:1796438845000:224",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-04T22:47:25-04:00",
+      "timestampMs": 1796438845000,
+      "words": 97,
+      "chars": 512,
+      "provider": "antigravity",
+      "toolCalls": 38,
+      "observedEndMs": 1796439643000,
+      "turnDurationSec": 798,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 23,
+          "observedAtMs": 1796439643000
+        }
+      ]
+    },
+    {
+      "id": "codex:fc49e90ed71a192d9fc7033e:1796438912268:2244",
+      "sessionKey": "codex:fc49e90ed71a192d9fc7033e",
+      "timestamp": "2026-12-05T02:48:32.268Z",
+      "timestampMs": 1796438912268,
+      "words": 41,
+      "chars": 239,
+      "provider": "codex",
+      "toolCalls": 13,
+      "observedEndMs": 1796439503946,
+      "turnDurationSec": 591.678
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796438962804:19370",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T02:49:22.804Z",
+      "timestampMs": 1796438962804,
+      "words": 1,
+      "chars": 8,
+      "provider": "codex",
+      "toolCalls": 6,
+      "observedEndMs": 1796439070670,
+      "turnDurationSec": 107.866
+    },
+    {
+      "id": "codex:fc49e90ed71a192d9fc7033e:1796439504001:2406",
+      "sessionKey": "codex:fc49e90ed71a192d9fc7033e",
+      "timestamp": "2026-12-05T02:58:24.001Z",
+      "timestampMs": 1796439504001,
+      "words": 8,
+      "chars": 62,
+      "provider": "codex",
+      "toolCalls": 8,
+      "observedEndMs": 1796439917672,
+      "turnDurationSec": 413.671
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796439546260:19431",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T02:59:06.260Z",
+      "timestampMs": 1796439546260,
+      "words": 7,
+      "chars": 38,
+      "provider": "codex",
+      "toolCalls": 3,
+      "observedEndMs": 1796439594970,
+      "turnDurationSec": 48.71
+    },
+    {
+      "id": "codex:818c3a6a2ac222e91b19d748:1796439718761:2073",
+      "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+      "timestamp": "2026-12-05T03:01:58.761Z",
+      "timestampMs": 1796439718761,
+      "words": 89,
+      "chars": 553,
+      "provider": "codex",
+      "toolCalls": 70,
+      "observedEndMs": 1796441850867,
+      "turnDurationSec": 2132.106,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 69,
+          "observedAtMs": 1796441713311
+        }
+      ]
+    },
+    {
+      "id": "397b50:1796439841000:290",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-04T23:04:01-04:00",
+      "timestampMs": 1796439841000,
+      "words": 111,
+      "chars": 654,
+      "provider": "antigravity",
+      "toolCalls": 67,
+      "observedEndMs": 1796441888000,
+      "turnDurationSec": 2047,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 24,
+          "observedAtMs": 1796441888000
+        }
+      ]
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796441991215:3312",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T03:39:51.215Z",
+      "timestampMs": 1796441991215,
+      "words": 11,
+      "chars": 52,
+      "provider": "codex",
+      "toolCalls": 1,
+      "observedEndMs": 1796442014392,
+      "turnDurationSec": 23.177
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796442033283:3325",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T03:40:33.283Z",
+      "timestampMs": 1796442033283,
+      "words": 32,
+      "chars": 165,
+      "provider": "codex",
+      "toolCalls": 12,
+      "observedEndMs": 1796442619226,
+      "turnDurationSec": 585.943
+    },
+    {
+      "id": "codex:818c3a6a2ac222e91b19d748:1796442419291:2893",
+      "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+      "timestamp": "2026-12-05T03:46:59.291Z",
+      "timestampMs": 1796442419291,
+      "words": 110,
+      "chars": 578,
+      "provider": "codex",
+      "toolCalls": 90,
+      "observedEndMs": 1796443447303,
+      "turnDurationSec": 1028.012
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796442445149:19462",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T03:47:25.149Z",
+      "timestampMs": 1796442445149,
+      "words": 125,
+      "chars": 701,
+      "provider": "codex",
+      "toolCalls": 28,
+      "observedEndMs": 1796442949833,
+      "turnDurationSec": 504.684
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796442643286:3477",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T03:50:43.286Z",
+      "timestampMs": 1796442643286,
+      "words": 1,
+      "chars": 207,
+      "provider": "codex",
+      "toolCalls": 10,
+      "observedEndMs": 1796443458350,
+      "turnDurationSec": 815.064
+    },
+    {
+      "id": "397b50:1796442775000:395",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-04T23:52:55-04:00",
+      "timestampMs": 1796442775000,
+      "words": 207,
+      "chars": 1175,
+      "provider": "antigravity",
+      "toolCalls": 66,
+      "observedEndMs": 1796443573000,
+      "turnDurationSec": 798,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 25,
+          "observedAtMs": 1796443573000
+        }
+      ]
+    },
+    {
+      "id": "codex:818c3a6a2ac222e91b19d748:1796443449466:3702",
+      "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+      "timestamp": "2026-12-05T04:04:09.466Z",
+      "timestampMs": 1796443449466,
+      "words": 49,
+      "chars": 285,
+      "provider": "codex",
+      "toolCalls": 109,
+      "observedEndMs": 1796444864925,
+      "turnDurationSec": 1415.459,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 70,
+          "observedAtMs": 1796444864913
+        }
+      ]
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796443470461:3645",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T04:04:30.461Z",
+      "timestampMs": 1796443470461,
+      "words": 1,
+      "chars": 207,
+      "provider": "codex",
+      "toolCalls": 50,
+      "observedEndMs": 1796445081236,
+      "turnDurationSec": 1610.775
+    },
+    {
+      "id": "397b50:1796443826000:496",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-05T00:10:26-04:00",
+      "timestampMs": 1796443826000,
+      "words": 196,
+      "chars": 1046,
+      "provider": "antigravity",
+      "toolCalls": 51,
+      "observedEndMs": 1796445164000,
+      "turnDurationSec": 1338,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 26,
+          "observedAtMs": 1796445164000
+        }
+      ]
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796444467067:20651",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T04:21:07.067Z",
+      "timestampMs": 1796444467067,
+      "words": 1,
+      "chars": 4,
+      "provider": "codex",
+      "toolCalls": 66,
+      "observedEndMs": 1796445647483,
+      "turnDurationSec": 1180.416
+    },
+    {
+      "id": "7de07d:1796444872000:0",
+      "sessionKey": "7de07d",
+      "timestamp": "2026-12-05T00:27:52-04:00",
+      "timestampMs": 1796444872000,
+      "words": 197,
+      "chars": 1137,
+      "provider": "antigravity",
+      "toolCalls": 167,
+      "observedEndMs": 1796448166000,
+      "turnDurationSec": 3294
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796445081239:4200",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T04:31:21.239Z",
+      "timestampMs": 1796445081239,
+      "words": 22,
+      "chars": 116,
+      "provider": "codex",
+      "toolCalls": 29,
+      "observedEndMs": 1796445673975,
+      "turnDurationSec": 592.736
+    },
+    {
+      "id": "397b50:1796445184000:579",
+      "sessionKey": "397b50",
+      "timestamp": "2026-12-05T00:33:04-04:00",
+      "timestampMs": 1796445184000,
+      "words": 214,
+      "chars": 1266,
+      "provider": "antigravity",
+      "toolCalls": 215,
+      "observedEndMs": 1796448146000,
+      "turnDurationSec": 2962,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 43,
+          "observedAtMs": 1796448146000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 27,
+          "observedAtMs": 1796448146000
+        }
+      ]
+    },
+    {
+      "id": "codex:818c3a6a2ac222e91b19d748:1796445194684:4623",
+      "sessionKey": "codex:818c3a6a2ac222e91b19d748",
+      "timestamp": "2026-12-05T04:33:14.684Z",
+      "timestampMs": 1796445194684,
+      "words": 78,
+      "chars": 432,
+      "provider": "codex",
+      "toolCalls": 109,
+      "observedEndMs": 1796446571749,
+      "turnDurationSec": 1377.065,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 72,
+          "observedAtMs": 1796446571739
+        }
+      ]
+    },
+    {
+      "id": "codex:5e4a15a341b7f5c7c765b27a:1796445647588:21263",
+      "sessionKey": "codex:5e4a15a341b7f5c7c765b27a",
+      "timestamp": "2026-12-05T04:40:47.588Z",
+      "timestampMs": 1796445647588,
+      "words": 42,
+      "chars": 231,
+      "provider": "codex",
+      "toolCalls": 167,
+      "observedEndMs": 1796448371170,
+      "turnDurationSec": 2723.582
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796445682474:4492",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T04:41:22.474Z",
+      "timestampMs": 1796445682474,
+      "words": 1,
+      "chars": 101,
+      "provider": "codex",
+      "toolCalls": 19,
+      "observedEndMs": 1796446173694,
+      "turnDurationSec": 491.22
+    },
+    {
+      "id": "371718:1796446177000:0",
+      "sessionKey": "371718",
+      "timestamp": "2026-12-05T00:49:37-04:00",
+      "timestampMs": 1796446177000,
+      "words": 29,
+      "chars": 151,
+      "provider": "antigravity",
+      "toolCalls": 142,
+      "observedEndMs": 1796448172000,
+      "turnDurationSec": 1995
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796446183862:4683",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T04:49:43.862Z",
+      "timestampMs": 1796446183862,
+      "words": 3,
+      "chars": 22,
+      "provider": "codex",
+      "toolCalls": 0,
+      "observedEndMs": 1796446183864,
+      "turnDurationSec": 0.002
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796446186700:4689",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T04:49:46.700Z",
+      "timestampMs": 1796446186700,
+      "words": 3,
+      "chars": 14,
+      "provider": "codex",
+      "toolCalls": 54,
+      "observedEndMs": 1796448372562,
+      "turnDurationSec": 2185.862
+    },
+    {
+      "id": "564723:1796447290000:0",
+      "sessionKey": "564723",
+      "timestamp": "2026-12-05T01:08:10-04:00",
+      "timestampMs": 1796447290000,
+      "words": 50,
+      "chars": 315,
+      "provider": "antigravity",
+      "toolCalls": 85,
+      "observedEndMs": 1796448199000,
+      "turnDurationSec": 909
+    },
+    {
+      "id": "33d323:1796447395000:0",
+      "sessionKey": "33d323",
+      "timestamp": "2026-12-05T01:09:55-04:00",
+      "timestampMs": 1796447395000,
+      "words": 38,
+      "chars": 228,
+      "provider": "antigravity",
+      "toolCalls": 68,
+      "observedEndMs": 1796448168000,
+      "turnDurationSec": 773
+    },
+    {
+      "id": "7de07d:1796477055000:280",
+      "sessionKey": "7de07d",
+      "timestamp": "2026-12-05T09:24:15-04:00",
+      "timestampMs": 1796477055000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 145,
+      "observedEndMs": 1796479319000,
+      "turnDurationSec": 2264,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 78,
+          "observedAtMs": 1796479319000
+        }
+      ]
+    },
+    {
+      "id": "564723:1796477115000:143",
+      "sessionKey": "564723",
+      "timestamp": "2026-12-05T09:25:15-04:00",
+      "timestampMs": 1796477115000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 71,
+      "observedEndMs": 1796478501000,
+      "turnDurationSec": 1386,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 74,
+          "observedAtMs": 1796478501000
+        }
+      ]
+    },
+    {
+      "id": "33d323:1796477117000:121",
+      "sessionKey": "33d323",
+      "timestamp": "2026-12-05T09:25:17-04:00",
+      "timestampMs": 1796477117000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 35,
+      "observedEndMs": 1796478073000,
+      "turnDurationSec": 956,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 73,
+          "observedAtMs": 1796478073000
+        }
+      ]
+    },
+    {
+      "id": "371718:1796477130000:237",
+      "sessionKey": "371718",
+      "timestamp": "2026-12-05T09:25:30-04:00",
+      "timestampMs": 1796477130000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 88,
+      "observedEndMs": 1796479357000,
+      "turnDurationSec": 2227,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 75,
+          "observedAtMs": 1796478467000
+        },
+        {
+          "repo": "vaportown",
+          "number": 77,
+          "observedAtMs": 1796479056000
+        }
+      ]
+    },
+    {
+      "id": "codex:6221dc932f7e83aaeb819c99:1796477134792:5401",
+      "sessionKey": "codex:6221dc932f7e83aaeb819c99",
+      "timestamp": "2026-12-05T13:25:34.792Z",
+      "timestampMs": 1796477134792,
+      "words": 1,
+      "chars": 8,
+      "provider": "codex",
+      "toolCalls": 0,
+      "observedEndMs": 1796477137180,
+      "turnDurationSec": 2.388
+    },
+    {
+      "id": "claude:0b1a8d03156deef5e8da1a08:1796477894685:11",
+      "sessionKey": "claude:0b1a8d03156deef5e8da1a08",
+      "timestamp": "2026-12-05T13:38:14.685Z",
+      "timestampMs": 1796477894685,
+      "words": 54,
+      "chars": 255,
+      "provider": "claude",
+      "toolCalls": 46,
+      "observedEndMs": 1796479823548,
+      "turnDurationSec": 1928.863
+    },
+    {
+      "id": "claude:3bdee0cdb058a63850c7fc1a:1796478677484:6",
+      "sessionKey": "claude:3bdee0cdb058a63850c7fc1a",
+      "timestamp": "2026-12-05T13:51:17.484Z",
+      "timestampMs": 1796478677484,
+      "words": 472,
+      "chars": 2517,
+      "provider": "claude",
+      "toolCalls": 481,
+      "observedEndMs": 1796486888204,
+      "turnDurationSec": 8210.72,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 45,
+          "observedAtMs": 1796484677304
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 29,
+          "observedAtMs": 1796486630071
+        }
+      ]
+    },
+    {
+      "id": "8e33a8:1796478748000:0",
+      "sessionKey": "8e33a8",
+      "timestamp": "2026-12-05T09:52:28-04:00",
+      "timestampMs": 1796478748000,
+      "words": 61,
+      "chars": 367,
+      "provider": "antigravity",
+      "toolCalls": 247,
+      "observedEndMs": 1796482228000,
+      "turnDurationSec": 3480,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 25,
+          "observedAtMs": 1796481914000
+        }
+      ]
+    },
+    {
+      "id": "claude:8b3fef06b76d409ef65725c0:1796479550568:11",
+      "sessionKey": "claude:8b3fef06b76d409ef65725c0",
+      "timestamp": "2026-12-05T14:05:50.568Z",
+      "timestampMs": 1796479550568,
+      "words": 601,
+      "chars": 3385,
+      "provider": "claude",
+      "toolCalls": 450,
+      "observedEndMs": 1796509556985,
+      "turnDurationSec": 30006.417
+    },
+    {
+      "id": "371718:1796479656000:403",
+      "sessionKey": "371718",
+      "timestamp": "2026-12-05T10:07:36-04:00",
+      "timestampMs": 1796479656000,
+      "words": 78,
+      "chars": 403,
+      "provider": "antigravity",
+      "toolCalls": 17,
+      "observedEndMs": 1796479817000,
+      "turnDurationSec": 161
+    },
+    {
+      "id": "371718:1796480174000:428",
+      "sessionKey": "371718",
+      "timestamp": "2026-12-05T10:16:14-04:00",
+      "timestampMs": 1796480174000,
+      "words": 16,
+      "chars": 83,
+      "provider": "antigravity",
+      "toolCalls": 88,
+      "observedEndMs": 1796481583000,
+      "turnDurationSec": 1409
+    },
+    {
+      "id": "claude:58eb367fad14abc11670d9d7:1796480483194:11",
+      "sessionKey": "claude:58eb367fad14abc11670d9d7",
+      "timestamp": "2026-12-05T14:21:23.194Z",
+      "timestampMs": 1796480483194,
+      "words": 395,
+      "chars": 2227,
+      "provider": "claude",
+      "toolCalls": 337,
+      "observedEndMs": 1796488355413,
+      "turnDurationSec": 7872.219,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 81,
+          "observedAtMs": 1796488355413
+        }
+      ]
+    },
+    {
+      "id": "claude:52a4f14345454e268410cdbd:1796480899600:6",
+      "sessionKey": "claude:52a4f14345454e268410cdbd",
+      "timestamp": "2026-12-05T14:28:19.600Z",
+      "timestampMs": 1796480899600,
+      "words": 350,
+      "chars": 2041,
+      "provider": "claude",
+      "toolCalls": 566,
+      "observedEndMs": 1796490055700,
+      "turnDurationSec": 9156.1,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 46,
+          "observedAtMs": 1796487591394
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 29,
+          "observedAtMs": 1796487591394
+        },
+        {
+          "repo": "vapor-diagrams",
+          "number": 11,
+          "observedAtMs": 1796488110305
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 30,
+          "observedAtMs": 1796487591394
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 32,
+          "observedAtMs": 1796487591394
+        },
+        {
+          "repo": "vaportown",
+          "number": 80,
+          "observedAtMs": 1796487591394
+        }
+      ]
+    },
+    {
+      "id": "371718:1796481785000:572",
+      "sessionKey": "371718",
+      "timestamp": "2026-12-05T10:43:05-04:00",
+      "timestampMs": 1796481785000,
+      "words": 19,
+      "chars": 87,
+      "provider": "antigravity",
+      "toolCalls": 56,
+      "observedEndMs": 1796482504000,
+      "turnDurationSec": 719
+    },
+    {
+      "id": "claude:35362fcd9bd84715220155a5:1796482791841:5",
+      "sessionKey": "claude:35362fcd9bd84715220155a5",
+      "timestamp": "2026-12-05T14:59:51.841Z",
+      "timestampMs": 1796482791841,
+      "words": 15,
+      "chars": 95,
+      "provider": "claude",
+      "toolCalls": 121,
+      "observedEndMs": 1796485898960,
+      "turnDurationSec": 3107.119,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 27,
+          "observedAtMs": 1796484872972
+        },
+        {
+          "repo": "vapor-browser",
+          "number": 28,
+          "observedAtMs": 1796483307722
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 20,
+          "observedAtMs": 1796484581597
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 31,
+          "observedAtMs": 1796485898960
+        }
+      ]
+    },
+    {
+      "id": "claude:3bdee0cdb058a63850c7fc1a:1796488276736:5911",
+      "sessionKey": "claude:3bdee0cdb058a63850c7fc1a",
+      "timestamp": "2026-12-05T16:31:16.736Z",
+      "timestampMs": 1796488276736,
+      "words": 289,
+      "chars": 1577,
+      "provider": "claude",
+      "toolCalls": 197,
+      "observedEndMs": 1796509561852,
+      "turnDurationSec": 21285.116
+    },
+    {
+      "id": "claude:35362fcd9bd84715220155a5:1796488310979:1172",
+      "sessionKey": "claude:35362fcd9bd84715220155a5",
+      "timestamp": "2026-12-05T16:31:50.979Z",
+      "timestampMs": 1796488310979,
+      "words": 17,
+      "chars": 100,
+      "provider": "claude",
+      "toolCalls": 205,
+      "observedEndMs": 1796509562565,
+      "turnDurationSec": 21251.586,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 34,
+          "observedAtMs": 1796491888452
+        }
+      ]
+    },
+    {
+      "id": "claude:58eb367fad14abc11670d9d7:1796488587741:3258",
+      "sessionKey": "claude:58eb367fad14abc11670d9d7",
+      "timestamp": "2026-12-05T16:36:27.741Z",
+      "timestampMs": 1796488587741,
+      "words": 91,
+      "chars": 490,
+      "provider": "claude",
+      "toolCalls": 139,
+      "observedEndMs": 1796509560431,
+      "turnDurationSec": 20972.69
+    },
+    {
+      "id": "fe1fe1:1796509710000:0",
+      "sessionKey": "fe1fe1",
+      "timestamp": "2026-12-05T18:28:30-04:00",
+      "timestampMs": 1796509710000,
+      "words": 15,
+      "chars": 95,
+      "provider": "antigravity",
+      "toolCalls": 79,
+      "observedEndMs": 1796511524000,
+      "turnDurationSec": 1814
+    },
+    {
+      "id": "2c776c:1796509728000:0",
+      "sessionKey": "2c776c",
+      "timestamp": "2026-12-05T18:28:48-04:00",
+      "timestampMs": 1796509728000,
+      "words": 15,
+      "chars": 99,
+      "provider": "antigravity",
+      "toolCalls": 115,
+      "observedEndMs": 1796511439000,
+      "turnDurationSec": 1711
+    },
+    {
+      "id": "7389f3:1796509767000:0",
+      "sessionKey": "7389f3",
+      "timestamp": "2026-12-05T18:29:27-04:00",
+      "timestampMs": 1796509767000,
+      "words": 15,
+      "chars": 97,
+      "provider": "antigravity",
+      "toolCalls": 114,
+      "observedEndMs": 1796511725000,
+      "turnDurationSec": 1958
+    },
+    {
+      "id": "ed3179:1796509793000:0",
+      "sessionKey": "ed3179",
+      "timestamp": "2026-12-05T18:29:53-04:00",
+      "timestampMs": 1796509793000,
+      "words": 15,
+      "chars": 97,
+      "provider": "antigravity",
+      "toolCalls": 168,
+      "observedEndMs": 1796511578000,
+      "turnDurationSec": 1785
+    },
+    {
+      "id": "bf12f3:1796510471000:0",
+      "sessionKey": "bf12f3",
+      "timestamp": "2026-12-05T18:41:11-04:00",
+      "timestampMs": 1796510471000,
+      "words": 4,
+      "chars": 24,
+      "provider": "antigravity",
+      "toolCalls": 131,
+      "observedEndMs": 1796511354000,
+      "turnDurationSec": 883,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-mac",
+          "number": 36,
+          "observedAtMs": 1796511354000
+        },
+        {
+          "repo": "vaportown",
+          "number": 84,
+          "observedAtMs": 1796511354000
+        }
+      ]
+    },
+    {
+      "id": "bf12f3:1796511363000:216",
+      "sessionKey": "bf12f3",
+      "timestamp": "2026-12-05T18:56:03-04:00",
+      "timestampMs": 1796511363000,
+      "words": 284,
+      "chars": 1577,
+      "provider": "antigravity",
+      "toolCalls": 23,
+      "observedEndMs": 1796511563000,
+      "turnDurationSec": 200,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 84,
+          "observedAtMs": 1796511563000
+        }
+      ]
+    },
+    {
+      "id": "fe1fe1:1796512529000:123",
+      "sessionKey": "fe1fe1",
+      "timestamp": "2026-12-05T19:15:29-04:00",
+      "timestampMs": 1796512529000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 172,
+      "observedEndMs": 1796516033000,
+      "turnDurationSec": 3504,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 82,
+          "observedAtMs": 1796516033000
+        },
+        {
+          "repo": "vaportown",
+          "number": 83,
+          "observedAtMs": 1796516033000
+        },
+        {
+          "repo": "vaportown",
+          "number": 88,
+          "observedAtMs": 1796516033000
+        },
+        {
+          "repo": "vaportown",
+          "number": 89,
+          "observedAtMs": 1796516033000
+        }
+      ]
+    },
+    {
+      "id": "7389f3:1796512581000:185",
+      "sessionKey": "7389f3",
+      "timestamp": "2026-12-05T19:16:21-04:00",
+      "timestampMs": 1796512581000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 223,
+      "observedEndMs": 1796517279000,
+      "turnDurationSec": 4698,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-browser",
+          "number": 30,
+          "observedAtMs": 1796514267000
+        }
+      ]
+    },
+    {
+      "id": "2c776c:1796512614000:193",
+      "sessionKey": "2c776c",
+      "timestamp": "2026-12-05T19:16:54-04:00",
+      "timestampMs": 1796512614000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 178,
+      "observedEndMs": 1796515860000,
+      "turnDurationSec": 3246,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-music",
+          "number": 5,
+          "observedAtMs": 1796515860000
+        },
+        {
+          "repo": "vaportown",
+          "number": 85,
+          "observedAtMs": 1796515860000
+        },
+        {
+          "repo": "vaportown",
+          "number": 89,
+          "observedAtMs": 1796515860000
+        }
+      ]
+    },
+    {
+      "id": "ed3179:1796512654000:263",
+      "sessionKey": "ed3179",
+      "timestamp": "2026-12-05T19:17:34-04:00",
+      "timestampMs": 1796512654000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 248,
+      "observedEndMs": 1796516863000,
+      "turnDurationSec": 4209,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor",
+          "number": 47,
+          "observedAtMs": 1796513903000
+        },
+        {
+          "repo": "vaportown",
+          "number": 91,
+          "observedAtMs": 1796516663000
+        }
+      ]
+    },
+    {
+      "id": "bf12f3:1796512677000:256",
+      "sessionKey": "bf12f3",
+      "timestamp": "2026-12-05T19:17:57-04:00",
+      "timestampMs": 1796512677000,
+      "words": 1,
+      "chars": 8,
+      "provider": "antigravity",
+      "toolCalls": 162,
+      "observedEndMs": 1796514856000,
+      "turnDurationSec": 2179,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-forum",
+          "number": 1,
+          "observedAtMs": 1796514856000
+        },
+        {
+          "repo": "vapor-mac",
+          "number": 36,
+          "observedAtMs": 1796514856000
+        },
+        {
+          "repo": "vaportown",
+          "number": 84,
+          "observedAtMs": 1796514856000
+        },
+        {
+          "repo": "vaportown",
+          "number": 86,
+          "observedAtMs": 1796514856000
+        }
+      ]
+    },
+    {
+      "id": "4f0153:1796514544000:0",
+      "sessionKey": "4f0153",
+      "timestamp": "2026-12-05T19:49:04-04:00",
+      "timestampMs": 1796514544000,
+      "words": 43,
+      "chars": 241,
+      "provider": "antigravity",
+      "toolCalls": 104,
+      "observedEndMs": 1796516698000,
+      "turnDurationSec": 2154,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 87,
+          "observedAtMs": 1796516698000
+        }
+      ]
+    },
+    {
+      "id": "bf12f3:1796514932000:530",
+      "sessionKey": "bf12f3",
+      "timestamp": "2026-12-05T19:55:32-04:00",
+      "timestampMs": 1796514932000,
+      "words": 414,
+      "chars": 2414,
+      "provider": "antigravity",
+      "toolCalls": 85,
+      "observedEndMs": 1796516227000,
+      "turnDurationSec": 1295,
+      "reportedPullRequests": [
+        {
+          "repo": "vaportown",
+          "number": 90,
+          "observedAtMs": 1796516227000
+        }
+      ]
+    },
+    {
+      "id": "2c776c:1796515915000:520",
+      "sessionKey": "2c776c",
+      "timestamp": "2026-12-05T20:11:55-04:00",
+      "timestampMs": 1796515915000,
+      "words": 11,
+      "chars": 54,
+      "provider": "antigravity",
+      "toolCalls": 21,
+      "observedEndMs": 1796516523000,
+      "turnDurationSec": 608,
+      "reportedPullRequests": [
+        {
+          "repo": "vapor-music",
+          "number": 7,
+          "observedAtMs": 1796516462000
+        }
+      ]
+    },
+    {
+      "id": "fe1fe1:1796516384000:411",
+      "sessionKey": "fe1fe1",
+      "timestamp": "2026-12-05T20:19:44-04:00",
+      "timestampMs": 1796516384000,
+      "words": 74,
+      "chars": 375,
+      "provider": "antigravity",
+      "toolCalls": 52,
+      "observedEndMs": 1796516783000,
+      "turnDurationSec": 399
+    },
+    {
+      "id": "db5f50:1796516752000:0",
+      "sessionKey": "db5f50",
+      "timestamp": "2026-12-05T20:25:52-04:00",
+      "timestampMs": 1796516752000,
+      "words": 662,
+      "chars": 3697,
+      "provider": "antigravity",
+      "toolCalls": 27,
+      "observedEndMs": 1796517228000,
+      "turnDurationSec": 476
+    },
+    {
+      "id": "fe1fe1:1796516788000:484",
+      "sessionKey": "fe1fe1",
+      "timestamp": "2026-12-05T20:26:28-04:00",
+      "timestampMs": 1796516788000,
+      "words": 92,
+      "chars": 534,
+      "provider": "antigravity",
+      "toolCalls": 44,
+      "observedEndMs": 1796517276000,
+      "turnDurationSec": 488
+    },
+    {
+      "id": "2c776c:1796516811000:563",
+      "sessionKey": "2c776c",
+      "timestamp": "2026-12-05T20:26:51-04:00",
+      "timestampMs": 1796516811000,
+      "words": 42,
+      "chars": 254,
+      "provider": "antigravity",
+      "toolCalls": 26,
+      "observedEndMs": 1796517198000,
+      "turnDurationSec": 387
+    },
+    {
+      "id": "a62c34:1796516970000:0",
+      "sessionKey": "a62c34",
+      "timestamp": "2026-12-05T20:29:30-04:00",
+      "timestampMs": 1796516970000,
+      "words": 150,
+      "chars": 901,
+      "provider": "antigravity",
+      "toolCalls": 53,
+      "observedEndMs": 1796517223000,
+      "turnDurationSec": 253
+    },
+    {
+      "id": "2c776c:1796517209000:613",
+      "sessionKey": "2c776c",
+      "timestamp": "2026-12-05T20:33:29-04:00",
+      "timestampMs": 1796517209000,
+      "words": 33,
+      "chars": 172,
+      "provider": "antigravity",
+      "toolCalls": 5,
+      "observedEndMs": 1796517238000,
+      "turnDurationSec": 29
     }
   ],
   "sources": [
     {
       "provider": "antigravity",
       "status": "recorded",
-      "promptCount": 125,
-      "sessionCount": 8
+      "promptCount": 162,
+      "sessionCount": 21
     },
     {
       "provider": "codex",
       "status": "recorded",
-      "promptCount": 14,
-      "sessionCount": 7
+      "promptCount": 43,
+      "sessionCount": 8
     },
     {
       "provider": "claude",
-      "status": "ready",
-      "promptCount": 0,
-      "sessionCount": 0
+      "status": "recorded",
+      "promptCount": 9,
+      "sessionCount": 6
     }
   ]
 }

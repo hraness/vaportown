@@ -44,7 +44,7 @@ export function BuildlogPage() {
   }, []);
   if (capture) return <BuildlogEssay dataset={capture} />;
   return <article className="panel t-paper be-essay"><div className="be-shell be-cover be-capture-state">
-    <div className="be-kicker">VAPOR / A BUILD IN PUBLIC</div><h1>A day building Vapor</h1>
+    <div className="be-kicker">VAPOR / A BUILD IN PUBLIC</div><h1>Building Vapor</h1>
     {failed ? <div role="alert"><p>The recorded capture could not be opened.</p><button type="button" onClick={() => {
       setFailed(false); loadCapture(true).then(setCapture).catch(() => setFailed(true));
     }}>Try the capture again</button><a href="/buildlog.md">Read the Markdown edition</a></div> : <p role="status">Opening the recorded capture…</p>}
@@ -93,9 +93,9 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
   }
   return <article className="panel t-paper be-essay">
     <header className="be-cover be-shell">
-      <div className="be-kicker be-masthead"><VaporPlume /> VAPOR / A BUILD IN PUBLIC <span>{localDate(DATA.stats.spanStartMs, offset)} · {timezone}</span></div>
-      <div className="be-atlas-cover"><h1>A day building Vapor</h1>
-        <p>One person directed the agents that built Vapor’s terminal router, browser, and Mac app. Their prompts and commits show how the suite took shape.</p></div>
+      <div className="be-kicker be-masthead"><VaporPlume /> VAPOR / A BUILD IN PUBLIC <span>{localDate(DATA.stats.spanStartMs, offset) === localDate(DATA.stats.spanEndMs, offset) ? localDate(DATA.stats.spanStartMs, offset) : `${localDate(DATA.stats.spanStartMs, offset)} → ${localDate(DATA.stats.spanEndMs, offset)}`} · {timezone}</span></div>
+      <div className="be-atlas-cover"><h1>{DATA.meta.title}</h1>
+        <p>One person directed the agents that built Vapor’s terminal router, browser, Mac and iOS apps, music engine, and web habitat. Their prompts and commits show how the suite took shape.</p></div>
       <EssayAtlas dataset={DATA} offset={offset} onInspect={inspectChapter} />
       <dl className="be-topline" aria-label="The scale of the captured build">
         <div data-metric="commit-span"><dt>Recorded commit span</dt><dd>{duration(DATA.stats.spanMinutes)}</dd><small>{clock(DATA.stats.spanStartMs, offset)}–{clock(DATA.stats.spanEndMs, offset)}</small></div>
@@ -162,14 +162,14 @@ function BuildlogEssay({ dataset: DATA }: { dataset: BuildlogDataset }) {
           return <tr key={source.provider} data-provider={source.provider}><th scope="row">{PROVIDERS[source.provider].label}</th><td>{tokenNumber(usage?.inputTokens ?? null)}</td><td>{tokenNumber(usage?.cachedInputTokens ?? null)}</td><td>{tokenNumber(usage?.outputTokens ?? null)}</td><td>{usage?.coveredPrompts ?? 0}/{source.prompts}</td></tr>;
         })}</tbody></table></div>
         {workers.length > 0 && <div className="be-token-table-wrap"><table className="be-token-table be-worker-table"><caption>Workers linked to captured conversations</caption><thead><tr><th scope="col">Source</th><th scope="col">Input incl. cache</th><th scope="col">Cached input</th><th scope="col">Reported output</th><th scope="col">Workers measured / found</th></tr></thead><tbody>{workers.map(row => <tr data-provider={row.provider} key={row.provider}><th scope="row">{PROVIDERS[row.provider].label}</th><td>{tokenNumber(row.inputTokens)}</td><td>{tokenNumber(row.cachedInputTokens)}</td><td>{tokenNumber(row.outputTokens)}</td><td>{row.coveredSessions}/{row.discoveredSessions}</td></tr>)}</tbody></table></div>}
-        <p className="be-caption">Antigravity separates fresh input from cache reads. Codex includes cache reads in input and reasoning in output. The total counts each category once. A dash marks missing evidence.</p>
+        <p className="be-caption">Antigravity and Claude separate fresh input from cache reads (with Claude cache writes included once in input). Codex includes cache reads in input and reasoning in output. The total counts each category once. A dash marks missing evidence.</p>
       </details>
       <p className="be-caption be-coverage-line">Of {coverage.verifiedPullRequests} verified merged PRs, {coverage.deliveries.length} link to one captured turn, {coverage.ambiguousPullRequests} have competing links and {coverage.unlinkedPullRequests} have no qualifying link.</p>
       <details className="be-methods" id="methodology"><summary>Sources, coverage, and measurement notes</summary><div className="be-source-table-wrap"><table className="be-source-table"><caption>Provider coverage in this snapshot</caption><thead><tr><th scope="col">Source</th><th scope="col">Prompts</th><th scope="col">Sessions</th><th scope="col">Linked prompts</th><th scope="col">Merge median</th></tr></thead><tbody>{analysis.providers.map(source => <tr key={source.provider} data-provider={source.provider}><th scope="row">{PROVIDERS[source.provider].label}<small>{source.prompts ? "Captured" : "Prepared · no captured prompts"}</small></th><td>{source.prompts}</td><td>{source.sessions}</td><td>{source.linkedPrompts}</td><td>{duration(source.latencyMinutes.median)}</td></tr>)}</tbody></table></div><div className="be-method-grid">
         <div><h3>Delivery has two witnesses.</h3><p>GitHub supplies the merge time and indexed merge commit; an assistant report names the same PR inside a captured turn. Multiple qualifying turns make a PR ambiguous. This links a reported return to a turn, including work begun earlier.</p></div>
         <div><h3>The clocks include waiting.</h3><p>The commit span runs from first to last indexed commit. Conversation spans also include gaps and CI waits. A turn runs from a human request to its last observed event before the next request; an unfinished turn gives a lower bound.</p></div>
         <div><h3>Volume needs its population.</h3><p>Latency is per linked PR; changed lines sum linked PR diffs once per prompt. Source, generated, vendored, and lockfile text all count. Prompt words exclude copied history, instructions, tools, and delegated agents. Provider tool-call batching differs. Quantiles interpolate linearly.</p></div>
-        <div><h3>The strategy is editorial.</h3><p>Quotes are curated excerpts; the patterns are a reading of those conversations. Raw transcripts and local paths stay private. Anonymous timing, counts, provider usage, and public receipts form the static capture. Claude is prepared for its first captured activity.</p></div>
+        <div><h3>The strategy is editorial.</h3><p>Quotes are curated excerpts; the patterns are a reading of those conversations. Raw transcripts and local paths stay private. Anonymous timing, counts, provider usage, and public receipts form the static capture across Antigravity, Codex, and Claude.</p></div>
       </div></details>
       <footer className="be-colophon"><span>Edited {localDate(Date.parse(DATA.meta.updatedAt), offset)} {clock(Date.parse(DATA.meta.updatedAt), offset)} · {timezone}</span><div><a href="/buildlog.json">Data JSON</a><a href="/buildlog.md">Markdown edition</a><a href="https://github.com/vaportown/vaportown/blob/main/buildlog/EDITORIAL.md" target="_blank" rel="noreferrer">Editorial method ↗</a></div></footer>
     </section>

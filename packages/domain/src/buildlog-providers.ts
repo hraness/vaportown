@@ -53,7 +53,7 @@ function humanText(content: unknown): string | null {
   }
   chunks.push(input.slice(cursor));
   const text = chunks.join("").replace(/\[Image #[0-9]{1,6}\]/g, "").trim();
-  if (!text || /^(?:# AGENTS\.md instructions|<INSTRUCTIONS>|<user_instructions>|<developer_instructions>|<environment_context>|<environment_details>|<turn_aborted>|<local-command-|<command-name>|<system-reminder>|\[Message\]|PR watch:|This session is being continued|The following is a summary|You are a subagent|Message Type: (?:NEW_TASK|MESSAGE))/i.test(text)) return null;
+  if (!text || /^(?:# AGENTS\.md instructions|<INSTRUCTIONS>|<user_instructions>|<developer_instructions>|<environment_context>|<environment_details>|<turn_aborted>|<local-command-|<command-name>|<system-reminder>|<task-notification>|\[Message\]|PR watch:|This session is being continued|The following is a summary|You are a subagent|Message Type: (?:NEW_TASK|MESSAGE))/i.test(text)) return null;
   return text;
 }
 function codexMeta(rows: readonly Row[]): Row {
@@ -80,7 +80,7 @@ function codexRequest(row: Row): { text: string; format: string; identity?: stri
 function claudeRequest(row: Row): string | null {
   if (row.type !== "user" || row.isMeta === true || row.isCompactSummary === true) return null;
   if (typeof row.turnOrigin === "string" && !["human", "user"].includes(row.turnOrigin)) return null;
-  if (["system", "agent", "tool", "hook", "automation"].includes(String(object(row.origin).kind))) return null;
+  if (["system", "agent", "tool", "hook", "automation", "task-notification", "task_notification"].includes(String(object(row.origin).kind))) return null;
   const message = object(row.message);
   if (message.role !== undefined && message.role !== "user") return null;
   if (Array.isArray(message.content) && message.content.some(part => object(part).type === "tool_result")) return null;
@@ -178,7 +178,11 @@ function normalizedClaude(rows: readonly Row[]): Row[] {
         if (!seenCalls.has(id)) { seenCalls.add(id); calls.push({}); }
       }
       result.push({ source: "MODEL", type: "PLANNER_RESPONSE", content: textOf(message.content), tool_calls: calls, created_at: timestamp });
-    } else if (Array.isArray(message.content) && message.content.some(part => object(part).type === "tool_result")) {
+    } else if (
+      (Array.isArray(message.content) && message.content.some(part => object(part).type === "tool_result")) ||
+      row.turnOrigin === "task_notification" ||
+      ["task-notification", "task_notification"].includes(String(object(row.origin).kind))
+    ) {
       result.push({ source: "MODEL", type: "GENERIC", created_at: timestamp });
     }
   }
@@ -200,12 +204,12 @@ export function parseBuildlogCodexTranscript(raw: string, sessionKey: string, re
 }
 
 export function parseBuildlogClaudeTranscript(raw: string, sessionKey: string, repos: readonly BuildlogRepo[],
-  commits: readonly BuildlogCommit[], minimumTimestampMs: number, initialScope = false, maximumTimestampMs = Number.POSITIVE_INFINITY): readonly BuildlogPromptEvent[] {
+  commits: readonly BuildlogCommit[], minimumTimestampMs: number, initialScope = false, maximumTimestampMs = Number.POSITIVE_INFINITY, reviewedStarts?: ReadonlySet<number>): readonly BuildlogPromptEvent[] {
   const rows = rowsOf(raw);
   if (rows.some(row => row.isSidechain === true || typeof row.agentId === "string")) return [];
   const qualifiedKey = sessionKey.startsWith("claude:") ? sessionKey : `claude:${sessionKey}`;
   return parseBuildlogTranscript(normalizedClaude(rows).filter(row => Date.parse(String(row.created_at)) <= maximumTimestampMs).map(row => JSON.stringify(row)).join("\n"), qualifiedKey,
-    repos, commits, minimumTimestampMs, { provider: "claude", initialScope, nativeRequests: true });
+    repos, commits, minimumTimestampMs, { provider: "claude", initialScope, nativeRequests: true, ...(reviewedStarts ? { reviewedStarts } : {}) });
 }
 
 export function summarizeBuildlogProviders(events: readonly BuildlogPromptEvent[]): readonly BuildlogProviderSource[] {

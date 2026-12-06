@@ -4,7 +4,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { homedir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
 import { inspectBuildlogProviderTranscript } from "../packages/domain/src/buildlog-providers.ts";
-import { buildlogAntigravitySpawns, isBuildlogWorkerUsageLedger, projectBuildlogAntigravityWorker, buildlogCodexReceiptTurns, projectBuildlogCodexReceipts, isBuildlogTokenUsageLedger, projectBuildlogTokenUsage, summarizeBuildlogTokenUsage } from "../packages/domain/src/buildlog-tokens.ts";
+import { buildlogAntigravitySpawns, isBuildlogWorkerUsageLedger, projectBuildlogAntigravityWorker, projectBuildlogClaudeWorker, buildlogCodexReceiptTurns, projectBuildlogCodexReceipts, isBuildlogTokenUsageLedger, projectBuildlogTokenUsage, summarizeBuildlogTokenUsage } from "../packages/domain/src/buildlog-tokens.ts";
 
 export const buildlogEventsDigest = events => createHash("sha256").update(JSON.stringify(events)).digest("hex");
 
@@ -34,8 +34,29 @@ function files(root) {
   return readdirSync(root, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(resolve(root, entry.name))
     : entry.isFile() && entry.name.endsWith(".jsonl") && !entry.name.startsWith("agent-") ? [resolve(root, entry.name)] : []);
 }
+function agentFiles(root) {
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? agentFiles(resolve(root, entry.name))
+    : entry.isFile() && entry.name.endsWith(".jsonl") && entry.name.startsWith("agent-") ? [resolve(root, entry.name)] : []);
+}
 function sourceText(path) {
   try { return readFileSync(path, "utf8"); } catch { throw new Error("A captured parent transcript is unavailable; token ledger was not changed."); }
+}
+function sidechainMeta(path) {
+  const fd = openSync(path, "r");
+  try {
+    const bytes = Buffer.alloc(64 * 1024), size = readSync(fd, bytes, 0, bytes.length, 0);
+    for (const line of bytes.subarray(0, size).toString("utf8").split("\n", 16)) {
+      if (!line.trim()) continue;
+      try {
+        const row = JSON.parse(line);
+        if (row?.isSidechain === true && typeof row.sessionId === "string" && typeof row.agentId === "string") {
+          return { sessionId: row.sessionId, agentId: row.agentId };
+        }
+      } catch {}
+    }
+    return null;
+  } finally { closeSync(fd); }
 }
 function firstRow(path) {
   const fd = openSync(path, "r");
@@ -64,7 +85,16 @@ export function syncBuildlogTokens(root, args) {
     [resolve(homedir(), ".codex/sessions"), ...profiles("codex-profiles", "home/sessions"), ...profiles("codex-personal", "home/sessions")];
   const claudeRoots = option(args, "--claude-dir") ? [resolve(option(args, "--claude-dir"))] : explicit ? [] :
     [resolve(homedir(), ".claude/projects"), ...profiles("claude-profiles", "config/projects"), ...profiles("claude-personal", "config/projects")];
-  const sources = new Map(), codexWorkers = new Map();
+  const sources = new Map(), codexWorkers = new Map(), claudeWorkersByParent = new Map();
+  for (const path of new Set(claudeRoots.flatMap(agentFiles))) {
+    const meta = sidechainMeta(path);
+    if (meta) {
+      const list = claudeWorkersByParent.get(meta.sessionId) ?? new Map();
+      const prior = list.get(meta.agentId);
+      if (!prior || statSync(path).mtimeMs > statSync(prior).mtimeMs) list.set(meta.agentId, path);
+      claudeWorkersByParent.set(meta.sessionId, list);
+    }
+  }
   if ((!explicit || brain) && existsSync(brainRoot)) for (const entry of readdirSync(brainRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const key = entry.name.slice(0, 6), path = resolve(brainRoot, entry.name, ".system_generated/logs/transcript.jsonl");
@@ -117,6 +147,14 @@ export function syncBuildlogTokens(root, args) {
       if (!existsSync(path)) throw new Error("A linked worker transcript is unavailable; token ledger was not changed.");
       const usage = projectBuildlogAntigravityWorker(sourceText(path), spawn.timestampMs, spawn.event, through);
       workers.set(spawn.id, { provider: "antigravity", usage: usage ? [usage] : [] });
+    }
+    if (source.provider === "claude") {
+      const childPaths = claudeWorkersByParent.get(source.id) ?? new Map();
+      for (const [agentId, childPath] of childPaths) {
+        const childRaw = sourceText(childPath);
+        const usage = projectBuildlogClaudeWorker(childRaw, source.id, sourceEvents, through);
+        if (usage) workers.set(`claude:${source.id}:${agentId}`, { provider: "claude", usage: [usage] });
+      }
     }
   }
   for (const [id, source] of codexWorkers) {

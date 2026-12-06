@@ -236,15 +236,26 @@ function cmdSync(args) {
     );
   }
 
-  const mergedCommits = mergeCommitCache(cache.commits, incoming);
+  const repoById = new Map(repos.map((r) => [r.id, r]));
+  const mergedCommits = mergeCommitCache(cache.commits, incoming).map((c) => {
+    const repo = repoById.get(c.repo);
+    if (!repo) return c;
+    const baseUrl = `https://github.com/${repo.github}`;
+    return {
+      ...c,
+      commitUrl: `${baseUrl}/commit/${c.sha}`,
+      ...(c.prNumber !== undefined ? { prUrl: `${baseUrl}/pull/${c.prNumber}` } : {}),
+    };
+  });
+  const commitsChanged = JSON.stringify(mergedCommits) !== JSON.stringify(cache.commits);
   const nextCache = {
     schemaVersion: 1,
-    updatedAt: totalAdded > 0 ? nowIso : cache.updatedAt,
+    updatedAt: totalAdded > 0 || commitsChanged ? nowIso : cache.updatedAt,
     watermarks: nextWatermarks,
     commits: mergedCommits,
   };
 
-  if (totalAdded > 0 || !existsSync(CACHE_PATH)) {
+  if (totalAdded > 0 || commitsChanged || !existsSync(CACHE_PATH)) {
     writeJson(CACHE_PATH, nextCache);
   }
 
@@ -347,7 +358,15 @@ function firstJsonRow(path) {
 
 function cmdSyncPrompts(args) {
   const minimumTimestampMs = Date.parse(optionValue(args, "--since") ?? "2026-12-04T11:50:00-04:00");
-  if (!Number.isFinite(minimumTimestampMs)) throw new Error("Invalid transcript --since timestamp.");
+  const untilArg = optionValue(args, "--until");
+  const maximumTimestampMs = untilArg === "now"
+    ? Number.POSITIVE_INFINITY
+    : untilArg !== undefined
+      ? Date.parse(untilArg)
+      : Number.POSITIVE_INFINITY;
+  if (untilArg !== undefined && untilArg !== "now" && !Number.isFinite(maximumTimestampMs)) {
+    throw new Error("Invalid transcript --until timestamp.");
+  }
   const brain = optionValue(args, "--brain-dir") ?? process.env.AGY_BRAIN_DIR;
   const brainDir = resolve(brain ?? resolve(homedir(), ".gemini/antigravity-cli/brain"));
   if (brain && !existsSync(brainDir)) throw new Error("The configured transcript directory is unavailable.");
@@ -362,8 +381,15 @@ function cmdSyncPrompts(args) {
   const cache = loadPromptsCache();
   const { repos } = readJson(REPOS_PATH);
   const commitCache = loadCache();
+  if (!Number.isFinite(minimumTimestampMs)) throw new Error("Invalid transcript --since timestamp.");
+  const effectiveMaxMs = untilArg === "now"
+    ? Number.POSITIVE_INFINITY
+    : untilArg !== undefined
+      ? maximumTimestampMs
+      : (typeof cache.maximumTimestampMs === "number" ? cache.maximumTimestampMs : Number.POSITIVE_INFINITY);
   const commitCacheChanged = cache.commitCacheUpdatedAt !== commitCache.updatedAt;
-  const cutoffChanged = cache.minimumTimestampMs !== minimumTimestampMs;
+  const expectedMaxProp = Number.isFinite(effectiveMaxMs) ? effectiveMaxMs : undefined;
+  const cutoffChanged = cache.minimumTimestampMs !== minimumTimestampMs || cache.maximumTimestampMs !== expectedMaxProp;
   const localCache = existsSync(LOCAL_TRANSCRIPTS_CACHE_PATH) ? readJson(LOCAL_TRANSCRIPTS_CACHE_PATH) : { watermarks: {} };
   const admissions = { ...localCache.admissions };
   const recoveryPath = resolve(BUILDLOG_DIR, "recovered-turns.json");
@@ -385,7 +411,7 @@ function cmdSyncPrompts(args) {
   const admitted = new Set([...(localCache.admittedSessions ?? []), ...cache.events.map(event => event.sessionKey)]);
   const eventsBySession = new Map();
   for (const event of cache.events) {
-    if (event.timestampMs < minimumTimestampMs) continue;
+    if (event.timestampMs < minimumTimestampMs || event.timestampMs > effectiveMaxMs) continue;
     const events = eventsBySession.get(event.sessionKey) ?? [];
     events.push(event); eventsBySession.set(event.sessionKey, events);
   }
@@ -431,7 +457,9 @@ function cmdSyncPrompts(args) {
     if (!workspaceCache.has(cwd)) {
       let url = "";
       try { url = git(cwd, ["remote", "get-url", "origin"]).replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/"); } catch { /* A removed checkout is not authoritative. */ }
-      workspaceCache.set(cwd, repos.some(repo => url === `https://github.com/${repo.github}`));
+      workspaceCache.set(cwd, repos.some(repo =>
+        url === `https://github.com/${repo.github}` ||
+        (repo.github === `vaportown/${repo.id}` && url === `https://github.com/hraness/${repo.id}`)));
     }
     return workspaceCache.get(cwd);
   };
@@ -447,7 +475,10 @@ function cmdSyncPrompts(args) {
     const raw = readFileSync(source.path, "utf8");
     let events = [];
     if (!recoveryOnly && source.provider === "antigravity") {
-      if (admitted.has(source.key) || hasVaporBuildlogFirstRequest(raw)) events = parseBuildlogTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs);
+      if (admitted.has(source.key) || hasVaporBuildlogFirstRequest(raw)) {
+        events = parseBuildlogTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs,
+          Number.isFinite(effectiveMaxMs) ? { through: effectiveMaxMs } : {});
+      }
     } else if (!recoveryOnly) {
       const info = inspectBuildlogProviderTranscript(raw, source.provider);
       const manual = admissions[source.key];
@@ -456,15 +487,17 @@ function cmdSyncPrompts(args) {
       if (matchingIdentity && !info.excludedHistory && (info.hasExplicitVaporRequest || workspace || manual)) {
         const parse = source.provider === "codex" ? parseBuildlogCodexTranscript : parseBuildlogClaudeTranscript;
         events = parse(raw, source.key, repos, commitCache.commits, minimumTimestampMs, workspace || Boolean(manual),
-          manual ? manual.throughTimestampMs : Number.POSITIVE_INFINITY);
+          Math.min(effectiveMaxMs, manual ? manual.throughTimestampMs : Number.POSITIVE_INFINITY));
       }
     }
     if (reviewed) {
-      const through = Date.parse(recovery.through);
-      const starts = new Set(reviewed.map(stamp => Date.parse(stamp)).filter(ms => ms >= minimumTimestampMs));
+      const through = Math.min(Date.parse(recovery.through), effectiveMaxMs);
+      const starts = new Set(reviewed.map(stamp => Date.parse(stamp)).filter(ms => ms >= minimumTimestampMs && ms <= through));
       const recovered = source.provider === "antigravity"
         ? parseBuildlogTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs, { reviewedStarts: starts, through })
-        : parseBuildlogCodexTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs, false, through, starts);
+        : source.provider === "codex"
+          ? parseBuildlogCodexTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs, false, through, starts)
+          : parseBuildlogClaudeTranscript(raw, source.key, repos, commitCache.commits, minimumTimestampMs, false, through, starts);
       if (recovered.length !== starts.size || recovered.some(event => !starts.has(event.timestampMs))) {
         throw new Error("A reviewed turn could not be reproduced; capture left unchanged.");
       }
@@ -492,7 +525,9 @@ function cmdSyncPrompts(args) {
   if (changed || JSON.stringify(nextWatermarks) !== JSON.stringify(cache.watermarks) || commitCacheChanged || cutoffChanged ||
       JSON.stringify(sources) !== JSON.stringify(cache.sources) || !existsSync(PROMPTS_CACHE_PATH)) {
     writeJson(PROMPTS_CACHE_PATH, { schemaVersion: 1, updatedAt: changed && !recoveryOnly ? new Date().toISOString() : cache.updatedAt,
-      commitCacheUpdatedAt: commitCache.updatedAt, minimumTimestampMs, watermarks: nextWatermarks, events, sources });
+      commitCacheUpdatedAt: commitCache.updatedAt, minimumTimestampMs,
+      ...(expectedMaxProp !== undefined ? { maximumTimestampMs: expectedMaxProp } : {}),
+      watermarks: nextWatermarks, events, sources });
   }
   const admittedSessions = [...admitted].sort();
   const nextLocal = { schemaVersion: 2, watermarks: localWatermarks, admissions, admittedSessions };

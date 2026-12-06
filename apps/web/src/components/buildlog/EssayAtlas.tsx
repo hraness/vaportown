@@ -6,6 +6,7 @@ const HOUR = 3_600_000;
 const shortNames: Readonly<Record<string, string>> = {
   vapor: "Router", vaportown: "Website", "vapor-plugin-claude-reset": "Reset plugin",
   "vapor-browser": "Browser", "vapor-diagrams": "Diagrams", "vapor-mac": "Mac app",
+  "vapor-music": "Music", "vapor-forum": "Forum",
 };
 
 export function EssayAtlas({ dataset, offset, onInspect }: {

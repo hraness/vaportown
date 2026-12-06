@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "meta": {
-    "title": "A day building Vapor",
-    "subtitle": "146 commits across six repositories in 9 hours and 28 minutes.",
-    "thesis": "The first indexed commit belongs to the terminal router. By 16:48 all six repositories appear in the log. The operator’s prompts show how the work spread and which decisions became checks that a later change would have to pass.",
+    "title": "Building Vapor",
+    "subtitle": "233 commits across eight repositories in 32 hours and 35 minutes.",
+    "thesis": "The first indexed commit belongs to the terminal router on December 4. Across the next 32 hours, eight repositories took shape—spanning Rust session routing, native macOS and iOS companions, a WebKit agent browser, inline SVG diagrams, generative music, an agent forum, and vapor.town. The operator’s prompts show how the work spread and which decisions became checks that later changes had to pass.",
     "editorialVoice": "Write compactly and concretely. Connect each decision to what shipped and what later work can reuse. Keep measurements and public receipts beside the claim.",
-    "updatedAt": "2026-12-05T03:58:10Z"
+    "updatedAt": "2026-12-06T01:07:00Z"
   },
   "chapters": [
     {
@@ -1098,6 +1098,14 @@
         {
           "repo": "vaportown",
           "sha": "bf314061deef4ed95fafd799ee93d1d427d04c5d"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "5af81941fa528d95dcc0143c5a26fc26a093c350"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "c92586e57e771b04c6fbbe0c88ad899d124d9e88"
         }
       ],
       "editor": "Codex",
@@ -1185,10 +1193,554 @@
         {
           "repo": "vaportown",
           "sha": "69d8b97ad31d618afa6ae4d75e335a67ea218203"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "d55812edcc4a5479363ec42b99781ce41c94dd58"
         }
       ],
       "editor": "Codex",
       "editedAt": "2026-12-05T03:07:50Z"
+    },
+    {
+      "id": "10-cloud-relay-and-obsidian-chrome",
+      "index": "10",
+      "title": "Pair hosts through Cloud Relay and strip stock Aqua chrome",
+      "strategy": "Remote hosts needed authenticated pairing, and the native apps needed custom GPU-composited controls instead of stock macOS menus.",
+      "narrative": [
+        "Vapor Pro billing, passkey device pairing, and Durable Object Cloud Relay linked remote machines to the pool daemon. In the same late-night pass, Vapor.app bundled the browser and quota-reset helpers, replaced stock AppKit popovers with custom CALayer controls and obsidian meters, and turned /buildlog into a multi-provider visual essay."
+      ],
+      "prompts": [],
+      "highlights": [
+        {
+          "label": "Vapor Pro billing & Cloud Relay",
+          "detail": "Adds passkey sign-in, device pairing, Durable Object relay queues, and push alerts on vapor.town.",
+          "repo": "vaportown",
+          "sha": "448a300e30667e42547ffbaf384f12eb6609cf79",
+          "prNumber": 56
+        },
+        {
+          "label": "Authenticated multi-host daemon linking",
+          "detail": "Connects vapord across machines over Cloud Relay with host-scoped lease and usage sync.",
+          "repo": "vapor",
+          "sha": "d43b8ece1396592f29d71415d6e868e36665accf",
+          "prNumber": 41
+        },
+        {
+          "label": "Obsidian design system & bundled helpers",
+          "detail": "Bundles VaporBrowser and VaporClaudeReset inside Vapor.app alongside custom CALayer menus, OpenMono glyphs, and precision meters.",
+          "repo": "vapor-mac",
+          "sha": "7de34b1852d811d70fa1521fbb01f846953cfb7a",
+          "prNumber": 25
+        },
+        {
+          "label": "Multi-provider visual essay & token reconciliation",
+          "detail": "Rebuilds /buildlog around shared provider scales, hourly code volume, and verified parent/worker token ledgers.",
+          "repo": "vaportown",
+          "sha": "a9833d975327e959c17174ec7580692c0d2c5854",
+          "prNumber": 70
+        }
+      ],
+      "tags": [
+        "cloud-relay",
+        "billing",
+        "vapor-mac",
+        "calayer",
+        "buildlog"
+      ],
+      "commits": [
+        {
+          "repo": "vapor",
+          "sha": "2ea04f55e355c66a3e95f7b487c17a1619f38f0f"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "14d4bca99d146a70a572892968d5e4a96dd63011"
+        },
+        {
+          "repo": "vapor",
+          "sha": "bc0bab130af535fd037d84311cc0548baa2f434d"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "448a300e30667e42547ffbaf384f12eb6609cf79"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "4c5a4e90bbc4920099bf728a618579680214f1f0"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "11868fa96482c07282c84aae7134db0b2754550a"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "ae1636a03ea8c8df0bd4bad403ec31b750dec669"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "44e34bc15763fc1f27d01b94bb1e789a2ae38d53"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "d3c1ea51f602cb0f3aadb6b354e8af608890096c"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "ec95d6c70d82561785922b64f3ff17305345559d"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "e20d5977fb2b2d939b30fafae94af7d39953ee17"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "f12a823627bcda2c48075e3f943570f50f7939d2"
+        },
+        {
+          "repo": "vapor",
+          "sha": "d43b8ece1396592f29d71415d6e868e36665accf"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "e805859aad235d757dcd59ee26e47652316ca612"
+        },
+        {
+          "repo": "vapor",
+          "sha": "7c45293fe012e660540c1dcbf56e693ea3e98196"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "92afda911bcd5025783e2cd5fa918e685f47e646"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "06b8b9988cca12c917dce3b2c0ded7cb4544a238"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "7e477c2762a5c14b223b6fb5ffd78d625957723e"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "3c57ef1dbaf3e17285024b19ea456a0e15b86f0c"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "7de34b1852d811d70fa1521fbb01f846953cfb7a"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "e31dd2334254c89eefd3b58ea813d838ed80230b"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a9833d975327e959c17174ec7580692c0d2c5854"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "14b65608c592b11fa7c993df04d3172bf6ba2847"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "8de4c911da2432b1e6fee50c06068e78e3406bc8"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "4316f157e8b2ce1af794534c0d481bac1172badc"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "f790a9b93816d31c4981ed89ad52deb043720a75"
+        },
+        {
+          "repo": "vapor",
+          "sha": "6c7f513d9abc18d3d1fda260cf588030618ba386"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "7a40c0d706a7ac61d8db175ad13d6f99c5a3ab19"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-06T00:58:00Z"
+    },
+    {
+      "id": "11-fsl-seascape-and-daemon-hardening",
+      "index": "11",
+      "title": "Relicense under FSL-1.1-MIT and harden the local browser boundary",
+      "strategy": "Aligning the core suite under Functional Source License 1.1 clarified commercial terms while closing cross-origin risks on the loopback browser daemon.",
+      "narrative": [
+        "The router, browser, and Mac companion moved to FSL-1.1-MIT. Alongside the license sweep, the homepage gained a 24-hour diurnal seascape with coupled tides and seabirds, Vapor Music added city-pop and sequenced synth arrangements, and vapor-browser began rejecting web-page or DNS-rebound requests while requiring a token off-host."
+      ],
+      "prompts": [],
+      "highlights": [
+        {
+          "label": "Suite-wide FSL-1.1-MIT relicensing",
+          "detail": "Moves vapor, vapor-browser, and vapor-mac onto Functional Source License 1.1 with two-year MIT conversion.",
+          "repo": "vapor",
+          "sha": "231b2d1cbaeb17720d535b6c87e836bc362c2122",
+          "prNumber": 44
+        },
+        {
+          "label": "24-hour diurnal seascape & coupled tides",
+          "detail": "Adds astronomical sun and moon tracks, seabird kinematics, coupled wind/tide shaders, and an underlit MacBook keyboard.",
+          "repo": "vaportown",
+          "sha": "8c414b2eb9bfa35ebb0386b1e6db97355c2615b4",
+          "prNumber": 78
+        },
+        {
+          "label": "Five-layer verification & CI ratchet table",
+          "detail": "Documents the types, property-test, simulation, journey, and formal-proof stack with commit-verified payoff receipts.",
+          "repo": "vaportown",
+          "sha": "56dd7d335d6692ca803588a418af5073f9c2e236",
+          "prNumber": 74
+        },
+        {
+          "label": "Origin, DNS-rebinding & off-Mac token guard",
+          "detail": "Blocks browser-origin and rebound-host requests to vapor-browser and enforces bearer authentication beyond loopback.",
+          "repo": "vapor-browser",
+          "sha": "c1b8bbd9f705b4da4fd875ffdcac83bc77fcad62",
+          "prNumber": 27
+        }
+      ],
+      "tags": [
+        "licensing",
+        "security",
+        "webgl",
+        "vapor-music",
+        "ratchets"
+      ],
+      "commits": [
+        {
+          "repo": "vaportown",
+          "sha": "1db97e2e079faf5fe2b3b49e9327625e155bcab9"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "56dd7d335d6692ca803588a418af5073f9c2e236"
+        },
+        {
+          "repo": "vapor",
+          "sha": "231b2d1cbaeb17720d535b6c87e836bc362c2122"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "ec3544e723ad0f92aa92c5b38a25c6f2c0118ce9"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "0b54013b03ec3aa64e1270e7378816d7e3a4ba7d"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "33d5254f74237a10c417f4b3121b04b2c34f548e"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "493bc25a11f85430741a6e61823bd3176907f1bf"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "8c414b2eb9bfa35ebb0386b1e6db97355c2615b4"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "e431165a6509661da37044d323daf183fd487309"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "ca972e8f82e27db56145e64330a6a2bbc3420ed6"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "48e025a08a733ceab312b2540c69810e9958386d"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "7ddd8356538987e8006cb3c0cbc394633bf7e20d"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "9eeb00af06096d51c8b9903c76559a3bb8193258"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "c1b8bbd9f705b4da4fd875ffdcac83bc77fcad62"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-06T00:58:00Z"
+    },
+    {
+      "id": "12-ios-companion-wrapped-sessions-and-real-screens",
+      "index": "12",
+      "title": "Ship the iOS companion, raw wrapped sessions, and real product views",
+      "strategy": "Operators away from their desk needed host-scoped phone control and reliable attention signals when a terminal session blocked on human input.",
+      "narrative": [
+        "Vapor gained an iOS companion and host-aware task dispatch, while the CLI wrapped raw PTY sessions with launch auto-approval, auto-continue, and needs-you detection. Pine Island grew into a real-time astronomical and marine habitat, diagram tests began failing on any clipped label, and every repository README replaced abstract descriptions with real product screenshots."
+      ],
+      "prompts": [],
+      "highlights": [
+        {
+          "label": "Host-scoped cloud control & iOS companion",
+          "detail": "Pairs an iOS client with remote hosts through Cloud Relay for mobile pool monitoring and task dispatch.",
+          "repo": "vapor-mac",
+          "sha": "d66f109bbb51d9675458d56a196ad71ace5d4330",
+          "prNumber": 20
+        },
+        {
+          "label": "Raw PTY wrapping, auto-continue & needs-you",
+          "detail": "Ships Vapor 0.4.0 with raw terminal passthrough, launch auto-approval, quota auto-continue, and needs-you state detection.",
+          "repo": "vapor",
+          "sha": "3dd531fdafe293595d3e50f31654244ec88689eb",
+          "prNumber": 45
+        },
+        {
+          "label": "Compact Home, Needs you badge & attachment composer",
+          "detail": "Adds Vapor.app 0.9.0 compact Home layout, attention badges, growing prompt input with file attachments, and searchable project picker.",
+          "repo": "vapor-mac",
+          "sha": "4e957e5ff66e46b941f9f54bab1d66245fb3e024",
+          "prNumber": 29
+        },
+        {
+          "label": "Living Pine Island habitat & real product showcase",
+          "detail": "Expands the coastal scene with real star catalogs, cloth-sail boats, sea life, and real native app screenshots across vapor.town and READMEs.",
+          "repo": "vaportown",
+          "sha": "d667be5fa1eb00fda0c403fa3ca99839c34325ff",
+          "prNumber": 81
+        }
+      ],
+      "tags": [
+        "ios",
+        "pty",
+        "vapor-mac",
+        "habitat",
+        "documentation"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-mac",
+          "sha": "d66f109bbb51d9675458d56a196ad71ace5d4330"
+        },
+        {
+          "repo": "vapor",
+          "sha": "3dd531fdafe293595d3e50f31654244ec88689eb"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "05a2c22f5c7c11c61de4721fd8f351129125f28d"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "4e957e5ff66e46b941f9f54bab1d66245fb3e024"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "d667be5fa1eb00fda0c403fa3ca99839c34325ff"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "c02c2f7e5b1c98a4f0a7aff3ad8c52f36d9e013d"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "a2bee3d11169a89ce08e0787beb5e5c0e1de7e01"
+        },
+        {
+          "repo": "vapor",
+          "sha": "dd0be618abb441991882ec226a281a19fb63fc70"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "6d3c20b3de849043ec9077db13c5285e4359691a"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "e9797fec993f031d48ab520e9bdfed4a3be7d791"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "945117d4bfd81fe8b861b93a7cf9c37fee6cbff7"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "65305916b2a47fcd2d8b46fb9368a55b9348f32a"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "2f33a0b4d1b7fb09075d7112619aa50bb26c9b21"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "29210a1ba74bc30fb92d675bee2ca6dec3d198e6"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "a5637c7e3e8ef0f276b19aee8dfaf5a6b5141999"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-06T00:58:00Z"
+    },
+    {
+      "id": "13-vapor-town-open-scores-and-org-home",
+      "index": "13",
+      "title": "Open a main session window, text scores, and the vaportown home",
+      "strategy": "Moving from menu-bar glances to full session management, plain-text URL scores, and a dedicated GitHub organization consolidated the eight-repository suite.",
+      "narrative": [
+        "Vapor 0.5.0 grouped Rex sessions in fours with names that track the work, paired with a full macOS session window in Vapor.app 0.10.0 for reading, finding, renaming, and opening sessions. Vapor Music 2.0 put whole editable scores into plain URL paths, Pine Island gained a deterministic simulated village and visitor-local weather, Vapor Forum opened its architecture preview, and all eight repositories moved under github.com/vaportown."
+      ],
+      "prompts": [],
+      "highlights": [
+        {
+          "label": "Rex groups of four & work-tracking session names",
+          "detail": "Ships Vapor 0.5.0 with four-session Rex groups, automatic work-following session titles, and forkable lifecycle plugins.",
+          "repo": "vapor",
+          "sha": "d9a5a1df743dff5326ef6fb313628d499555ce1e",
+          "prNumber": 47
+        },
+        {
+          "label": "Main macOS session window in Vapor.app 0.10.0",
+          "detail": "Adds a dedicated macOS window to browse, search, rename, and jump directly into active Rex sessions.",
+          "repo": "vapor-mac",
+          "sha": "f9a08281ea24d5b878cd000d3e59460453522d21",
+          "prNumber": 35
+        },
+        {
+          "label": "Vapor Music 2.0 plain-text URL scores",
+          "detail": "Encodes complete readable, editable musical scores directly in the URL path with on-roll effect lanes and an agent skill.",
+          "repo": "vapor-music",
+          "sha": "8770c27ffe839cf7727c249ad90b8c9d0572a4ec",
+          "prNumber": 5
+        },
+        {
+          "label": "Simulated Pine Island village, local weather & /forum",
+          "detail": "Builds a discrete-event island village with visitor-local MET Norway weather alongside /harness, /studio, /forum, and the vaportown org migration.",
+          "repo": "vaportown",
+          "sha": "cd091aa252dc0e962e6bb59a935102b534e03989",
+          "prNumber": 82
+        }
+      ],
+      "tags": [
+        "session-window",
+        "rex",
+        "vapor-music",
+        "vapor-forum",
+        "vaportown-org"
+      ],
+      "commits": [
+        {
+          "repo": "vapor-mac",
+          "sha": "5e6f5baeceaa2969e23d02e632000aadfdc083c8"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "7823ad74d2181b526074a8eff3fb010185d22444"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "cd091aa252dc0e962e6bb59a935102b534e03989"
+        },
+        {
+          "repo": "vapor-forum",
+          "sha": "73965bf9362ec4136a63a9d05d4368560b3c6b17"
+        },
+        {
+          "repo": "vapor-forum",
+          "sha": "8274df03bbc0f4c1f881adcef6ba8fd5c02ca1f5"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "8770c27ffe839cf7727c249ad90b8c9d0572a4ec"
+        },
+        {
+          "repo": "vapor",
+          "sha": "d9a5a1df743dff5326ef6fb313628d499555ce1e"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "5fe58c893764ebe10b01c908344809672d602208"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "98dd964660f407d554f61bb387ad57fe9539f051"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "a25b5d328bff2f440f9eb7ef7fd06a1553f8f035"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "fba947e2da0beb0822e89c07eb08f07d7ce74b02"
+        },
+        {
+          "repo": "vapor",
+          "sha": "c5f2c8626751d18f491f67325a84f429d602bad8"
+        },
+        {
+          "repo": "vapor-forum",
+          "sha": "25914a3d47b5b353a8e1d57ece2c287a6b2e0fde"
+        },
+        {
+          "repo": "vapor-diagrams",
+          "sha": "141572999f91c5e7465719e44bdfacc6d6c91a79"
+        },
+        {
+          "repo": "vapor-plugin-claude-reset",
+          "sha": "79c4b399f1b1b0166d267d50e6ad2901a9b7b144"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "2bc92cbc86138683c8f66062a6237d6896524c01"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "d38d563ef829d9f3813e15ce4dc2285af513eaaf"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "8b8a8640fc789d2b9755912d0c628d6625447d91"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "f9a08281ea24d5b878cd000d3e59460453522d21"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "1e29e573537c0a1bb6ccf55ffbf6e2efdfd53981"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "a31ed7068565126313607b74f75adc547fcfb44f"
+        },
+        {
+          "repo": "vapor-music",
+          "sha": "a032d1ad3657dde39ec086281ce9eb30eb965f79"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "1c89bfbe2612f547223ab3b32edebfe8f23299d9"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "7248206f7a25554696ead73479e64e6159b967b4"
+        },
+        {
+          "repo": "vapor-mac",
+          "sha": "0d60e7015d4c533821229ef256548da566e8aa9e"
+        },
+        {
+          "repo": "vaportown",
+          "sha": "147794b047bc62daec912b0a83dab49a13098b28"
+        },
+        {
+          "repo": "vapor-browser",
+          "sha": "6e2d54188f3c24a1220d1e0737eb7ed6db4764af"
+        }
+      ],
+      "editor": "Antigravity",
+      "editedAt": "2026-12-06T00:58:00Z"
     }
   ],
   "habits": [
