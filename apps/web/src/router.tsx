@@ -160,6 +160,15 @@ const studioRoute = createRoute({
   component: StudioPage,
 });
 
+const labRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/lab",
+  beforeLoad: ({ location }) => {
+    const hash = location.hash.replace(/^#/, "");
+    throw redirect({ to: "/studio", ...(hash ? { hash } : {}), replace: true });
+  },
+});
+
 const forumRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/forum",
@@ -260,6 +269,7 @@ const routeTree = rootRoute.addChildren([
   appRoute,
   dispatchRoute,
   studioRoute,
+  labRoute,
   forumRoute,
   browserRoute,
   vaporBrowserRoute,
