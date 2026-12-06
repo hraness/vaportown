@@ -820,7 +820,7 @@ export function StageWebGL({
         e.stopImmediatePropagation();
       }
     };
-    canvas.addEventListener("wheel", onCanvasWheelCapture, { capture: true });
+    canvas.addEventListener("wheel", onCanvasWheelCapture, { capture: true, passive: true });
 
     const controls = new OrbitControls(camera, canvas);
     controls.enabled = true;
@@ -1712,10 +1712,9 @@ export function StageWebGL({
         offset.multiplyScalar(framing.distanceScale / currentDistanceScale);
         camera.position.copy(controls.target).add(offset);
         if (presetTweenTarget !== null) {
-          presetTweenTarget = computePresetPosition(
-            latestPresetRef.current,
-            framing.distanceScale,
-          );
+          const tweenOffset = presetTweenTarget.clone().sub(controls.target);
+          tweenOffset.multiplyScalar(framing.distanceScale / currentDistanceScale);
+          presetTweenTarget = controls.target.clone().add(tweenOffset);
         }
         currentDistanceScale = framing.distanceScale;
         controls.update();

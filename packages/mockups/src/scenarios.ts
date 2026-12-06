@@ -933,6 +933,7 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
     promptDraft.length,
     claudeReply.length,
     codexPrompt.length,
+    agySteps.map((s) => s.status[0]).join(""),
     cursorVisible ? 1 : 0,
   ].join(":");
 

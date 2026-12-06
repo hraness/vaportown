@@ -1100,9 +1100,11 @@ function drawVaporMenubarPopover(
     y += 23;
   }
 
-  // 6. Bottom bar (anchored to bottom of popover)
+  // 6. Bottom bar (anchored to bottom of popover with opaque fill)
   const footerH = 30;
   const footerY = popY + popH - footerH;
+  ctx.fillStyle = "#121316";
+  ctx.fillRect(popX, footerY, popW, footerH);
   ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
   ctx.fillRect(popX, footerY, popW, 1);
   const fMidY = footerY + footerH / 2 + 0.5;
