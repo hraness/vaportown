@@ -1313,7 +1313,7 @@ const BUILD_START_PROGRESS = 0.24;
 const BUILD_END_PROGRESS = 0.76;
 
 function clamp(x: number, lo: number, hi: number): number {
-  return x < lo ? lo : x > hi ? hi : x;
+  return x <= lo ? lo : x > hi ? hi : x;
 }
 
 function easeOutCubic(t: number): number {
