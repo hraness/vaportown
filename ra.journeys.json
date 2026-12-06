@@ -119,8 +119,13 @@
           "image": "01-playing.png"
         },
         {
+          "action": "Choose Lo-fi rhythm and City pop harmony, reroll, rename the playing take, share it and reopen the local history.",
+          "expect": "The new arrangement uses the selected drum kit and lead palette. The renamed link keeps the same notes and playhead. Reload restores the recipe, and the two heard pieces have distinct thumbnails, times and musical details.",
+          "image": "09-history.png"
+        },
+        {
           "action": "Open a twelve-second link with Autoplay on and press Play.",
-          "expect": "Autoplay writes the next scene before the music runs out. The address grows to include it, the timeline marks it, its notes are drawn on the road ahead, and playback carries on past the old ending without a gap.",
+          "expect": "Autoplay writes the next scene before the music runs out. The address grows to include it, the timeline marks it, its notes are drawn on the road ahead, and playback carries on past the old ending without a gap. The live score follows the transport, and the inline edit opens to the written scene clauses.",
           "image": "02-autoplay.png"
         },
         {
@@ -144,9 +149,14 @@
           "image": "06-recovery.png"
         },
         {
-          "action": "Add a scene and press Play this, then New. Reload with the player temporarily unreachable and press Reload score.",
-          "expect": "The repaired text plays. New writes another piece that fits a 390 px screen. When the player cannot load the page says so, and Reload score returns to the same link.",
+          "action": "Add a scene and press Play this, then Reroll & play. Reload with the player temporarily unreachable and press Reload score.",
+          "expect": "The repaired text plays. Reroll writes another piece that fits a 390 px screen. When the player cannot load the page says so, and Reload score returns to the same link.",
           "image": "07-phone.png"
+        },
+        {
+          "action": "Reroll into Ambient on the phone, then reopen history at 320 px.",
+          "expect": "Both recipe selectors and Reroll & play fit in one row. The heard score can be recalled and the live code leaves the keyboard visible.",
+          "image": "10-narrow.png"
         },
         {
           "action": "Open a signed link from edition one.",
@@ -169,7 +179,13 @@
         "apps/web/music/build.mjs",
         "apps/web/src/music-route.ts",
         "apps/web/src/worker.ts",
-        "apps/web/public/music-loader.mjs"
+        "apps/web/public/music-loader.mjs",
+        "apps/web/music/open/live.mjs",
+        "apps/web/music/open/live-lines.mjs",
+        "apps/web/music/open/live.css",
+        "apps/web/music/open/library.mjs",
+        "apps/web/music/open/library-state.mjs",
+        "apps/web/music/open/library.css"
       ]
     },
     "replay-signed-vapor-music": {
