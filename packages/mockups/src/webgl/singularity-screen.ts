@@ -1,7 +1,7 @@
 import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 import type { SingularityView } from "./singularity-sim.js";
 
-const TOTAL_BEATS = 40;
+const TOTAL_BEATS = 48;
 
 const MAC_NOTIF_X = 554;
 const MAC_NOTIF_Y = 36;
