@@ -1,6 +1,6 @@
 import { drawNotification } from "@vaportown/phonemock";
 import { drawCoastalBrowser } from "./coastal-browser.js";
-import { coastalNotification } from "../coastal-story.js";
+import { COASTAL_DURATION, coastalNotification } from "../coastal-story.js";
 import { wrapPrompt } from "./prompt-layout.js";
 import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 import type {
@@ -1006,9 +1006,22 @@ function drawVaporMenubarPopover(
   menubar: VaporMenubarState,
   trayAnchorX: number,
 ): void {
+  const openProgress = menubar.openProgress;
+  const hasOpenAnim = openProgress !== undefined && openProgress < 0.999;
+  if (hasOpenAnim && openProgress <= 0.001) return;
+
   const popW = 342;
   const popX = clamp(Math.round(trayAnchorX - popW * 0.72), 16, LOGICAL_WIDTH - popW - 14);
   const popY = MENU_BAR_H + 6;
+  if (hasOpenAnim) {
+    const p = clamp(openProgress, 0, 1);
+    const s = 0.94 + 0.06 * p;
+    ctx.save();
+    ctx.globalAlpha *= p;
+    ctx.translate(trayAnchorX, popY);
+    ctx.scale(s, s);
+    ctx.translate(-trayAnchorX, -popY);
+  }
   const radius = 12;
   const padX = 12;
   const innerX = popX + padX;
@@ -1327,6 +1340,27 @@ function drawVaporMenubarPopover(
     "rgba(255, 255, 255, 0.14)",
     1,
   );
+  if (hasOpenAnim) {
+    ctx.restore();
+  }
+}
+
+function coastalMacNotificationX(stepStart: number, stepEnd: number, timeMs: number): number {
+  const inStart = stepStart + 60;
+  if (timeMs <= inStart) return 965;
+  if (timeMs < inStart + 280) {
+    const u = clamp((timeMs - inStart) / 280, 0, 1);
+    const raw = 1 - Math.exp(-6.2 * u) * Math.cos(5.0 * u);
+    const endRaw = 1 - Math.exp(-6.2) * Math.cos(5.0);
+    const spring = raw + (1 - endRaw) * u;
+    return 965 + (609 - 965) * spring;
+  }
+  const outStart = stepEnd - 280;
+  if (timeMs > outStart) {
+    const u = clamp((timeMs - outStart) / 280, 0, 1);
+    return 609 + (965 - 609) * (u * u * u);
+  }
+  return 609;
 }
 
 /* ============================================================================
@@ -3194,13 +3228,16 @@ export function renderSceneToCanvas(
     overlayPainter(ctx);
   } else if (step) {
     if (browserInFront) {
-      const beat = Math.min(3, Math.floor((scene.timeMs - step.start) / 900));
-      drawCoastalBrowser(ctx, step.id, beat);
+      drawCoastalBrowser(ctx, step.id, scene.timeMs);
     }
     const notification = coastalNotification(step);
     if (notification) {
-      ctx.textBaseline = "alphabetic";
-      drawNotification(ctx, notification, 609, 37, 315, 0.88);
+      const stepEnd = step.id === "handoff" ? 11000 : COASTAL_DURATION;
+      const notifX = coastalMacNotificationX(step.start, stepEnd, scene.timeMs);
+      if (notifX < 962) {
+        ctx.textBaseline = "alphabetic";
+        drawNotification(ctx, notification, notifX, 37, 315, 0.88);
+      }
     }
   }
 
