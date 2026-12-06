@@ -1617,6 +1617,16 @@ export class UserPoolDO {
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    if (relaySubPath === "/v1/ui/pages" || relaySubPath.startsWith("/v1/ui/pages/")) {
+      const page = relaySubPath.slice("/v1/ui/pages/".length);
+      if (relaySubPath !== "/v1/ui/pages" && (!/^[A-Za-z0-9_.-]{1,128}$/.test(page) || page === "." || page === "..")) {
+        return jsonResponse({ error: "Unknown workspace page" }, 404);
+      }
+      if (method !== "GET") return jsonResponse({ error: "Workspace pages require GET" }, 405);
+      const host = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+      if (!host || !this.accountId) return jsonResponse({ error: "Select a workspace host" }, 400);
+      return this.dispatchToAuthorizedHost(this.accountId, host, method, relaySubPath, null);
+    }
     if (relaySubPath === "/v1/ui/session-visuals" || relaySubPath === "/v1/ui/session-slots") {
       if (method !== "POST") return jsonResponse({ error: "Session projections require POST" }, 405);
       const hostId = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");

@@ -72,6 +72,20 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     const image = await loadingIcon;
     assert.equal(image.headers.get("content-type"),"image/png");
     assert.deepEqual(new Uint8Array(await image.arrayBuffer()), bytes);
+    const pages = "/api/relay/v1/ui/pages";
+    assert.equal((await request(pages)).status, 400);
+    assert.equal((await request(pages + "?host_id=offline")).status, 503);
+    assert.equal((await request(pages + "/example?page=other&host_id=mac1","phone-token",{ method: "POST" })).status, 405);
+    assert.equal((await request(pages + "/a%2Fb?host_id=mac1")).status, 404);
+    for (const suffix of ["", "/review-changes"]) {
+      const incoming = messageWhere(agent, event => event.type === "rpc_request");
+      const loading = request(pages + suffix + "?host_id=mac1");
+      const rpc = await incoming;
+      assert.equal(rpc.method,"GET"); assert.equal(rpc.path,"/v1/ui/pages"+suffix);
+      const body = suffix ? {kind:"badge_pill",label:"Reviewed",accent_hex:"#22aa88"} : [{id:"review-changes",title:"Review changes",plugin_id:"example/review"}];
+      agent.send(JSON.stringify({type:"rpc_response",request_id:rpc.request_id,status:200,body}));
+      assert.deepEqual(await (await loading).json(),body);
+    }
     const registry = "/api/relay/v1/registry";
     assert.equal((await request(registry)).status, 400);
     assert.equal((await request(registry + "?host_id=offline")).status, 503);
