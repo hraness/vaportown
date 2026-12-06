@@ -65,6 +65,10 @@ jobs:
         run: npm run buildlog:check
       - name: Build web app
         run: npm run build
+      - name: Exercise the deployable Worker and Durable Object in workerd
+        env:
+          VAPOR_TEST_BUILT_WORKER: "1"
+        run: node --import tsx --test tests/integration/relay-runtime.test.ts
       - name: Enforce performance & bundle budgets
         run: npm run budgets
       - name: Provision pinned navigation browser

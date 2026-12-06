@@ -12,6 +12,8 @@ import {
 } from "@vaportown/adapters";
 import {
   wireFieldClocks,
+  parseTaskHistoryTarget,
+  validTaskHistoryPage,
   SYNC_D1_MAX_BYTES,
   isValidSha256Hex,
   normalizeTaskWireRecord,
@@ -138,7 +140,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-async function readLimitedBody(req: Request, limit: number): Promise<Uint8Array<ArrayBuffer> | null> {
+async function readLimitedBody(req: Pick<Request, "headers" | "body">, limit: number): Promise<Uint8Array<ArrayBuffer> | null> {
   if (Number(req.headers.get("content-length")) > limit) return null;
   const reader = req.body?.getReader();
   if (!reader) return new Uint8Array(0);
@@ -1617,6 +1619,18 @@ export class UserPoolDO {
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
       : pathname;
+    if (relaySubPath === "/v1/history/tasks") {
+      if (method !== "GET") return jsonResponse({ error: "Task history requires GET" }, 405);
+      const target = parseTaskHistoryTarget(url.searchParams);
+      if (!this.accountId || !target) return jsonResponse({ error: "Invalid selected host or history query" }, 400);
+      const response = await this.dispatchToAuthorizedHost(this.accountId, target.hostId, method, target.path, null);
+      const bytes = await readLimitedBody(response, 512 * 1024);
+      if (!bytes) return jsonResponse({ error: "Host task history exceeds 512 KiB" }, 502);
+      if (response.ok && (response.status !== 200 || !validTaskHistoryPage(JSON.parse(new TextDecoder().decode(bytes)), target.limit))) {
+        return jsonResponse({ error: "Invalid host task history" }, 502);
+      }
+      return new Response(response.status === 304 ? null : bytes, { status: response.status, headers: response.headers });
+    }
     if (relaySubPath === "/v1/ui/pages" || relaySubPath.startsWith("/v1/ui/pages/")) {
       const page = relaySubPath.slice("/v1/ui/pages/".length);
       if (relaySubPath !== "/v1/ui/pages" && (!/^[A-Za-z0-9_.-]{1,128}$/.test(page) || page === "." || page === "..")) {
