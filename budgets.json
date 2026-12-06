@@ -9,10 +9,10 @@
       "note": "Main client JS bundle (gzip). Ratcheted 350 -> 200 -> 190 -> 180 -> 130 kB after replacing react-aria-components with zero-dep WAI-ARIA primitives (measured 112.74 kB)."
     },
     "webgl_chunk_gzip_kb": {
-      "max": 238,
+      "max": 240,
       "unit": "kB",
       "goal": 150,
-      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB, then raised 215 -> 229 kB for the living seascape: real star catalog and celestial-sphere star field, selenographic Moon, weather, aurora and lightning sky, rough-sea glitter, world clock and habitat journal — measured 225 kB; then 229 -> 232 kB for the closer view of Vapor Town; then 232 -> 238 kB for the visitor's own sky and weather: real solar and lunar positions for a place, the forecast reader and its controls, and rain on the sea — measured 234.4 kB on arm64 macOS, ~236.2 kB on Linux CI). Everything not needed for the first frame is split into island_life_chunk_gzip_kb, and falling rain and snow into precipitation_chunk_gzip_kb."
+      "note": "Lazy StageWebGL Three.js chunk (gzip; ratcheted 230 -> 215 kB, then raised 215 -> 229 kB for the living seascape: real star catalog and celestial-sphere star field, selenographic Moon, weather, aurora and lightning sky, rough-sea glitter, world clock and habitat journal — measured 225 kB; then 229 -> 232 kB for the closer view of Vapor Town; then 232 -> 238 kB for the visitor's own sky and weather; then 238 -> 240 kB for the open Vapor menubar popover renderer, extended-viewport camera framing, and world zoom controls — measured 236.0 kB on arm64 macOS, ~237.8 kB on Linux CI). Everything not needed for the first frame is split into island_life_chunk_gzip_kb, and falling rain and snow into precipitation_chunk_gzip_kb."
     },
     "island_life_chunk_gzip_kb": {
       "max": 38,

@@ -588,20 +588,15 @@ export function HomePage() {
       {/* 8. The 3D desk */}
       <section
         aria-label="Vapor 3D workstation showcase"
-        style={{
-          position: "relative",
-          width: "100%",
-          overflow: "hidden",
-          background: "#e6b88e",
-          borderBottom: "1px solid var(--border-dark, rgba(255,255,255,0.08))",
-        }}
+        className="home-showcase-stage"
       >
         <Suspense
           fallback={
             <div
               style={{
                 width: "100%",
-                height: "clamp(340px, 66vh, 680px)",
+                height:
+                  "calc(clamp(340px, 66vh, 680px) + var(--vt-stage-bleed-top, 0px) + var(--vt-stage-bleed-bottom, 0px))",
                 background:
                   "linear-gradient(180deg, #b88b76 0%, #e6b88e 58%, #c79a74 100%)",
               }}
@@ -615,7 +610,6 @@ export function HomePage() {
             initialThemeId="tokyo-night"
             initialMode="3d"
             autoPlay
-            requireDragToggle
           />
         </Suspense>
       </section>

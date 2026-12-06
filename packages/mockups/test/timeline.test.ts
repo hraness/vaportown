@@ -183,14 +183,20 @@ describe("SCENARIOS", () => {
     }
 
     const fleet = getScenarioById("multi-agent-fleet");
-    const fleetEarly = fleet.evaluate(1500);
-    const fleetLate = fleet.evaluate(7000);
-    assert.equal(fleetEarly.layout, "split-3");
-    assert.equal(fleetEarly.panes.length, 3);
-    assert.equal(fleetEarly.panes[0]?.osc7501, "working");
-    assert.equal(fleetEarly.panes[1]?.osc7501, "blocked");
-    assert.equal(fleetEarly.panes[2]?.osc7501, "working");
-    assert.equal(fleetLate.panes[1]?.osc7501, "working");
-    assert.equal(fleetLate.panes[2]?.osc7501, "done");
+    const fleetTypingClaude = fleet.evaluate(1500);
+    const fleetDispatchedClaude = fleet.evaluate(3200);
+    const fleetDispatchedCodex = fleet.evaluate(8200);
+    const fleetDispatchedAgy = fleet.evaluate(13200);
+    assert.equal(fleetTypingClaude.layout, "split-3");
+    assert.equal(fleetTypingClaude.panes.length, 3);
+    assert.equal(fleetTypingClaude.menubar?.provider, "claude");
+    assert.ok((fleetTypingClaude.menubar?.promptDraft.length ?? 0) > 0);
+    assert.equal(fleetDispatchedClaude.menubar?.promptDraft, "");
+    assert.equal(fleetDispatchedClaude.panes[0]?.osc7501, "working");
+    assert.equal(fleetDispatchedClaude.panes[1]?.osc7501, "blocked");
+    assert.equal(fleetDispatchedCodex.menubar?.provider, "codex");
+    assert.equal(fleetDispatchedCodex.panes[1]?.osc7501, "working");
+    assert.equal(fleetDispatchedAgy.menubar?.provider, "agy");
+    assert.equal(fleetDispatchedAgy.panes[2]?.osc7501, "working");
   });
 });

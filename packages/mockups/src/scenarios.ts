@@ -8,6 +8,9 @@ import type {
   RexPane,
   RexTab,
   ScenarioDefinition,
+  VaporMenubarAccount,
+  VaporMenubarState,
+  VaporMenubarTask,
   VaporPoolRow,
 } from "./types.js";
 
@@ -570,119 +573,288 @@ function evaluateCodexResetClaim(rawTimeMs: number): EvaluatedScene {
 }
 
 function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
-  const durationMs = 11000;
+  const durationMs = 20000;
   const timeMs = clampTime(rawTimeMs, durationMs);
   const progress = timeMs / durationMs;
-  const phase = stepIndex(timeMs, [2800, 5800, 8400]);
-  const cursorVisible = Math.floor(timeMs / 500) % 2 === 0;
+  // 4 comedic dispatch beats, 5s each, seamlessly looping
+  const beat = stepIndex(timeMs, [5000, 10000, 15000]);
+  const beatMs = timeMs - beat * 5000;
+  const dispatched = beatMs >= 2650;
+  const sendPressed = beatMs >= 2550 && beatMs < 2900;
+  const cursorVisible = Math.floor(timeMs / 460) % 2 === 0;
 
-  const phaseLabels = [
-    "Fleet Boot · Codex Blocked, Claude & Agy Working",
-    "OSC 7501 Live · Codex Unblocking, Agy Verifying",
-    "Fleet Converging · Codex Working, Agy Done",
-    "Steady Fleet · All Agents Green",
+  const dispatches = [
+    {
+      repo: "web",
+      provider: "claude" as const,
+      model: "Opus",
+      slug: "button-pop-14pct",
+      prompt: "make the button pop 14% more, no further questions",
+      phaseLabel: "Dispatch → Claude · Calibrating Button Pop",
+    },
+    {
+      repo: "api",
+      provider: "codex" as const,
+      model: "GPT-5.3",
+      slug: "unflake-before-ci",
+      prompt: "fix the flaky test before CI notices we're scared",
+      phaseLabel: "Dispatch → Codex · Removing load-bearing sleep()",
+    },
+    {
+      repo: "island",
+      provider: "agy" as const,
+      model: "Gemini 4",
+      slug: "seagull-airspace",
+      prompt: "teach the seagulls to respect the horizon",
+      phaseLabel: "Dispatch → Agy · Filing Coastal Gull NOTAM",
+    },
+    {
+      repo: "prod",
+      provider: "claude" as const,
+      model: "Opus",
+      slug: "friday-stealth-ship",
+      prompt: "ship it on a Friday, tell nobody",
+      phaseLabel: "Dispatch → Claude · Friday Stealth Deploy",
+    },
   ] as const;
-  const phaseLabel = phaseLabels[phase] ?? phaseLabels[0];
 
-  const claudeDraft = typewriterText(
-    "Wiring dirty-rect WebGL texture upload keyed by revisionKey so idle frames upload 0 bytes.",
-    timeMs,
-    400,
-    40,
-  );
-  const codexOsc: Osc7501State = phase < 2 ? "blocked" : "working";
-  const agyOsc: Osc7501State = phase < 2 ? "working" : "done";
-  const fleetTabOsc: Osc7501State = phase < 2 ? "blocked" : "working";
+  const activeDispatch = dispatches[beat] ?? dispatches[0];
+  const phaseLabel = activeDispatch.phaseLabel;
 
-  const claudeMessages: readonly ClaudeMessage[] = [
+  const promptDraft = dispatched
+    ? ""
+    : typewriterText(activeDispatch.prompt, beatMs, 260, 28);
+
+  // Build the active WORKING list in the Vapor menubar popover
+  const baseWorking: VaporMenubarTask[] = [
     {
-      role: "user",
-      label: "you",
-      text: "Ensure the 3D Rex terminal stage only uploads CanvasTexture when revisionKey changes.",
+      slug: "button-pop-14pct",
+      repo: "web",
+      provider: "claude",
+      model: "Opus",
+      age: beat === 0 ? "now" : `${beat * 5}s`,
+      justArrived: beat === 0 && dispatched,
     },
     {
-      role: "tool",
-      label: "Edit packages/mockups/src/stage3d.ts",
-      text: "+28 -6 · gate texture.needsUpdate on scene.revisionKey",
-      tone: "accent",
+      slug: "unflake-before-ci",
+      repo: "api",
+      provider: "codex",
+      model: "GPT-5.3",
+      age: beat === 1 ? "now" : beat > 1 ? `${(beat - 1) * 5}s` : "18s",
+      justArrived: beat === 1 && dispatched,
     },
     {
-      role: "assistant",
-      label: "claude:max-3",
-      text: claudeDraft,
+      slug: "seagull-airspace",
+      repo: "island",
+      provider: "agy",
+      model: "Gemini 4",
+      age: beat === 2 ? "now" : beat > 2 ? "5s" : "34s",
+      justArrived: beat === 2 && dispatched,
+    },
+  ];
+  const working: VaporMenubarTask[] =
+    beat === 3 && dispatched
+      ? [
+          {
+            slug: "friday-stealth-ship",
+            repo: "prod",
+            provider: "claude",
+            model: "Opus",
+            age: "now",
+            justArrived: true,
+          },
+          baseWorking[0]!,
+          baseWorking[1]!,
+        ]
+      : beat === 0 && !dispatched
+        ? [baseWorking[1]!, baseWorking[2]!, {
+            slug: "friday-stealth-ship",
+            repo: "prod",
+            provider: "claude",
+            model: "Opus",
+            age: "1m",
+          }]
+        : beat === 1 && dispatched
+          ? [baseWorking[1]!, baseWorking[0]!, baseWorking[2]!]
+          : beat === 2 && dispatched
+            ? [baseWorking[2]!, baseWorking[1]!, baseWorking[0]!]
+            : baseWorking;
+
+  const accounts: readonly VaporMenubarAccount[] = [
+    {
+      name: "personal",
+      provider: "claude",
+      statusTone: "warn",
+      used5hPct: 100,
+      used5hWarn: "44m",
+      used7dPct: 71,
+    },
+    {
+      name: "work",
+      provider: "claude",
+      statusTone: "ok",
+      activeLabel: "2 active",
+      used5hPct: 34 + beat * 2,
+      used7dPct: 42,
+    },
+    {
+      name: "team",
+      provider: "codex",
+      statusTone: "ok",
+      activeLabel: "1 active",
+      claimReset: true,
+    },
+    {
+      name: "Antigravity",
+      provider: "agy",
+      statusTone: "ok",
+      used5hPct: 18 + (beat >= 2 ? 3 : 0),
     },
   ];
 
-  const codexDiff: readonly CodexDiffLine[] = [
-    { kind: "hunk", text: "@@ -31,6 +31,10 @@ pub fn parse_osc_7501(seq: &str) -> Option<PaneStatus> {" },
-    { kind: "ctx", text: "    match seq.trim() {" },
-    { kind: "add", text: "        \"state=working\" => Some(PaneStatus::Working)," },
-    { kind: "add", text: "        \"state=blocked\" => Some(PaneStatus::Blocked)," },
-    { kind: "add", text: "        \"state=done\" => Some(PaneStatus::Done)," },
-    { kind: "ctx", text: "        _ => None," },
-    { kind: "ctx", text: "    }" },
-  ];
+  const menubar: VaporMenubarState = {
+    promptDraft,
+    promptPlaceholder: "Dispatch a task to Rex...",
+    cursorVisible: !dispatched && cursorVisible,
+    repo: activeDispatch.repo,
+    provider: activeDispatch.provider,
+    sendPressed,
+    needsYou: {
+      slug: beat === 1 || beat === 2 ? "nuke-node-modules" : "upgrade-payments-sdk",
+      detail:
+        beat === 1 || beat === 2
+          ? "api · GPT-5.3 · Allow Bash: rm -rf ./node_modules (y/please)"
+          : "api · GPT-5.3 · Permission: Allow Bash: npm run yolo...",
+      age: beat >= 2 ? "14s" : "30s",
+    },
+    working,
+    accounts,
+    readyCount: 3,
+    syncedAgo: "15s ago",
+    homeBadgeCount: 4,
+  };
 
-  const codexPrompt =
-    phase < 2
-      ? "Waiting for OSC 7501 approval gate on rex-term/src/osc.rs..."
+  // Left pane: Claude reacts live to Beats 0 & 3
+  const claudeIsFriday = beat === 3 && dispatched;
+  const claudeReply = claudeIsFriday
+    ? typewriterText(
+        "Merged. Closed laptop. Hearing only ocean waves and zero Slack pings.",
+        beatMs,
+        2800,
+        44,
+      )
+    : beat === 0 && !dispatched
+      ? "Standing by. Ready to over-deliver with zero follow-up questions."
       : typewriterText(
-          "Approved · applying OSC 7501 parser patch & running cargo test",
-          timeMs,
-          5900,
+          "Done. Calibrated shadow to 1.14x pop. Pretending I didn't see the 400-line TODO.",
+          beat === 0 ? beatMs : 5000,
+          2800,
           44,
         );
 
+  const claudeMessages: readonly ClaudeMessage[] = claudeIsFriday
+    ? [
+        {
+          role: "user",
+          label: "vapor menubar",
+          text: "ship it on a Friday, tell nobody",
+        },
+        {
+          role: "tool",
+          label: "Bash gh pr merge --auto --squash",
+          text: "✓ merged #409 · muted #deploys · set status: 'deep work'",
+          tone: "ok",
+        },
+        {
+          role: "assistant",
+          label: "claude:max-3",
+          text: claudeReply,
+        },
+      ]
+    : [
+        {
+          role: "user",
+          label: "vapor menubar",
+          text: "make the button pop 14% more, no further questions",
+        },
+        {
+          role: "tool",
+          label: "Edit src/ui/Button.tsx",
+          text: "+3 -1 · popFactor: 1.00 -> 1.14 (resisted asking clarifying Qs)",
+          tone: "accent",
+        },
+        {
+          role: "assistant",
+          label: "claude:max-3",
+          text: claudeReply,
+        },
+      ];
+
+  // Top-right pane: Codex reacts live to Beat 1
+  const codexActive = beat === 1 && dispatched;
+  const codexOsc: Osc7501State = beat === 0 ? "blocked" : codexActive ? "working" : "done";
+  const codexDiff: readonly CodexDiffLine[] = [
+    { kind: "hunk", text: "@@ -31,5 +31,5 @@ async fn wait_for_sync() {" },
+    { kind: "del", text: "    sleep(Duration::from_millis(500)).await; // surely enough" },
+    { kind: "add", text: "    sync_barrier.wait().await; // no more praying" },
+    { kind: "ctx", text: "    assert!(state.is_converged());" },
+    { kind: "ctx", text: "}" },
+  ];
+  const codexPrompt = codexActive
+    ? typewriterText(
+        "Removed 47ms race & load-bearing sleep(). CI suspects nothing.",
+        beatMs,
+        2800,
+        42,
+      )
+    : beat >= 2
+      ? "14/14 green. CI remains blissfully unaware."
+      : "Waiting on vapor menubar dispatch...";
+
+  // Bottom-right pane: Antigravity reacts live to Beat 2
+  const agyActive = beat === 2 && dispatched;
+  const agyOsc: Osc7501State = agyActive ? "working" : "done";
   const agySteps: readonly AgyStep[] = [
-    { title: "Validate 12 terminal themes", status: "done" },
+    { title: "Audit coastal seagull flight paths", status: "done" },
     {
-      title: "Replay deterministic timeline fixtures",
-      status: phase === 0 ? "active" : "done",
+      title: "File NOTAM with Vapor Town harbor",
+      status: beat < 2 ? "done" : agyActive && beatMs < 3700 ? "active" : "done",
     },
     {
-      title: "Assert OSC 7501 tab transitions",
-      status: phase < 1 ? "pending" : phase === 1 ? "active" : "done",
-    },
-    {
-      title: "Publish verification report",
-      status: phase < 2 ? "pending" : "done",
+      title: "Verify 0 gulls clipped the MacBook",
+      status: agyActive && beatMs < 4200 ? "active" : "done",
     },
   ];
-
-  const agyLogs: string[] = [
-    "[00:01] themes: 12/12 hex palettes valid (6 dark, 6 light)",
+  const agyLogs: readonly string[] = [
+    "[00:08] gulls: 4/4 complying with coastal airspace",
+    "[00:13] harbor: sailboat tack cleared; zero coffee spilled",
   ];
-  if (phase >= 1) {
-    agyLogs.push("[00:03] scenarios: 3/3 deterministic across sampled frames");
-  }
-  if (phase >= 2) {
-    agyLogs.push("[00:06] osc7501: claude=working codex=working agy=done");
-    agyLogs.push("[00:07] suite passed · 24/24 assertions green");
-  }
 
-  const agyQuotaPct =
-    phase === 0 ? 18 : phase === 1 ? 21 : 23;
-  const codexQuotaPct =
-    phase < 2 ? 54 : phase === 2 ? 56 : 58;
+  const claudeOsc: Osc7501State =
+    (beat === 0 || beat === 3) && dispatched ? "working" : "done";
+  const fleetTabOsc: Osc7501State =
+    codexOsc === "blocked" ? "blocked" : "working";
 
   const panes: readonly RexPane[] = [
     {
       id: "pane-fleet-claude",
       title: "claude · claude:max-3",
       command: "vapor claude",
-      osc7501: "working",
-      oscDetail: phase < 2 ? "editing stage3d" : "verifying fps",
-      focused: phase < 2,
+      osc7501: claudeOsc,
+      oscDetail: claudeIsFriday ? "stealth merge" : "1.14x pop",
+      focused: beat === 0 || beat === 3,
       tui: {
         kind: "claude",
         account: "claude:max-3",
         model: "claude-opus-4-6",
-        branch: "feat/mockups-3d",
-        costUsd: phase < 2 ? "$0.84" : "$0.96",
-        contextPct: phase < 2 ? 41 : 45,
+        branch: claudeIsFriday ? "main" : "feat/pop-14pct",
+        costUsd: claudeIsFriday ? "$1.12" : "$0.84",
+        contextPct: claudeIsFriday ? 48 : 41,
         statusBanner: {
-          tone: "accent",
-          text: "OSC 7501: working · streaming WebGL stage patch",
+          tone: claudeIsFriday ? "ok" : "accent",
+          text: claudeIsFriday
+            ? "OSC 7501: done · Friday deploy complete, tell nobody"
+            : "OSC 7501: working · dispatched from Vapor menubar",
         },
         messages: claudeMessages,
         inputDraft: "",
@@ -694,26 +866,23 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
       title: "codex · codex:pro-2",
       command: "vapor codex",
       osc7501: codexOsc,
-      oscDetail: phase < 2 ? "awaiting approval" : "applying diff",
-      focused: phase === 2,
+      oscDetail: codexActive ? "unflaking" : "ci fooled",
+      focused: beat === 1,
       tui: {
         kind: "codex",
         account: "codex:pro-2",
         model: "gpt-5.3-codex",
-        turnLabel: phase < 2 ? "turn 04 · blocked" : "turn 04 · applying",
-        quota5hPct: codexQuotaPct,
+        turnLabel: codexActive ? "turn 04 · unflaking" : "turn 04 · green",
+        quota5hPct: 54 + beat,
         resetCreditAvailable: true,
-        resetBanner:
-          phase < 2
-            ? {
-                tone: "warn",
-                text: "OSC 7501: blocked · awaiting approval on osc.rs patch",
-              }
-            : {
-                tone: "ok",
-                text: "OSC 7501: working · approval granted, running tests",
-              },
-        filePath: "crates/rex-term/src/osc.rs",
+        resetBanner: {
+          tone: codexOsc === "blocked" ? "warn" : "ok",
+          text:
+            codexOsc === "blocked"
+              ? "OSC 7501: blocked · awaiting permission"
+              : "OSC 7501: working · removed load-bearing sleep()",
+        },
+        filePath: "crates/rex-term/src/sync.rs",
         diff: codexDiff,
         prompt: codexPrompt,
       },
@@ -723,20 +892,15 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
       title: "agy · agy:ultra-1",
       command: "vapor agy",
       osc7501: agyOsc,
-      oscDetail: phase < 2 ? "running checks" : "24/24 passed",
-      focused: phase >= 3,
+      oscDetail: agyActive ? "briefing gulls" : "airspace clear",
+      focused: beat === 2,
       tui: {
         kind: "agy",
         account: "agy:ultra-1",
         model: "gemini-3-pro",
-        quotaPct: agyQuotaPct,
+        quotaPct: 18 + beat,
         steps: agySteps,
-        activeTool:
-          phase === 0
-            ? "node --test timeline.test.ts"
-            : phase === 1
-              ? "osc7501-assert --fleet"
-              : "idle · verified",
+        activeTool: agyActive ? "notam-gulls --horizon" : "idle · airspace clear",
         logLines: agyLogs,
       },
     },
@@ -761,26 +925,15 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
     },
   ];
 
-  const callout =
-    phase === 0
-      ? ({
-          tone: "warn",
-          title: "OSC 7501 · Codex Blocked",
-          detail: "Rex tab & pane badges surface blocked state immediately",
-        } as const)
-      : phase === 2
-        ? ({
-            tone: "ok",
-            title: "OSC 7501 · Live Transitions",
-            detail: "Codex blocked → working · Agy working → done",
-          } as const)
-        : undefined;
-
   const revisionKey = [
     "multi-agent-fleet",
-    phase,
-    claudeDraft.length,
+    beat,
+    dispatched ? 1 : 0,
+    sendPressed ? 1 : 0,
+    promptDraft.length,
+    claudeReply.length,
     codexPrompt.length,
+    agySteps.map((s) => s.status[0]).join(""),
     cursorVisible ? 1 : 0,
   ].join(":");
 
@@ -794,7 +947,7 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
     layout: "split-3",
     tabs,
     panes,
-    callout,
+    menubar,
     revisionKey,
   };
 }
@@ -820,8 +973,8 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     id: "multi-agent-fleet",
     title: "Multi-Agent Rex Fleet",
     subtitle:
-      "3-pane Claude, Codex & Agy fleet with live OSC 7501 tab and pane status transitions",
-    durationMs: 11000,
+      "Open Vapor menubar dispatching prompts live to Claude, Codex & Agy panes in Rex",
+    durationMs: 20000,
     evaluate: evaluateMultiAgentFleet,
   },
 ];

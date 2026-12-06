@@ -153,6 +153,47 @@ export interface RexTab {
 
 export type RexLayout = "single" | "split-v" | "split-3";
 
+export interface VaporMenubarTask {
+  readonly slug: string;
+  readonly repo: string;
+  readonly provider: "claude" | "codex" | "agy";
+  readonly model: string;
+  readonly age: string;
+  readonly justArrived?: boolean | undefined;
+}
+
+export interface VaporMenubarAccount {
+  readonly name: string;
+  readonly provider: "claude" | "codex" | "agy";
+  readonly statusTone: "ok" | "warn";
+  readonly activeLabel?: string | undefined;
+  readonly used5hPct?: number | undefined;
+  readonly used5hWarn?: string | undefined;
+  readonly used7dPct?: number | undefined;
+  readonly claimReset?: boolean | undefined;
+}
+
+export interface VaporMenubarState {
+  readonly promptDraft: string;
+  readonly promptPlaceholder: string;
+  readonly cursorVisible: boolean;
+  readonly repo: string;
+  readonly provider: "claude" | "codex" | "agy";
+  readonly sendPressed: boolean;
+  readonly needsYou?:
+    | {
+        readonly slug: string;
+        readonly detail: string;
+        readonly age: string;
+      }
+    | undefined;
+  readonly working: readonly VaporMenubarTask[];
+  readonly accounts: readonly VaporMenubarAccount[];
+  readonly readyCount: number;
+  readonly syncedAgo: string;
+  readonly homeBadgeCount: number;
+}
+
 export interface EvaluatedScene {
   readonly scenarioId: string;
   readonly timeMs: number;
@@ -163,6 +204,8 @@ export interface EvaluatedScene {
   readonly layout: RexLayout;
   readonly tabs: readonly RexTab[];
   readonly panes: readonly RexPane[];
+  /** Optional open Vapor macOS menubar popover hovering over Rex */
+  readonly menubar?: VaporMenubarState | undefined;
   /** Optional floating annotation pill (rendered in Z-depth in 3D, overlay in 2D) */
   readonly callout?:
     | {

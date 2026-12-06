@@ -9,6 +9,7 @@ import type {
   RexTab,
   TerminalTheme,
   TuiKind,
+  VaporMenubarState,
   VaporPoolRow,
   VaporTuiState,
 } from "../types.js";
@@ -643,7 +644,8 @@ function drawBatteryIcon(
 function drawMacMenuBarAndNotch(
   ctx: CanvasRenderingContext2D,
   theme: TerminalTheme,
-): void {
+  menubarOpen: boolean,
+): number {
   const isDark = theme.mode === "dark";
 
   // Translucent macOS menu bar (26px logical height)
@@ -754,6 +756,391 @@ function drawMacMenuBarAndNotch(
   // Wi-Fi icon
   const wifiX = pctX - 18;
   drawWifiIcon(ctx, wifiX, midY - 0.5, textColor);
+
+  // Vapor menubar tray icon (highlighted when the Vapor menubar popover is open)
+  const vaporPillW = 30;
+  const vaporPillH = 18;
+  const vaporPillX = wifiX - vaporPillW - 14;
+  const vaporPillY = (MENU_BAR_H - vaporPillH) / 2;
+  if (menubarOpen) {
+    fillRoundRect(
+      ctx,
+      vaporPillX,
+      vaporPillY,
+      vaporPillW,
+      vaporPillH,
+      5,
+      isDark ? "rgba(255, 255, 255, 0.18)" : "rgba(15, 23, 42, 0.14)",
+    );
+  }
+  ctx.font = monoFont(11.5, 700);
+  ctx.fillStyle = textColor;
+  ctx.textBaseline = "middle";
+  ctx.fillText("◈", vaporPillX + 6, midY);
+  drawStatusDot(ctx, vaporPillX + 22, midY, 2.3, "#34d399", false);
+
+  return vaporPillX + vaporPillW / 2;
+}
+
+function drawProviderBadgeIcon(
+  ctx: CanvasRenderingContext2D,
+  provider: "claude" | "codex" | "agy",
+  cx: number,
+  cy: number,
+): void {
+  ctx.save();
+  if (provider === "claude") {
+    // Warm coral-terracotta Claude crab/bot glyph
+    fillRoundRect(ctx, cx - 5, cy - 3.5, 10, 6.5, 1.5, "#d97757");
+    ctx.fillStyle = "#16171a";
+    ctx.fillRect(cx - 2.6, cy - 1.5, 1.5, 1.8);
+    ctx.fillRect(cx + 1.1, cy - 1.5, 1.5, 1.8);
+    ctx.fillStyle = "#d97757";
+    ctx.fillRect(cx - 3.6, cy + 3, 1.4, 1.6);
+    ctx.fillRect(cx + 2.2, cy + 3, 1.4, 1.6);
+  } else if (provider === "codex") {
+    // Sky-blue Codex emblem
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+    ctx.fillStyle = "#60a5fa";
+    ctx.fill();
+    ctx.fillStyle = "#121316";
+    ctx.fillRect(cx - 2.1, cy - 1.2, 1.5, 1.5);
+    ctx.fillRect(cx + 0.6, cy - 1.2, 1.5, 1.5);
+  } else {
+    // Violet Antigravity chevron
+    ctx.strokeStyle = "#a78bfa";
+    ctx.lineWidth = 2.0;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.2, cy + 3.4);
+    ctx.lineTo(cx, cy - 3.8);
+    ctx.lineTo(cx + 4.2, cy + 3.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawVaporMenubarPopover(
+  ctx: CanvasRenderingContext2D,
+  menubar: VaporMenubarState,
+  trayAnchorX: number,
+): void {
+  const popW = 342;
+  const popH = 448;
+  const popX = clamp(Math.round(trayAnchorX - popW * 0.72), 16, LOGICAL_WIDTH - popW - 14);
+  const popY = MENU_BAR_H + 6;
+  const radius = 12;
+
+  // Lightweight layered drop shadow (avoids costly 2D shadowBlur on 1920x1160 uploads)
+  fillRoundRect(ctx, popX - 3, popY + 6, popW + 6, popH + 6, radius + 3, "rgba(0, 0, 0, 0.24)");
+  fillRoundRect(ctx, popX - 1, popY + 3, popW + 2, popH + 3, radius + 1, "rgba(0, 0, 0, 0.42)");
+  fillRoundRect(ctx, popX, popY, popW, popH, radius, "#121316");
+
+  // Clip interior
+  ctx.save();
+  roundRectPath(ctx, popX, popY, popW, popH, radius);
+  ctx.clip();
+
+  // Base surface
+  ctx.fillStyle = "#121316";
+  ctx.fillRect(popX, popY, popW, popH);
+
+  const padX = 12;
+  const innerX = popX + padX;
+  const innerW = popW - padX * 2;
+  let y = popY + 12;
+
+  // 1. Composer input box
+  const composerH = 34;
+  fillRoundRect(ctx, innerX, y, innerW, composerH, 8, "#17181c");
+  strokeRoundRect(
+    ctx,
+    innerX + 0.5,
+    y + 0.5,
+    innerW - 1,
+    composerH - 1,
+    7.5,
+    menubar.promptDraft.length > 0
+      ? "rgba(255, 255, 255, 0.22)"
+      : "rgba(255, 255, 255, 0.11)",
+    1,
+  );
+  ctx.textBaseline = "middle";
+  ctx.font = monoFont(11, 600);
+  ctx.fillStyle = menubar.promptDraft.length > 0 ? "#d97757" : "rgba(255, 255, 255, 0.36)";
+  ctx.fillText(">", innerX + 10, y + composerH / 2);
+
+  ctx.font = monoFont(10.5, 500);
+  const hasDraft = menubar.promptDraft.length > 0;
+  const displayPrompt = hasDraft ? menubar.promptDraft : menubar.promptPlaceholder;
+  ctx.fillStyle = hasDraft ? "#f3f4f6" : "rgba(255, 255, 255, 0.36)";
+  const fittedPrompt = truncateText(ctx, displayPrompt, innerW - 36);
+  ctx.fillText(fittedPrompt, innerX + 23, y + composerH / 2);
+
+  if (menubar.cursorVisible) {
+    const cursorX =
+      innerX + 23 + (hasDraft ? ctx.measureText(fittedPrompt).width + 1.5 : 0);
+    ctx.fillStyle = "#f3f4f6";
+    ctx.fillRect(cursorX, y + 10, 1.5, 14);
+  }
+  y += composerH + 8;
+
+  // 2. Repo pill + Provider pill + Send button
+  const pillH = 24;
+  // Repo pill
+  ctx.font = monoFont(10, 500);
+  const repoLabel = `${menubar.repo} ▾`;
+  const repoW = Math.max(58, ctx.measureText(repoLabel).width + 24);
+  fillRoundRect(ctx, innerX, y, repoW, pillH, 6, "#1a1b20");
+  strokeRoundRect(ctx, innerX + 0.5, y + 0.5, repoW - 1, pillH - 1, 5.5, "rgba(255,255,255,0.12)", 1);
+  drawStatusDot(ctx, innerX + 10, y + pillH / 2, 2.5, "#34d399", false);
+  ctx.fillStyle = "#e5e7eb";
+  ctx.fillText(repoLabel, innerX + 17, y + pillH / 2);
+
+  // Provider pill
+  const providerName =
+    menubar.provider === "claude"
+      ? "Claude ▾"
+      : menubar.provider === "codex"
+        ? "Codex ▾"
+        : "Agy ▾";
+  const provX = innerX + repoW + 6;
+  const provW = Math.max(80, ctx.measureText(providerName).width + 28);
+  fillRoundRect(ctx, provX, y, provW, pillH, 6, "#1a1b20");
+  strokeRoundRect(ctx, provX + 0.5, y + 0.5, provW - 1, pillH - 1, 5.5, "rgba(255,255,255,0.12)", 1);
+  drawProviderBadgeIcon(ctx, menubar.provider, provX + 12, y + pillH / 2);
+  ctx.fillStyle = "#e5e7eb";
+  ctx.fillText(providerName, provX + 22, y + pillH / 2);
+
+  // Send button [ ↑ ] on the right
+  const sendSize = 24;
+  const sendX = innerX + innerW - sendSize;
+  const sendActive = hasDraft || menubar.sendPressed;
+  fillRoundRect(
+    ctx,
+    sendX,
+    y,
+    sendSize,
+    sendSize,
+    6,
+    menubar.sendPressed ? "#d97757" : sendActive ? "#f3f4f6" : "#1d1e24",
+  );
+  ctx.font = monoFont(11.5, 700);
+  ctx.fillStyle = menubar.sendPressed
+    ? "#121316"
+    : sendActive
+      ? "#121316"
+      : "rgba(255,255,255,0.34)";
+  ctx.fillText("↑", sendX + 8.5, y + sendSize / 2 + 0.5);
+  y += pillH + 13;
+
+  // 3. NEEDS YOU alert card
+  if (menubar.needsYou) {
+    drawStatusDot(ctx, innerX + 3, y + 4, 2.3, "#eab308", false);
+    ctx.font = monoFont(8.5, 700);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+    ctx.fillText("NEEDS YOU", innerX + 10, y + 4.5);
+    y += 13;
+
+    const alertH = 38;
+    fillRoundRect(ctx, innerX, y, innerW, alertH, 7, "rgba(234, 179, 8, 0.11)");
+    strokeRoundRect(
+      ctx,
+      innerX + 0.5,
+      y + 0.5,
+      innerW - 1,
+      alertH - 1,
+      6.5,
+      "rgba(234, 179, 8, 0.36)",
+      1,
+    );
+    // Amber left accent bar
+    fillRoundRect(ctx, innerX, y + 3, 2.5, alertH - 6, 1.2, "#eab308");
+    ctx.font = monoFont(10.5, 600);
+    ctx.fillStyle = "#eab308";
+    ctx.fillText("⚠", innerX + 8, y + 13);
+    ctx.fillStyle = "#f9fafb";
+    ctx.fillText(truncateText(ctx, menubar.needsYou.slug, innerW - 64), innerX + 22, y + 13);
+    ctx.font = monoFont(9, 500);
+    ctx.fillStyle = "#eab308";
+    const ageW = ctx.measureText(menubar.needsYou.age).width;
+    ctx.fillText(menubar.needsYou.age, innerX + innerW - ageW - 8, y + 13);
+
+    ctx.font = monoFont(8.8, 400);
+    ctx.fillStyle = "rgba(229, 231, 235, 0.72)";
+    ctx.fillText(
+      truncateText(ctx, menubar.needsYou.detail, innerW - 30),
+      innerX + 22,
+      y + 27,
+    );
+    y += alertH + 12;
+  }
+
+  // 4. WORKING · N list
+  ctx.font = monoFont(8.5, 700);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
+  ctx.fillText(`WORKING · ${menubar.working.length}`, innerX, y + 4);
+  y += 14;
+
+  for (const task of menubar.working) {
+    const rowH = 33;
+    if (task.justArrived) {
+      fillRoundRect(ctx, innerX - 4, y - 2, innerW + 8, rowH, 6, "rgba(96, 165, 250, 0.12)");
+    }
+    drawStatusDot(ctx, innerX + 4, y + 9, 2.6, "#3b82f6", Boolean(task.justArrived));
+    ctx.font = monoFont(10.5, 600);
+    ctx.fillStyle = "#f3f4f6";
+    ctx.fillText(truncateText(ctx, task.slug, innerW - 56), innerX + 16, y + 9);
+
+    ctx.font = monoFont(9, 400);
+    ctx.fillStyle = task.justArrived ? "#93c5fd" : "rgba(255, 255, 255, 0.44)";
+    const taskAgeW = ctx.measureText(task.age).width;
+    ctx.fillText(task.age, innerX + innerW - taskAgeW, y + 9);
+
+    drawProviderBadgeIcon(ctx, task.provider, innerX + 21, y + 23);
+    ctx.font = monoFont(9, 400);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
+    ctx.fillText(`${task.repo} · ${task.model}`, innerX + 30, y + 23);
+    y += rowH + 3;
+  }
+
+  // Divider
+  y += 4;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.fillRect(innerX, y, innerW, 1);
+  y += 11;
+
+  // 5. ACCOUNTS section
+  ctx.font = monoFont(8.5, 700);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
+  ctx.fillText("ACCOUNTS", innerX, y + 4);
+  const syncText = `${menubar.readyCount} ready · synced ${menubar.syncedAgo}`;
+  ctx.font = monoFont(8.5, 400);
+  const syncW = ctx.measureText(syncText).width;
+  ctx.fillText(syncText, innerX + innerW - syncW, y + 4);
+  y += 16;
+
+  for (const acc of menubar.accounts) {
+    const rowY = y + 9;
+    drawProviderBadgeIcon(ctx, acc.provider, innerX + 6, rowY);
+    ctx.font = monoFont(10, 600);
+    ctx.fillStyle = "#f3f4f6";
+    ctx.fillText(acc.name, innerX + 18, rowY);
+    const nameW = ctx.measureText(acc.name).width;
+    drawStatusDot(
+      ctx,
+      innerX + 24 + nameW,
+      rowY,
+      2.3,
+      acc.statusTone === "ok" ? "#34d399" : "#eab308",
+      false,
+    );
+    if (acc.activeLabel) {
+      ctx.font = monoFont(8.5, 400);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.46)";
+      ctx.fillText(acc.activeLabel, innerX + 31 + nameW, rowY);
+    }
+
+    if (acc.claimReset) {
+      const btnW = 78;
+      const btnH = 18;
+      const btnX = innerX + innerW - btnW - 14;
+      fillRoundRect(ctx, btnX, rowY - btnH / 2, btnW, btnH, 5, "rgba(217, 119, 87, 0.14)");
+      strokeRoundRect(ctx, btnX + 0.5, rowY - btnH / 2 + 0.5, btnW - 1, btnH - 1, 4.5, "rgba(217, 119, 87, 0.72)", 1);
+      ctx.font = monoFont(8.5, 600);
+      ctx.fillStyle = "#f59e7a";
+      ctx.fillText("Claim Reset", btnX + 10, rowY + 0.5);
+    } else if (acc.used5hPct !== undefined) {
+      const rightEdge = innerX + innerW - 16;
+      const has7d = acc.used7dPct !== undefined;
+      if (has7d) {
+        const pct7d = `${acc.used7dPct}%`;
+        ctx.font = monoFont(8.5, 500);
+        ctx.fillStyle = "#e5e7eb";
+        ctx.fillText(pct7d, rightEdge - 22, rowY);
+        const bar7X = rightEdge - 48;
+        fillRoundRect(ctx, bar7X, rowY - 2, 22, 3.5, 1.5, "rgba(255,255,255,0.14)");
+        fillRoundRect(
+          ctx,
+          bar7X,
+          rowY - 2,
+          22 * clamp((acc.used7dPct ?? 0) / 100, 0, 1),
+          3.5,
+          1.5,
+          "#34d399",
+        );
+        ctx.fillStyle = "rgba(255,255,255,0.44)";
+        ctx.fillText("7d", bar7X - 15, rowY);
+      }
+
+      const base5X = has7d ? rightEdge - 92 : rightEdge - 24;
+      ctx.font = monoFont(8.5, 500);
+      ctx.fillStyle = acc.used5hWarn ? "#f87171" : "#e5e7eb";
+      ctx.fillText(acc.used5hWarn ?? `${acc.used5hPct}%`, base5X, rowY);
+      const bar5X = base5X - 27;
+      fillRoundRect(ctx, bar5X, rowY - 2, 22, 3.5, 1.5, "rgba(255,255,255,0.14)");
+      fillRoundRect(
+        ctx,
+        bar5X,
+        rowY - 2,
+        22 * clamp(acc.used5hPct / 100, 0, 1),
+        3.5,
+        1.5,
+        acc.used5hWarn ? "#ef4444" : "#34d399",
+      );
+      ctx.fillStyle = "rgba(255,255,255,0.44)";
+      ctx.fillText("5h", bar5X - 15, rowY);
+    }
+
+    ctx.font = monoFont(9.5, 600);
+    ctx.fillStyle = "rgba(255,255,255,0.36)";
+    ctx.fillText("…", innerX + innerW - 8, rowY - 1);
+    y += 23;
+  }
+
+  // 6. Bottom bar (anchored to bottom of popover with opaque fill)
+  const footerH = 30;
+  const footerY = popY + popH - footerH;
+  ctx.fillStyle = "#121316";
+  ctx.fillRect(popX, footerY, popW, footerH);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.fillRect(popX, footerY, popW, 1);
+  const fMidY = footerY + footerH / 2 + 0.5;
+
+  fillRoundRect(ctx, innerX, footerY + 5, 58, 20, 5, "rgba(255, 255, 255, 0.11)");
+  ctx.font = monoFont(9, 600);
+  ctx.fillStyle = "#f3f4f6";
+  ctx.fillText("Home", innerX + 7, fMidY);
+  drawStatusDot(ctx, innerX + 39, fMidY, 2.2, "#34d399", false);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.fillText(String(menubar.homeBadgeCount), innerX + 45, fMidY);
+
+  ctx.font = monoFont(9, 400);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.54)";
+  ctx.fillText("Activity", innerX + 66, fMidY);
+
+  const openLabel = "Open VaporBrowser";
+  ctx.font = monoFont(9, 600);
+  ctx.fillStyle = "#e5e7eb";
+  const openW = ctx.measureText(openLabel).width;
+  ctx.fillText(openLabel, innerX + innerW - openW - 18, fMidY);
+  drawStatusDot(ctx, innerX + innerW - 7, fMidY, 2.4, "#34d399", false);
+
+  ctx.restore();
+
+  // Crisp popover rim
+  strokeRoundRect(
+    ctx,
+    popX + 0.5,
+    popY + 0.5,
+    popW - 1,
+    popH - 1,
+    radius - 0.5,
+    "rgba(255, 255, 255, 0.14)",
+    1,
+  );
 }
 
 /* ============================================================================
@@ -2273,7 +2660,7 @@ export function renderSceneToCanvas(
 
   // 1. Real macOS Desktop Backdrop + Translucent Menu Bar (26px) + Camera Notch
   drawMacWallpaper(ctx, theme);
-  drawMacMenuBarAndNotch(ctx, theme);
+  const vaporTrayX = drawMacMenuBarAndNotch(ctx, theme, Boolean(scene.menubar));
 
   // 2. Full-width Rex Window cleanly filling below the menu bar (14px rounded corners)
   const winRect: Rect = {
@@ -2335,6 +2722,11 @@ export function renderSceneToCanvas(
 
   // Subtle crisp 1px outer window rim
   drawWindowRim(ctx, winRect, theme);
+
+  // 3. Open Vapor macOS Menubar Popover hovering over Rex when present
+  if (scene.menubar) {
+    drawVaporMenubarPopover(ctx, scene.menubar, vaporTrayX);
+  }
 
   ctx.restore();
 }
