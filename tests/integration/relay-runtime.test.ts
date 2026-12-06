@@ -26,7 +26,7 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
   let agent: WebSocket | undefined, phone: WebSocket | undefined;
   try {
     const db = await mf.getD1Database("DB");
-    for (const file of ["0001_init_auth.sql", "0002_billing_relay_push.sql", "0003_checkout_attempts.sql"]) {
+    for (const file of ["0001_init_auth.sql", "0002_billing_relay_push.sql", "0003_checkout_attempts.sql", "0004_user_d1_and_sync_quotas.sql"]) {
       const statements = readFileSync(`packages/db/migrations/${file}`, "utf8").replace(/^\s*--.*$/gm, "").split(";").map((sql) => sql.trim()).filter(Boolean);
       await db.batch(statements.map((sql) => db.prepare(sql)));
     }
@@ -55,6 +55,33 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     const command = await rpc; assert.equal(command.path, "/v1/tasks/task/focus");
     agent.send(JSON.stringify({ type: "rpc_response", request_id: command.request_id, status: 200, body: { focused: true } }));
     assert.deepEqual(await (await focused).json(), { focused: true });
+    assert.equal((await request("/api/relay/v1/forum/snapshot?host_id=another")).status, 503);
+    const incomingForum = messageWhere(agent, event => event.type === "rpc_request");
+    const loadingForum = request("/api/relay/v1/forum/snapshot?host_id=mac1&project=Project%20A");
+    const forum = await incomingForum;
+    assert.equal(forum.path, "/v1/forum/snapshot?project=Project+A");
+    agent.send(JSON.stringify({ type:"rpc_response", request_id:forum.request_id, status:200, body:{ threads:[] } }));
+    assert.deepEqual(await (await loadingForum).json(), { threads:[] });
+    const bytes = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const digest = Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+    const incomingIcon = messageWhere(agent, event => event.type === "rpc_request");
+    const loadingIcon = request(`/api/relay/v1/blobs/${digest}?host_id=mac1`);
+    const icon = await incomingIcon;
+    assert.equal(icon.path,`/v1/blobs/${digest}`);
+    agent.send(JSON.stringify({ type:"rpc_response", request_id:icon.request_id, status:200, body:{ png_base64:Buffer.from(bytes).toString("base64") } }));
+    const image = await loadingIcon;
+    assert.equal(image.headers.get("content-type"),"image/png");
+    assert.deepEqual(new Uint8Array(await image.arrayBuffer()), bytes);
+    let forwardedAfterDowngrade = false;
+    agent.addEventListener("message", (event: MessageEvent) => {
+      if (JSON.parse(String(event.data)).type === "rpc_request") forwardedAfterDowngrade = true;
+    });
+    await db.prepare("UPDATE subscriptions SET status='canceled' WHERE account_id='user'").run();
+    const downgraded = await request(`/api/relay/v1/blobs/${digest}?host_id=mac1`);
+    assert.equal(downgraded.status, 402);
+    assert.equal((await downgraded.json()).error.code, "SUBSCRIPTION_REQUIRED");
+    assert.equal(forwardedAfterDowngrade, false);
+    await db.prepare("UPDATE subscriptions SET status='active' WHERE account_id='user'").run();
     const closed = new Promise<void>((resolve) => phone!.addEventListener("close", () => resolve(), { once: true }));
     assert.equal((await request("/api/device/current", "phone-token", { method: "DELETE" })).status, 200);
     await closed;

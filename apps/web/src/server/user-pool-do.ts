@@ -1,5 +1,44 @@
+import { SyncAdmission, type SyncBudgetSql } from "./sync-admission";
 import { getOrCreateCheckout, handleStripeWebhookEvent, type StripeWebhookEvent } from "./stripe";
+import {
+  createCloudflareD1ProvisionerAdapter,
+  createTenantDirectory,
+  createR2UserBlobAdapter,
+  createUserD1Store,
+  entityKey,
+  type R2BucketLike,
+  type StoredEntityRow,
+  type UserSyncQuotaRow,
+} from "@vaportown/adapters";
+import {
+  wireFieldClocks,
+  SYNC_D1_MAX_BYTES,
+  isValidSha256Hex,
+  normalizeTaskWireRecord,
+  type D1ProvisionerPort,
+  type PluginTableSpec,
+  type SyncChange,
+  type SyncNamespace,
+  type SyncOp,
+  type SyncPushResponse,
+  type UserBlobStorePort,
+} from "@vaportown/contracts";
 import type { D1DatabaseLike } from "@vaportown/db";
+import {
+  computeWatermarkSeq,
+  containsBlobSecret,
+  evaluateBlobPutQuota,
+  evaluateSyncPushQuota,
+  formatQuotaPeriodYm,
+  mergeEntityEnvelope,
+  referencedBlobHashes,
+  rollQuotaPeriod,
+  stepNamespaceTokenBucket,
+  toUserSyncQuota,
+  validatePluginTableSpec,
+  validateSyncOpSafety,
+  type EntitySyncState,
+} from "@vaportown/domain";
 import {
   buildPushForPoolEvent,
   sendApnsPush,
@@ -9,6 +48,8 @@ import {
 import { createD1BillingStore, isSubscriptionActive, type BillingDeviceStore } from "./billing-store";
 
 export interface WebSocketLike {
+  serializeAttachment?(value: unknown): void;
+  deserializeAttachment?(): unknown;
   accept?(): void;
   send(data: string): void;
   close(code?: number, reason?: string): void;
@@ -22,7 +63,10 @@ export interface WebSocketPairLike {
 }
 
 export interface DurableObjectStateLike {
+  readonly storage?: { readonly sql?: SyncBudgetSql };
   readonly id?: { toString(): string };
+  acceptWebSocket?(socket: WebSocketLike, tags: string[]): void;
+  getWebSockets?(tag: string): WebSocketLike[];
   waitUntil?(promise: Promise<unknown>): void;
 }
 
@@ -37,6 +81,9 @@ export interface DurableObjectNamespaceLike {
 
 export interface UserPoolEnv {
   readonly DB?: D1DatabaseLike;
+  readonly USER_BLOBS?: R2BucketLike;
+  readonly CF_ACCOUNT_ID?: string;
+  readonly CF_D1_API_TOKEN?: string;
   readonly STRIPE_SECRET_KEY?: string;
   readonly STRIPE_PRICE_ID?: string;
   readonly APP_ORIGIN?: string;
@@ -46,6 +93,8 @@ export interface UserPoolEnv {
   readonly APNS_BUNDLE_ID?: string;
   /** Test-only overrides (not set in Cloudflare runtime). */
   readonly __billingStore?: BillingDeviceStore;
+  readonly __d1Provisioner?: D1ProvisionerPort;
+  readonly __blobStore?: UserBlobStorePort;
   readonly __fetchImpl?: typeof fetch;
   readonly __createWebSocketPair?: () => WebSocketPairLike;
   readonly __createUpgradeResponse?: (client: WebSocketLike) => Response;
@@ -87,6 +136,27 @@ function jsonResponse(body: unknown, status = 200): Response {
       "cache-control": "no-store",
     },
   });
+}
+
+async function readLimitedBody(req: Request, limit: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(req.headers.get("content-length")) > limit) return null;
+  const reader = req.body?.getReader();
+  if (!reader) return new Uint8Array(0);
+  let length = 0;
+  const chunks: Uint8Array[] = [];
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > limit) { await reader.cancel(); return null; }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const buffer = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
+  return buffer;
 }
 
 function asObj(val: unknown): Record<string, unknown> | null {
@@ -150,9 +220,15 @@ export class UserPoolDO {
   private readonly pushCooldowns = new Map<string, number>();
   private readonly apnsJwtCache: { current: ApnsJwtCacheEntry | null } = { current: null };
   private accountId: string | null = null;
+  private readonly admission: SyncAdmission | null;
   private reconciliationQueue: Promise<unknown> = Promise.resolve();
+  private syncQueue: Promise<unknown> = Promise.resolve();
+  private tenantStore: { id: string; store: ReturnType<typeof createUserD1Store> } | null = null;
+  private defaultProvisioner: D1ProvisionerPort | null = null;
+
 
   constructor(ctx: DurableObjectStateLike, env: UserPoolEnv) {
+    this.admission = ctx.storage?.sql ? new SyncAdmission(ctx.storage.sql) : null;
     this.ctx = ctx;
     this.env = env;
   }
@@ -182,6 +258,417 @@ export class UserPoolDO {
     return null;
   }
 
+  private directory() {
+    if (this.env.DB) return createTenantDirectory(this.env.DB);
+    throw new Error("Sync directory unavailable.");
+  }
+
+  private resolveBlobStore(): UserBlobStorePort {
+    if (this.env.__blobStore) return this.env.__blobStore;
+    if (this.env.USER_BLOBS) return createR2UserBlobAdapter(this.env.USER_BLOBS);
+    throw new Error("Blob store unavailable.");
+  }
+
+  private resolveProvisioner(): D1ProvisionerPort {
+    if (this.env.__d1Provisioner) return this.env.__d1Provisioner;
+    if (!this.defaultProvisioner) {
+      this.defaultProvisioner = createCloudflareD1ProvisionerAdapter({
+        cfAccountId: this.env.CF_ACCOUNT_ID,
+        cfApiToken: this.env.CF_D1_API_TOKEN,
+        fetchImpl: this.env.__fetchImpl,
+      });
+    }
+    return this.defaultProvisioner;
+  }
+
+  private enqueueSync<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.syncQueue.then(fn);
+    this.syncQueue = next.catch(() => undefined);
+    return next;
+  }
+
+  private take(resource: "requests" | "readRows" | "writeRows" | "blobRequests", units: number): boolean {
+    // Injected test doubles can run without a Durable Object runtime.
+    return this.admission?.take(formatQuotaPeriodYm(this.nowMs()), resource, units) ?? Boolean(this.env.__d1Provisioner);
+  }
+
+  private syncAvailable(): boolean {
+    return Boolean(this.env.__d1Provisioner || (this.env.CF_ACCOUNT_ID && this.env.CF_D1_API_TOKEN && this.env.USER_BLOBS));
+  }
+
+  private async syncAuthorized(accountId: string): Promise<boolean> {
+    const sub = await this.resolveStore()?.getSubscriptionByAccountId(accountId);
+    return sub?.plan === "pro" && isSubscriptionActive(sub.status);
+  }
+
+  private async openTenant(accountId: string, row: UserSyncQuotaRow) {
+    if (!this.tenantStore || this.tenantStore.id !== row.d1DatabaseId) {
+      const { databaseId, db } = await this.resolveProvisioner().provision(accountId, row.d1DatabaseId);
+      if (!row.d1DatabaseId) await this.directory().register(accountId, databaseId);
+      this.tenantStore = { id: databaseId, store: createUserD1Store(db) };
+    }
+    return this.tenantStore;
+  }
+
+  private async loadQuotaRow(accountId: string, nowMs: number): Promise<UserSyncQuotaRow> {
+    const databaseId = this.tenantStore?.id ?? await this.directory().lookup(accountId);
+    const initial = {
+      accountId,
+      d1DatabaseId: databaseId,
+      d1Bytes: 0,
+      r2Bytes: 0,
+      monthlyWriteOps: 0,
+      monthlyBlobPuts: 0,
+      quotaPeriodYm: formatQuotaPeriodYm(nowMs),
+      headSeq: 0,
+      watermarkSeq: 0,
+      updatedAtMs: nowMs,
+    };
+    if (!databaseId) return initial;
+    const tenant = await this.openTenant(accountId, initial);
+    return await tenant.store.loadLedger() ?? initial;
+  }
+
+  private broadcastSyncDelta(
+    serverSeq: number,
+    changes: readonly SyncChange[],
+    excludeWs?: WebSocketLike | null,
+    excludeDeviceId?: string | null,
+  ): void {
+    if (changes.length === 0) return;
+    const encoded = JSON.stringify({ type: "sync_delta", serverSeq, changes });
+    for (const ws of this.ctx.getWebSockets?.("sync") ?? []) {
+      const device = asObj(ws.deserializeAttachment?.());
+      if (ws === excludeWs || device?.["deviceId"] === excludeDeviceId) continue;
+      try { ws.send(encoded); } catch { ws.close(1011, "Send failed"); }
+    }
+    for (const client of Array.from(this.clients)) {
+      if (client === excludeWs) continue;
+      if (excludeDeviceId && this.clientDeviceIds.get(client) === excludeDeviceId) continue;
+      try {
+        client.send(encoded);
+      } catch {
+        this.clients.delete(client);
+      }
+    }
+    for (const host of Array.from(this.hosts.values())) {
+      if (host.ws === excludeWs) continue;
+      if (excludeDeviceId && host.deviceId === excludeDeviceId) continue;
+      try {
+        host.ws.send(encoded);
+      } catch {
+        // ignore closed host socket
+      }
+    }
+  }
+
+  private async processSyncPush(
+    accountId: string,
+    rawPayload: Record<string, unknown>,
+    fallbackDeviceId: string,
+    senderWs?: WebSocketLike | null,
+  ): Promise<{ readonly status: number; readonly body: SyncPushResponse | Record<string, unknown> }> {
+    if (!this.syncAvailable()) return { status: 503, body: { ok: false, error: { code: "SYNC_UNAVAILABLE" } } };
+    if (!await this.syncAuthorized(accountId)) return { status: 402, body: { ok: false, error: { code: "SUBSCRIPTION_REQUIRED" } } };
+    const deviceId = fallbackDeviceId;
+    if (rawPayload["deviceId"] !== undefined && rawPayload["deviceId"] !== deviceId) {
+      return { status: 403, body: { ok: false, error: { code: "DEVICE_MISMATCH" } } };
+    }
+    if (!deviceId) {
+      return { status: 400, body: { ok: false, error: { code: "INVALID_DEVICE_ID", message: "deviceId is required." } } };
+    }
+    const rawOps = rawPayload["ops"];
+    if (!Array.isArray(rawOps) || rawOps.length > 100) {
+      return { status: 400, body: { ok: false, error: { code: "INVALID_OPS", message: "ops must be an array of at most 100 items." } } };
+    }
+    const ops = rawOps as SyncOp[];
+    for (const op of ops) {
+      if (!asObj(op)) {
+        return { status: 400, body: { ok: false, error: { code: "INVALID_OP", message: "Each op must be an object." } } };
+      }
+      const safety = validateSyncOpSafety(op);
+      if (!safety.ok) {
+        return { status: 400, body: { ok: false, error: { code: safety.code, message: safety.message } } };
+      }
+    }
+
+    const rawMigrations = rawPayload["schemaMigrations"];
+    let schemaMigrations: PluginTableSpec[] = [];
+    if (rawMigrations !== undefined) {
+      if (!Array.isArray(rawMigrations) || rawMigrations.length > 32) {
+        return { status: 400, body: { ok: false, error: { code: "INVALID_PLUGIN_SCHEMA", message: "schemaMigrations must be an array (<=32)." } } };
+      }
+      schemaMigrations = rawMigrations as PluginTableSpec[];
+      for (const spec of schemaMigrations) {
+        const v = validatePluginTableSpec(spec);
+        if (!v.ok) {
+          return { status: 400, body: { ok: false, error: { code: v.code, message: v.message } } };
+        }
+      }
+    }
+
+    return this.enqueueSync(async () => {
+      const nowMs = this.nowMs();
+      if (!this.take("readRows", 32 + ops.length * 8 + schemaMigrations.length * 500_001)) {
+        return { status: 429, body: { ok: false, error: { code: "QUOTA_EXCEEDED" } } };
+      }
+      const quotaRow = await this.loadQuotaRow(accountId, nowMs);
+      const { id: databaseId, store: userStore } = await this.openTenant(accountId, quotaRow);
+
+      const touchedTables = new Map<string, Pick<PluginTableSpec, "namespace" | "table">>();
+      for (const spec of schemaMigrations) {
+        const key = `${spec.namespace}\0${spec.table}`;
+        if (touchedTables.has(key)) return { status: 400, body: { ok: false, error: { code: "DUPLICATE_SCHEMA" } } };
+        touchedTables.set(key, spec);
+      }
+      for (const op of ops) {
+        if (op.namespace !== "core") touchedTables.set(`${op.namespace}\0${op.table}`, { namespace: op.namespace, table: op.table });
+      }
+      const existingSchemas = await userStore.loadPluginSchemas([...touchedTables.values()]);
+      if (schemaMigrations.length) {
+        for (const spec of schemaMigrations) {
+          const prev = existingSchemas.get(`${spec.namespace}\0${spec.table}`) ?? null;
+          const v = validatePluginTableSpec(spec, prev);
+          if (!v.ok) {
+            return { status: 400, body: { ok: false, error: { code: v.code, message: v.message } } };
+          }
+        }
+      }
+
+      const uniqueKeysMap = new Map<string, { namespace: string; table: string; pk: string }>();
+      const opsByNamespace: Record<SyncNamespace, number> = {} as Record<SyncNamespace, number>;
+      for (const spec of schemaMigrations) {
+        opsByNamespace[spec.namespace] = (opsByNamespace[spec.namespace] ?? 0) + 1;
+      }
+      for (const op of ops) {
+        uniqueKeysMap.set(entityKey(op.namespace, op.table, op.pk), {
+          namespace: op.namespace,
+          table: op.table,
+          pk: op.pk,
+        });
+        opsByNamespace[op.namespace] = (opsByNamespace[op.namespace] ?? 0) + 1;
+      }
+
+      const loaded = await userStore.loadEntities(Array.from(uniqueKeysMap.values()));
+      const working = new Map<string, StoredEntityRow>(loaded);
+      const stagedChanges: Array<{
+        readonly op: SyncOp;
+        readonly state: EntitySyncState;
+        readonly bytes: number;
+      }> = [];
+
+      let deltaEntityBytes = 0;
+      let changelogBytes = 0;
+      for (const op of ops) {
+        const key = entityKey(op.namespace, op.table, op.pk);
+        const current = working.get(key) ?? null;
+        const merged = mergeEntityEnvelope(current, op);
+        if (!merged.applied) {
+          if (merged.reason === "append_only") {
+            return {
+              status: 409,
+              body: { ok: false, error: { code: "APPEND_ONLY_VIOLATION", message: `${op.table} lineage is immutable.` } },
+            };
+          }
+          continue;
+        }
+        const envLen = new TextEncoder().encode(JSON.stringify(merged.state.envelope)).length;
+        if (envLen > 8192) return { status: 413, body: { ok: false, error: { code: "USE_BLOB_STORAGE" } } };
+        const hlcsLen = JSON.stringify(merged.state.colHlcs).length;
+        const nextBytes = envLen + hlcsLen + op.pk.length + 64;
+        deltaEntityBytes += nextBytes - (current?.bytes ?? 0);
+        changelogBytes += envLen + 64;
+        working.set(key, {
+          namespace: op.namespace,
+          table: op.table,
+          pk: op.pk,
+          hlc: merged.state.hlc,
+          fence: merged.state.fence,
+          deleted: merged.state.deleted,
+          colHlcs: merged.state.colHlcs,
+          envelope: merged.state.envelope,
+          bytes: nextBytes,
+          updatedSeq: quotaRow.headSeq,
+        });
+        stagedChanges.push({ op, state: merged.state, bytes: nextBytes });
+      }
+
+      if (!stagedChanges.length && !schemaMigrations.length) {
+        return { status: 200, body: { accepted: 0, rejectedQuota: false, serverSeq: quotaRow.headSeq,
+          quota: toUserSyncQuota(rollQuotaPeriod(quotaRow, nowMs), false) } };
+      }
+      schemaMigrations = schemaMigrations.filter(spec => JSON.stringify(existingSchemas.get(`${spec.namespace}\0${spec.table}`)) !== JSON.stringify(spec));
+      let migrationWork = 0;
+      for (const spec of schemaMigrations) {
+        migrationWork += (await userStore.countProjectionRows(spec)) * (2 + (spec.indexes?.length ?? 0));
+      }
+      const blobRefChanges: Record<string, number> = {};
+      for (const key of uniqueKeysMap.keys()) {
+        const before = referencedBlobHashes(loaded.get(key)?.envelope ?? {});
+        const after = referencedBlobHashes(working.get(key)?.envelope ?? {});
+        for (const hash of before) if (!after.has(hash)) blobRefChanges[hash] = (blobRefChanges[hash] ?? 0) - 1;
+        for (const hash of after) if (!before.has(hash)) blobRefChanges[hash] = (blobRefChanges[hash] ?? 0) + 1;
+      }
+      const referenceWrites = Object.keys(blobRefChanges).length;
+      const totalWriteOps = ops.length + schemaMigrations.length + migrationWork + referenceWrites;
+      const d1Bytes = await userStore.physicalSize();
+      // A batch can split SQLite b-tree pages even for a small envelope. Reserve space
+      // for the two rows and their indexes, and for up to four roots per schema.
+      const newIndexes = schemaMigrations.reduce((count, spec) => count + Math.max(0,
+        (spec.indexes?.length ?? 0) - (existingSchemas.get(`${spec.namespace}\0${spec.table}`)?.indexes?.length ?? 0)), 0);
+      const reserve = (stagedChanges.length + schemaMigrations.length) * 131072 + newIndexes * d1Bytes;
+      const measured = { ...quotaRow, d1Bytes: Math.max(quotaRow.d1Bytes, d1Bytes) };
+      const evalQuota = evaluateSyncPushQuota({
+        counters: measured,
+        buckets: quotaRow.buckets ?? {},
+        opsByNamespace,
+        totalWriteOps,
+        deltaD1Bytes: Math.max(0, deltaEntityBytes) + changelogBytes + reserve,
+        nowMs,
+      });
+
+
+      if (!evalQuota.allowed || !this.take("writeRows", 8 + stagedChanges.length * 11 + schemaMigrations.length * 8 + migrationWork + referenceWrites * 3)) {
+        return {
+          status: 200,
+          body: {
+            serverSeq: quotaRow.headSeq,
+            accepted: 0,
+            rejectedQuota: true,
+            quota: evalQuota.quota,
+          },
+        };
+      }
+
+      let headSeq = quotaRow.headSeq;
+      const changes: SyncChange[] = [];
+      const touchedEntities = new Map<string, StoredEntityRow>();
+      for (const item of stagedChanges) {
+        const seq = ++headSeq;
+        changes.push({
+          serverSeq: seq,
+          namespace: item.op.namespace,
+          table: item.op.table,
+          pk: item.op.pk,
+          op: item.state.deleted ? "delete" : "upsert",
+          hlc: item.state.hlc,
+          fence: item.state.fence,
+          colHlcs: wireFieldClocks(item.state.colHlcs),
+          envelope: item.state.deleted ? {} : item.state.envelope,
+        });
+        touchedEntities.set(entityKey(item.op.namespace, item.op.table, item.op.pk), {
+          namespace: item.op.namespace,
+          table: item.op.table,
+          pk: item.op.pk,
+          hlc: item.state.hlc,
+          fence: item.state.fence,
+          deleted: item.state.deleted,
+          colHlcs: item.state.colHlcs,
+          envelope: item.state.envelope,
+          bytes: item.bytes,
+          updatedSeq: seq,
+        });
+      }
+
+      const ledger = { ...quotaRow, ...evalQuota.nextCounters, d1Bytes, headSeq, updatedAtMs: nowMs, d1DatabaseId: databaseId,
+        buckets: Object.fromEntries(Object.entries(evalQuota.nextBuckets).filter(([, bucket]) => nowMs - bucket.lastRefillMs < 500_000)) };
+      try {
+        await userStore.commitSyncBatch({
+        ledger, blobRefChanges,
+        entities: Array.from(touchedEntities.values()),
+        changes,
+        schemaMigrations,
+        existingSchemas,
+        deviceId,
+        ackedSeq: 0,
+        nowMs,
+        });
+      } catch (error) {
+        if (error instanceof Error && /UNIQUE constraint failed|NOT NULL constraint failed|constraint violation/i.test(error.message)) {
+          return { status: 409, body: { ok: false, error: { code: "SCHEMA_CONSTRAINT" } } };
+        }
+        throw error;
+      }
+
+      const quota = toUserSyncQuota(ledger, false);
+      if (!this.take("readRows", 2 + this.clients.size + this.hosts.size + (this.ctx.getWebSockets?.("sync").length ?? 0))) {
+        return { status: 200, body: { accepted: changes.length, rejectedQuota: false, serverSeq: headSeq, quota } };
+      }
+      await this.revalidateConnections();
+      this.broadcastSyncDelta(headSeq, changes, senderWs, deviceId);
+
+      return {
+        status: 200,
+        body: {
+          serverSeq: headSeq,
+          accepted: changes.length,
+          rejectedQuota: false,
+          quota,
+        },
+      };
+    });
+  }
+
+  private async handleWsSyncPush(
+    ws: WebSocketLike,
+    rawObj: Record<string, unknown>,
+    fallbackDeviceId: string,
+  ): Promise<void> {
+    if (!this.accountId) return;
+    if (!this.take("requests", 1) || !this.take("readRows", 16)) {
+      ws.send(JSON.stringify({ type: "sync_error", status: 429, error: { code: "QUOTA_EXCEEDED" } }));
+      return;
+    }
+    const reqId = asStr(rawObj["request_id"]) ?? asStr(rawObj["id"]);
+    const res = await this.processSyncPush(this.accountId, rawObj, fallbackDeviceId, ws);
+    try {
+      if (res.status < 400) {
+        ws.send(
+          JSON.stringify({
+            type: "sync_push_ack",
+            ...(reqId ? { request_id: reqId } : {}),
+            ...(res.body as SyncPushResponse),
+          }),
+        );
+      } else {
+        ws.send(
+          JSON.stringify({
+            type: "sync_error",
+            ...(reqId ? { request_id: reqId } : {}),
+            status: res.status,
+            ...(res.body as Record<string, unknown>),
+          }),
+        );
+      }
+    } catch {
+      // ignore send errors
+    }
+  }
+
+  async webSocketMessage(ws: WebSocketLike, data: string | ArrayBuffer): Promise<void> {
+    if (!this.take("requests", 1) || !this.take("readRows", 16)) { ws.close(1008, "Sync quota exceeded"); return; }
+    const attachment = asObj(ws.deserializeAttachment?.());
+    const accountId = asStr(attachment?.["accountId"]);
+    const deviceId = asStr(attachment?.["deviceId"]);
+    if (!accountId || !deviceId || (this.accountId && this.accountId !== accountId)) {
+      ws.close(1008, "Invalid account attachment");
+      return;
+    }
+    this.accountId = accountId;
+    await this.revalidateConnections();
+    if (!this.ctx.getWebSockets?.("sync").includes(ws)) return;
+    const device = await this.resolveStore()?.getDeviceById(deviceId);
+    if (device?.accountId !== accountId || device.revokedAtMs !== null || !await this.syncAuthorized(accountId)) {
+      ws.close(1008, "Device no longer authorized");
+      return;
+    }
+    if (typeof data !== "string" || data.length > 1_048_576) { ws.close(1009, "Oversized frame"); return; }
+    let message;
+    try { message = asObj(JSON.parse(data)); } catch { ws.close(1007, "Invalid JSON"); return; }
+    if (message?.["type"] === "sync_push") await this.handleWsSyncPush(ws, message, deviceId);
+    else if (message?.["type"] === "ping") ws.send(JSON.stringify({ type: "pong", ts: this.nowSecs() }));
+  }
+
   private buildMergedSnapshot() {
     const accounts: Record<string, unknown>[] = [];
     const leases: Record<string, unknown>[] = [];
@@ -205,11 +692,12 @@ export class UserPoolDO {
     const tasks: Record<string, unknown>[] = [];
     for (const host of this.hosts.values()) {
       for (const task of host.tasks) {
-        tasks.push({
-          ...task,
-          host_id: host.hostId,
-          host_name: host.hostName,
-        });
+        tasks.push(
+          normalizeTaskWireRecord(task, {
+            hostId: host.hostId,
+            hostName: host.hostName,
+          }),
+        );
       }
     }
     return tasks;
@@ -378,6 +866,14 @@ export class UserPoolDO {
     } catch {
       return;
     }
+    const rawParsedObj = asObj(parsed);
+    if (rawParsedObj && asStr(rawParsedObj["type"]) === "sync_push") {
+      if (this.hosts.get(host.hostId) !== host) return;
+      host.lastSeenSecs = this.nowSecs();
+      await this.handleWsSyncPush(host.ws, rawParsedObj, host.deviceId || host.hostId);
+      return;
+    }
+
     const msg = asObj(redactRelayValue(parsed));
     if (!msg) return;
 
@@ -579,11 +1075,22 @@ export class UserPoolDO {
   private async revalidateConnections(): Promise<void> {
     const store = this.resolveStore();
     if (!this.accountId || !store) return;
-    const [subscription, devices] = await Promise.all([
-      store.getSubscriptionByAccountId(this.accountId), store.listActiveDevicesByAccount(this.accountId),
-    ]);
+    const syncSockets = this.ctx.getWebSockets?.("sync") ?? [];
+    if (!this.clients.size && !this.hosts.size && !syncSockets.length) return;
+    const attached = new Set<string>();
+    for (const client of this.clients) attached.add(this.clientDeviceIds.get(client) ?? "");
+    for (const host of this.hosts.values()) attached.add(host.deviceId);
+    for (const ws of syncSockets) attached.add(asStr(asObj(ws.deserializeAttachment?.())?.["deviceId"]) ?? "");
+    const subscription = await store.getSubscriptionByAccountId(this.accountId);
     const active = subscription?.plan === "pro" && isSubscriptionActive(subscription.status);
-    const deviceIds = new Set(devices.map((device) => device.id));
+    const devices = active ? await Promise.all([...attached].map(id => store.getDeviceById(id))) : [];
+    const deviceIds = new Set(devices.flatMap(device => device?.accountId === this.accountId && device?.revokedAtMs === null ? [device.id] : []));
+    for (const ws of this.ctx.getWebSockets?.("sync") ?? []) {
+      const attachment = asObj(ws.deserializeAttachment?.());
+      if (!active || attachment?.["accountId"] !== this.accountId || !deviceIds.has(String(attachment["deviceId"]))) {
+        ws.close(1008, "Device or subscription no longer authorized");
+      }
+    }
     for (const host of this.hosts.values()) {
       if (!active || !deviceIds.has(host.deviceId)) {
         host.ws.close(1008, "Device or subscription no longer authorized");
@@ -608,7 +1115,14 @@ export class UserPoolDO {
       return jsonResponse({ error: { code: "ACCOUNT_MISMATCH" } }, 403);
     }
     if (headerAccountId) this.accountId = headerAccountId;
-    await this.revalidateConnections();
+    const syncRoute = pathname.startsWith("/api/relay/v1/sync/") || pathname.startsWith("/api/relay/v1/blobs/");
+    if (syncRoute && (!this.take("requests", 1) || !this.take("readRows", 16)
+        || (pathname.startsWith("/api/relay/v1/blobs/") && !this.take("blobRequests", 1)))) {
+      return jsonResponse({ ok: false, error: { code: "QUOTA_EXCEEDED" } }, 429);
+    }
+    // Device lookup at the Worker authenticates each HTTP request. Revalidate attached
+    // sockets immediately before a broadcast or when a device/subscription is revoked.
+    if (!syncRoute) await this.revalidateConnections();
     if (pathname === "/internal/revalidate" && method === "POST") return jsonResponse({ ok: true });
     if (pathname === "/internal/checkout" && method === "POST") {
       const body = await request.json() as { email: string };
@@ -728,6 +1242,35 @@ export class UserPoolDO {
       this.clients.add(server);
       this.clientDeviceIds.set(server, deviceId);
 
+      let clientQueue: Promise<void> = Promise.resolve();
+      server.addEventListener("message", (event) => {
+        clientQueue = clientQueue
+          .then(async () => {
+            await this.revalidateConnections();
+            if (!this.clients.has(server)) return;
+            if (typeof event.data !== "string" || event.data.length > 1_048_576) return;
+            let parsed: unknown;
+            try {
+              parsed = JSON.parse(event.data);
+            } catch {
+              return;
+            }
+            const obj = asObj(parsed);
+            if (!obj) return;
+            const msgType = asStr(obj["type"]);
+            if (msgType === "ping") {
+              server.send(JSON.stringify({ type: "pong", ts: this.nowSecs() }));
+            } else if (msgType === "sync_push") {
+              await this.handleWsSyncPush(server, obj, deviceId);
+            }
+          })
+          .catch(() => {
+            this.clients.delete(server);
+            this.clientDeviceIds.delete(server);
+            server.close(1011, "Sync message failure");
+          });
+        this.ctx.waitUntil?.(clientQueue);
+      });
       server.addEventListener("close", () => {
         this.clients.delete(server);
         this.clientDeviceIds.delete(server);
@@ -791,6 +1334,276 @@ export class UserPoolDO {
       return jsonResponse(this.buildMergedProjects());
     }
 
+    // 3b. Per-User Isolated D1 Sync & R2 Content-Addressed Blob Routes
+    if (
+      pathname.startsWith("/api/relay/v1/sync/") ||
+      pathname.startsWith("/api/relay/v1/blobs/")
+    ) {
+      if (!this.accountId) {
+        return jsonResponse(
+          { ok: false, error: { code: "UNAUTHORIZED", message: "Account context required." } },
+          401,
+        );
+      }
+      const accountId = this.accountId;
+      if (!await this.syncAuthorized(accountId)) {
+        return jsonResponse({ ok: false, error: { code: "SUBSCRIPTION_REQUIRED" } }, 402);
+      }
+      // A host-targeted icon is available while its daemon is online, including before a sync.
+      const iconMatch = /^\/api\/relay\/v1\/blobs\/([0-9a-f]{64})$/.exec(pathname);
+      const selectedHost = url.searchParams.get("host_id") ?? url.searchParams.get("hostId");
+      if (method === "GET" && selectedHost && iconMatch) {
+        const host = this.hosts.get(selectedHost);
+        const device = host && await this.resolveStore()?.getDeviceById(host.deviceId);
+        if (!host || !device || device.accountId !== accountId || device.hostId !== selectedHost || device.revokedAtMs !== null) {
+          return jsonResponse({ error: "Selected host is offline" }, 503);
+        }
+        const reply = await this.dispatchRpcToHost(host, "GET", `/v1/blobs/${iconMatch[1]}`, null);
+        if (!reply.ok) return reply;
+        const payload = asObj(await reply.json());
+        const encoded = payload?.["png_base64"];
+        if (typeof encoded !== "string" || encoded.length > 174_764) {
+          return jsonResponse({ error: "Invalid icon response" }, 502);
+        }
+        try {
+          const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+          const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2,"0")).join("");
+          if (digest !== iconMatch[1]) return jsonResponse({ error: "Icon digest mismatch" }, 502);
+          return new Response(bytes, { headers: { "content-type":"image/png", "cache-control":"private, no-store", "x-content-type-options":"nosniff" } });
+        } catch {
+          return jsonResponse({ error: "Invalid icon encoding" }, 502);
+        }
+      }
+
+      if (!this.syncAvailable()) {
+        return jsonResponse({ ok: false, error: { code: "SYNC_UNAVAILABLE" } }, 503);
+      }
+
+      if (pathname === "/api/relay/v1/sync/events" && method === "GET") {
+        if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return jsonResponse({ ok: false }, 426);
+        if (!deviceId || !this.ctx.acceptWebSocket) return jsonResponse({ ok: false }, 503);
+        const pair = createPair();
+        this.ctx.acceptWebSocket(pair[1], ["sync"]);
+        pair[1].serializeAttachment?.({ accountId, deviceId });
+        return createUpgrade(pair[0]);
+      }
+
+      if (pathname === "/api/relay/v1/sync/push" && method === "POST") {
+        let pushBody: Record<string, unknown> | null = null;
+        try {
+          const bytes = await readLimitedBody(request, 1_048_576);
+          if (!bytes) return jsonResponse({ ok: false, error: { code: "PAYLOAD_TOO_LARGE" } }, 413);
+          pushBody = asObj(JSON.parse(new TextDecoder().decode(bytes)));
+        } catch {
+          pushBody = null;
+        }
+        if (!pushBody) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_JSON", message: "Expected JSON object body." } },
+            400,
+          );
+        }
+        const result = await this.processSyncPush(accountId, pushBody, deviceId, null);
+        return jsonResponse(result.body, result.status);
+      }
+
+      if (pathname === "/api/relay/v1/sync/pull" && method === "GET") {
+        const rawSince = Number(url.searchParams.get("sinceSeq") ?? "0");
+        const rawLimit = Number(url.searchParams.get("limit") ?? "100");
+        if (!Number.isSafeInteger(rawSince) || rawSince < 0 || !Number.isSafeInteger(rawLimit) || rawLimit < 1) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_QUERY", message: "Invalid sinceSeq or limit." } },
+            400,
+          );
+        }
+        const sinceSeq = Math.trunc(rawSince);
+        const limit = Math.min(500, Math.trunc(rawLimit));
+        const pullDeviceId = deviceId;
+        if (url.searchParams.has("deviceId") && url.searchParams.get("deviceId") !== deviceId) {
+          return jsonResponse({ ok: false, error: { code: "DEVICE_MISMATCH" } }, 403);
+        }
+
+        return this.enqueueSync(async () => {
+          const nowMs = this.nowMs();
+          const quotaRow = await this.loadQuotaRow(accountId, nowMs);
+          if (!quotaRow.d1DatabaseId) {
+            return jsonResponse({ changes: [], watermarkSeq: 0, headSeq: 0 });
+          }
+          const { store: userStore } = await this.openTenant(accountId, quotaRow);
+          if (!this.take("readRows", limit + 2)) return jsonResponse({ ok: false, error: { code: "QUOTA_EXCEEDED" } }, 429);
+          const changes = sinceSeq >= quotaRow.headSeq ? [] :
+            await userStore.pullChanges(sinceSeq, limit, quotaRow.watermarkSeq);
+          let watermarkSeq = quotaRow.watermarkSeq;
+          const cursor = pullDeviceId ? await userStore.deviceCursor(pullDeviceId) : null;
+          const ack = Math.min(sinceSeq, quotaRow.headSeq);
+          const needsAck = !cursor || ack > cursor.ackedSeq || nowMs - cursor.updatedAtMs > 86_400_000;
+          if (pullDeviceId && needsAck && this.take("writeRows", 2)) {
+            await userStore.upsertDeviceCursor(pullDeviceId, ack, nowMs);
+          }
+          if (needsAck && this.take("readRows", 514) && this.take("writeRows", 253)) {
+            const cursors = await userStore.listActiveDeviceCursors(nowMs - 30 * 86_400_000);
+            if (cursors.length <= 256) {
+              watermarkSeq = Math.max(watermarkSeq, computeWatermarkSeq(cursors, quotaRow.headSeq, nowMs));
+              if (watermarkSeq > quotaRow.watermarkSeq) {
+                await userStore.saveLedger({ ...quotaRow, watermarkSeq }).run();
+                await userStore.gcChangelog(watermarkSeq, 250);
+              }
+            }
+          }
+          if (needsAck && (this.env.USER_BLOBS || this.env.__blobStore) && this.take("readRows", 6) && this.take("writeRows", 9)) {
+            const released = await userStore.nextReleasedBlob(nowMs, watermarkSeq);
+            if (released && this.take("blobRequests", 1)) {
+              await this.resolveBlobStore().delete(accountId, released.object_key);
+              await userStore.finishBlobCleanup({ ...quotaRow, watermarkSeq }, released);
+            }
+          }
+          return jsonResponse({
+            changes,
+            watermarkSeq,
+            headSeq: quotaRow.headSeq,
+          });
+        });
+      }
+
+      if (pathname === "/api/relay/v1/sync/quota" && method === "GET") {
+        return this.enqueueSync(async () => {
+          const nowMs = this.nowMs();
+          const quotaRow = await this.loadQuotaRow(accountId, nowMs);
+          const rolled = rollQuotaPeriod(quotaRow, nowMs);
+          let rateLimited = false;
+          for (const b of Object.values(quotaRow.buckets ?? {})) {
+            if (!stepNamespaceTokenBucket(b, 1, nowMs).allowed) {
+              rateLimited = true;
+              break;
+            }
+          }
+          return jsonResponse(toUserSyncQuota(rolled, rateLimited));
+        });
+      }
+
+      const blobMatch = pathname.match(/^\/api\/relay\/v1\/blobs\/([^/]+)$/);
+      if (blobMatch) {
+        const sha256 = blobMatch[1]!;
+        if (!isValidSha256Hex(sha256)) {
+          return jsonResponse(
+            { ok: false, error: { code: "INVALID_SHA256", message: "sha256 must be 64 lowercase hex characters." } },
+            400,
+          );
+        }
+
+        if (method === "PUT") {
+          const bytes = await readLimitedBody(request, 8 * 1024 * 1024);
+          if (!bytes) return jsonResponse({ ok: false, error: { code: "PAYLOAD_TOO_LARGE" } }, 413);
+          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+          let actualHex = "";
+          for (let i = 0; i < digest.length; i++) {
+            actualHex += digest[i]!.toString(16).padStart(2, "0");
+          }
+          if (actualHex !== sha256) {
+            return jsonResponse(
+              { ok: false, error: { code: "SHA256_MISMATCH", message: "Body SHA-256 does not match URL digest." } },
+              400,
+            );
+          }
+
+          const mime = (request.headers.get("content-type") || "application/octet-stream")
+            .split(";")[0]!
+            .trim()
+            .toLowerCase();
+          if (containsBlobSecret(new TextDecoder().decode(bytes))) {
+            return jsonResponse({ ok: false, error: { code: "SECRET_DETECTED" } }, 400);
+          }
+
+          return this.enqueueSync(async () => {
+            const nowMs = this.nowMs();
+            const quotaRow = await this.loadQuotaRow(accountId, nowMs);
+            const { id: databaseId, store: userStore } = await this.openTenant(accountId, quotaRow);
+            const blobStore = this.resolveBlobStore();
+
+            const existingMeta = await userStore.getBlobMeta(sha256);
+            const generation = existingMeta?.generation ?? crypto.randomUUID();
+            const objectKey = `${sha256}/${generation}`;
+            const existingHead = existingMeta
+              ? await blobStore.head(accountId, objectKey)
+              : null;
+            const deduplicated = Boolean(existingMeta && existingHead);
+
+            const evalBlob = evaluateBlobPutQuota({
+              counters: quotaRow,
+              blobBytes: bytes.byteLength,
+              deduplicated: Boolean(existingMeta),
+              nowMs,
+            });
+            const d1Capacity = existingMeta || (await userStore.physicalSize()) + 16_384 <= SYNC_D1_MAX_BYTES;
+            if (!d1Capacity || !evalBlob.allowed || (!deduplicated && !this.take("writeRows", 8))) {
+              return jsonResponse(
+                {
+                  ok: false,
+                  rejectedQuota: true,
+                  error: { code: "QUOTA_EXCEEDED", message: "R2 blob quota exceeded." },
+                  quota: evalBlob.quota,
+                },
+                429,
+              );
+            }
+
+            if (!existingMeta) {
+              await userStore.reserveBlob({ ...quotaRow, ...evalBlob.nextCounters, d1DatabaseId: databaseId, updatedAtMs: nowMs },
+                sha256, generation, bytes.byteLength, mime, nowMs);
+            }
+            if (!deduplicated) await blobStore.put(accountId, objectKey, bytes, mime);
+            return jsonResponse({
+              ok: true,
+              sha256,
+              bytes: bytes.byteLength,
+              deduplicated,
+              quota: evalBlob.quota,
+            });
+          });
+        }
+
+        if (method === "GET") {
+          const blob = await this.enqueueSync(async () => {
+            const row = await this.loadQuotaRow(accountId, this.nowMs());
+            if (!row.d1DatabaseId) return null;
+            const { store } = await this.openTenant(accountId, row);
+            const meta = await store.getBlobMeta(sha256);
+            return meta ? this.resolveBlobStore().get(accountId, `${sha256}/${meta.generation}`) : null;
+          });
+          if (!blob) {
+            return jsonResponse(
+              { ok: false, error: { code: "BLOB_NOT_FOUND", message: "Blob not found." } },
+              404,
+            );
+          }
+          const copy = new Uint8Array(blob.bytes.byteLength);
+          copy.set(blob.bytes);
+          return new Response(copy.buffer, {
+            status: 200,
+            headers: {
+              "content-type": blob.contentType,
+              "content-disposition": "attachment",
+              "x-content-type-options": "nosniff",
+              "content-security-policy": "sandbox; default-src 'none'",
+              "content-length": String(blob.size),
+              etag: `"${sha256}"`,
+              "cache-control": "private, max-age=31536000, immutable",
+            },
+          });
+        }
+
+        return jsonResponse(
+          { ok: false, error: { code: "METHOD_NOT_ALLOWED", message: "Allowed methods: PUT, GET." } },
+          405,
+        );
+      }
+
+      return jsonResponse(
+        { ok: false, error: { code: "NOT_FOUND", message: "Unknown sync endpoint." } },
+        404,
+      );
+    }
+
     // 4. Client REST Mutations (routed via rpc_request to target host agent)
     const relaySubPath = pathname.startsWith("/api/relay")
       ? pathname.slice("/api/relay".length)
@@ -818,6 +1631,20 @@ export class UserPoolDO {
       url.searchParams.get("hostId")?.trim() ||
       asStr(bodyObj?.["host_id"]) ||
       asStr(bodyObj?.["hostId"]);
+
+    const forumRead = method === "GET" && ["/v1/forum", "/v1/forum/snapshot", "/v1/forum/threads"].includes(relaySubPath);
+    const forumWrite = method === "POST" && (relaySubPath === "/v1/forum/posts" || /^\/v1\/forum\/questions\/[A-Za-z0-9_-]+\/answer$/.test(relaySubPath));
+    if (forumRead || forumWrite) {
+      if (!explicitHostId && this.hosts.size > 1) return jsonResponse({ error: "Select a Forum host" }, 409);
+      const host = this.selectTargetHost({ explicitHostId });
+      if (!host) return jsonResponse({ error: "Forum host is offline" }, 503);
+      const query = new URLSearchParams();
+      for (const key of ["project", "thread"]) {
+        const value = url.searchParams.get(key);
+        if (value) query.set(key, value);
+      }
+      return this.dispatchRpcToHost(host, method, query.size ? `${relaySubPath}?${query}` : relaySubPath, body);
+    }
 
     // POST /api/relay/v1/dispatch
     if (pathname === "/api/relay/v1/dispatch" && method === "POST") {

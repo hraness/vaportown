@@ -24,6 +24,9 @@ export function buildDeployWranglerConfig(baseConfig, env, sourceSha) {
     ];
   }
 
+  config.r2_buckets = (config.r2_buckets ?? []).filter(binding => binding.binding !== 'USER_BLOBS');
+  if (env.r2BucketName) config.r2_buckets.push({ binding: 'USER_BLOBS', bucket_name: env.r2BucketName });
+
   if (typeof env.emailFrom !== 'string' || !env.emailFrom.trim()) {
     throw new Error('EMAIL_FROM is required for the production email binding');
   }
@@ -47,6 +50,7 @@ export function buildDeployWranglerConfig(baseConfig, env, sourceSha) {
     ...(env.apnsKeyId ? { APNS_KEY_ID: env.apnsKeyId } : {}),
     ...(env.apnsTeamId ? { APNS_TEAM_ID: env.apnsTeamId } : {}),
     ...(env.apnsBundleId ? { APNS_BUNDLE_ID: env.apnsBundleId } : {}),
+    ...(env.accountId ? { CF_ACCOUNT_ID: env.accountId } : {}),
   };
 
   if (!config.durable_objects) {

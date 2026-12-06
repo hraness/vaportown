@@ -38,4 +38,22 @@ const pairing = explore({ approved: false, consumed: false, issued: 0, revoked: 
   assert.equal(s.consumed, s.issued === 1, 'code consumption and credential insertion commit together');
   assert.ok(!s.revoked || s.issued === 1, 'only issued credentials may be revoked');
 });
-console.log(`Relay protocol model: ${billing + pairing} states checked; convergence and single redemption hold.`);
+// A committed projection, change sequence and quota debit share one tenant
+// transaction. Losing the acknowledgement permits another delivery. Reserving
+// an R2 digest before its PUT leaves a recoverable reservation on interruption.
+const sync = explore({ delivered: 0, head: 0, charged: 0, ack: false, reserved: false, stored: false }, (s) => {
+  const next = [];
+  if (s.delivered < 2) {
+    next.push({ ...s, delivered: s.delivered + 1 }); // drop before commit
+    next.push({ ...s, delivered: s.delivered + 1, head: 1, charged: 1 }); // lost ack
+    next.push({ ...s, delivered: s.delivered + 1, head: 1, charged: 1, ack: true });
+  }
+  if (!s.reserved) next.push({ ...s, reserved: true });
+  if (s.reserved) next.push({ ...s, stored: true });
+  return next;
+}, s => {
+  assert.equal(s.head, s.charged, 'each accepted edit has exactly one quota charge');
+  assert.ok(!s.ack || s.head === 1, 'only committed operations may be acknowledged');
+  assert.ok(!s.stored || s.reserved, 'object capacity precedes storage');
+});
+console.log(`Relay admission: ${billing + pairing + sync} states checked.`);

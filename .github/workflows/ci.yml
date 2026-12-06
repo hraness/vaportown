@@ -57,6 +57,8 @@ jobs:
         run: npm run verify:public
       - name: Typecheck
         run: npm run typecheck
+      - name: Check bounded relay protocol
+        run: npm run spec:relay
       - name: Unit tests
         run: npm run test:unit
       - name: Build web app

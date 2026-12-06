@@ -128,6 +128,7 @@ function readDeployEnv() {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? '';
   const databaseId = process.env.CF_D1_DATABASE_ID?.trim() ?? '';
   const databaseName = process.env.CF_D1_DATABASE_NAME?.trim() ?? '';
+  const r2BucketName = process.env.CF_R2_BUCKET_NAME?.trim() ?? '';
   const appOrigin = process.env.APP_ORIGIN?.trim().replace(/\/+$/, '') ?? '';
   const emailFrom = process.env.EMAIL_FROM?.trim() ?? '';
   const customDomain = process.env.CF_CUSTOM_DOMAIN?.trim() ?? '';
@@ -141,6 +142,7 @@ function readDeployEnv() {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
   const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? '';
   const apnsKeyP8 = process.env.APNS_KEY_P8?.trim() ?? '';
+  const cfD1ApiToken = process.env.CF_D1_API_TOKEN?.trim() ?? '';
 
   const errors = [];
   if (!token) errors.push('CLOUDFLARE_API_TOKEN is required');
@@ -175,6 +177,7 @@ function readDeployEnv() {
     accountId,
     databaseId,
     databaseName,
+    r2BucketName: r2BucketName || null,
     appOrigin,
     emailFrom,
     customDomain: customDomain || null,
@@ -188,6 +191,7 @@ function readDeployEnv() {
       ...(stripeSecretKey ? { STRIPE_SECRET_KEY: stripeSecretKey } : {}),
       ...(stripeWebhookSecret ? { STRIPE_WEBHOOK_SECRET: stripeWebhookSecret } : {}),
       ...(apnsKeyP8 ? { APNS_KEY_P8: apnsKeyP8 } : {}),
+      ...(cfD1ApiToken ? { CF_D1_API_TOKEN: cfD1ApiToken } : {}),
     },
   };
 }
