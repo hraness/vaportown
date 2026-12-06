@@ -953,13 +953,15 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
   };
 }
 
+const coastalDesk = evaluateMultiAgentFleet(8450);
+
 function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
   const timeMs = clampTime(rawTimeMs, COASTAL_DURATION);
   const coastalStep = coastalStepAt(timeMs);
   const typing = coastalStep.id === "dispatch" && timeMs < 5650;
   const promptDraft = typing ? typewriterText(COASTAL_PROMPT, timeMs, 180, 32) : "";
   const cursorVisible = typing && Math.floor(timeMs / 460) % 2 === 0;
-  const base = evaluateMultiAgentFleet(8450);
+  const base = coastalDesk;
   const task = {
     slug: "staging-smoke-checks",
     repo: "web",
@@ -979,6 +981,9 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
     progress: timeMs / COASTAL_DURATION,
     phaseLabel: coastalStep.caption,
     coastalStep,
+    tabs: base.tabs.map((tab) => tab.id === "tab-fleet" || tab.id === "tab-codex-bg"
+      ? { ...tab, osc7501: status }
+      : tab),
     panes: base.panes.map((pane) => pane === codex && pane.tui.kind === "codex" ? {
       ...pane,
       title: "Staging smoke checks",
@@ -987,6 +992,7 @@ function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
       tui: {
         ...pane.tui,
         turnLabel: "staging smoke checks",
+        resetBanner: undefined,
         filePath: "checks/staging",
         diff: stage === "done"
           ? [
@@ -1016,13 +1022,6 @@ export const COASTAL_SCENARIO_ID = "coastal-handoff";
 
 export const SCENARIOS: readonly ScenarioDefinition[] = [
   {
-    id: COASTAL_SCENARIO_ID,
-    title: "Browser Handoff",
-    subtitle: "Menu bar dispatch, a browser sign-in, and the result on Mac and iPhone",
-    durationMs: COASTAL_DURATION,
-    evaluate: evaluateCoastalHandoff,
-  },
-  {
     id: "in-place-rotation",
     title: "Switching at a Limit",
     subtitle:
@@ -1045,6 +1044,13 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
       "Open Vapor menubar dispatching prompts live to Claude, Codex & Agy panes in Rex",
     durationMs: 20000,
     evaluate: evaluateMultiAgentFleet,
+  },
+  {
+    id: COASTAL_SCENARIO_ID,
+    title: "Browser Handoff",
+    subtitle: "Menu bar dispatch, a browser sign-in, and the result on Mac and iPhone",
+    durationMs: COASTAL_DURATION,
+    evaluate: evaluateCoastalHandoff,
   },
 ];
 

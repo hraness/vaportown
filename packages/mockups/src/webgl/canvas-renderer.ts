@@ -2692,6 +2692,7 @@ export function renderSceneToCanvas(
   canvas: HTMLCanvasElement,
   scene: EvaluatedScene,
   theme: TerminalTheme,
+  hardwareBezel = false,
 ): void {
   if (canvas.width !== CANVAS_WIDTH) {
     canvas.width = CANVAS_WIDTH;
@@ -2707,9 +2708,12 @@ export function renderSceneToCanvas(
   ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
   ctx.imageSmoothingEnabled = true;
 
-  // Fill outside the rounded Retina display mask with hardware bezel black
-  ctx.fillStyle = "#050608";
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  // Only the physical MacBook needs a dark bezel behind the display mask.
+  ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  if (hardwareBezel) {
+    ctx.fillStyle = "#050608";
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
 
   // Clip entire macOS desktop/Rex render inside rounded MacBook Air screen corners
   // (14px top / 9px bottom in 960x580 logical space = 28px / 18px on 1920x1160 canvas)

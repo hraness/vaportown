@@ -1,3 +1,4 @@
+import "./styles/coastal-demo.css";
 import { useEffect, useRef, useState } from "react";
 import { COASTAL_DURATION, COASTAL_PROMPT, COASTAL_STEPS, coastalStepAt } from "./coastal-story.js";
 import { COASTAL_SCENARIO_ID, getScenarioById } from "./scenarios.js";
@@ -40,9 +41,11 @@ export function CoastalDemo() {
 
   const displayTime = play === null && reducedMotion ? step.sample : time;
   return (
-    <figure ref={figure} className="ps-coastal-demo" data-shot="hero" data-step={step.id}>
+    <figure id="workstation-demo" ref={figure} className="ps-coastal-demo" data-shot="hero" data-step={step.id}>
       <div className="ps-coastal-devices">
-        <DesktopCanvas scene={scenario.evaluate(displayTime)} theme={theme} />
+        <div className="ps-coastal-desktop">
+          <DesktopCanvas scene={scenario.evaluate(displayTime)} theme={theme} />
+        </div>
         <canvas
           ref={phone}
           className="ps-coastal-phone"
@@ -53,7 +56,7 @@ export function CoastalDemo() {
             dispatch: "iPhone home screen with the Vapor app",
             handoff: "iPhone notification asking you to sign in on the Mac",
             resume: "Vapor for iPhone showing the staging smoke checks in progress",
-            done: "iPhone notification confirming all four checks passed",
+            done: "iPhone notification showing the staging smoke checks finished",
           }[step.id]}
         />
       </div>

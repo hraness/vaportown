@@ -13,7 +13,7 @@ export function buildDeskIPhone() {
   texture.minFilter = THREE.LinearFilter;
 
   const group = new THREE.Group();
-  group.position.set(-2.14, 0, 0.74);
+  group.position.set(-2, 0, -0.9);
   group.rotation.y = 0.17;
 
   const height = 1.52;

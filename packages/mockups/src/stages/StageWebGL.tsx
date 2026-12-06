@@ -163,7 +163,9 @@ let visitRecordedThisLoad = false;
 // The record as this page last knew it, so a remount still has it when storage is blocked.
 let sessionHabitat: HabitatState | null = null;
 
-const CAMERA_TARGET = new THREE.Vector3(0.0, 1.02, -0.58);
+const CAMERA_TARGET = new THREE.Vector3(0, 1.02, -0.58);
+const COASTAL_DESK_TARGET = new THREE.Vector3(-0.36, 0.77, -0.58);
+const COASTAL_DESK_DISTANCE = 5.4;
 /** Roughly the middle of Vapor Town, until the town itself has loaded and says exactly. */
 const TOWN_VIEW_CENTRE: readonly [number, number, number] = [139, -15, -252];
 
@@ -234,15 +236,16 @@ function detectQualityTier(softwareRenderer: boolean): QualityTier {
 
 function computePresetPosition(
   preset: CameraPreset,
-  distanceScale = 1,
+  distanceScale: number,
+  target: THREE.Vector3,
 ): THREE.Vector3 {
   const { azimuth, elevation, distance } = CAMERA_PRESETS[preset];
   const scaledDistance = distance * distanceScale;
   const cosEl = Math.cos(elevation);
   return new THREE.Vector3(
-    CAMERA_TARGET.x + Math.sin(azimuth) * cosEl * scaledDistance,
-    CAMERA_TARGET.y + Math.sin(elevation) * scaledDistance,
-    CAMERA_TARGET.z + Math.cos(azimuth) * cosEl * scaledDistance,
+    target.x + Math.sin(azimuth) * cosEl * scaledDistance,
+    target.y + Math.sin(elevation) * scaledDistance,
+    target.z + Math.cos(azimuth) * cosEl * scaledDistance,
   );
 }
 
@@ -489,7 +492,7 @@ export function StageWebGL({
     return () => {
       proximityObserver.disconnect();
     };
-  }, [shouldInit]);
+  }, [hideCallout, shouldInit]);
 
   useEffect(() => {
     if (!shouldInit) return;
@@ -781,6 +784,8 @@ export function StageWebGL({
       });
     };
 
+    const cameraTarget = hideCallout ? COASTAL_DESK_TARGET : CAMERA_TARGET;
+    const deskDistanceScale = hideCallout ? COASTAL_DESK_DISTANCE / CAMERA_PRESETS.hero.distance : 1;
     const initialFraming = measureFraming();
     let currentDistanceScale = initialFraming.distanceScale;
     const camera = new THREE.PerspectiveCamera(
@@ -807,7 +812,7 @@ export function StageWebGL({
     };
     applyCameraProjection(initialFraming);
     camera.position.copy(
-      computePresetPosition(latestPresetRef.current, currentDistanceScale),
+      computePresetPosition(latestPresetRef.current, currentDistanceScale * deskDistanceScale, cameraTarget),
     );
     renderer.setSize(initialFraming.canvasWidth, initialFraming.canvasHeight, false);
 
@@ -836,7 +841,7 @@ export function StageWebGL({
     controls.maxAzimuthAngle = 0.75;
     controls.minPolarAngle = Math.PI * 0.24;
     controls.maxPolarAngle = Math.PI * 0.49;
-    controls.target.copy(CAMERA_TARGET);
+    controls.target.copy(cameraTarget);
     controls.update();
 
     const offscreenCanvas = document.createElement("canvas");
@@ -859,8 +864,8 @@ export function StageWebGL({
     const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
     macbook.group.position.set(0, 0.04, 0.15);
     threeScene.add(macbook.group);
-    const deskPhone = buildDeskIPhone();
-    threeScene.add(deskPhone.group);
+    const deskPhone = hideCallout ? buildDeskIPhone() : null;
+    if (deskPhone) threeScene.add(deskPhone.group);
 
     let glass: ReturnType<typeof buildGlassWithCaustics> | null = null;
     let oceanDeck: ReturnType<typeof buildOceanDeck> | null = null;
@@ -1264,8 +1269,8 @@ export function StageWebGL({
       if (!force && softwareRenderer && nowMs - lastTextureUploadMs < 500) return;
       lastUploadedKey = nextKey;
       lastTextureUploadMs = nowMs;
-      renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme);
-      deskPhone.update(nextScene.coastalStep);
+      renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme, true);
+      deskPhone?.update(nextScene.coastalStep);
       canvasTexture.needsUpdate = true;
     };
 
@@ -1280,7 +1285,7 @@ export function StageWebGL({
     };
 
     const setPreset = (preset: CameraPreset): void => {
-      presetTweenTarget = computePresetPosition(preset, currentDistanceScale);
+      presetTweenTarget = computePresetPosition(preset, currentDistanceScale * deskDistanceScale, cameraTarget);
       needsImmediateRender = true;
     };
 
@@ -1647,7 +1652,7 @@ export function StageWebGL({
       if (disposed) return;
 
       glass = buildGlassWithCaustics(keyDirVec, qualityTier);
-      glass.group.position.set(-1.94, 0, -0.15);
+      glass.group.position.set(deskPhone ? -3.24 : -1.94, 0, -0.15);
       threeScene.add(glass.group);
 
       if (!softwareRenderer) {
@@ -1788,7 +1793,7 @@ export function StageWebGL({
       volumetricVapor?.dispose();
       precipitation?.dispose();
       deskProps.dispose();
-      deskPhone.dispose();
+      deskPhone?.dispose();
       macbook.dispose();
       glass?.dispose();
       canvasTexture.dispose();
@@ -1977,7 +1982,9 @@ export function StageWebGL({
               maxWidth: "360px",
             }}
           >
-            {webglError} Switch to 2D mode to inspect the live terminal mockup.
+            {webglError} {hideCallout
+              ? <a href="#workstation-demo">Replay the demo above.</a>
+              : "Switch to 2D mode to inspect the live terminal mockup."}
           </div>
         </div>
       ) : (

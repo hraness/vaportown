@@ -382,6 +382,11 @@ async function coastalDemo(page) {
   const play = demo.getByRole("button", { name: "Play demo" });
   await play.waitFor();
   assert.equal(await demo.getAttribute("data-step"), "dispatch");
+  const cornerAlpha = await demo.locator(".vt-desktop-preview").evaluate(canvas => {
+    const ctx = canvas.getContext("2d");
+    return [0, canvas.width - 1].map(x => ctx.getImageData(x, 0, 1, 1).data[3]);
+  });
+  assert.deepEqual(cornerAlpha, [0, 0], "The desktop mask must clear both top corners.");
   await demo.getByText("Read the example prompt").click();
   assert.match(await demo.locator("blockquote").innerText(), /tell me if the site is ready to ship/);
   await demo.getByText("Read the example prompt").click();
@@ -389,7 +394,7 @@ async function coastalDemo(page) {
   for (const [button, step, phoneLabel, image] of [
     ["Sign in", "handoff", /notification asking you to sign in/, "coastal-handoff.png"],
     ["Resume", "resume", /showing the staging smoke checks in progress/, "coastal-resume.png"],
-    ["Review", "done", /confirming all four checks passed/, "coastal-result.png"],
+    ["Review", "done", /showing the staging smoke checks finished/, "coastal-result.png"],
   ]) {
     const control = demo.getByRole("button", { name: button, exact: true });
     await control.focus();

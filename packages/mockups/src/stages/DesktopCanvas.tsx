@@ -36,7 +36,7 @@ export function DesktopCanvas({ scene, theme }: {
       aria-label={scene.phaseLabel}
       role="img"
       className="vt-desktop-preview"
-      style={{ display: "block", width: "100%", height: "auto" }}
+      style={{ display: "block", width: "var(--vt-preview-width, 100%)", height: "auto" }}
     />
   );
 }

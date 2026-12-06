@@ -4,6 +4,10 @@ Phonemock draws iPhone hardware, a status bar and home indicator, a configurable
 
 The frame, display, and status bar proportions follow the iPhone 17 Pro measurements used in Textmock. The home screen and notification artwork are original mock surfaces. Controls and app events remain the caller's responsibility.
 
+## Use it in another project
+
+Build a tarball with `npm ci && npm run build && npm pack` from the standalone repository, then install it with `npm install /path/to/vaportown-phonemock-0.1.0.tgz`. Vapor Town keeps a copy of the source in its npm workspace so public builds can run without private repository credentials.
+
 ## Draw a phone
 
 Size the canvas to `PHONE_WIDTH` by `PHONE_HEIGHT` and let CSS scale it to fit. For high-density export, multiply the backing dimensions and scale the drawing context by the same factor.
