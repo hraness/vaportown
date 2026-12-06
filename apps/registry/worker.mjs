@@ -1,7 +1,9 @@
 // This scheduled publisher has one public-artifact bucket binding and no HTTP ingress.
+import { verifyDetachedSignature, verifyMinisignPublicKey } from "./minisign.mjs";
+
 const REPO = "vaportown/vapor";
 const PUBLIC_KEY = "d8b47631f9c92db4dd6e2e67386e7ed83e6d9819e5ff6592ea66cb60388604e7";
-const REVISION_URL = `https://api.github.com/repos/${REPO}/commits?sha=main&path=registry%2Findex.json&per_page=1`;
+const REVISION_URL = `https://api.github.com/repos/${REPO}/commits?sha=main&path=registry&per_page=1`;
 const INDEX_LIMIT = 128 * 1024;
 const PACKAGE_LIMIT = 512 * 1024;
 const hex = bytes => Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, "0")).join("");
@@ -71,6 +73,23 @@ async function verifyPackage(bytes, entry, publicKey) {
   }
 }
 
+// Public signatures and their public key are immutable alongside the packages they authenticate.
+async function publishProof(bucket, filename, bytes, metadata) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const existing = await bucket.head(filename);
+  if (existing) {
+    if (existing.size !== bytes.length || !existing.checksums?.sha256 || hex(existing.checksums.sha256) !== hex(digest)) {
+      throw new Error("Published Minisign artifact changed");
+    }
+    return true;
+  }
+  return !!await bucket.put(filename, bytes, {
+    onlyIf: { etagDoesNotMatch: "*" }, sha256: digest,
+    httpMetadata: { contentType: "text/plain; charset=utf-8", cacheControl: "public, max-age=31536000, immutable" },
+    customMetadata: metadata,
+  });
+}
+
 export async function publishRegistry(bucket, fetchImpl = fetch, publisher = PUBLIC_KEY) {
   // Read the CAS generation before observing main. An older concurrent run cannot overwrite a newer index.
   const previous = await bucket.get("index.json");
@@ -78,7 +97,7 @@ export async function publishRegistry(bucket, fetchImpl = fetch, publisher = PUB
   if (Array.isArray(revisions) && revisions.length === 0) return "awaiting first release";
   const revision = revisions[0]?.sha;
   if (!/^[0-9a-f]{40}$/.test(revision)) throw new Error("Invalid registry source commit");
-  if (previous?.customMetadata?.source === revision) return "current";
+  if (previous?.customMetadata?.source === revision && previous.customMetadata.minisign === "1") return "current";
 
   const origin = `https://raw.githubusercontent.com/${REPO}/${revision}/registry`;
   const bytes = await readBytes(fetchImpl, origin + "/index.json", INDEX_LIMIT);
@@ -94,31 +113,41 @@ export async function publishRegistry(bucket, fetchImpl = fetch, publisher = PUB
     if (prior.size) throw new Error("Published revisions cannot be removed from the index");
   }
   const key = await crypto.subtle.importKey("raw", unhex(publisher), "Ed25519", false, ["verify"]);
+  const keyFile = "publisher.minisign.pub";
+  const pub = await readBytes(fetchImpl, `${origin}/${keyFile}`, 1024);
+  verifyMinisignPublicKey(pub, unhex(publisher));
+  if (!await publishProof(bucket, keyFile, pub, { publisher })) return "another publisher staged the public key";
   let staged = 0;
   for (const entry of entries) {
     const filename = `blobs/${entry.sha256}.vpkg`;
     const existing = await bucket.head(filename);
-    if (existing) {
-      if (existing.size !== entry.bytes || !existing.checksums?.sha256 || hex(existing.checksums.sha256) !== entry.sha256 ||
-          existing.customMetadata?.publisher !== publisher || existing.customMetadata?.id !== entry.id ||
-          existing.customMetadata?.version !== entry.version) throw new Error("Existing object disagrees with signed registry");
-      continue;
+    if (existing && (existing.size !== entry.bytes || !existing.checksums?.sha256 || hex(existing.checksums.sha256) !== entry.sha256 ||
+        existing.customMetadata?.publisher !== publisher || existing.customMetadata?.id !== entry.id ||
+        existing.customMetadata?.version !== entry.version)) throw new Error("Existing object disagrees with signed registry");
+    const sidecar = filename + ".minisig";
+    const proof = await readBytes(fetchImpl, `${origin}/${sidecar}`, 4096);
+    const signed = await bucket.head(sidecar);
+    if (signed) {
+      if (!signed.checksums?.sha256 || signed.size !== proof.length || signed.customMetadata?.bundle !== entry.sha256 ||
+          hex(signed.checksums.sha256) !== hex(await crypto.subtle.digest("SHA-256", proof))) throw new Error("Published Minisign artifact changed");
+      if (existing) continue;
     }
     if (staged === 16) return "staged a bounded batch";
-    const bundle = await readBytes(fetchImpl, origin + "/" + filename, entry.bytes);
+    const bundle = await readBytes(fetchImpl, `${origin}/${filename}`, entry.bytes);
     await verifyPackage(bundle, entry, key);
-    const saved = await bucket.put(filename, bundle, {
+    await verifyDetachedSignature(bundle, proof, key, `file:${entry.sha256}.vpkg package:${entry.id} version:${entry.version}`);
+    if (!existing && !await bucket.put(filename, bundle, {
       onlyIf: { etagDoesNotMatch: "*" }, sha256: unhex(entry.sha256),
       httpMetadata: { contentType: "application/octet-stream", cacheControl: "public, max-age=31536000, immutable" },
       customMetadata: { id: entry.id, version: entry.version, publisher },
-    });
-    if (!saved) return "another publisher staged an artifact";
+    })) return "another publisher staged an artifact";
+    if (!signed && !await publishProof(bucket, sidecar, proof, { publisher, bundle: entry.sha256 })) return "another publisher staged a signature";
     staged++;
   }
   const updated = await bucket.put("index.json", bytes, {
     onlyIf: previous ? { etagMatches: previous.etag } : { etagDoesNotMatch: "*" },
     httpMetadata: { contentType: "application/json", cacheControl: "public, max-age=60, must-revalidate" },
-    customMetadata: { source: revision },
+    customMetadata: { source: revision, minisign: "1" },
   });
   return updated ? "published" : "another publisher updated the index";
 }

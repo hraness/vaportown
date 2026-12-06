@@ -1,0 +1,9 @@
+{
+  "name": "@vaportown/plugin-publisher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/hashes": "2.4.0"
+  }
+}
