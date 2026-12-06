@@ -18,7 +18,7 @@ function link(href, page) {
   const [file, hash] = href.split('#'), name = /([a-z]+)\.md$/.exec(file)?.[1];
   if (name && pages.some(([id]) => id === name)) return '#' + (hash ? name + '-' + hash : name);
   if (!file && hash) return '#' + page + '-' + hash;
-  return 'https://github.com/hraness/vapor-music/blob/main/' + file.replace(/^(\.\.\/)+/, '');
+  return 'https://github.com/vaportown/vapor-music/blob/main/' + file.replace(/^(\.\.\/)+/, '');
 }
 function inline(text, page) {
   return escape(text)
@@ -29,7 +29,7 @@ function inline(text, page) {
 }
 /** The small part of Markdown these documents use: headings, paragraphs, lists, tables, fenced code. */
 function markdown(source, page) {
-  const out = [], lines = source.replace(/<!--[\s\S]*?-->/g, '').split('\n');
+  const out = [], lines = source.split('\n');
   let i = 0;
   const cells = row => row.replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
   while (i < lines.length) {
@@ -72,11 +72,14 @@ function read() {
   let warnings;
   try { warnings = check(score).warnings; } catch (error) { warnings = [error.message]; }
   $('try-warnings').replaceChildren(...warnings.map(warning => Object.assign(document.createElement('li'), {textContent: warning})));
-  $('try-open').href = '/music/' + score;
+  $('try-open').href = '/music/' + encodeURI(score);
   return warnings.length && !score.startsWith('v') ? null : score;
 }
-for (const track of tracks) $('try-example').append(new Option(track.name, track.text));
-$('try-example').onchange = event => { box.value = asLines(event.target.value); read(); stop(); };
+for (const track of tracks) $('try-example').append(new Option(track.name));
+$('try-example').onchange = event => {
+  const pick = tracks[event.target.selectedIndex];
+  if (pick) { box.value = asLines(pick.text); read(); stop(); }
+};
 box.value = asLines('v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano.rev20/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs');
 box.oninput = read;
 function stop() { playback?.pause(); $('try-play').textContent = 'Play'; }
@@ -104,7 +107,7 @@ $('copy-skill').onclick = async () => {
 // ---- the guide
 const texts = await Promise.all(pages.map(([name]) => fetch(`${base}/docs/${name}.md`).then(response => response.ok ? response.text() : Promise.reject(new Error(name)))))
   .catch(() => null);
-if (!texts) $('pages').innerHTML = '<p role="alert">The guide could not be loaded. Reload to try again, or read it on <a href="https://github.com/hraness/vapor-music/tree/main/docs">GitHub</a>.</p>';
+if (!texts) $('pages').innerHTML = '<p role="alert">The guide could not be loaded. Reload to try again, or read it on <a href="https://github.com/vaportown/vapor-music/tree/main/docs">GitHub</a>.</p>';
 else {
   $('pages').innerHTML = pages.map(([name], i) => `<section class="page">${markdown(texts[i], name)}</section>`).join('');
   const contents = [['', 'Music as a link', 1], ['agents', 'For AI agents', 1]];

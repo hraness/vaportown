@@ -68,7 +68,7 @@ export async function prepareMusic() {
     const directory = path.join(publicRoot, to);
     await mkdir(directory, {recursive: true});
     await writeFile(path.join(directory, 'index.html'), template.replaceAll('__MUSIC_ASSETS__', base + '/runtime').replaceAll('__MUSIC_BASE__', base)
-      .replaceAll('__MUSIC_PACKAGE__', `https://github.com/hraness/vapor-music/releases/download/v${version}/vapor-music-${version}.tgz`));
+      .replaceAll('__MUSIC_PACKAGE__', `https://github.com/vaportown/vapor-music/releases/download/v${version}/vapor-music-${version}.tgz`));
   }
   // The skill has one address that never changes, so a person can hand it to any agent.
   await writeFile(path.join(publicRoot, 'music', 'skill.md'), files.get('skill/SKILL.md'));
