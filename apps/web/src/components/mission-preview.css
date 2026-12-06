@@ -17,7 +17,7 @@
 }
 .mission-caption {
   display: block;
-  font: 600 .72rem/1.5 var(--font-mono), monospace;
+  font: 600 .72rem/1.5 var(--font-mono);
   letter-spacing: .045em;
 }
 .mission-cover h3, .mission-log h4 {
