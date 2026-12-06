@@ -1,0 +1,41 @@
+/* CSS frame for screenshots that already include the phone's system chrome. */
+.phonemock-frame {
+  container-type: inline-size;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+}
+.phonemock-frame-body {
+  box-sizing: border-box;
+  padding: 3.47cqi;
+  border-radius: 17.82cqi;
+  background: linear-gradient(148deg, #e4e7ec, #737b8a 32%, #c2c8d2 55%, #495364);
+  box-shadow: inset 0 0 0 1px #e4e7ec80, inset 0 0 0 2.55cqi #080a10, 0 20px 34px -12px #0009;
+}
+.phonemock-frame-body > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14.35cqi;
+}
+.phonemock-frame::before,
+.phonemock-frame::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 1.65%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #697181, #d3d9e2);
+}
+.phonemock-frame::before {
+  top: 22%;
+  left: -0.8%;
+  height: 6.4%;
+  box-shadow: 0 16.4cqi #838c9b, 0 -11cqi 0 -0.3cqi #9ba5b4;
+}
+.phonemock-frame::after {
+  top: 26%;
+  right: -0.8%;
+  height: 10%;
+}

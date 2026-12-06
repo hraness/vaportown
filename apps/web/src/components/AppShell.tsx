@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   SiteHeader,
@@ -23,6 +23,7 @@ import { trackPageView } from "../lib/analytics";
 import {
   CANONICAL_VAPOR_ICON_PARAMS,
 } from "../lib/vapor-icon";
+import { CoastalWorld } from "./CoastalWorld";
 import { VaporIconMark } from "./VaporMark";
 
 const INSTALL_CMD =
@@ -37,6 +38,8 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
   });
   const navigate = useNavigate();
   const toast = useToast();
+  const footerContent = useRef<HTMLDivElement>(null);
+  const showCoastalWorld = pathname === "/";
 
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -455,36 +458,39 @@ function AppShellInner({ children }: { readonly children: ReactNode }) {
 
       <main>{children}</main>
 
-      <footer className="sl-footer-wrap">
-        <div className="sl-footer-bar">
-          <span className="sl-footer-brand">
-            <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={20} />
-            <span>Vapor · vaportown © 2026</span>
-          </span>
-          <nav className="sl-footer-links" aria-label="Footer navigation">
-            {([
-              ["Studio", "/studio"],
-              ["Docs", "/docs/getting-started"],
-              ["Compare", "/compare"],
-              ["Buildlog", "/buildlog"],
-              ["Pricing", "/pricing"],
-              ["Account", "/account"],
-            ] as const).map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                onClick={(event) => {
-                  event.preventDefault();
-                  go(href);
-                }}
-              >
-                {label}
+      <footer className="sl-footer-wrap" data-world={showCoastalWorld || undefined}>
+        {showCoastalWorld && <CoastalWorld footer={footerContent} />}
+        <div className="sl-footer-content" ref={footerContent}>
+          <div className="sl-footer-bar">
+            <span className="sl-footer-brand">
+              <VaporIconMark params={CANONICAL_VAPOR_ICON_PARAMS} size={20} />
+              <span>Vapor · vaportown © 2026</span>
+            </span>
+            <nav className="sl-footer-links" aria-label="Footer navigation">
+              {([
+                ["Studio", "/studio"],
+                ["Docs", "/docs/getting-started"],
+                ["Compare", "/compare"],
+                ["Buildlog", "/buildlog"],
+                ["Pricing", "/pricing"],
+                ["Account", "/account"],
+              ] as const).map(([label, href]) => (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    go(href);
+                  }}
+                >
+                  {label}
+                </a>
+              ))}
+              <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">
+                GitHub ↗
               </a>
-            ))}
-            <a href={SITE_META.repoUrl} target="_blank" rel="noreferrer">
-              GitHub ↗
-            </a>
-          </nav>
+            </nav>
+          </div>
         </div>
       </footer>
 

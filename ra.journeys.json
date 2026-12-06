@@ -255,7 +255,7 @@
       "steps": [
         {
           "action": "Open the homepage and read the opening.",
-          "expect": "The headline says Vapor sends coding agents a task from the menu bar. The hero shows both the Mac menu bar panel and the iOS companion beside a live terminal.",
+          "expect": "The hero replays Mac menu bar dispatch and lets the visitor pause at a Vapor Browser sign-in with an iPhone alert.",
           "image": "00-home.png"
         },
         {
@@ -290,7 +290,7 @@
         },
         {
           "action": "Open the homepage on the phone.",
-          "expect": "The app screenshot scales to the column and nothing overflows.",
+          "expect": "The Mac animation and iPhone fit the column and the demo controls and full sample prompt remain available.",
           "image": "07-home-phone.png"
         },
         {
@@ -450,8 +450,13 @@
           "image": "05-narrow-navigation.png"
         },
         {
+          "action": "Open the hero in reduced motion, read the long prompt, and use the keyboard to step through sign-in, resume, and review. Play from the result to replay the dispatch on a 320px phone.",
+          "expect": "Each step updates the same Mac and iPhone story. Sign-in asks for help, resume shows the active task, and review shows the completion alert. Playback can pause again after replay.",
+          "image": "coastal-handoff.png"
+        },
+        {
           "action": "Open the homepage on a roomy desktop, wait for the rendered canvas, inspect the coastal time-of-day and sea-state controls, switch to Stars and cycle sea turbulence, clear the sky, speed time up, open and dismiss the island journal, look closer at Vapor Town and return to the desk with Escape, return to live island time, ask for the precise location while the browser refuses it, allow it, then turn local weather off, drag Orbit, release it, scroll with the wheel, resize to compact desktop and phone, and compare a roomy coarse-pointer screen.",
-          "expect": "Diurnal and sea-state controls meet WCAG AA without overflow; Stars jumps to the next dark sky with night bioluminescence and the underlit keyboard, cycling sea state updates water turbulence, the sky control clears the weather, time runs at the real rate until the rate control is used, the journal reports day one from the browser's habitat record and closes on Escape, the Town control turns the camera to the village with a caption of what its people are doing and Escape returns to the desk, and clicking the clock returns to live island time at the real rate. With no forecast on offer the island says it shows its own sky; a refused location falls back to the approximate place with the reason given and the sky control reads Local with that place's rain; an allowed location sends only its grid cell and the journal credits the forecast; turning it off restores the island's own sky and stores only the choice. Drag orbit is always enabled on desktop, compact, phone and coarse-pointer screens with no Orbit or Lock toggle button; actual drag changes the cursor to grabbing, release restores grab, and wheel input still scrolls the page.",
+          "expect": "Diurnal and sea-state controls meet WCAG AA without overflow; Stars jumps to the next dark sky with night bioluminescence and the underlit keyboard, cycling sea state updates water turbulence, the sky control clears the weather, time runs at the real rate until the rate control is used, the journal reports day one from the browser's habitat record and closes on Escape, the Town control turns the camera to the village with a caption of what its people are doing and Escape returns to the desk, and clicking the clock returns to live island time at the real rate. With no forecast on offer the island says it shows its own sky; a refused location falls back to the approximate place with the reason given and the sky control reads Local with that place's rain; an allowed location sends only its grid cell and the journal credits the forecast; turning it off restores the island's own sky and stores only the choice. Drag orbit is always enabled on desktop, compact, phone and coarse-pointer screens with no Orbit or Lock toggle button; actual drag changes the cursor to grabbing, release restores grab, and wheel input still scrolls the page. The scene canvas reaches the bottom of the footer at desktop and phone widths.",
           "image": "06-desktop-orbit.png"
         }
       ],
@@ -482,7 +487,11 @@
         "packages/mockups/src/webgl/cloth-sim.ts",
         "packages/mockups/src/webgl/macbook-geometry.ts",
         "scripts/navigation-journey.mjs",
-        "scripts/navigation-assertions.mjs"
+        "scripts/navigation-assertions.mjs",
+        "packages/mockups/src/CoastalDemo.tsx",
+        "packages/mockups/src/webgl/canvas-renderer.ts",
+        "packages/mockups/src/webgl/desk-iphone.ts",
+        "packages/phonemock/src/iphone.ts"
       ]
     }
   }

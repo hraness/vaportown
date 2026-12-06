@@ -1,3 +1,6 @@
+import { drawNotification } from "@vaportown/phonemock";
+import { coastalNotification } from "../coastal-story.js";
+import { wrapPrompt } from "./prompt-layout.js";
 import { VAPOR_FONT_FAMILY } from "@vaportown/ui/typography";
 import type {
   AgyTuiState,
@@ -828,10 +831,22 @@ function drawVaporMenubarPopover(
   trayAnchorX: number,
 ): void {
   const popW = 342;
-  const popH = 448;
   const popX = clamp(Math.round(trayAnchorX - popW * 0.72), 16, LOGICAL_WIDTH - popW - 14);
   const popY = MENU_BAR_H + 6;
   const radius = 12;
+  const padX = 12;
+  const innerX = popX + padX;
+  const innerW = popW - padX * 2;
+  const hasDraft = menubar.promptDraft.length > 0;
+  const displayPrompt = hasDraft ? menubar.promptDraft : menubar.promptPlaceholder;
+  const promptFont = monoFont(10.5, 500);
+  ctx.font = promptFont;
+  const promptLines = wrapPrompt(displayPrompt, innerW - 36, (line) => ctx.measureText(line).width);
+  const visibleLines = promptLines.slice(-6);
+  const lineHeight = 15;
+  const growth = (visibleLines.length - 1) * lineHeight;
+  const composerH = 34 + growth;
+  const popH = 448 + growth;
 
   // Lightweight layered drop shadow (avoids costly 2D shadowBlur on 1920x1160 uploads)
   fillRoundRect(ctx, popX - 3, popY + 6, popW + 6, popH + 6, radius + 3, "rgba(0, 0, 0, 0.24)");
@@ -847,13 +862,9 @@ function drawVaporMenubarPopover(
   ctx.fillStyle = "#121316";
   ctx.fillRect(popX, popY, popW, popH);
 
-  const padX = 12;
-  const innerX = popX + padX;
-  const innerW = popW - padX * 2;
   let y = popY + 12;
 
   // 1. Composer input box
-  const composerH = 34;
   fillRoundRect(ctx, innerX, y, innerW, composerH, 8, "#17181c");
   strokeRoundRect(
     ctx,
@@ -870,20 +881,19 @@ function drawVaporMenubarPopover(
   ctx.textBaseline = "middle";
   ctx.font = monoFont(11, 600);
   ctx.fillStyle = menubar.promptDraft.length > 0 ? "#d97757" : "rgba(255, 255, 255, 0.36)";
-  ctx.fillText(">", innerX + 10, y + composerH / 2);
+  ctx.fillText(promptLines.length > visibleLines.length ? "↑" : ">", innerX + 10, y + 17);
 
-  ctx.font = monoFont(10.5, 500);
-  const hasDraft = menubar.promptDraft.length > 0;
-  const displayPrompt = hasDraft ? menubar.promptDraft : menubar.promptPlaceholder;
+  ctx.font = promptFont;
   ctx.fillStyle = hasDraft ? "#f3f4f6" : "rgba(255, 255, 255, 0.36)";
-  const fittedPrompt = truncateText(ctx, displayPrompt, innerW - 36);
-  ctx.fillText(fittedPrompt, innerX + 23, y + composerH / 2);
+  visibleLines.forEach((line, index) => {
+    ctx.fillText(line, innerX + 23, y + 17 + index * lineHeight);
+  });
 
   if (menubar.cursorVisible) {
-    const cursorX =
-      innerX + 23 + (hasDraft ? ctx.measureText(fittedPrompt).width + 1.5 : 0);
+    const lastLine = hasDraft ? visibleLines.at(-1) ?? "" : "";
+    const cursorX = innerX + 23 + ctx.measureText(lastLine).width + 1.5;
     ctx.fillStyle = "#f3f4f6";
-    ctx.fillRect(cursorX, y + 10, 1.5, 14);
+    ctx.fillRect(cursorX, y + 10 + growth, 1.5, 14);
   }
   y += composerH + 8;
 
@@ -2625,6 +2635,54 @@ function drawPane(
  * Public Entrypoint
  * ========================================================================== */
 
+function drawCoastalBrowser(
+  ctx: CanvasRenderingContext2D,
+  returned: boolean,
+): void {
+  const x = 388;
+  const y = 144;
+  const w = 536;
+  const h = 359;
+  fillRoundRect(ctx, x - 4, y + 6, w + 8, h + 4, 16, "#0008");
+  fillRoundRect(ctx, x, y, w, h, 13, "#17202b");
+  strokeRoundRect(ctx, x, y, w, h, 13, "#899bad85");
+  ctx.textBaseline = "middle";
+  for (const [index, color] of ["#ec706a", "#e0b966", "#68bb8a"].entries()) {
+    drawStatusDot(ctx, x + 17 + index * 14, y + 18, 4, color, false);
+  }
+  ctx.fillStyle = "#f3f5f8";
+  ctx.font = monoFont(12, 600);
+  ctx.fillText("Vapor Browser  ·  Work", x + 70, y + 18);
+  fillRoundRect(ctx, x + 12, y + 34, w - 24, 26, 7, "#263443");
+  ctx.fillStyle = "#cad5df";
+  ctx.font = monoFont(11, 500);
+  ctx.fillText("staging.example / deployments", x + 23, y + 47);
+
+  fillRoundRect(ctx, x + 12, y + 69, w - 24, 235, 7, "#f0f3f5");
+  ctx.fillStyle = "#385067";
+  ctx.font = monoFont(12, 600);
+  ctx.fillText("FERNHILL   /   STAGING", x + 34, y + 99);
+  ctx.fillStyle = "#17202b";
+  ctx.font = monoFont(27, 700);
+  ctx.fillText(returned ? "Deployments" : "Sign in to staging", x + 34, y + 144);
+  ctx.fillStyle = "#415670";
+  ctx.font = monoFont(13, 500);
+  ctx.fillText(returned ? "Latest build is live on staging." : "This workspace uses your work account.", x + 34, y + 180);
+  fillRoundRect(ctx, x + 34, y + 209, 159, 35, 7, returned ? "#205f48" : "#28527c");
+  ctx.fillStyle = "#fff";
+  ctx.font = monoFont(12, 600);
+  ctx.fillText(returned ? "Signed in" : "Continue to sign in", x + 46, y + 227);
+
+  ctx.fillStyle = "#e2e9ef";
+  ctx.font = monoFont(11, 500);
+  ctx.fillText(returned ? "Control returned · agent is running checks" : "Agent paused · sign in to continue", x + 17, y + 330);
+  if (!returned) {
+    fillRoundRect(ctx, x + 376, y + 316, 144, 28, 6, "#375b8c");
+    ctx.fillStyle = "#fff";
+    ctx.fillText("Return to agent", x + 398, y + 331);
+  }
+}
+
 /**
  * Renders an EvaluatedScene at HiDPI 2x (1920x1160 backing store) onto a 2D
  * canvas simulating a real macOS desktop with Menu Bar, MacBook Pro Camera
@@ -2726,6 +2784,18 @@ export function renderSceneToCanvas(
   // 3. Open Vapor macOS Menubar Popover hovering over Rex when present
   if (scene.menubar) {
     drawVaporMenubarPopover(ctx, scene.menubar, vaporTrayX);
+  }
+
+  if (scene.coastalStep) {
+    const { id } = scene.coastalStep;
+    if (id === "handoff" || id === "resume") {
+      drawCoastalBrowser(ctx, id === "resume");
+    }
+    const notification = coastalNotification(scene.coastalStep);
+    if (notification) {
+      ctx.textBaseline = "alphabetic";
+      drawNotification(ctx, notification, 609, 37, 315, 0.88);
+    }
   }
 
   ctx.restore();

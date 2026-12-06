@@ -12,8 +12,8 @@ const output = process.env.RA_WALK_DIR;
 const contrastOnly = process.argv.includes("--contrast-only");
 const legacy = process.argv.includes("--legacy-menu-buttons");
 const section = process.argv.find(value => value.startsWith("--section="))?.split("=")[1];
-assert.ok(section === undefined || ["docs", "search", "mobile", "recovery", "orbit", "typography"].includes(section),
-  "Use --section=docs|search|mobile|recovery|orbit|typography for a focused rerun.");
+assert.ok(section === undefined || ["docs", "search", "mobile", "recovery", "orbit", "typography", "coastal"].includes(section),
+  "Use --section=docs|search|mobile|recovery|orbit|typography|coastal for a focused rerun.");
 const runs = name => !section || section === name;
 const softwareWebGL = process.platform === "linux" || process.argv.includes("--software-webgl");
 const browserOptions = { args: softwareWebGL ? [
@@ -373,6 +373,59 @@ async function recovery(page) {
   await page.waitForURL(`${origin}/`);
 }
 
+async function coastalDemo(page) {
+  activeState = "coastal-demo";
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(origin);
+  const demo = page.locator(".ps-coastal-demo");
+  const play = demo.getByRole("button", { name: "Play demo" });
+  await play.waitFor();
+  assert.equal(await demo.getAttribute("data-step"), "dispatch");
+  await demo.getByText("Read the example prompt").click();
+  assert.match(await demo.locator("blockquote").innerText(), /tell me if the site is ready to ship/);
+  await demo.getByText("Read the example prompt").click();
+
+  for (const [button, step, phoneLabel, image] of [
+    ["Sign in", "handoff", /notification asking you to sign in/, "coastal-handoff.png"],
+    ["Resume", "resume", /showing the staging smoke checks in progress/, "coastal-resume.png"],
+    ["Review", "done", /confirming all four checks passed/, "coastal-result.png"],
+  ]) {
+    const control = demo.getByRole("button", { name: button, exact: true });
+    await control.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await control.getAttribute("aria-pressed"), "true");
+    assert.equal(await demo.getAttribute("data-step"), step);
+    const phone = demo.getByRole("img", { name: phoneLabel });
+    const ink = await phone.evaluate(canvas =>
+      canvas.getContext("2d").getImageData(canvas.width / 2, 130, 1, 1).data[3]);
+    assert.equal(ink, 255, "The iPhone must paint a screen for each beat.");
+    await checkpoint(demo, image);
+  }
+
+  await page.setViewportSize({ width: 320, height: 760 });
+  await demo.getByRole("button", { name: "Dispatch", exact: true }).click();
+  assert.ok(await demo.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+  await checkpoint(demo, "coastal-phone.png");
+
+  await demo.getByRole("button", { name: "Review", exact: true }).click();
+  await play.click();
+  await page.waitForFunction(() => document.querySelector(".ps-coastal-demo")?.dataset.step === "dispatch");
+  await demo.getByRole("button", { name: "Pause demo" }).click();
+  await page.emulateMedia({ reducedMotion: null });
+}
+
+async function assertWorldReachesFooter(showcase) {
+  const gap = await showcase.evaluate(region => {
+    const scene = region.getBoundingClientRect();
+    const canvas = region.querySelector("canvas")?.getBoundingClientRect();
+    const footer = region.closest("footer").getBoundingClientRect();
+    if (!canvas) throw new Error("The world canvas is missing.");
+    return Math.max(Math.abs(scene.bottom - footer.bottom), Math.abs(canvas.bottom - footer.bottom));
+  });
+  assert.ok(gap <= 1, `The world must cover the bottom of the footer (gap: ${gap}px).`);
+}
+
 async function revealShowcase(showcase, graphicsWait) {
   await showcase.waitFor({ state: "attached", ...graphicsWait });
   // Sections above load lazily and can move the stage. Wait until their placeholders are gone.
@@ -421,6 +474,7 @@ async function mockupOrbit(page) {
   await revealShowcase(showcase, graphicsWait);
   await canvasReady(page, "fine-pointer-canvas-ready");
   await showcase.waitFor(graphicsWait);
+  await assertWorldReachesFooter(showcase);
   const orbitButtons = showcase.locator('button[aria-label$="3D drag orbit"]');
   const canvas = showcase.getByLabel(/^3D MacBook Air terminal mockup/);
   assert.equal(await orbitButtons.count(), 0,
@@ -577,7 +631,13 @@ async function mockupOrbit(page) {
   assert.equal(await orbitButtons.count(), 0,
     "Dragging must keep orbit always-on without showing a Lock button.");
   await checkpoint(showcase, "06-desktop-orbit.png", canvasReadyBudget);
-  const start = await page.evaluate(() => scrollY);
+  // The world is now the last element on the page. Scroll up a little so the
+  // wheel can advance while still hovering over the canvas.
+  const start = await page.evaluate(() => {
+    scrollBy({ top: -140, behavior: "instant" });
+    return scrollY;
+  });
+  await canvas.hover(graphicsWait);
   await page.mouse.wheel(0, 240);
   await page.waitForFunction(before => scrollY > before, start, graphicsWait);
   await page.setViewportSize({ width: 901, height: 640 });
@@ -591,6 +651,7 @@ async function mockupOrbit(page) {
   await page.reload();
   await revealShowcase(showcase, graphicsWait);
   await canvasReady(page, "phone-canvas-ready");
+  await assertWorldReachesFooter(showcase);
   assert.equal(await orbitButtons.count(), 0, "Phone must have always-on orbit with no Orbit button.");
   await page.waitForFunction(() => {
     const element = document.querySelector('canvas[aria-label^="3D MacBook Air terminal mockup"]');
@@ -648,6 +709,7 @@ try {
       if (runs("search")) await searchAndShortcuts(page, { width: 320, height: 640 });
     }
     if (runs("recovery")) await recovery(page);
+    if (runs("coastal")) await coastalDemo(page);
     if (runs("orbit")) {
       activeState = "coarse-pointer-orbit";
       await freshBrowser(activeState);

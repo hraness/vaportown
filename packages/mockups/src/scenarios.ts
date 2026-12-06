@@ -1,3 +1,4 @@
+import { COASTAL_DURATION, COASTAL_PROMPT, coastalStepAt } from "./coastal-story.js";
 import { clampTime, lerpNumber, stepIndex, typewriterText } from "./timeline.js";
 import type {
   AgyStep,
@@ -952,7 +953,75 @@ function evaluateMultiAgentFleet(rawTimeMs: number): EvaluatedScene {
   };
 }
 
+function evaluateCoastalHandoff(rawTimeMs: number): EvaluatedScene {
+  const timeMs = clampTime(rawTimeMs, COASTAL_DURATION);
+  const coastalStep = coastalStepAt(timeMs);
+  const typing = coastalStep.id === "dispatch" && timeMs < 5650;
+  const promptDraft = typing ? typewriterText(COASTAL_PROMPT, timeMs, 180, 32) : "";
+  const cursorVisible = typing && Math.floor(timeMs / 460) % 2 === 0;
+  const base = evaluateMultiAgentFleet(8450);
+  const task = {
+    slug: "staging-smoke-checks",
+    repo: "web",
+    provider: "codex" as const,
+    model: "GPT-5.3",
+    age: "now",
+  };
+  const stage = coastalStep.id;
+  const running = stage === "resume" || (stage === "dispatch" && !typing);
+  const status = stage === "done" ? "done" : stage === "handoff" ? "blocked" : running ? "working" : "idle";
+  const codex = base.panes.find((pane) => pane.tui.kind === "codex");
+  return {
+    ...base,
+    scenarioId: "coastal-handoff",
+    timeMs,
+    durationMs: COASTAL_DURATION,
+    progress: timeMs / COASTAL_DURATION,
+    phaseLabel: coastalStep.caption,
+    coastalStep,
+    panes: base.panes.map((pane) => pane === codex && pane.tui.kind === "codex" ? {
+      ...pane,
+      title: "Staging smoke checks",
+      osc7501: status,
+      oscDetail: stage === "done" ? "4 checks passed" : undefined,
+      tui: {
+        ...pane.tui,
+        turnLabel: "staging smoke checks",
+        filePath: "checks/staging",
+        diff: stage === "done"
+          ? [
+              { kind: "add", text: "✓ Dashboard opens" },
+              { kind: "add", text: "✓ Work profile signed in" },
+              { kind: "add", text: "✓ API responds" },
+              { kind: "add", text: "✓ Export completes" },
+            ]
+          : [{ kind: "ctx", text: stage === "handoff" ? "Waiting for browser sign-in" : running ? "Running smoke checks…" : "Ready for dispatch" }],
+        prompt: "",
+      },
+    } : pane),
+    menubar: stage === "dispatch" ? {
+      ...base.menubar!,
+      promptDraft,
+      cursorVisible,
+      repo: "web",
+      sendPressed: timeMs >= 5550 && timeMs < 5900,
+      needsYou: undefined,
+      working: typing ? base.menubar!.working.slice(1) : [{ ...task, justArrived: true }, ...base.menubar!.working.slice(1)],
+    } : undefined,
+    revisionKey: ["coastal", stage, promptDraft.length, cursorVisible, typing, timeMs >= 5550 && timeMs < 5900].join(":"),
+  };
+}
+
+export const COASTAL_SCENARIO_ID = "coastal-handoff";
+
 export const SCENARIOS: readonly ScenarioDefinition[] = [
+  {
+    id: COASTAL_SCENARIO_ID,
+    title: "Browser Handoff",
+    subtitle: "Menu bar dispatch, a browser sign-in, and the result on Mac and iPhone",
+    durationMs: COASTAL_DURATION,
+    evaluate: evaluateCoastalHandoff,
+  },
   {
     id: "in-place-rotation",
     title: "Switching at a Limit",

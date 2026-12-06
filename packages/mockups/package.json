@@ -12,6 +12,7 @@
       "types": "./src/entry-2d.ts",
       "default": "./src/entry-2d.ts"
     },
+    "./CoastalDemo": "./src/CoastalDemo.tsx",
     "./styles.css": "./src/styles/mockups.css"
   },
   "peerDependencies": {
@@ -19,6 +20,7 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
+    "@vaportown/phonemock": "*",
     "@vaportown/ui": "*",
     "three": "0.176.0"
   },

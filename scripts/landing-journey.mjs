@@ -51,15 +51,9 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(origin);
   await page.getByRole("heading", { level: 1, name: "Send coding agents a task from your menu bar." }).waitFor();
-  const heroShot = page.getByRole("img", { name: /^The Vapor menu/ }).first();
-  await heroShot.waitFor();
-  // Both the Mac menu panel (2x 792px) and the iOS companion (2x 520px) must decode in the hero.
-  await page.waitForFunction(() => {
-    const panel = document.querySelector("img.ps-panel");
-    const phone = document.querySelector("img.ps-phone-img");
-    return panel && panel.complete && panel.naturalWidth === 792 &&
-      phone && phone.complete && phone.naturalWidth === 520;
-  });
+  const demo = page.locator(".ps-coastal-demo");
+  await demo.getByRole("button", { name: "Sign in", exact: true }).click();
+  await demo.getByRole("img", { name: /iPhone notification asking you to sign in/ }).waitFor();
   await fits(page);
   await checkpoint(page, "00-home.png");
 
@@ -167,7 +161,11 @@ try {
       await fits(page);
       await checkpoint(page, "06-mac-app-phone.png");
     }
-    if (path === "/") await checkpoint(page, "07-home-phone.png");
+    if (path === "/") {
+      await demo.getByRole("button", { name: "Dispatch", exact: true }).click();
+      await fits(page);
+      await checkpoint(page, "07-home-phone.png");
+    }
     if (path === "/browser") await checkpoint(page, "08-browser-phone.png");
   }
   assert.deepEqual(errors, [], "Uncaught page errors.");

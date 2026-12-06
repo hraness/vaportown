@@ -36,6 +36,7 @@ import {
 import type { IslandLifeAssembly } from "../webgl/island-life.js";
 import { describeTown, type VillageReport } from "../webgl/village-report.js";
 import { buildDappledStudioEnvironment } from "../webgl/dappled-light.js";
+import { buildDeskIPhone } from "../webgl/desk-iphone.js";
 import { buildCozyDeskProps } from "../webgl/desk-props.js";
 import { buildGlassWithCaustics } from "../webgl/glass-caustics.js";
 import { buildMacBookPro } from "../webgl/macbook-geometry.js";
@@ -858,6 +859,8 @@ export function StageWebGL({
     const macbook = buildMacBookPro(canvasTexture, latestThemeRef.current.mode);
     macbook.group.position.set(0, 0.04, 0.15);
     threeScene.add(macbook.group);
+    const deskPhone = buildDeskIPhone();
+    threeScene.add(deskPhone.group);
 
     let glass: ReturnType<typeof buildGlassWithCaustics> | null = null;
     let oceanDeck: ReturnType<typeof buildOceanDeck> | null = null;
@@ -1262,6 +1265,7 @@ export function StageWebGL({
       lastUploadedKey = nextKey;
       lastTextureUploadMs = nowMs;
       renderSceneToCanvas(offscreenCanvas, nextScene, nextTheme);
+      deskPhone.update(nextScene.coastalStep);
       canvasTexture.needsUpdate = true;
     };
 
@@ -1784,6 +1788,7 @@ export function StageWebGL({
       volumetricVapor?.dispose();
       precipitation?.dispose();
       deskProps.dispose();
+      deskPhone.dispose();
       macbook.dispose();
       glass?.dispose();
       canvasTexture.dispose();
@@ -1978,7 +1983,7 @@ export function StageWebGL({
       ) : (
         <canvas
           ref={canvasRef}
-          aria-label={`3D MacBook Air terminal mockup — ${scene.phaseLabel}`}
+          aria-label={scene.coastalStep ? "3D MacBook Air terminal mockup with an iPhone" : "3D MacBook Air terminal mockup"}
           style={{
             display: "block",
             width: "100%",

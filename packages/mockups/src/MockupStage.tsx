@@ -25,6 +25,7 @@ import {
   getThemeById,
 } from "./themes.js";
 import { clampTime } from "./timeline.js";
+import { useReducedMotion, useStageVisibility } from "./use-stage-visibility.js";
 import { Stage2D } from "./stages/Stage2D.js";
 
 const LazyStageWebGL = lazy(() => import("./stages/StageWebGL.js"));
@@ -89,7 +90,11 @@ export function MockupStage({
   );
   const [mode, setMode] = useState<RenderMode>(initialMode);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("hero");
-  const [playing, setPlaying] = useState<boolean>(autoPlay);
+  const [play, setPlay] = useState<boolean | null>(null);
+  const reducedMotion = useReducedMotion();
+  const playing = play ?? (autoPlay && !reducedMotion);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const visible = useStageVisibility(stageRef);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [timeMs, setTimeMs] = useState<number>(0);
 
@@ -115,7 +120,7 @@ export function MockupStage({
   const lastFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!playing || durationMs <= 0) {
+    if (!playing || !visible || durationMs <= 0) {
       lastFrameRef.current = null;
       return;
     }
@@ -143,7 +148,7 @@ export function MockupStage({
       window.cancelAnimationFrame(rafId);
       lastFrameRef.current = null;
     };
-  }, [playing, speed, durationMs]);
+  }, [playing, visible, speed, durationMs]);
 
   const handleSelectScenario = useCallback((nextId: string) => {
     setScenarioId(nextId);
@@ -151,8 +156,8 @@ export function MockupStage({
   }, []);
 
   const handleTogglePlay = useCallback(() => {
-    setPlaying((p) => !p);
-  }, []);
+    setPlay(!playing);
+  }, [playing]);
 
   const handleRestart = useCallback(() => {
     setTimeMs(0);
@@ -308,12 +313,12 @@ export function MockupStage({
   if (variant === "hero") {
     return (
       <div
+        ref={stageRef}
         className="vt-mockup-hero-stage"
         style={{
           position: "relative",
           width: "100%",
-          height:
-            "calc(clamp(340px, 66vh, 680px) + var(--vt-stage-bleed-top, 0px) + var(--vt-stage-bleed-bottom, 0px))",
+          height: "100%",
           background: "#e6b88e",
           overflow: "hidden",
         }}
@@ -339,12 +344,27 @@ export function MockupStage({
             hideCallout
           />
         </Suspense>
+        <button
+          type="button"
+          className="vt-coastal-playback"
+          style={{
+            ...controlButtonStyle,
+            position: "absolute",
+            zIndex: 21,
+            insetBlockStart: "14px",
+            insetInlineStart: "14px",
+          }}
+          onClick={handleTogglePlay}
+        >
+          {playing ? "Pause demo" : "Play demo"}
+        </button>
       </div>
     );
   }
 
   return (
     <div
+      ref={stageRef}
       className="vt-mockup-stage"
       tabIndex={0}
       onKeyDown={handleKeyDown}

@@ -4,9 +4,7 @@ import { NerdGlyph, Tabs } from "@vaportown/ui";
 import {
   BrowserShot,
   FeatureRow,
-  MenuBar,
   PanelShot,
-  PhoneShot,
 } from "../components/ProductShot";
 import { TerminalFrame } from "../components/TerminalFrame";
 import { SITE_META } from "../data/doc-nav";
@@ -18,9 +16,9 @@ const LiveMockupFrame = lazy(() =>
   })),
 );
 
-const LazyHeroMockupStage = lazy(() =>
-  import("@vaportown/mockups").then((m) => ({
-    default: m.MockupStage,
+const CoastalDemo = lazy(() =>
+  import("@vaportown/mockups/CoastalDemo").then((m) => ({
+    default: m.CoastalDemo,
   })),
 );
 
@@ -167,40 +165,9 @@ export function HomePage() {
           </div>
 
           <div style={{ paddingBottom: "var(--pad-y)" }}>
-            <figure
-              className="sl-desktop"
-              data-wallpaper="indigo"
-              data-shot="hero"
-              style={{ margin: 0 }}
-            >
-              <MenuBar />
-              <div className="ps-desk-trio">
-                <Suspense fallback={<div aria-hidden="true" />}>
-                  <LiveMockupFrame
-                    scenarioId="multi-agent-fleet"
-                    initialThemeId="tokyo-night"
-                    showDesktopChrome={false}
-                    showControls={false}
-                  />
-                </Suspense>
-                <PanelShot
-                  name="dispatch"
-                  eager
-                  alt="The Vapor menu: a task typed into the prompt, the project and agent pickers, one session under Needs you asking for a permission, three under Working, and four subscriptions with their 5-hour and weekly usage."
-                />
-                <PhoneShot
-                  name="tasks"
-                  eager
-                  alt="Vapor for iOS showing Tasks across Mac Studio and MacBook, with one blocked session waiting for input and one working session."
-                />
-              </div>
-            </figure>
-            <p className="ps-note">
-              The menu and iPhone views are screenshots of the real apps over
-              sample data. On a wide screen, the terminal beside them replays
-              what Vapor does on your Mac: each task gets its own pane, on the
-              account with the most room.
-            </p>
+            <Suspense fallback={<div className="ps-coastal-placeholder" aria-hidden="true" />}>
+              <CoastalDemo />
+            </Suspense>
           </div>
         </div>
       </section>
@@ -585,36 +552,6 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 8. The 3D desk */}
-      <section
-        aria-label="Vapor 3D workstation showcase"
-        className="home-showcase-stage"
-      >
-        <Suspense
-          fallback={
-            <div
-              style={{
-                width: "100%",
-                height:
-                  "calc(clamp(340px, 66vh, 680px) + var(--vt-stage-bleed-top, 0px) + var(--vt-stage-bleed-bottom, 0px))",
-                background:
-                  "linear-gradient(180deg, #b88b76 0%, #e6b88e 58%, #c79a74 100%)",
-              }}
-              aria-hidden="true"
-            />
-          }
-        >
-          <LazyHeroMockupStage
-            variant="hero"
-            initialScenarioId="multi-agent-fleet"
-            initialThemeId="tokyo-night"
-            initialMode="3d"
-            autoPlay
-          />
-        </Suspense>
-      </section>
-
-      {/* 9. Closing */}
       <section className="panel t-dark">
         <div className="panel-inner">
           <div className="eyebrow-quiet">Install</div>
