@@ -30,6 +30,9 @@ it("refuses partial cursors, unknown selectors, unsafe dates, excessive bytes an
     assert.equal(parseTaskHistoryTarget(new URLSearchParams("host_id=host" + suffix)), null);
   }
   assert.equal(parseTaskHistoryTarget(new URLSearchParams("host_id=host"))?.limit, 25);
+  assert.equal(validTaskHistoryPage({ tasks: [], next_cursor: { id: "examined", updated_at_secs: "9223372036854775807" } }, 1), true);
+  assert.equal(validTaskHistoryPage({ tasks: [{ id: "a" }], next_cursor: null, preview_ids: ["a"] }, 1), true);
+  assert.equal(validTaskHistoryPage({ tasks: [{ id: "a" }], next_cursor: null, preview_ids: ["foreign"] }, 1), false);
   assert.equal(validTaskHistoryPage({ tasks: {}, next_cursor: null }, 1), false);
   assert.equal(validTaskHistoryPage({ tasks: [{ id: "a" }, { id: "b" }], next_cursor: null }, 1), false);
   assert.equal(validTaskHistoryPage({ tasks: [{ id: "a" }], next_cursor: { id: "a", updated_at_secs: Number.MAX_SAFE_INTEGER + 1 } }, 1), false);

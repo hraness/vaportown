@@ -95,7 +95,8 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
     assert.equal((await request(history + "?host_id=mac1", "phone-token", { method: "POST" })).status, 405);
     const cursor = { updated_at_secs: "9223372036854775807", id: "task&one" };
     const historical = { tasks: [{ id: "task&one", state: "completed", title: "Local history" }], next_cursor: cursor };
-    for (const [body, status] of [[historical, 200], [{ tasks: [{}], next_cursor: null }, 502],
+    for (const [body, status] of [[historical, 200], [{ tasks: [], next_cursor: cursor }, 200],
+      [{ ...historical, preview_ids: ["task&one"] }, 200], [{ tasks: [{}], next_cursor: null }, 502],
       [{ tasks: [{ id: "too-big", title: "é".repeat(262144) }], next_cursor: null }, 502]] as const) {
       const incoming = messageWhere(agent, event => event.type === "rpc_request");
       const loading = request(history + "?host_id=mac1&limit=1&q=Gem%26ma&before_updated_at=9223372036854775807&before_id=task%26one");
@@ -105,7 +106,7 @@ it("runs authenticated relay WebSockets, targeted RPC and live revocation in wor
       agent.send(JSON.stringify({ type: "rpc_response", request_id: rpc.request_id, status: 200, body }));
       const result = await loading;
       assert.equal(result.status, status);
-      if (status === 200) assert.deepEqual(await result.json(), historical);
+      if (status === 200) assert.deepEqual(await result.json(), body);
     }
     const registry = "/api/relay/v1/registry";
     assert.equal((await request(registry)).status, 400);

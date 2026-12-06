@@ -42,7 +42,12 @@ export function validTaskHistoryPage(body: unknown, limit: number): boolean {
   if (typeof body !== "object" || body === null || !("tasks" in body) || !("next_cursor" in body)) return false;
   if (!Array.isArray(body.tasks) || body.tasks.length > limit ||
       body.tasks.some(task => typeof task !== "object" || task === null || !validId(task.id))) return false;
+  if ("preview_ids" in body) {
+    const present = new Set(body.tasks.map(task => task.id));
+    if (!Array.isArray(body.preview_ids) || body.preview_ids.length > present.size ||
+        body.preview_ids.some(id => !validId(id) || !present.has(id))) return false;
+  }
   const cursor = body.next_cursor;
-  return cursor === null || (body.tasks.length > 0 && typeof cursor === "object" && "updated_at_secs" in cursor &&
+  return cursor === null || (typeof cursor === "object" && cursor !== null && "updated_at_secs" in cursor &&
     validClock(cursor.updated_at_secs) && "id" in cursor && validId(cursor.id));
 }
